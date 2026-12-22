@@ -74,5 +74,8 @@ python spec/generate.py
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for branch, commit and review
-conventions, and [docs/adr](docs/adr) for the decisions this code is built on.
+Work on a short branch from `main`, named `<type>/<subject>`, and merge it by
+pull request once every check passes. Commit subjects read
+`type(scope): what changed`. Tests name the requirement they verify. Use
+synthetic data only. [docs/adr](docs/adr) holds the decisions this code is
+built on.

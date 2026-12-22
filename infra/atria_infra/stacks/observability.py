@@ -25,6 +25,7 @@ from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_cloudtrail as cloudtrail
 from aws_cdk import aws_cloudwatch as cloudwatch
 from aws_cdk import aws_cloudwatch_actions as cloudwatch_actions
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_sns as sns
@@ -60,6 +61,16 @@ class ObservabilityStack(Stack):
             topic_name=f"{settings.prefix}-alarms",
             display_name="Atria alarms",
             enforce_ssl=True,
+        )
+        # enforce_ssl gives the topic a policy of its own, which replaces the
+        # default one, so CloudWatch has to be let in by name.
+        self.alarms_topic.add_to_resource_policy(
+            iam.PolicyStatement(
+                actions=["sns:Publish"],
+                principals=[iam.ServicePrincipal("cloudwatch.amazonaws.com")],
+                resources=[self.alarms_topic.topic_arn],
+                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
+            )
         )
         for address in settings.budget_alert_emails:
             self.alarms_topic.add_subscription(subscriptions.EmailSubscription(address))

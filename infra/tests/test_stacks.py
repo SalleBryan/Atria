@@ -501,11 +501,12 @@ class TestCostGuardStack:
 
 
 def queue_named(template: Template, suffix: str) -> dict[str, Any]:
-    return next(
+    found: dict[str, Any] = next(
         q["Properties"]
         for q in template.find_resources("AWS::SQS::Queue").values()
         if str(q["Properties"]["QueueName"]).endswith(suffix)
     )
+    return found
 
 
 class TestAsyncStack:

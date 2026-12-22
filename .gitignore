@@ -58,6 +58,10 @@ local-dynamodb/
 Thumbs.db
 desktop.ini
 
+# Working notes for people and assistants. README.md is the one to publish.
+CLAUDE.md
+CONTRIBUTING.md
+
 # logs
 *.log
 npm-debug.log*

@@ -11,6 +11,7 @@ from typing import Any
 
 from aws_cdk import Stack
 from aws_cdk import aws_budgets as budgets
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as subscriptions
 from constructs import Construct
@@ -32,6 +33,16 @@ class CostGuardStack(Stack):
             topic_name=f"{settings.prefix}-cost-alerts",
             display_name="Atria cost alerts",
             enforce_ssl=True,
+        )
+        # enforce_ssl gives the topic a policy of its own, which replaces the
+        # default one, so AWS Budgets has to be let in by name.
+        self.alerts.add_to_resource_policy(
+            iam.PolicyStatement(
+                actions=["sns:Publish"],
+                principals=[iam.ServicePrincipal("budgets.amazonaws.com")],
+                resources=[self.alerts.topic_arn],
+                conditions={"StringEquals": {"aws:SourceAccount": self.account}},
+            )
         )
         for address in settings.budget_alert_emails:
             self.alerts.add_subscription(subscriptions.EmailSubscription(address))

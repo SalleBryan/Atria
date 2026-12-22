@@ -68,6 +68,8 @@ interface TenantSettings {
   ratingAffectsFee: boolean;
   guardianConsent: string;
   smsSenderId: string | null;
+  smsDailyCapXaf: number;
+  smsAfterPushMinutes: number;
   emailSenderName: string | null;
   firstAppointmentAt: string | null;
   regionPackLocked: boolean;
@@ -288,6 +290,8 @@ function HospitalTab({ found, onSaved }: { found: Overview; onSaved: (message: s
       "noShowStrikeWindowDays",
       "qualityProgrammeEnabled",
       "smsSenderId",
+      "smsDailyCapXaf",
+      "smsAfterPushMinutes",
       "emailSenderName",
     ] as const) {
       if (JSON.stringify(draft[key]) !== JSON.stringify(start[key])) out[key] = draft[key];
@@ -386,6 +390,27 @@ function HospitalTab({ found, onSaved }: { found: Overview; onSaved: (message: s
               options={options([15, 30, 45, 60], (n) => `${n} minutes`)}
               width={160}
               onChange={(v) => set({ queueMoveThresholdMinutes: Number(v) })}
+            />
+          </Row>
+          <Row title="App before text" help="Queue news goes to the app first. It is texted only if the ticket is not opened in this time.">
+            <SelectMenu
+              label="App before text"
+              value={String(draft.smsAfterPushMinutes)}
+              options={options([0, 2, 3, 5, 10], (n) => (n ? `${n} minutes` : "Text at once"))}
+              width={160}
+              onChange={(v) => set({ smsAfterPushMinutes: Number(v) })}
+            />
+          </Row>
+          <Row
+            title="Daily SMS budget"
+            help="Texts stop for the day once it is spent. Messages lists the unsent ones, so the desk can phone."
+          >
+            <SelectMenu
+              label="Daily SMS budget"
+              value={String(draft.smsDailyCapXaf)}
+              options={options([2500, 5000, 10000, 20000, 50000], (n) => `${n.toLocaleString("en")} XAF`)}
+              width={160}
+              onChange={(v) => set({ smsDailyCapXaf: Number(v) })}
             />
           </Row>
           <Field

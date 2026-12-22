@@ -140,9 +140,16 @@ def jobs_due(record: dict[str, Any]) -> list[dict[str, Any]]:
             "toState": to_state,
         }
         return [
-            {**base, "kind": notices.QUEUE_MOVED, "channel": "SMS"},
+            {
+                **base,
+                "kind": notices.QUEUE_MOVED,
+                "channel": "SMS",
+                "window": new.get("arrivalWindowStart"),
+            },
             {**base, "kind": reminders.CANCEL, "channel": "SMS"},
-            {**base, "kind": reminders.SCHEDULE, "channel": "SMS"},
+            # The text above already says the new time, so on the day itself
+            # there is no confirmation to send in the reminder's place.
+            {**base, "kind": reminders.SCHEDULE, "channel": "SMS", "told": True},
         ]
     if from_state == to_state and not moved:
         # A rewrite in the same state owes nothing, or a retried write would

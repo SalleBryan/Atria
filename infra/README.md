@@ -9,8 +9,8 @@ The AWS CDK application, in Python.
 | `atria-dev-data` | The main table with its five indexes, the care context table on its own customer-managed key, point in time recovery. |
 | `atria-dev-identity` | The Cognito user pool and the patient, staff and admin app clients. |
 | `atria-dev-api` | The REST API, the request authoriser, the service functions and the shared dependency layer. |
-| `atria-dev-observability` | Alarms for server errors, latency and authoriser failures, and one dashboard. |
-| `atria-dev-cost-guard` | The monthly budget with three actual thresholds and a forecast threshold. |
+| `atria-dev-observability` | Alarms for the API, function errors, throttles, dead letter queues, SES bounces and SMS spend, one dashboard, and the CloudTrail trail. |
+| `atria-dev-cost-guard` | The monthly budget with three actual thresholds and a forecast threshold. It leaves out credits and refunds, and needs `Project` to be an active cost allocation tag in Billing. |
 
 The async and network stacks in the Technical Document arrive with the work
 that needs them: the reminder path and web hosting.

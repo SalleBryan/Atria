@@ -171,6 +171,8 @@ export function Settings() {
   const [found, setFound] = useState<Overview | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [fresh, setFresh] = useState(0);
+  // Counts the answers, not the saves: the form starts again from what came back.
+  const [loaded, setLoaded] = useState(0);
   const [said, setSaid] = useState<string | null>(null);
 
   useEffect(() => {
@@ -180,6 +182,7 @@ export function Settings() {
       .then((data) => {
         if (!live) return;
         setFound(data);
+        setLoaded((n) => n + 1);
         setFailed(null);
       })
       .catch((error: unknown) => live && setFailed(error instanceof Error ? sentence(error.message) : "Settings could not be loaded."));
@@ -227,7 +230,7 @@ export function Settings() {
           <LoadingPane label="Loading settings" />
         </section>
       ) : tab === "hospital" ? (
-        <HospitalTab key={fresh} found={found} onSaved={done} />
+        <HospitalTab key={loaded} found={found} onSaved={done} />
       ) : tab === "units" ? (
         <UnitsTab found={found} onSaved={done} />
       ) : tab === "types" ? (

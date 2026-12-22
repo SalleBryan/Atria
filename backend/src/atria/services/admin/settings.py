@@ -26,7 +26,7 @@ from atria_spec.payment_sandbox import ENABLED_ENV, PERMISSION
 from atria_spec.region_packs import REGION_PACKS
 
 from atria.core import intake as intake_rules
-from atria.core import permissions
+from atria.core import permissions, sms
 from atria.core import settings as rules
 from atria.core.errors import AtriaError, Invalid, NotFound
 from atria.core.permissions import Subject
@@ -60,6 +60,8 @@ TENANT_FIELDS = (
     "ratingAffectsFee",
     "guardianConsent",
     "smsSenderId",
+    "smsDailyCapXaf",
+    "smsAfterPushMinutes",
     "emailSenderName",
     "firstAppointmentAt",
 )
@@ -81,6 +83,8 @@ DEFAULTS: dict[str, Any] = {
     "qualityProgrammeEnabled": False,
     "ratingAffectsFee": False,
     "guardianConsent": "DESK_OR_GUARDIAN_ACCOUNT",
+    "smsDailyCapXaf": sms.DEFAULT_DAILY_CAP_XAF,
+    "smsAfterPushMinutes": sms.DEFAULT_PUSH_WAIT_MINUTES,
 }
 
 # Which permission each tenant setting needs. Anything not named is clinic.manage.

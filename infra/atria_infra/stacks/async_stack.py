@@ -39,6 +39,7 @@ from aws_cdk import custom_resources as cr
 from constructs import Construct
 
 from atria_infra.config import Environment
+from atria_infra.smspro import grant_smspro, smspro_environment
 from atria_infra.stacks.data import DataStack
 from atria_infra.stacks.platform import PlatformStack, grant_table_write, grant_vapid, service_function
 
@@ -207,6 +208,8 @@ class AsyncStack(Stack):
                 "OUTBOX_QUEUE_ARN": self.outbox.queue_arn,
                 "REMINDER_FAILURES_ARN": self.reminder_failures.queue_arn,
                 "VAPID_PARAMETER": settings.vapid_parameter,
+                "SMS_PROVIDER": settings.sms_provider,
+                **smspro_environment(settings),
             },
             timeout_seconds=60,
         )
@@ -214,6 +217,7 @@ class AsyncStack(Stack):
         # message log, so it needs both directions on the one table.
         grant_table_write(data.main_table, self.sender)
         grant_vapid(self, self.sender, settings)
+        grant_smspro(self, self.sender, settings)
         self.sender.add_event_source(
             sources.SqsEventSource(
                 self.outbox,

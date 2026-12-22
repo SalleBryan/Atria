@@ -169,6 +169,11 @@ def message_log(tenant_id: str, day: str, sent_at: str, message_id: str) -> Key:
     return Key(f"{TENANT}{tenant_id}#MSG#{day}", f"{sent_at}#{message_id}")
 
 
+def sms_spend(tenant_id: str, day: str) -> Key:
+    """What a tenant's texts have cost on one day, on its own clock."""
+    return Key(f"{TENANT}{tenant_id}#SMSSPEND", day)
+
+
 def provider_message(provider_message_id: str) -> Key:
     """Where a provider's message identifier points back to its log row.
 

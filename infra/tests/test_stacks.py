@@ -1087,3 +1087,24 @@ class TestLambdaPolicySize:
             counts[name] = counts.get(name, 0) + 1
         assert counts
         assert max(counts.values()) <= 2, counts
+
+
+@pytest.mark.parametrize(
+    ("stack", "service"),
+    [("cost-guard", "budgets.amazonaws.com"), ("observability", "cloudwatch.amazonaws.com")],
+)
+def test_the_service_that_raises_alerts_may_publish_them(
+    synthesised: cdk.App, stack: str, service: str
+) -> None:
+    """Without the grant every alert is dropped, and nothing in the stack says so."""
+    template = template_for(synthesised, stack)
+    (topic,) = template.find_resources("AWS::SNS::Topic")
+    (policy,) = template.find_resources("AWS::SNS::TopicPolicy").values()
+    statements = policy["Properties"]["PolicyDocument"]["Statement"]
+    (allowed,) = [s for s in statements if s["Effect"] == "Allow"]
+    assert allowed["Principal"] == {"Service": service}
+    assert allowed["Action"] == "sns:Publish"
+    assert allowed["Resource"] == {"Ref": topic}
+    assert "aws:SourceAccount" in allowed["Condition"]["StringEquals"]
+    # The refusal of unencrypted connections stays.
+    assert any(s["Effect"] == "Deny" for s in statements)

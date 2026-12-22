@@ -486,6 +486,14 @@ class TestCostGuardStack:
         assert sorted(thresholds) == [50, 80, 100, 100]
         assert types == {"ACTUAL", "FORECASTED"}
 
+    def test_credits_and_refunds_do_not_hide_spend_from_the_budget(self, synthesised):
+        """Counted in, credits bring the spend to zero and no threshold is ever met."""
+        template = template_for(synthesised, "cost-guard")
+        budget = next(iter(template.find_resources("AWS::Budgets::Budget").values()))
+        cost_types = budget["Properties"]["Budget"]["CostTypes"]
+        assert cost_types["IncludeCredit"] is False
+        assert cost_types["IncludeRefund"] is False
+
     def test_the_budget_is_small_because_development_is_synthetic(self, synthesised):
         template = template_for(synthesised, "cost-guard")
         budget = next(iter(template.find_resources("AWS::Budgets::Budget").values()))
@@ -757,9 +765,24 @@ class TestAsyncStack:
 class TestObservabilityStack:
     def test_alarms_cover_errors_latency_and_the_authoriser(self, synthesised):
         template = template_for(synthesised, "observability")
-        # The API's three, errors for eleven functions, throttles for twelve,
-        # four table throttles, four dead letter queues, SES bounces and SMS spend.
-        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 11 + 12 + 4 + 4 + 2)
+        # The API's three, errors for eleven functions, one for throttles in any
+        # function, four table throttles, four dead letter queues, SES bounces
+        # and SMS spend.
+        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 11 + 1 + 4 + 4 + 2)
+
+    def test_one_alarm_watches_throttles_in_every_function(self, synthesised):
+        """No FunctionName: Lambda then sums the metric over every function."""
+        alarms = template_for(synthesised, "observability").find_resources("AWS::CloudWatch::Alarm")
+        throttles = [
+            alarm["Properties"]
+            for alarm in alarms.values()
+            if alarm["Properties"]["Namespace"] == "AWS/Lambda"
+            and alarm["Properties"]["MetricName"] == "Throttles"
+        ]
+        assert len(throttles) == 1
+        assert "Dimensions" not in throttles[0]
+        assert throttles[0]["Statistic"] == "Sum"
+        assert throttles[0]["Threshold"] == 1
 
     def test_every_alarm_notifies_the_topic(self, synthesised):
         template = template_for(synthesised, "observability")

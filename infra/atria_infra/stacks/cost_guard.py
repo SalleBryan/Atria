@@ -71,6 +71,9 @@ class CostGuardStack(Stack):
                 budget_type="COST",
                 time_unit="MONTHLY",
                 budget_limit=budgets.CfnBudget.SpendProperty(amount=settings.monthly_budget_usd, unit="USD"),
+                # Credits and refunds are left out: counted in, they bring the
+                # spend to zero and the budget never warns.
+                cost_types=budgets.CfnBudget.CostTypesProperty(include_credit=False, include_refund=False),
                 cost_filters={"TagKeyValue": [f"user:Project${settings.tags.get('Project', 'Atria')}"]},
             ),
             notifications_with_subscribers=notifications,

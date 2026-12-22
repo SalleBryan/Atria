@@ -110,3 +110,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Recovered the unmerged Direct Pay backend on a branch from main after PR 38. Completed patient phone entry and polling, desk status, preview, API contract, ADR 0023 and the runbook. A single atomic claim protects a visit from overlapping prompts.
 - Grouped the queue actions, clarified the doctor selector and gave the hold override its own place in the notice. Queue rows keep enough height for their fee and status.
 - Observed the queue at desktop and phone widths, and a failed synthetic prompt followed by a successful retry and desk confirmation. No provider transaction, deployment or Flutter check. No demo video.
+
+## 2026-12-22 pain lane: AWS cost alerts
+
+- `atria-dev-monthly` leaves out credits and refunds; counted in, they held it at zero. It filters on the `Project` tag, which is now an active cost allocation tag in Billing. Untagged costs do not reach it.
+- One alarm, `atria-dev-function-throttles`, replaces the twelve per-function throttle alarms. It sums every Lambda function in the account and region, so it can fire for another project; the Throttles metric by function name shows which. Error alarms stay one per function.
+- `atria-dev-trail` is the account's only CloudTrail trail that is logging. Do not remove it without starting another.
+- Checked: infra lint, tests and the synthesised templates against main. Backend, web and Flutter checks were not run locally, since nothing there changed.

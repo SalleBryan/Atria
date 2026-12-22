@@ -117,3 +117,4 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - One alarm, `atria-dev-function-throttles`, replaces the twelve per-function throttle alarms. It sums every Lambda function in the account and region, so it can fire for another project; the Throttles metric by function name shows which. Error alarms stay one per function.
 - `atria-dev-trail` is the account's only CloudTrail trail that is logging. Do not remove it without starting another.
 - Checked: infra lint, tests and the synthesised templates against main. Backend, web and Flutter checks were not run locally, since nothing there changed.
+- The alarm and cost alert topics had no subscriber until today (the September confirmations had expired), and their policies let no service publish: `enforce_ssl` replaces a topic's default policy. Each topic now lets its own service in, CloudWatch or AWS Budgets, from this account only. Any new topic with `enforce_ssl` needs the same grant.

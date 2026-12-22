@@ -43,6 +43,9 @@ COMPLAINT = "COMPLAINT"
 # How long a provider's identifier leads back to its row.
 POINTER_LIFE = dt.timedelta(days=30)
 
+# How long a day's SMS total is kept: long enough to look back over a quarter.
+SPEND_LIFE = dt.timedelta(days=100)
+
 # A provider error can be long and can quote the recipient back. Enough to
 # diagnose, not enough to turn the log into a copy of the message.
 MAX_REASON = 300
@@ -228,6 +231,25 @@ class Messages:
             # Kept exact: a day's SMS spend is a sum of fractions of a cent.
             values["priceUsd"] = Decimal(price_usd)
         return self._repo.update_existing(key, set_values=values, what="message log entry")
+
+    # --------------------------------------------------------- the day's budget
+    def reserve_sms(self, tenant_id: str, day: str, cost: int, *, cap: int) -> bool:
+        """Count one text against the tenant's day, or say there is no room for it."""
+        return self._repo.spend(
+            keys.sms_spend(tenant_id, day),
+            "spentXaf",
+            cost,
+            limit=cap,
+            item={
+                "type": "SMS_SPEND",
+                "tenantId": tenant_id,
+                "expiresAt": int((self.now() + SPEND_LIFE).timestamp()),
+            },
+        )
+
+    def release_sms(self, tenant_id: str, day: str, cost: int) -> None:
+        """A counted text the provider did not take cost nothing."""
+        self._repo.give_back(keys.sms_spend(tenant_id, day), "spentXaf", cost)
 
     def for_day(self, tenant_id: str, day: str) -> list[Item]:
         """Every message logged for one day, earliest first."""

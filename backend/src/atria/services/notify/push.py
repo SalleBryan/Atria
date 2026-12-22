@@ -1,7 +1,8 @@
 """Push notices to the browsers a person allowed notifications on.
 
-Push rides beside SMS and email, never instead of them: a notice that cannot
-be pushed is still texted and emailed, so nothing here ever fails a job. The
+Push rides beside SMS and email: a notice that cannot be pushed is still texted
+and emailed, so nothing here ever fails a job. A queue notice alone is pushed
+first and texted only if the patient does not open their ticket (ADR 0024). The
 VAPID private key lives in an SSM SecureString parameter and is read once per
 container.
 """

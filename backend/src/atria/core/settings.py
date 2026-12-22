@@ -22,7 +22,7 @@ import re
 from decimal import Decimal
 from typing import Any
 
-from atria.core import queue, schedule
+from atria.core import queue, schedule, sms
 from atria.core.errors import Invalid
 
 GRID_UNITS = (5, 10, 15, 20, 30)
@@ -99,6 +99,8 @@ def tenant_changes(
         "ratingAffectsFee",
         "guardianConsent",
         "smsSenderId",
+        "smsDailyCapXaf",
+        "smsAfterPushMinutes",
         "emailSenderName",
     }
     unknown = sorted(set(body) - known)
@@ -212,6 +214,14 @@ def tenant_changes(
         if not SENDER_ID.match(sender):
             raise Invalid("an SMS sender ID is 3 to 11 letters and digits, starting with a letter")
         out["smsSenderId"] = sender
+    if "smsDailyCapXaf" in body:
+        out["smsDailyCapXaf"] = _whole(
+            body, "smsDailyCapXaf", low=sms.MIN_DAILY_CAP_XAF, high=sms.MAX_DAILY_CAP_XAF
+        )
+    if "smsAfterPushMinutes" in body:
+        out["smsAfterPushMinutes"] = _whole(
+            body, "smsAfterPushMinutes", low=0, high=sms.MAX_PUSH_WAIT_MINUTES
+        )
     if "emailSenderName" in body:
         out["emailSenderName"] = _text(body, "emailSenderName", limit=60, required=True)
 

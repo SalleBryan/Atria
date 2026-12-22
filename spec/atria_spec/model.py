@@ -44,6 +44,8 @@ MODEL = {
     ("queueMoveThresholdMinutes", "int", "", "Arrival window move that texts a ticket holder, default 30"),
     ("guardianConsent", "enum", "", "DESK_OR_GUARDIAN_ACCOUNT"),
     ("smsSenderId", "string", "", "Within the pack's sender policy. FR-ADM-03"),
+    ("smsDailyCapXaf", "int", "", "Most the hospital spends on SMS in a day, default 5,000. ADR 0024"),
+    ("smsAfterPushMinutes", "int", "", "Wait for a pushed notice to be opened before texting, default 3. ADR 0024"),
     ("emailSenderName", "string", "", "The name emails are sent from. FR-ADM-03"),
     ("firstAppointmentAt", "datetime", "", "Set by the first booking; locks the region pack. FR-TEN-07"),
     ("status", "enum", "", "ONBOARDING, ACTIVE, SUSPENDED"),

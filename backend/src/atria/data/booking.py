@@ -319,6 +319,23 @@ class Booking:
             what="appointment",
         )
 
+    def await_ticket_opened(self, tenant_id: str, appointment_id: str, *, at: str) -> None:
+        """A queue notice was pushed; the next look at the ticket answers it (ADR 0024)."""
+        self._repo.update_existing(
+            keys.appointment(tenant_id, appointment_id),
+            set_values={"ticketAwaitedAt": at},
+            what="appointment",
+        )
+
+    def ticket_opened(self, tenant_id: str, appointment_id: str) -> None:
+        """The patient is looking at their ticket, so the push needs no text behind it."""
+        self._repo.update_existing(
+            keys.appointment(tenant_id, appointment_id),
+            set_values={"ticketOpenedAt": rules.instant(self.now())},
+            what="appointment",
+            remove=("ticketAwaitedAt",),
+        )
+
     def cancel(
         self,
         *,

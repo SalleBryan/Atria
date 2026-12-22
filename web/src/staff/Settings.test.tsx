@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -42,6 +42,8 @@ const OVERVIEW = {
     ratingAffectsFee: false,
     guardianConsent: "DESK_OR_GUARDIAN_ACCOUNT",
     smsSenderId: "RHBUEA",
+    smsDailyCapXaf: 5000,
+    smsAfterPushMinutes: 3,
     emailSenderName: "Regional Hospital Buea",
     firstAppointmentAt: "2026-09-19T08:12:40Z",
     regionPackLocked: true,
@@ -142,6 +144,34 @@ describe("Hospital settings", () => {
     const patch = sent.find((s) => s.init?.method === "PATCH");
     expect(patch?.path).toBe("/admin/settings");
     expect(patch?.init?.json).toEqual({ qualityProgrammeEnabled: true });
+  });
+
+  it("sets the daily SMS budget and shows it once saved (ADR 0024)", async () => {
+    let tenant: Record<string, unknown> = OVERVIEW.tenant;
+    let reloaded = () => {};
+    api.mockImplementation(async (path: string, init?: { method?: string; json?: unknown }) => {
+      if (path !== "/admin/settings") throw new Error(`unexpected ${path}`);
+      if (!init?.method) {
+        // The answer to the save's reload is held back, as a slow network would.
+        if (tenant !== OVERVIEW.tenant) await new Promise<void>((resolve) => (reloaded = resolve));
+        return { ...OVERVIEW, tenant };
+      }
+      sent.push({ path, init });
+      tenant = { ...tenant, ...(init.json as object) };
+      return tenant;
+    });
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(await screen.findByRole("button", { name: "Daily SMS budget: 5,000 XAF" }));
+    await user.click(await screen.findByText("20,000 XAF"));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(sent.at(-1)?.init?.json).toEqual({ smsDailyCapXaf: 20000 });
+    expect(await screen.findByText(/Settings saved/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Daily SMS budget: 20,000 XAF" })).toBeInTheDocument();
+    reloaded();
+    // The save bar is hidden once nothing is left to save.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Save changes|Saving/ })).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Daily SMS budget: 20,000 XAF" })).toBeInTheDocument();
   });
 
   it("never offers linking ratings to fees where the pack forbids it (FR-TEN-05)", async () => {

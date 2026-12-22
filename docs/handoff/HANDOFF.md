@@ -92,8 +92,10 @@ Gotchas (Windows, Git Bash, OneDrive):
 - Prefer DOM measurements over screenshots; screenshots catch animations mid-flight. Use real pointer clicks to test overlays.
 - Set `MSYS_NO_PATHCONV=1` for `/aws/lambda/...` log commands.
 
-## 8. Current state (updated 2026-11-13, pain lane, appointment Direct Pay)
+## 8. Current state (updated 2026-12-22, pain lane, SMS cost)
 
+- **SMS cost (branch `fix/sms-cost`, ADR 0024).** AWS bills about 173 XAF per text to Cameroon; local gateways publish 9 to 13. A queue move on the day now sends one text, not two. Each hospital has an enforced daily SMS budget and an "App before text" wait, both in Settings. Queue news is pushed first and texted only if the ticket is not opened. The gateway is chosen per deployment (`sms_provider`): dev stays on `sns`; SMSPRO is built and tested against a fake only. Owner actions: open the SMSPRO account, register the sender name, store the secret (`docs/runbooks/smspro.md`). The owner's earlier MTN choice (OI-05) still stands for voice.
+- The duplicate CloudTrail trail (`management-events`) has stopped logging; it was most of the real bill. `atria-dev-trail` is ours and stays on.
 - PR 38 merged the earlier hosted checkout. Branch `fix/direct-pay-and-queue` carries the follow-up for Fapshi Direct Pay. The patient enters a Cameroon mobile number and approves on the phone. The API takes the visit-day fee, prevents concurrent prompts for the same appointment and verifies the full collection. The desk sees the same record. Development uses the sandbox; production requires an activated service, a separate secret and explicit opt-in. See ADR 0023 and the Fapshi runbook.
 - The web desk groups the queue toolbar actions and presents the override beside the hold message on desktop. On narrow screens the action wraps within the banner. The doctor picker names its purpose, and the override still requires a reason.
 - Dev still needs fresh credentials in `atria/sandbox/fapshi`, a successful deployment and the stack's API Gateway webhook configured in Fapshi. Browser testing used synthetic data; no actual Fapshi transaction was run. The demo video and Flutter work are deferred by the owner.

@@ -12,8 +12,8 @@ import hmac
 import json
 
 import pytest
-from tests.services import test_reminder_jobs as jobs
-from tests.services.test_reminder_jobs import (
+import test_reminder_jobs as jobs
+from test_reminder_jobs import (
     NOW,
     PATIENT,
     QUEUED_MS,

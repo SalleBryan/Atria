@@ -3,7 +3,9 @@
 Alarms (NFR-OBS-02, NFR-OBS-05), each mailed to the alarms topic:
 
 - the API: server errors, 95th percentile latency, authoriser failures;
-- every function: errors and throttles;
+- every function: errors, each with an alarm of its own;
+- throttles in any function: one alarm for all of them, since an alarm is
+  billed each month and the concurrency they run out of is shared;
 - both tables: read and write throttles;
 - every dead letter queue: any message at all, since each one is a booking
   event, a stream record or a reminder that was not delivered;
@@ -119,14 +121,17 @@ class ObservabilityStack(Stack):
                         function.metric_errors(period=FIVE_MINUTES),
                     )
                 )
-            alarms.append(
-                self._alarm(
-                    f"{name.title()}Throttles",
-                    f"{settings.prefix}-{name}-throttles",
-                    f"The {name} function is being throttled",
-                    function.metric_throttles(period=FIVE_MINUTES),
-                )
+        # Without a function name Lambda sums the metric over every function in
+        # the account and region, so this also hears from other projects there.
+        alarms.append(
+            self._alarm(
+                "FunctionThrottles",
+                f"{settings.prefix}-function-throttles",
+                "A Lambda function in this account is being throttled; "
+                "the Throttles metric by function name shows which",
+                lambda_.Function.metric_all_throttles(period=FIVE_MINUTES, statistic="Sum"),
             )
+        )
 
         for label, table in (("Main", data.main_table), ("CareContext", data.care_context_table)):
             for kind in ("Read", "Write"):

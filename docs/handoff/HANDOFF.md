@@ -47,7 +47,7 @@ Only the pain lane account and the business lane account work in this repo. A th
 
 ## 3. Non-negotiables
 - No em dashes or en dashes anywhere: prose, code comments, commits, UI copy.
-- No AI attribution in commits or PR text (no Co-Authored-By, no "generated with"). Conventional commits, scopes as in CONTRIBUTING.md.
+- No AI attribution in commits or PR text (no Co-Authored-By, no "generated with"). Conventional commits, scopes follow the repository layout.
 - Never type real passwords into forms. Never create accounts on non-local services without the owner saying so.
 - Synthetic data only. The deployed dev app already holds real patient accounts: never book, cancel or edit those. Use the test staff accounts (Test Receptionist, Test Clinician, Test Manager). Credentials are NOT in the repo; ask the owner.
 - Ratings never touch prices (AD-11). No currency savings claims (CX-12, FR-MSR-04). No ads, no selling data, no charging patients to book.
@@ -94,7 +94,8 @@ Gotchas (Windows, Git Bash, OneDrive):
 
 ## 8. Current state (updated 2026-12-22, pain lane, SMS cost)
 
-- **SMS cost (branch `fix/sms-cost`, ADR 0024).** AWS bills about 173 XAF per text to Cameroon; local gateways publish 9 to 13. A queue move on the day now sends one text, not two. Each hospital has an enforced daily SMS budget and an "App before text" wait, both in Settings. Queue news is pushed first and texted only if the ticket is not opened. The gateway is chosen per deployment (`sms_provider`): dev stays on `sns`; SMSPRO is built and tested against a fake only. Owner actions: open the SMSPRO account, register the sender name, store the secret (`docs/runbooks/smspro.md`). The owner's earlier MTN choice (OI-05) still stands for voice.
+- `CLAUDE.md` and `CONTRIBUTING.md` are no longer in the repository (owner's rule, 2026-12-22): only `README.md` is published. Pulling this change deletes your copies, so save them first and put them back; Git ignores them.
+- **SMS cost (PR 48, merged, ADR 0024).** AWS bills about 173 XAF per text to Cameroon; local gateways publish 9 to 13. A queue move on the day now sends one text, not two. Each hospital has an enforced daily SMS budget and an "App before text" wait, both in Settings. Queue news is pushed first and texted only if the ticket is not opened. The gateway is chosen per deployment (`sms_provider`): dev stays on `sns`; SMSPRO is built and tested against a fake only. Owner actions: open the SMSPRO account, register the sender name, store the secret (`docs/runbooks/smspro.md`). The owner's earlier MTN choice (OI-05) still stands for voice.
 - The duplicate CloudTrail trail (`management-events`) has stopped logging; it was most of the real bill. `atria-dev-trail` is ours and stays on.
 - PR 38 merged the earlier hosted checkout. Branch `fix/direct-pay-and-queue` carries the follow-up for Fapshi Direct Pay. The patient enters a Cameroon mobile number and approves on the phone. The API takes the visit-day fee, prevents concurrent prompts for the same appointment and verifies the full collection. The desk sees the same record. Development uses the sandbox; production requires an activated service, a separate secret and explicit opt-in. See ADR 0023 and the Fapshi runbook.
 - The web desk groups the queue toolbar actions and presents the override beside the hold message on desktop. On narrow screens the action wraps within the banner. The doctor picker names its purpose, and the override still requires a reason.
@@ -127,7 +128,7 @@ Everything that used to sit outside the repo is under `docs/reference/` (index: 
 - Safe to say: what is built, what is next, and that pricing comes from those conversations.
 
 ## 11. First hour checklist
-1. Read CONTRIBUTING.md, docs/adr/README.md, docs/constraints.md, spec/README.md.
+1. Read README.md, docs/adr/README.md, docs/constraints.md, spec/README.md.
 2. `git fetch`, branch `biz/<subject>` from origin/main. Run the CI set once to see a green baseline.
 3. Write the B0 ADR and ask the owner to confirm the scope change before any billing code.
 4. Start B1 with a test first. Log progress in `docs/handoff/LOG_BIZ.md`.

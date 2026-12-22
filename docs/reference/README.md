@@ -12,7 +12,7 @@ Project documents that used to live outside the repository. Read what the task n
 | `research/Atria_Hospital_Evidence_Report.pdf` | 56 page evidence report with a 379 source register | Pitch claims and what may not be claimed. Mixed evidence on reminders. |
 | `research/Atria_Pitch_Flow_Map.pdf` | Pitch flow map for the three pain points | The pitch running order and numbers safe to say. |
 | `reviews/2026-11-04/AUDIT.md` | Product audit with findings F01 to F18 | Backlog. Screenshots were left out (public repo); links to `evidence/` are broken on purpose. |
-| `WORKING_RULES.md` | The owner's working rules as Markdown | How to work. Also summarised in the root `CLAUDE.md`. |
+| `WORKING_RULES.md` | The owner's working rules as Markdown | How to work. |
 
 The repository is public. Never add credentials, account or pool identifiers, staff import workbooks, credential PDFs, or
-screenshots of real records here (constraint C-03 and CONTRIBUTING.md).
+screenshots of real records here (constraint C-03).

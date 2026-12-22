@@ -124,3 +124,7 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `fix/sms-cost`. New: `core/sms.py` (segments, prices, budget), `services/notify/smspro.py`, `services/notify/smspro_reports.py`, `infra/atria_infra/smspro.py`. Changed: the outbox marks a reminder rearranged after a queue move as told, the sender reserves the budget and pushes queue notices first, `GET /appointments/{id}/ticket` notes that the patient looked when a push is waiting. Settings `smsDailyCapXaf` and `smsAfterPushMinutes`.
 - Not verified: no text went through SMSPRO, and no push was tried on a real phone. eTech Keys has no documented response, so it has no adapter. Flutter untouched except generated seed data.
 - Run the backend tests as CI does, with `pytest` and not `python -m pytest`. The second adds the current folder to the import path and hid a broken import on PR 48.
+
+## 2026-12-22 pain lane: working notes leave the repository
+
+- PR 48 merged. `CLAUDE.md` and `CONTRIBUTING.md` are untracked and ignored; the README carries the short version of the contribution rules. No code changed.

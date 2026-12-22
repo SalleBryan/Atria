@@ -28,6 +28,7 @@ from constructs import Construct
 
 from atria_infra.config import Environment
 from atria_infra.payment_sandbox import PaymentSandbox
+from atria_infra.smspro import SmsproReports
 from atria_infra.stacks.data import DataStack
 from atria_infra.stacks.identity import IdentityStack
 from atria_infra.stacks.platform import (
@@ -662,6 +663,17 @@ class ApiStack(Stack):
                 authorizer=self.request_authoriser,
                 main_table=data.main_table,
                 main_key=data.main_key,
+            )
+        if settings.smspro_enabled:
+            SmsproReports(
+                self,
+                "SmsproReports",
+                settings=settings,
+                build_dir=build_dir,
+                layer=self.layer,
+                api=self.api,
+                main_table=data.main_table,
+                environment=common_environment,
             )
 
     def _service(

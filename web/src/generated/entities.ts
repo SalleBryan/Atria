@@ -114,6 +114,10 @@ export interface Tenant {
   guardianConsent?: string;
   /** Within the pack's sender policy. FR-ADM-03 */
   smsSenderId?: string;
+  /** Most the hospital spends on SMS in a day, default 5,000. ADR 0024 */
+  smsDailyCapXaf?: number;
+  /** Wait for a pushed notice to be opened before texting, default 3. ADR 0024 */
+  smsAfterPushMinutes?: number;
   /** The name emails are sent from. FR-ADM-03 */
   emailSenderName?: string;
   /** Set by the first booking; locks the region pack. FR-TEN-07 */
@@ -581,6 +585,8 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "queueMoveThresholdMinutes", kind: "int", key: "", note: "Arrival window move that texts a ticket holder, default 30" },
     { name: "guardianConsent", kind: "enum", key: "", note: "DESK_OR_GUARDIAN_ACCOUNT" },
     { name: "smsSenderId", kind: "string", key: "", note: "Within the pack's sender policy. FR-ADM-03" },
+    { name: "smsDailyCapXaf", kind: "int", key: "", note: "Most the hospital spends on SMS in a day, default 5,000. ADR 0024" },
+    { name: "smsAfterPushMinutes", kind: "int", key: "", note: "Wait for a pushed notice to be opened before texting, default 3. ADR 0024" },
     { name: "emailSenderName", kind: "string", key: "", note: "The name emails are sent from. FR-ADM-03" },
     { name: "firstAppointmentAt", kind: "datetime", key: "", note: "Set by the first booking; locks the region pack. FR-TEN-07" },
     { name: "status", kind: "enum", key: "", note: "ONBOARDING, ACTIVE, SUSPENDED" },

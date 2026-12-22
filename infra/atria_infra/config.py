@@ -25,9 +25,14 @@ class Environment:
     monthly_budget_usd: int = 25
     budget_alert_emails: tuple[str, ...] = ()
 
-    # Per-tenant daily SMS spend cap, in XAF. Enforced by the reminder worker
-    # and alarmed here (ADR 0014).
-    daily_sms_cap_xaf: int = 5_000
+    sms_provider: str = "sns"
+    """The gateway that carries texts: "sns" or "smspro" (ADR 0024).
+
+    SMSPRO needs its secret (smspro_secret_name) made by hand first, holding
+    apiKey and webhookSecret; the runbook has the steps. The daily budget is
+    each hospital's own setting, not the deployment's.
+    """
+
     # Warn when the account's SMS spend this month passes this (AWS/SNS).
     sms_spend_alarm_usd: float = 5
 
@@ -143,6 +148,14 @@ class Environment:
     def fapshi_host(self) -> str:
         """Fapshi's environment for this deployment, as the SMS sender is chosen per environment."""
         return "live.fapshi.com" if self.name == "production" else "sandbox.fapshi.com"
+
+    @property
+    def smspro_enabled(self) -> bool:
+        return self.sms_provider == "smspro"
+
+    @property
+    def smspro_secret_name(self) -> str:
+        return f"atria/{self.name}/smspro"
 
     def stack_name(self, stack: str) -> str:
         return f"{self.prefix}-{stack}"

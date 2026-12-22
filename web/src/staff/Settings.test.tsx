@@ -42,6 +42,8 @@ const OVERVIEW = {
     ratingAffectsFee: false,
     guardianConsent: "DESK_OR_GUARDIAN_ACCOUNT",
     smsSenderId: "RHBUEA",
+    smsDailyCapXaf: 5000,
+    smsAfterPushMinutes: 3,
     emailSenderName: "Regional Hospital Buea",
     firstAppointmentAt: "2026-09-19T08:12:40Z",
     regionPackLocked: true,

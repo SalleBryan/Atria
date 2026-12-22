@@ -112,6 +112,8 @@ def aws(hospitals=1, region_uplift=1.0, cognito="essentials"):
 # ---------------------------------------------------------------- SMS (the unknown that matters)
 SMS_PER_VISIT = {"reminder only": 1.0, "confirmation and reminder": 2.0, "plus queue moves and invitations": 2.7}
 SMS_RATES_XAF = {
+    "Now: AWS SNS as billed for Cameroon, 0.28821 USD (Sept and Oct 2026)": round(0.28821 * USD_XAF),
+    "SMSPRO, dearest published tier (smspro.cm, 2026-12-22)": 13,
     "A: carrier contract hope, 25 XAF (retail off-net tariff, ART 2023, a proxy not a quote)": 25,
     "B: lowest aggregator list, 0.142 EUR (BudgetSMS, MTN)": round(0.142 * EUR_XAF),
     "C: highest aggregator list, 0.317 USD (Twilio)": round(0.317 * USD_XAF),

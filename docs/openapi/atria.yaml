@@ -1613,6 +1613,31 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "502": { description: Fapshi status could not be verified. }
 
+  /webhooks/smspro:
+    post:
+      tags: [Settings]
+      operationId: receiveSmsproReport
+      summary: What SMSPRO says became of a text
+      description: |
+        Deployed only where SMSPRO is the SMS gateway (ADR 0024). The signature
+        is the HMAC-SHA256 of the exact body, in lowercase hexadecimal.
+      security:
+        - smsproWebhook: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event: { type: string, example: message.delivered }
+                message_id: { type: string }
+                error_code: { type: string }
+      responses:
+        "200": { description: Report acknowledged. }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /admin/clinics/{id}:
     patch:
       tags: [Settings]
@@ -2865,6 +2890,10 @@ components:
       type: apiKey
       in: header
       name: x-wh-secret
+    smsproWebhook:
+      type: apiKey
+      in: header
+      name: X-Signature
     cognito:
       type: http
       scheme: bearer
@@ -2939,6 +2968,8 @@ components:
         ratingAffectsFee: { type: boolean }
         guardianConsent: { type: string, enum: [DESK_OR_GUARDIAN_ACCOUNT] }
         smsSenderId: { type: string, pattern: "^[A-Za-z][A-Za-z0-9]{2,10}$" }
+        smsDailyCapXaf: { type: integer, minimum: 500, maximum: 1000000, description: "Most the hospital spends on SMS in a day" }
+        smsAfterPushMinutes: { type: integer, minimum: 0, maximum: 15, description: "Wait for a pushed queue notice to be opened before texting; 0 texts at once" }
         emailSenderName: { type: string, maxLength: 60 }
         firstAppointmentAt: { type: [string, "null"], format: date-time, readOnly: true }
         regionPackLocked: { type: boolean, readOnly: true }

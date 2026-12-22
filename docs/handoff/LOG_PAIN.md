@@ -118,3 +118,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - `atria-dev-trail` is the account's only CloudTrail trail that is logging. Do not remove it without starting another.
 - Checked: infra lint, tests and the synthesised templates against main. Backend, web and Flutter checks were not run locally, since nothing there changed.
 - The alarm and cost alert topics had no subscriber until today (the September confirmations had expired), and their policies let no service publish: `enforce_ssl` replaces a topic's default policy. Each topic now lets its own service in, CloudWatch or AWS Budgets, from this account only. Any new topic with `enforce_ssl` needs the same grant.
+
+## 2026-12-22 pain lane: SMS cost
+
+- Branch `fix/sms-cost`. New: `core/sms.py` (segments, prices, budget), `services/notify/smspro.py`, `services/notify/smspro_reports.py`, `infra/atria_infra/smspro.py`. Changed: the outbox marks a reminder rearranged after a queue move as told, the sender reserves the budget and pushes queue notices first, `GET /appointments/{id}/ticket` notes that the patient looked when a push is waiting. Settings `smsDailyCapXaf` and `smsAfterPushMinutes`.
+- Not verified: no text went through SMSPRO, and no push was tried on a real phone. eTech Keys has no documented response, so it has no adapter. Flutter untouched except generated seed data.

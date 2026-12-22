@@ -250,6 +250,41 @@ class Repository:
         )
         return int(str(response["Attributes"][field]))
 
+    def spend(self, key: Key, field: str, amount: int, *, limit: int, item: Item) -> bool:
+        """Add to a running total unless that would pass the limit. True if added.
+
+        Checked and added in one write, so two callers cannot both take the
+        last of a budget. `item` is what else the record holds when it is new.
+        """
+        if amount > limit:
+            return False
+        names = {"#f": field} | {f"#i{i}": name for i, name in enumerate(item)}
+        values: dict[str, Any] = {":amount": amount, ":room": limit - amount}
+        values |= {f":i{i}": value for i, value in enumerate(item.values())}
+        fields = ", ".join(f"#i{i} = :i{i}" for i in range(len(item)))
+        try:
+            self._table.update_item(
+                Key=key.as_item(),
+                UpdateExpression=f"SET {fields} ADD #f :amount",
+                ConditionExpression="attribute_not_exists(#f) OR #f <= :room",
+                ExpressionAttributeNames=names,
+                ExpressionAttributeValues=values,
+            )
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                return False
+            raise
+        return True
+
+    def give_back(self, key: Key, field: str, amount: int) -> None:
+        """Take off a running total what was added for something that did not happen."""
+        self._table.update_item(
+            Key=key.as_item(),
+            UpdateExpression="ADD #f :amount",
+            ExpressionAttributeNames={"#f": field},
+            ExpressionAttributeValues={":amount": -amount},
+        )
+
     def set_if_absent(self, key: Key, field: str, value: Any) -> bool:
         """Set one attribute on an existing item unless it already has one. True if set."""
         try:

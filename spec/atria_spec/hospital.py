@@ -473,6 +473,8 @@ TENANT_SETTINGS: dict[str, Any] = {
     "ratingAffectsFee": False,
     "guardianConsent": "DESK_OR_GUARDIAN_ACCOUNT",
     "smsSenderId": "RHBUEA",
+    "smsDailyCapXaf": 5000,
+    "smsAfterPushMinutes": 3,
     "emailSenderName": "Regional Hospital Buea",
     "patientNumberPrefix": "RHB",
 }

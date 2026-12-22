@@ -411,6 +411,9 @@ def ticket_outlook(principal: Principal, event: dict[str, Any]) -> dict[str, Any
     session_id = appointment.get("sessionId")
     if not session_id:
         raise NotFound("this booking is not a place in a queue")
+    if appointment.get("ticketAwaitedAt") and not principal.is_staff:
+        # Written only when a push is waiting on it, not at every refresh.
+        booking().ticket_opened(principal.tenant_id, appointment_id)
     store = sessions()
     session = store.session(principal.tenant_id, str(session_id))
     tickets = store.tickets(principal.tenant_id, str(session_id))

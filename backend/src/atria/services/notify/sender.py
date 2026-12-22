@@ -31,7 +31,7 @@ import boto3
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
 
-from atria.core import notices, reminders
+from atria.core import notices, reminders, sms
 from atria.core.errors import Conflict
 from atria.data import keys
 from atria.data.booking import Booking
@@ -39,7 +39,7 @@ from atria.data.messages import SCHEDULED, Messages
 from atria.data.people import People
 from atria.data.repository import Item, Repository
 from atria.data.settings import Settings
-from atria.services.notify import push
+from atria.services.notify import push, smspro
 
 logger = Logger(service="atria-sender")
 
@@ -57,6 +57,9 @@ APP_URL = os.environ.get("APP_URL", "")
 # SES reports what became of each email through this configuration set
 # (FR-MSG-04). Unset, an email is still sent, and simply reported on by no one.
 CONFIGURATION_SET = os.environ.get("NOTICE_CONFIGURATION_SET", "")
+
+# Which gateway carries texts in this deployment (ADR 0024).
+SMS_PROVIDER = os.environ.get("SMS_PROVIDER", sms.SNS)
 
 SCHEDULE_GROUP = os.environ.get("SCHEDULE_GROUP", "")
 SCHEDULER_ROLE_ARN = os.environ.get("SCHEDULER_ROLE_ARN", "")
@@ -164,6 +167,8 @@ def invite_closed(appointment: dict[str, Any], now: dt.datetime) -> bool:
 
 
 def permanent(exc: Exception) -> bool:
+    if isinstance(exc, smspro.SmsproError):
+        return exc.permanent
     return isinstance(exc, ClientError) and exc.response["Error"]["Code"] in PERMANENT
 
 
@@ -244,7 +249,34 @@ def compose_for(
 
 
 # ------------------------------------------------------------------ sending
-def provider_send(notice: notices.Notice, recipient: str) -> str:
+def send_sms(text: str, recipient: str, *, provider: str, sender_id: str) -> str:
+    """Hand one text to its gateway and return the gateway's identifier."""
+    if provider == sms.SMSPRO:
+        if not sender_id:
+            raise RuntimeError("SMSPRO needs the hospital's SMS sender name")
+        return smspro.send(recipient, text, sender=sender_id)
+    # SNS sends without the hospital's name: a name no network has registered
+    # to this AWS account can have the message dropped.
+    response = sns().publish(
+        PhoneNumber=recipient,
+        Message=text,
+        MessageAttributes={
+            # Transactional, not promotional: an appointment reminder is not
+            # marketing, and carriers route the two differently (FR-REM-03).
+            "AWS.SNS.SMS.SMSType": {"DataType": "String", "StringValue": "Transactional"},
+        },
+    )
+    return str(response.get("MessageId") or "")
+
+
+class OverBudgetError(Exception):
+    """The tenant's SMS budget for the day has no room for this text."""
+
+    def __init__(self) -> None:
+        super().__init__("the day's SMS budget is used up")
+
+
+def provider_send(notice: notices.Notice, recipient: str, tenant_id: str) -> str:
     """Hand one notice to its provider and return the provider's identifier."""
     if notice.channel == "EMAIL":
         if not SENDER:
@@ -267,24 +299,130 @@ def provider_send(notice: notices.Notice, recipient: str) -> str:
             request["ConfigurationSetName"] = CONFIGURATION_SET
         response = ses().send_email(**request)
         return str(response.get("MessageId") or "")
-    response = sns().publish(
-        PhoneNumber=recipient,
-        Message=notice.body,
-        MessageAttributes={
-            # Transactional, not promotional: an appointment reminder is not
-            # marketing, and carriers route the two differently (FR-REM-03).
-            "AWS.SNS.SMS.SMSType": {"DataType": "String", "StringValue": "Transactional"},
+    tenant = booking().tenant(tenant_id)
+    provider = sms.provider_for(recipient, SMS_PROVIDER)
+    cost = sms.cost_xaf(notice.body, provider)
+    day = booking().now().astimezone(zone_for(tenant_id)).date().isoformat()
+    if not messages().reserve_sms(tenant_id, day, cost, cap=sms.daily_cap(tenant)):
+        raise OverBudgetError
+    try:
+        return send_sms(
+            notice.body,
+            recipient,
+            provider=provider,
+            sender_id=str(tenant.get("smsSenderId") or ""),
+        )
+    except Exception:
+        messages().release_sms(tenant_id, day, cost)
+        raise
+
+
+# The notices pushed first and texted only if the push is not opened: both send
+# the patient to their live ticket, and both are sent while they are waiting.
+PUSH_FIRST = (notices.QUEUE_MOVED, notices.EARLY_CALL_INVITE)
+
+
+def pushed_first(
+    job: dict[str, Any], *, message_id: str | None, queued_at: dt.datetime | None
+) -> bool:
+    """Push a queue notice and arrange its text for later. False: text it now.
+
+    Anything that goes wrong here is a reason to text now, never a reason to
+    say nothing.
+    """
+    if job.get("kind") not in PUSH_FIRST or not message_id:
+        return False
+    try:
+        return _push_and_wait(job, message_id=message_id, queued_at=queued_at)
+    except Exception:
+        logger.exception(
+            "could not push first, texting now", extra={"appointmentId": job.get("appointmentId")}
+        )
+        return False
+
+
+def _push_and_wait(job: dict[str, Any], *, message_id: str, queued_at: dt.datetime | None) -> bool:
+    data = booking()
+    tenant_id, appointment_id = str(job["tenantId"]), str(job["appointmentId"])
+    wait = dt.timedelta(minutes=sms.push_wait_minutes(data.tenant(tenant_id)))
+    if not wait:
+        return False
+    appointment = data.appointment(tenant_id, appointment_id)
+    kind, now = str(job["kind"]), data.now()
+    if not still_worth_sending(kind, str(appointment.get("state") or "")):
+        return False
+    # An invitation that closes before the wait is over cannot wait.
+    if kind == notices.EARLY_CALL_INVITE and invite_closed(appointment, now + wait):
+        return False
+    profile = data.patient_profile(tenant_id, str(appointment["patientProfileId"]))
+    if profile.get("guardianPersonId"):
+        # The text goes to the guardian, whom a push to the patient never reaches.
+        return False
+
+    # Marked before the push goes, so a ticket opened at once still counts.
+    pushed_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    data.await_ticket_opened(tenant_id, appointment_id, at=pushed_at)
+    if not push_notice(job):
+        return False
+
+    person, recipient = recipient_for(profile, "SMS")
+    logged_at = queued_at or now
+    log_id = f"ml-{message_id}"
+    messages().scheduled(
+        tenant_id=tenant_id,
+        notice=compose_for(tenant_id, appointment, person, kind, "SMS"),
+        recipient_person_id=str(person["personId"]),
+        recipient=recipient or "",
+        appointment_id=appointment_id,
+        message_log_id=log_id,
+        at=logged_at,
+        clinic_id=appointment.get("clinicId"),
+    )
+    send_later(
+        f"text-{message_id}",
+        now + wait,
+        {
+            **job,
+            "messageLogId": log_id,
+            "loggedAt": logged_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "pushedAt": pushed_at,
         },
     )
-    return str(response.get("MessageId") or "")
+    return True
+
+
+def no_longer_needed(job: dict[str, Any]) -> str | None:
+    """Why the text behind a push need not go, or None when it must."""
+    appointment = booking().appointment(str(job["tenantId"]), str(job["appointmentId"]))
+    opened = appointment.get("ticketOpenedAt")
+    if opened and str(opened) >= str(job["pushedAt"]):
+        return "the patient opened their ticket after the push"
+    window = job.get("window")
+    if window and window != appointment.get("arrivalWindowStart"):
+        return "the queue moved again, and that move has its own notice"
+    return None
 
 
 def send_notice(
     job: dict[str, Any], *, message_id: str | None, queued_at: dt.datetime | None
 ) -> str:
     """Send one notice, or say why it was not sent, and push it where allowed."""
+    if job.get("pushedAt"):
+        reason = no_longer_needed(job)
+        if reason:
+            close_scheduled(
+                {
+                    "tenantId": job["tenantId"],
+                    "sentAt": job.get("loggedAt"),
+                    "messageLogId": job.get("messageLogId"),
+                },
+                reason=reason,
+            )
+            return "read"
+    elif pushed_first(job, message_id=message_id, queued_at=queued_at):
+        return "pushed"
     outcome = send_on_channel(job, message_id=message_id, queued_at=queued_at)
-    if outcome in ("sent", "no-address", "refused") and pushes(job):
+    if outcome in ("sent", "no-address", "refused", "over-budget") and pushes(job):
         push_notice(job)
     return outcome
 
@@ -296,13 +434,15 @@ def pushes(job: dict[str, Any]) -> bool:
     email copy is itself an email job; pushing from the email job alone gives
     each notice one push. A queue move is texted only, so it pushes itself.
     """
-    if job.get("kind") in (notices.QUEUE_MOVED, notices.EARLY_CALL_INVITE):
-        return True
+    if job.get("kind") in PUSH_FIRST:
+        return not job.get("pushedAt")
     return job.get("channel") == "EMAIL"
 
 
-def push_notice(job: dict[str, Any]) -> None:
-    """Push the short (SMS) wording of a notice to the patient. Never raises."""
+def push_notice(job: dict[str, Any]) -> int:
+    """Push the short (SMS) wording of a notice to the patient. Never raises.
+
+    Returns how many of the patient's browsers took it."""
     try:
         tenant_id = str(job["tenantId"])
         data = booking()
@@ -313,7 +453,7 @@ def push_notice(job: dict[str, Any]) -> None:
         channel = "SMS" if notices.available(kind, "SMS") else "EMAIL"
         notice = compose_for(tenant_id, appointment, person, kind, channel)
         title = notice.subject or "Atria"
-        push.notify(
+        return push.notify(
             str(person["personId"]),
             title=title,
             body=notice.body[:240],
@@ -323,6 +463,7 @@ def push_notice(job: dict[str, Any]) -> None:
         logger.exception(
             "the push could not be sent", extra={"appointmentId": job.get("appointmentId")}
         )
+        return 0
 
 
 def send_on_channel(
@@ -399,7 +540,16 @@ def send_on_channel(
         clinic_id=appointment.get("clinicId"),
     )
     try:
-        provider_id = provider_send(notice, recipient)
+        provider_id = provider_send(notice, recipient, tenant_id)
+    except OverBudgetError as exc:
+        # Listed with the failures, so the desk phones. Not retried: the budget
+        # is no bigger in a minute, and tomorrow the notice is stale.
+        messages().failed(log, reason=str(exc))
+        logger.warning(
+            "SMS budget used up", extra={"tenantId": tenant_id, "appointmentId": appointment_id}
+        )
+        email_the_reminder(job, message_id=message_id, queued_at=queued_at)
+        return "over-budget"
     except Exception as exc:
         messages().failed(log, reason=f"{type(exc).__name__}: {exc}")
         if permanent(exc):
@@ -474,7 +624,10 @@ def schedule_reminder(job: dict[str, Any], *, queued_at: dt.datetime | None) -> 
     logged_at = queued_at or data.now()
     decided = reminders.plan(start, now=data.now(), zone=zone, lead=reminders.lead_for(tenant))
 
-    if decided.send_now:
+    if decided.send_now and job.get("told"):
+        # A queue move on the day: the patient has just been given the new time.
+        outcome = "told"
+    elif decided.send_now:
         # FR-REM-06: too close for a reminder, so the confirmation goes by SMS
         # now instead of a reminder later.
         outcome = send_notice(
@@ -506,6 +659,40 @@ def schedule_reminder(job: dict[str, Any], *, queued_at: dt.datetime | None) -> 
                 second=True,
             )
     return outcome
+
+
+def send_later(name: str, when: dt.datetime, job: dict[str, Any]) -> None:
+    """Put one job back on the outbox at a time, in its appointment's own group.
+
+    The name makes it safe to repeat: a second schedule of the same name is
+    the retry of the job that made the first."""
+    target: dict[str, Any] = {
+        "Arn": OUTBOX_QUEUE_ARN,
+        "RoleArn": SCHEDULER_ROLE_ARN,
+        "Input": json.dumps(job, separators=(",", ":")),
+        "SqsParameters": {"MessageGroupId": str(job["appointmentId"])},
+        "RetryPolicy": {
+            "MaximumEventAgeInSeconds": int(REMINDER_MAX_AGE.total_seconds()),
+            "MaximumRetryAttempts": 10,
+        },
+    }
+    if REMINDER_FAILURES_ARN:
+        target["DeadLetterConfig"] = {"Arn": REMINDER_FAILURES_ARN}
+    try:
+        scheduler().create_schedule(
+            Name=name,
+            GroupName=SCHEDULE_GROUP,
+            ScheduleExpression=reminders.at_expression(when),
+            ScheduleExpressionTimezone="UTC",
+            FlexibleTimeWindow={"Mode": "OFF"},
+            # A one-time schedule removes itself once it has fired.
+            ActionAfterCompletion="DELETE",
+            Target=target,
+        )
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "ConflictException":
+            raise
+        # Already created by an earlier attempt of this same job.
 
 
 def arrange(
@@ -547,33 +734,7 @@ def arrange(
         "messageLogId": log_id,
         "loggedAt": logged_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
-    target: dict[str, Any] = {
-        "Arn": OUTBOX_QUEUE_ARN,
-        "RoleArn": SCHEDULER_ROLE_ARN,
-        "Input": json.dumps(body, separators=(",", ":")),
-        "SqsParameters": {"MessageGroupId": appointment_id},
-        "RetryPolicy": {
-            "MaximumEventAgeInSeconds": int(REMINDER_MAX_AGE.total_seconds()),
-            "MaximumRetryAttempts": 10,
-        },
-    }
-    if REMINDER_FAILURES_ARN:
-        target["DeadLetterConfig"] = {"Arn": REMINDER_FAILURES_ARN}
-    try:
-        scheduler().create_schedule(
-            Name=name,
-            GroupName=SCHEDULE_GROUP,
-            ScheduleExpression=reminders.at_expression(fire_at),
-            ScheduleExpressionTimezone="UTC",
-            FlexibleTimeWindow={"Mode": "OFF"},
-            # A one-time schedule removes itself once it has fired.
-            ActionAfterCompletion="DELETE",
-            Target=target,
-        )
-    except ClientError as exc:
-        if exc.response["Error"]["Code"] != "ConflictException":
-            raise
-        # Already created by an earlier attempt of this same job.
+    send_later(name, fire_at, body)
 
     # FR-REM-01: the reference is stored on the appointment. Setting the same
     # values again on a retry is harmless, and the state is untouched, so the

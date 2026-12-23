@@ -197,3 +197,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 ## 2026-12-24 pain lane: old status colours back
 
 - Branch `fix/restore-status-colours`. The owner saw PR 60 and kept the old colours, so its web changes are reverted in full.
+
+## 2026-12-24 pain lane: the administrator's dashboard
+
+- Branch `feat/admin-dashboard`, web only. The rules are in the handoff, section 8.
+- Fixed on the way: the old overview counted a bounced email twice (`failed` already holds it); on an upright tablet a long list of doctors could run under the manager's list.
+- `/console/staff?status=awaiting` and `/console/onboarding?unit=` now open where they say.
+- Checked: the full web set, 12 sizes, a new hospital, a calm one, and a failed reading in tests. Not checked: the real hospital's data, a screen reader, a native reading of the French and Pidgin. The menu and the pages behind it are still English only.

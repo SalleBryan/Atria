@@ -9,12 +9,11 @@
  * column beside them.
  */
 
-import { type ComponentType, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ComponentType, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
-import { api, type Me } from "../api/client";
-import { startPolling } from "../api/network";
+import type { Me } from "../api/client";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { Alert, Calendar, Chart, Check, ChevronRight, Clock, Close, ListOrdered, Mail, Search, User } from "../components/icons";
@@ -24,51 +23,19 @@ import { rank } from "../components/SearchSuggest";
 import { useTier } from "../layout/fit";
 import { initials } from "../patient/data";
 import { dayLong } from "../patient/homeText";
-import { DayHead, DeskCard, useDay } from "./dayParts";
+import { DayHead, DeskCard, NeedCard, useDay } from "./dayParts";
 import { doctor, joinDirectory, mondayOf, noonOf, today, useStaffData } from "./data";
 import { groupOf, sortDay } from "./deskView";
 import { runsQueue } from "./Queue";
 import { type Roster, type RosterRow, ROSTER_STATUS } from "./Roster";
 import { Snackbar } from "./Snackbar";
 import { type Need, needsOf, openFirst } from "./unitView";
+import { type Live, useLive } from "./useLive";
 
 type Show = "needs" | "doctors" | "visits" | "moves" | "check";
 const SHOWS: readonly Show[] = ["needs", "doctors", "visits", "moves", "check"];
-const REFRESH_MS = 60_000;
 /** The day is nearly full from here: the bar changes colour, as on the roster. */
 const NEARLY_FULL = 0.85;
-
-type Live<T> = { status: "loading" } | { status: "failed" } | { status: "ready"; data: T };
-
-/** A reading kept fresh while it is on screen. One that worked stays when a later one fails. */
-function useLive<T>(path: string | null): { live: Live<T>; again: () => void } {
-  const [held, setHeld] = useState<{ path: string | null; live: Live<T> }>({ path, live: { status: "loading" } });
-  const [turn, setTurn] = useState(0);
-  useEffect(() => {
-    if (!path) return;
-    let on = true;
-    const read = () =>
-      api<T>(path).then(
-        (data) => {
-          if (on) setHeld({ path, live: { status: "ready", data } });
-        },
-        (caught: unknown) => {
-          if (on) setHeld((was) => (was.path === path && was.live.status === "ready" ? was : { path, live: { status: "failed" } }));
-          throw caught;
-        },
-      );
-    const stop = startPolling(read, REFRESH_MS, { immediate: true });
-    return () => {
-      on = false;
-      stop();
-    };
-  }, [path, turn]);
-  const again = useCallback(() => {
-    setHeld({ path, live: { status: "loading" } });
-    setTurn((n) => n + 1);
-  }, [path]);
-  return { live: held.path === path ? held.live : { status: "loading" }, again };
-}
 
 export function UnitBoard({ me }: { me: Me }) {
   const { t, i18n } = useTranslation(["unit", "desk"]);
@@ -366,29 +333,6 @@ function NeedRow({ need, name, onOpen }: { need: Need; name: string; onOpen: () 
         </RippleButton>
       )}
     </NeedCard>
-  );
-}
-
-function NeedCard({
-  icon: IconComponent,
-  title,
-  body,
-  children,
-}: {
-  icon: ComponentType<{ size?: number }>;
-  title: string;
-  body: string;
-  children: ReactNode;
-}) {
-  return (
-    <article className="unit-need">
-      <span className="unit-need-icon" aria-hidden="true">
-        <IconComponent size={20} />
-      </span>
-      <h3>{title}</h3>
-      <p>{body}</p>
-      {children}
-    </article>
   );
 }
 

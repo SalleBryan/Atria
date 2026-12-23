@@ -1,0 +1,132 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "add": "Add staff",
+  "addShort": "Staff",
+  "checking": "Dey check di hospital",
+  "tab": {
+    "needs": "Need yu",
+    "units": "Unit dem",
+    "changes": "Change dem"
+  },
+  "week": {
+    "label": "Dis week",
+    "loading": "Dey read di week",
+    "broken": "We no fit read di week",
+    "none": "Nobody don book yet",
+    "came_one": "{{attended}} for {{count}} patient come",
+    "came_other": "{{attended}} for {{count}} patient come",
+    "booked_one": "{{count}} visit don book",
+    "booked_other": "{{count}} visit don book",
+    "sent_one": "{{count}} message go",
+    "sent_other": "{{count}} message go",
+    "failed_one": "{{count}} fail",
+    "failed_other": "{{count}} fail",
+    "noneFailed": "none fail",
+    "report": "Report for di week",
+    "fresh": "Start with yua first unit",
+    "freshBody": "Then add di visit type, price and doctor dem, and patient fit book.",
+    "first": "Add unit"
+  },
+  "units": {
+    "loading": "Dey load di unit dem",
+    "broken": "We no fit load di unit dem",
+    "none": "No unit yet",
+    "noneBody": "Any unit wey yu add go show here with di visit dem and how many patient come.",
+    "unready": "E never ready for book",
+    "gap": "No doctor {{day}}",
+    "gaps_one": "No doctor for {{count}} day next week",
+    "gaps_other": "No doctor for {{count}} day next week",
+    "visits_one": "{{count}} visit",
+    "visits_other": "{{count}} visit",
+    "came_one": "{{attended}} for {{count}} come",
+    "came_other": "{{attended}} for {{count}} come",
+    "unknown": "We no fit read visit",
+    "share": "How many patient come {{name}}",
+    "setup": "Set up unit",
+    "setupBody": "See wetin remain for each unit"
+  },
+  "leave": {
+    "title": "{{name}} no go dey next week",
+    "body_one": "{{count}} patient still book with dem, {{from}} to {{to}}. Move or cancel di visit.",
+    "body_other": "{{count}} patient still book with dem, {{from}} to {{to}}. Move or cancel di visit dem.",
+    "bodyDay_one": "{{count}} patient still book with dem {{day}}. Move or cancel di visit.",
+    "bodyDay_other": "{{count}} patient still book with dem {{day}}. Move or cancel di visit dem.",
+    "do": "See dia visit"
+  },
+  "cover": {
+    "title": "{{name}} get day wey no doctor dey",
+    "body": "Di unit open but no doctor go work: {{days}}.",
+    "titleMany_one": "{{count}} unit get day wey no doctor dey",
+    "titleMany_other": "{{count}} unit get day wey no doctor dey",
+    "bodyMany": "Dem open, but no doctor go work: {{units}}.",
+    "do": "See di week"
+  },
+  "messages": {
+    "title_one": "{{count}} message fail today",
+    "title_other": "{{count}} message fail today",
+    "body": "Di patient dem fit no know about dia visit. Desk fit call dem.",
+    "do": "See message"
+  },
+  "setup": {
+    "title": "{{name}} never ready for book",
+    "body": "Wetin remain: {{lacks}}.",
+    "titleMany_one": "{{count}} unit never ready for book",
+    "titleMany_other": "{{count}} unit never ready for book",
+    "bodyMany": "{{units}}.",
+    "do": "Finish am"
+  },
+  "lack": {
+    "details": "address, phone and time",
+    "types": "visit type",
+    "fees": "price",
+    "doctors": "doctor"
+  },
+  "accounts": {
+    "title_one": "{{count}} person never sign in",
+    "title_other": "{{count}} people never sign in",
+    "body": "Dia account ready, but dem never use di first password.",
+    "do": "See who"
+  },
+  "unread": {
+    "title": "We no fit check some things",
+    "body": "We no fit read next week doctor dem, di message or di account dem."
+  },
+  "calm": {
+    "title": "Nothing need yu now",
+    "body": "Doctor wey no dey with patient wey book, day without doctor, message wey fail and unit wey never finish go show here.",
+    "new": "When unit open, day without doctor and message wey fail go show here."
+  },
+  "changes": {
+    "loading": "Dey load di change dem",
+    "broken": "We no fit load di change dem",
+    "none": "No change yet",
+    "noneBody_one": "Wetin administrator change dey show here for {{count}} day.",
+    "noneBody_other": "Wetin administrator change dey show here for {{count}} day.",
+    "all": "Audit log",
+    "allBody": "Wetin everybody do, day by day"
+  },
+  "action": {
+    "staff_create": "Created a staff account",
+    "staff_update_roles": "Changed a role",
+    "staff_suspend": "Suspended an account",
+    "staff_reset_password": "Issued a temporary password",
+    "staff_update_profile": "Corrected clinician details",
+    "staff_priority_allowance": "Changed a priority allowance",
+    "settings_tenant": "Changed hospital settings",
+    "settings_unit": "Changed a unit",
+    "settings_unit_create": "Added a unit",
+    "settings_unit_delete": "Removed a unit",
+    "settings_type_create": "Added a visit type",
+    "settings_type_change": "Changed a visit type",
+    "settings_form_create": "Added an intake form",
+    "settings_form_change": "Changed an intake form",
+    "settings_fee_band": "Changed a fee",
+    "availability_time_off": "Took time off",
+    "appointment_create": "Booked a visit",
+    "appointment_cancel": "Cancelled a visit",
+    "appointment_reschedule": "Moved a visit",
+    "appointment_arrive": "Recorded an arrival",
+    "patient_create": "Registered a patient",
+    "audit_export": "Exported the audit log"
+  }
+}

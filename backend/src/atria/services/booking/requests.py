@@ -1,9 +1,11 @@
-"""Procedure requests and the inbox that sizes and places them (FR-BKG-14, FR-STF-15).
+"""The inbox of procedure requests still waiting for an answer (FR-STF-15).
 
-    POST /procedure-requests             a patient asks for a procedure; no time is held
     GET  /clinics/{id}/requests          the unit's inbox of requests waiting
     POST /appointments/{id}/place        staff size it and place it: a clinician and a time
     POST /appointments/{id}/decline      staff decline it, with a reason the patient reads
+
+Patients no longer request procedures (ADR 0025): staff book them. What was
+asked before that is kept and answered here, so nobody's request is dropped.
 
 A request is an appointment in REQUESTED, holding no units, filed on the
 unit's request list (clinicDay <unit>#REQUESTS) so the inbox is one query.
@@ -18,98 +20,18 @@ from typing import Any
 
 from atria.core import booking as rules
 from atria.core import lifecycle, permissions
-from atria.core import settings as setting_rules
 from atria.core.errors import Conflict, Forbidden, Invalid
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
-from atria.data.booking import LOCK_GRACE, event_item, lock_item, reference
-from atria.data.people import People, new_id
+from atria.data.booking import LOCK_GRACE, event_item, lock_item
+from atria.data.people import People
 from atria.http import requests
 from atria.http.views import appointment_view
 from atria.services.booking.appointments import booking, role_used
 
 REQUESTS = "REQUESTS"
 MAX_NOTE = 500
-
-
-def request(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
-    """A patient asks for a procedure a unit offers to be requested."""
-    if principal.patient_profile_id is None:
-        raise Invalid("this account holds no patient profile")
-    caller = principal.as_patient() if principal.is_staff else principal
-    body = requests.json_body(event)
-    data = booking()
-    clinic_id = str(body.get("clinicId") or "")
-    data.clinic(caller.tenant_id, clinic_id)
-    subject = Subject(
-        tenant_id=caller.tenant_id,
-        patient_profile_id=caller.patient_profile_id,
-        clinic_id=clinic_id,
-    )
-    permissions.require(caller, "procedure.request", subject)
-    kind = data.appointment_type(caller.tenant_id, str(body.get("appointmentTypeId") or ""))
-    if (
-        not kind.get("patientRequestable")
-        or kind.get("serviceLine") != "PROCEDURE"
-        or not kind.get("active", True)
-    ):
-        raise Invalid("that is not a procedure a patient can request")
-    if not setting_rules.offered_at(kind, clinic_id):
-        raise Invalid("that unit does not offer this procedure")
-    note = str(body.get("note") or "").strip()
-    if len(note) > MAX_NOTE:
-        raise Invalid(f"the note is at most {MAX_NOTE} characters")
-    lifecycle.require("appointment", None, "REQUESTED")
-
-    now = rules.instant(data.now())
-    appointment_id = new_id("a")
-    item = {
-        "type": "APPOINTMENT",
-        "appointmentId": appointment_id,
-        "reference": reference(appointment_id),
-        "tenantId": caller.tenant_id,
-        "clinicId": clinic_id,
-        "patientProfileId": caller.patient_profile_id,
-        "appointmentTypeId": kind["appointmentTypeId"],
-        # No clinicianProfileId until placed: an index key is absent, never null.
-        "sessionId": None,
-        # No time is held. The request is filed at when it was made, so the
-        # patient's list and the inbox order it, and is marked as a request.
-        "startAt": now,
-        "endAt": now,
-        "clinicDay": f"{clinic_id}#{REQUESTS}",
-        "state": "REQUESTED",
-        "channel": "ONLINE",
-        "bookedByPersonId": caller.person_id,
-        "bookedByRole": None,
-        "requestNote": note or None,
-        "version": 1,
-        "createdAt": now,
-    }
-    first = event_item(
-        appointment_id=appointment_id,
-        tenant_id=caller.tenant_id,
-        kind="REQUESTED",
-        from_state=None,
-        to_state="REQUESTED",
-        actor_person_id=caller.person_id,
-        actor_role=None,
-        reason=None,
-        occurred_at=now,
-    )
-    data.repository.write_together(
-        [
-            (keys.appointment(caller.tenant_id, appointment_id), item),
-            (
-                keys.appointment_event(
-                    caller.tenant_id, appointment_id, now, str(first["appointmentEventId"])
-                ),
-                first,
-            ),
-        ]
-    )
-    return appointment_view(item)
 
 
 def inbox(principal: Principal, event: dict[str, Any], *, people: People) -> dict[str, Any]:

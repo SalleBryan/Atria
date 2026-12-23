@@ -72,7 +72,6 @@ MODEL = {
     ("durationUnits", "int", "", "In grid units. Null for queued general consultations"),
     ("bufferUnits", "int", "", "Turnaround held after the appointment"),
     ("bookableBy", "enum", "", "PATIENT, STAFF, BOTH. Procedures are STAFF. D-05"),
-    ("patientRequestable", "bool", "", "Lets a patient raise a REQUESTED procedure. D-05"),
     ("minNoticeMinutes", "int", "", ""),
     ("maxAdvanceDays", "int", "", ""),
     ("cancellationWindowMinutes", "int", "", "Boundary between in window and late. D-07"),

@@ -88,7 +88,6 @@ TYPE_FIELDS = (
     "minNoticeMinutes",
     "maxAdvanceDays",
     "cancellationWindowMinutes",
-    "patientRequestable",
     "clinicIds",
     "intakeFormId",
 )
@@ -147,17 +146,17 @@ def list_clinics(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
 def list_appointment_types(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     """What the caller can book, with the grid its lengths are counted in.
 
-    A patient is shown only what a patient may book: a procedure is sized and
-    placed by staff (ADR 0005), so offering it would only lead to a refusal.
+    A patient is shown what a patient may book, and the procedures staff book
+    for them (ADR 0025), so a procedure in their visits has its name.
     """
     permissions.require(principal, "patient.read")
     found = catalogue().appointment_types(principal.tenant_id)
     if not principal.is_staff:
-        # Staff-only types stay hidden, except a procedure a patient may request (FR-BKG-14).
         found = [
             t
             for t in found
-            if str(t.get("bookableBy", "BOTH")).upper() != "STAFF" or t.get("patientRequestable")
+            if str(t.get("bookableBy", "BOTH")).upper() != "STAFF"
+            or t.get("serviceLine") == "PROCEDURE"
         ]
     minutes = rules.grid_unit_minutes(booking().tenant(principal.tenant_id))
     shown, more = paging.page(found, event)

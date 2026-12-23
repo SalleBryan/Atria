@@ -144,10 +144,12 @@ describe("FindCare", () => {
     renderFindCare();
     const routes = await screen.findByRole("navigation", { name: "Other ways to be seen" });
     expect(await within(routes).findByText("Next places tomorrow, morning")).toBeInTheDocument();
-    const [first, second] = within(routes).getAllByRole("link");
+    const [first, ...others] = within(routes).getAllByRole("link");
     expect(first).toHaveTextContent("See a doctor");
     expect(first).toHaveAttribute("href", "/find-care/queue");
-    expect(second).toHaveTextContent("Request a procedure");
+    // A procedure is booked by staff, never asked for here (ADR 0025).
+    expect(others).toHaveLength(0);
+    expect(screen.queryByText(/procedure/i)).not.toBeInTheDocument();
   });
 
   it("says nothing about places when the sessions could not be read", async () => {

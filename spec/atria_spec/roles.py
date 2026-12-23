@@ -49,8 +49,6 @@ MATRIX = {
                              "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"none"},
  "procedure.size_and_place":{"PATIENT":"none","RECEPTIONIST":"none","CLINICIAN":"own",
                              "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"none"},
- "procedure.request":       {"PATIENT":"own","RECEPTIONIST":"clinic","CLINICIAN":"clinic",
-                             "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"none"},
 
  # ---- clinical context ----------------------------------------------------
  "care_context.read":       {"PATIENT":"own","RECEPTIONIST":"none","CLINICIAN":"own",

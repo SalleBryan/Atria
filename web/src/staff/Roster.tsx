@@ -20,7 +20,7 @@ import { clock, initials } from "../patient/data";
 import { doctor, roleOf, useStaffData } from "./data";
 import { sentence } from "./labels";
 
-interface RosterRow {
+export interface RosterRow {
   clinicianProfileId: string;
   givenName: string | null;
   familyName: string | null;
@@ -35,7 +35,7 @@ interface RosterRow {
   load: number | null;
 }
 
-interface Roster {
+export interface Roster {
   clinicId: string;
   date: string;
   clinicians: RosterRow[];

@@ -180,3 +180,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/doctor-day-redesign`, web only. The state is in the handoff, section 8. No permission or endpoint changed.
 - Dev preview: `as=clinician` and `as=surgeon` are given the day's visits as their own; `&day=busy|free|done|none` picks the moment. `as=gp&day=busy` has a patient called from the queue.
 - Checked: the full web set, and 12 sizes from 344 to 1440 wide with synthetic data. Not checked: a real doctor's calendar, and a screen reader. The French and Pidgin text needs a speaker's review. Flutter untouched.
+
+## 2026-12-23 pain lane: the unit manager's day
+
+- Branch `feat/unit-manager-dashboard`, web only. The state is in the handoff, section 8. No permission or endpoint changed.
+- `DaySchedule.test.tsx` now signs in an administrator, the only role left on that page, and expects no cancel button: the role may not cancel.
+- Dev preview: `as=manager&day=busy` has a doctor on leave with patients booked, a visit without a time and failed messages; `&day=free` has nothing in trouble. A unit's day now includes its queue tickets, as the API does.
+- Checked: the full web set, and 12 sizes from 344 to 1440 wide with synthetic data. Not checked: a real unit's data, and a screen reader. The French and Pidgin text needs a speaker's review. Flutter untouched.

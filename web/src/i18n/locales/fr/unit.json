@@ -1,0 +1,92 @@
+{
+  "tab": {
+    "needs": "À régler",
+    "doctors": "Médecins",
+    "visits": "Visites"
+  },
+  "showAll": "{{name}}. Afficher toutes les visites",
+  "now": {
+    "label": "L'unité",
+    "none": "Personne n'a rendez-vous",
+    "booked_one": "{{count}} visite réservée",
+    "booked_other": "{{count}} visites réservées",
+    "left_one": "{{count}} patient encore à voir",
+    "left_other": "{{count}} patients encore à voir",
+    "over": "Plus personne n'est attendu",
+    "seen": "Tous les patients ont été vus",
+    "onShift_one": "{{working}} médecin sur {{count}} en service",
+    "onShift_other": "{{working}} médecins sur {{count}} en service",
+    "working_one": "{{working}} médecin sur {{count}} au travail",
+    "working_other": "{{working}} médecins sur {{count}} au travail",
+    "split": "{{here}} sur place, {{coming}} à venir"
+  },
+  "away": {
+    "title": "{{name}} est absent",
+    "body_one": "{{count}} patient a encore rendez-vous. Déplacez ou annulez la visite.",
+    "body_other": "{{count}} patients ont encore rendez-vous. Déplacez ou annulez les visites.",
+    "do": "Voir ses visites",
+    "titlePart": "{{name}} s'absente une partie de la journée",
+    "bodyPart_one": "{{count}} patient a rendez-vous pendant ce temps. Déplacez ou annulez la visite.",
+    "bodyPart_other": "{{count}} patients ont rendez-vous pendant ce temps. Déplacez ou annulez les visites."
+  },
+  "moves": {
+    "short": "Nouvelle heure à choisir",
+    "title_one": "{{count}} patient attend une nouvelle heure",
+    "title_other": "{{count}} patients attendent une nouvelle heure",
+    "body": "Leur heure a été retirée. Ils peuvent en choisir une autre, ou vous pouvez le faire pour eux.",
+    "do": "Voir qui",
+    "none": "Personne n'attend une nouvelle heure",
+    "noneBody": "Les patients dont l'heure est retirée restent ici jusqu'à ce qu'ils en aient une autre."
+  },
+  "check": {
+    "title_one": "{{count}} visite sans arrivée notée",
+    "title_other": "{{count}} visites sans arrivée notée",
+    "body": "L'heure est passée. Dites si la personne est venue.",
+    "do": "Vérifier",
+    "none": "Plus rien à vérifier",
+    "noneBody": "Les visites terminées sans arrivée notée apparaissent ici."
+  },
+  "messages": {
+    "title_one": "{{count}} message en échec aujourd'hui",
+    "title_other": "{{count}} messages en échec aujourd'hui",
+    "body": "Les patients ne sont peut-être pas informés. L'accueil peut les appeler.",
+    "do": "Voir les messages"
+  },
+  "unread": {
+    "title": "Certaines vérifications ont échoué",
+    "body": "Les heures des médecins ou les messages du jour n'ont pas pu être lus."
+  },
+  "calm": {
+    "title": "Rien à régler pour l'instant",
+    "body": "Les médecins absents avec des patients, les visites sans heure et les messages en échec apparaissent ici."
+  },
+  "week": {
+    "title": "Cette semaine",
+    "came_one": "{{attended}} patient sur {{count}} est venu",
+    "came_other": "{{attended}} patients sur {{count}} sont venus"
+  },
+  "empty": {
+    "doctor": "Ses visites de ce jour seront listées ici."
+  },
+  "doctors": {
+    "loading": "Chargement des médecins",
+    "broken": "Les médecins n'ont pas pu être chargés",
+    "none": "Aucun médecin dans cette unité",
+    "noneBody": "Un administrateur les ajoute dans Comptes du personnel. Leurs heures et visites apparaissent ensuite ici.",
+    "hours": "{{from}} à {{to}}",
+    "notWorking": "Ne travaille pas",
+    "visits_one": "{{count}} visite",
+    "visits_other": "{{count}} visites",
+    "load": "Remplissage de la journée de {{name}}"
+  },
+  "status": {
+    "ON_SHIFT": "En service",
+    "LATER": "Commence plus tard",
+    "SCHEDULED": "Travaille",
+    "UNAVAILABLE": "Indisponible",
+    "FINISHED": "Terminé",
+    "LEAVE": "En congé",
+    "OFF": "Repos"
+  },
+  "checking": "Vérification de l'unité"
+}

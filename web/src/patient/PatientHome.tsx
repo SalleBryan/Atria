@@ -17,7 +17,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
 import { Notice, useRipples } from "../components/controls";
-import { Bell, Calendar, ChevronRight, Pin, Plus, Pulse, Repeat, Search } from "../components/icons";
+import { Bell, Calendar, ChevronRight, Pin, Plus, Pulse, Repeat, Search, Stethoscope } from "../components/icons";
+import { EmptyState } from "../components/EmptyState";
 import { LoadingPane } from "../components/LoadingPane";
 import { SearchSuggest } from "../components/SearchSuggest";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
@@ -195,10 +196,11 @@ function Content({ data, phone }: { data: Loaded; phone: boolean }) {
           </ul>
         </section>
       ) : (
-        !next && !needTime.length && <p className="care-quiet">{t("upcoming.empty")}</p>
+        !next && !needTime.length && <NothingComing />
       )}
 
-      {phone && <AvailableToday />}
+      {/* With nothing booked, who can see you today is the next step on every screen. */}
+      {(phone || !ahead.length) && <AvailableToday />}
     </>
   );
 }
@@ -266,6 +268,27 @@ function NoVisit() {
       <span className="care-face" aria-hidden="true">
         <Calendar size={64} />
       </span>
+    </section>
+  );
+}
+
+/** What this list will hold, for someone who has not booked yet. */
+function NothingComing() {
+  const { t } = useTranslation("home");
+  return (
+    <section className="care-coming" aria-labelledby="coming-title">
+      <div className="care-head">
+        <h2 id="coming-title">{t("upcoming.title")}</h2>
+      </div>
+      <EmptyState
+        icon={Calendar}
+        title={t("upcoming.empty")}
+        points={[
+          { icon: Stethoscope, text: t("upcoming.emptyWho") },
+          { icon: Bell, text: t("upcoming.emptyReminder") },
+          { icon: Repeat, text: t("upcoming.emptyChange") },
+        ]}
+      />
     </section>
   );
 }

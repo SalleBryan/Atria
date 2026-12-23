@@ -167,14 +167,18 @@ describe("PatientHome", () => {
     respond([]);
     await renderHome();
     expect(await screen.findByText("Find a time that suits you.")).toBeInTheDocument();
-    expect(screen.getByText("Nothing booked yet. Your visits will be listed here.")).toBeInTheDocument();
+    const coming = screen.getByRole("region", { name: "Coming up" });
+    expect(coming).toHaveTextContent("Your visits will be listed here");
+    expect(coming).toHaveTextContent("Who you are seeing, where and when");
   });
 
   it("does not list a cancelled visit as upcoming", async () => {
     respond([visit({ state: "PATIENT_CANCELLED" })]);
     await renderHome();
     expect(await screen.findByText("Find a time that suits you.")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Coming up" })).not.toBeInTheDocument();
+    const coming = screen.getByRole("region", { name: "Coming up" });
+    expect(coming).toHaveTextContent("Your visits will be listed here");
+    expect(within(coming).queryByRole("link")).not.toBeInTheDocument();
   });
 
   // NFR-L10N-01: every Home string is offered in English, French and Pidgin.

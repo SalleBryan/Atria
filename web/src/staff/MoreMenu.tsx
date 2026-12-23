@@ -1,16 +1,15 @@
 /**
- * The phone's "More" (2026-09-28): a bottom bar holds four destinations, and
- * a manager or an administrator has up to twelve. The rest, and signing out,
- * open from here in the platform's own menu.
+ * The phone's "More" (2026-09-28): the places that do not fit in the bottom
+ * bar, in the platform's own menu. Signing out and the language are in
+ * Account, which has its own place in the bar.
  */
 
 import { type ComponentType, type CSSProperties, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
-import { useSession } from "../auth/session";
 import { useMenu } from "../components/FilterMenu";
-import { Close, Globe, More, SignOut } from "../components/icons";
+import { Close, More } from "../components/icons";
 
 interface Item {
   to: string;
@@ -19,31 +18,12 @@ interface Item {
 }
 
 export function MoreMenu({ items, active }: { items: Item[]; active: boolean }) {
-  const { signOut } = useSession();
   const navigate = useNavigate();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const { place } = useMenu({ open, onClose: close, anchor: button, panel, width: 300, align: "end", roomNeeded: 320 });
-
-  const choices = [
-    ...items.map((item) => ({
-      key: item.to,
-      label: item.label,
-      hint: null as string | null,
-      icon: item.icon,
-      run: () => navigate(item.to),
-    })),
-    { key: "out-here", label: "Sign out", hint: "Of this device", icon: SignOut, run: () => void signOut({ everywhere: false }) },
-    {
-      key: "out-all",
-      label: "Sign out everywhere",
-      hint: "Others lose access within the hour",
-      icon: Globe,
-      run: () => void signOut({ everywhere: true }),
-    },
-  ];
 
   return (
     <>
@@ -72,16 +52,16 @@ export function MoreMenu({ items, active }: { items: Item[]; active: boolean }) 
                 </button>
               </div>
               <div className="choice-list">
-                {choices.map(({ key, label, hint, icon: IconComponent, run }, i) => (
+                {items.map(({ to, label, icon: IconComponent }, i) => (
                   <button
-                    key={key}
+                    key={to}
                     type="button"
                     role="menuitem"
                     className="suggest-item choice-item"
                     style={{ "--i": i } as CSSProperties}
                     onClick={() => {
                       close();
-                      run();
+                      navigate(to);
                     }}
                   >
                     <span className="choice-logo" aria-hidden="true">
@@ -89,7 +69,6 @@ export function MoreMenu({ items, active }: { items: Item[]; active: boolean }) 
                     </span>
                     <span className="suggest-text">
                       <span className="suggest-main">{label}</span>
-                      {hint && <span className="suggest-hint">{hint}</span>}
                     </span>
                   </button>
                 ))}

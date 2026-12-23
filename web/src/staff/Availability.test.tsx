@@ -4,6 +4,7 @@ import { MemoryRouter, Routes } from "react-router-dom";
 
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
+import { LanguageProvider } from "../i18n/LanguageProvider";
 import { staffRoutes } from "./routes";
 
 const api = vi.hoisted(() => vi.fn());
@@ -55,9 +56,11 @@ function renderAs(me: Me) {
   const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   return render(
     <SessionContext.Provider value={session as never}>
-      <MemoryRouter initialEntries={["/console/availability"]}>
-        <Routes>{staffRoutes}</Routes>
-      </MemoryRouter>
+      <LanguageProvider>
+        <MemoryRouter initialEntries={["/console/availability"]}>
+          <Routes>{staffRoutes}</Routes>
+        </MemoryRouter>
+      </LanguageProvider>
     </SessionContext.Provider>,
   );
 }

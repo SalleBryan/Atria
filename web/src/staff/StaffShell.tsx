@@ -1,19 +1,18 @@
 /**
- * The staff console's frame, from the Rev A staff desktop screens ("Desktop ·
- * Day schedule", 65:2): the glass sidebar with the brand and the clinic's
- * name, the navigation, and the signed-in person with their role, beside the
- * screen itself. A layout route, like the patient shell, so the navigation
- * pill slides rather than jumps.
+ * The staff console's frame, the same quiet rail as the patient's
+ * (2026-12-23, styles/care.css): the brand and the unit's name, the places,
+ * and Account at the base with the language and signing out. A layout route,
+ * like the patient shell, so the navigation pill slides rather than jumps.
  *
  * The Rev A sidebar lists Patients, Clinicians and Messages; Messages is the
  * unit's message log (FR-MSG-05). An administrator also gets Staff accounts
  * (FR-ACC-04), and an administrator or unit manager the Audit log (FR-ADM-04).
  */
 
-import { type ComponentType, type CSSProperties, useLayoutEffect, useRef, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
+import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
-import type { Me } from "../api/client";
+import { api, type Me } from "../api/client";
 import { useSession } from "../auth/session";
 import { StaffAuthenticatorSetup } from "../pages/StaffAuthenticator";
 import {
@@ -26,7 +25,6 @@ import {
   Mail,
   Pulse,
   Shield,
-  SignOut,
   Sliders,
   Stethoscope,
   User,
@@ -35,11 +33,11 @@ import {
 import { offeredAt } from "../patient/data";
 import { runsQueue } from "./Queue";
 import { ConnectionBanner } from "../components/ConnectionBanner";
-import { SignOutMenu } from "../components/SignOutMenu";
+import { MenuBase } from "../components/MenuBase";
 import { MoreMenu } from "./MoreMenu";
 import { Waiting } from "../components/Waiting";
 import { initials } from "../patient/data";
-import { ROLE_LABEL, roleOf, StaffDataProvider, useStaffData } from "./data";
+import { roleOf, StaffDataProvider, useStaffData } from "./data";
 import { revealSelected } from "../layout/side";
 import { useScrollTopOnNavigate } from "../layout/scrollTop";
 
@@ -101,11 +99,12 @@ function Shell({ me }: { me: Me }) {
       matches: (path) => path.startsWith("/console/queue"),
     });
   }
-  // Units that take procedure requests size and place them (FR-STF-15).
-  if (
-    (role === "CLINIC_MANAGER" || role === "CLINICIAN") &&
-    types.some((t) => t.serviceLine === "PROCEDURE" && t.patientRequestable && offeredAt(t, me.clinicId))
-  ) {
+  // Patients no longer request procedures (ADR 0025). What was asked before
+  // that is answered from here, and the item goes once nothing is waiting.
+  const placesProcedures =
+    (role === "CLINIC_MANAGER" || role === "CLINICIAN") && types.some((t) => t.serviceLine === "PROCEDURE" && offeredAt(t, me.clinicId));
+  const waiting = useRequestsWaiting(placesProcedures ? me.clinicId : null);
+  if (placesProcedures && (waiting || pathname.startsWith("/console/requests"))) {
     destinations.push({
       to: "/console/requests",
       label: "Requests",
@@ -169,24 +168,18 @@ function Shell({ me }: { me: Me }) {
       matches: (path) => path.startsWith("/console/audit"),
     });
   }
-  destinations.push({
-    to: "/console/account",
-    label: "Account",
-    icon: User,
-    matches: (path) => path.startsWith("/console/account"),
-  });
   // -1 when the page is not in the list (Account, or Queue before the unit's
   // types arrive): no pill then, rather than one on Schedule.
   const selected = destinations.findIndex((d) => d.matches(pathname));
 
-  // A phone's bar holds four destinations and "More" (or "Sign out" when
-  // four is all there is). The four stay put and "More" lights for what it
+  // A phone's bar ends with Account, as the patient's does, and holds four
+  // places before it, or three and "More". They stay put and "More" lights for what it
   // holds: swapping the open one into the bar moved Availability from under
   // the thumb (audit 2026-10-05).
   const BAR = 4;
   const fits = destinations.length <= BAR;
-  const bar = fits ? destinations : destinations.slice(0, BAR);
-  const rest = fits ? [] : destinations.slice(BAR);
+  const bar = fits ? destinations : destinations.slice(0, BAR - 1);
+  const rest = fits ? [] : destinations.slice(BAR - 1);
 
   const [at, setAt] = useState(selected);
   const pill = useRef<HTMLSpanElement>(null);
@@ -208,13 +201,10 @@ function Shell({ me }: { me: Me }) {
   }
 
   const clinic = state.status === "ready" ? state.data.clinics.find((c) => c.clinicId === me.clinicId)?.name : undefined;
-  const name = [me.givenName, me.familyName].filter(Boolean).join(" ") || "Staff account";
+  const face = initials(me.givenName, me.familyName) || "A";
 
   return (
-    <div className={`patient-app staff-app${role === "TENANT_ADMIN" ? " admin-app" : ""}`}>
-      <span className="orb patient-orb-a" aria-hidden="true" />
-      <span className="orb patient-orb-b" aria-hidden="true" />
-      <span className="orb patient-orb-c" aria-hidden="true" />
+    <div className={`patient-app care-app staff-app${role === "TENANT_ADMIN" ? " admin-app" : ""}`}>
       <ConnectionBanner />
 
       <aside className="side-margin">
@@ -229,7 +219,6 @@ function Shell({ me }: { me: Me }) {
             </span>
           </div>
           <div className="side-scroll">
-            <p className="side-label">{role === "TENANT_ADMIN" ? "ADMINISTRATION" : "UNIT"}</p>
             <nav className="side-nav" aria-label="Console">
               <span
                 ref={pill}
@@ -245,26 +234,15 @@ function Shell({ me }: { me: Me }) {
                   className={() => `side-item${matches(pathname) ? " active" : ""}`}
                   aria-current={matches(pathname) ? "page" : undefined}
                 >
-                  <IconComponent size={18} />
+                  <span className="side-icon">
+                    <IconComponent size={20} />
+                  </span>
                   <span>{label}</span>
                 </NavLink>
               ))}
             </nav>
           </div>
-          <div className={`side-me${pathname === "/console/account" ? " side-me-active" : ""}`}>
-            <Link to="/console/account" className="side-me-who" aria-label="Personal account" title="Personal account">
-              <span className="side-avatar" aria-hidden="true">
-                {initials(me.givenName, me.familyName) || "A"}
-              </span>
-              <span className="side-me-text">
-                <span className="side-me-name">{name}</span>
-                <span className="side-me-sub">{ROLE_LABEL[role]} · Staff</span>
-              </span>
-            </Link>
-            <SignOutMenu className="icon-button" label="Sign out" align="end">
-              <SignOut size={17} />
-            </SignOutMenu>
-          </div>
+          <MenuBase to="/console/account" face={face} label="Account" signOut="Sign out" />
         </div>
       </aside>
 
@@ -286,19 +264,34 @@ function Shell({ me }: { me: Me }) {
             <span className="bottom-label">{label}</span>
           </NavLink>
         ))}
-        {rest.length ? (
-          <MoreMenu items={rest} active={rest.some((d) => d.matches(pathname))} />
-        ) : (
-          <SignOutMenu className="bottom-item" align="end">
-            <span className="bottom-indicator">
-              <SignOut size={20} />
+        {rest.length > 0 && <MoreMenu items={rest} active={rest.some((d) => d.matches(pathname))} />}
+        <NavLink to="/console/account" className="bottom-item">
+          <span className="bottom-indicator">
+            <span className="nav-face" aria-hidden="true">
+              {face}
             </span>
-            <span className="bottom-label">Sign out</span>
-          </SignOutMenu>
-        )}
+          </span>
+          <span className="bottom-label">Account</span>
+        </NavLink>
       </nav>
     </div>
   );
+}
+
+/** Whether the unit still has procedure requests to answer; a failure shows no item, not an error. */
+function useRequestsWaiting(clinicId: string | null | undefined): boolean {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!clinicId) return;
+    let live = true;
+    api<{ count: number }>(`/clinics/${encodeURIComponent(clinicId)}/requests`)
+      .then((found) => live && setCount(found.count))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [clinicId]);
+  return count > 0;
 }
 
 function sawFirst(key: string): boolean {

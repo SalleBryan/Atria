@@ -1,11 +1,11 @@
 /**
- * "Free today" on the phone's Home: the clinicians with an opening left
- * today, soonest first, as a row of faces to swipe through.
+ * "Free today" on Home: the clinicians with an opening left today, soonest
+ * first, as a row of faces to swipe through. The phone always has it; wider
+ * screens show it to someone with nothing booked, for whom it is the next step.
  *
  * Each clinician's next free start comes from the same endpoint Find care
  * uses (FR-DIR-02), for the first specialist type, so an opening shown here
- * is one that can be booked. Only the phone layout shows this, and only it
- * asks for the openings. With none left it says nothing: Find care has the
+ * is one that can be booked, and is asked for only where it is shown. With none left it says nothing: Find care has the
  * days ahead, and narrowing by specialty is done there.
  */
 

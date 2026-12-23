@@ -1,0 +1,560 @@
+/*
+ * Account, for every user (components/AccountPage.tsx), and the empty state
+ * every screen shares (components/EmptyState.tsx). After the landing page, as
+ * care.css is: white surfaces on the pale ground, one blue, no outlines.
+ * --account-* carries the accent, so an administrator's stays purple.
+ */
+
+.care-account {
+  --account-deep: #123a8c;
+  --account-mid: #2c63de;
+  --account-soft: #4a83f0;
+  --account-ink: var(--blue-700);
+  --account-tint: var(--care-tint);
+  display: grid;
+  grid-template-columns: 372px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 10px 14px 24px;
+}
+.admin-app .care-account {
+  --account-deep: var(--admin-ink);
+  --account-mid: var(--admin-base);
+  --account-soft: var(--admin-light);
+  --account-ink: var(--admin-base);
+  --account-tint: #ece5fd;
+}
+.account-side,
+.account-open {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.account-side {
+  position: sticky;
+  top: 10px;
+  animation:
+    rise var(--move-slow) both,
+    fade-in var(--fade-slow) both;
+}
+
+/* Who is signed in: the landing's blue and its shape. */
+.account-me {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  min-height: calc(230px + 40px * var(--tall));
+  padding: 26px 28px 28px;
+  border-radius: 40px;
+  color: #ffffff;
+  background: linear-gradient(150deg, var(--account-deep) 0%, var(--account-mid) 58%, var(--account-soft) 100%);
+  box-shadow: 0 30px 60px -32px rgba(11, 36, 98, 0.6);
+}
+.account-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  font-family: var(--font-display);
+  font-size: 29px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--account-ink);
+  background: #ffffff;
+  border-radius: 58% 42% 48% 52% / 48% 56% 44% 52%;
+  animation: care-shape 12s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.account-who-text {
+  display: block;
+  min-width: 0;
+}
+.account-who-text > span {
+  display: block;
+}
+.account-kind {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.86);
+}
+.account-me-name {
+  padding: 6px 0;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.account-contact {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* The sections. */
+.account-sections {
+  display: grid;
+  gap: 6px;
+}
+.account-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 18px 8px 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 30px;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink-primary);
+  background: none;
+  cursor: pointer;
+  transition:
+    background-color var(--fade-fast),
+    border-radius var(--move-fast);
+}
+.account-link:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+.account-link:active {
+  border-radius: 16px;
+}
+.account-link-on,
+.account-link-on:hover {
+  background: #ffffff;
+  box-shadow: 0 10px 24px -12px rgba(16, 42, 94, 0.28);
+}
+.account-link-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: var(--account-ink);
+  background: var(--account-tint);
+  transition:
+    border-radius var(--move-fast),
+    color var(--fade-fast),
+    background-color var(--fade-fast);
+}
+.account-link-on .account-link-icon {
+  border-radius: 15px;
+  color: #ffffff;
+  background: var(--account-ink);
+}
+.account-link-text {
+  flex: 1;
+  min-width: 0;
+}
+.account-link-title,
+.account-link-sub {
+  display: block;
+}
+.account-link-title {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.account-link-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-650);
+}
+.account-link > svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.account-legal {
+  justify-self: start;
+  padding: 12px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+
+/* The open section. */
+.account-open {
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.account-open-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px 4px;
+}
+.account-open-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--ink-primary);
+}
+.account-group {
+  padding: 8px 26px;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+}
+.account-row-plain {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  padding: 12px 0;
+}
+.account-group > * + .account-row-plain {
+  border-top: 1px solid var(--line-hairline);
+}
+.account-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.account-row-text > span {
+  display: block;
+}
+.account-row-label,
+.account-row-sub {
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-650);
+}
+.account-row-value {
+  padding-top: 2px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  color: var(--ink-primary);
+}
+.account-row-sub {
+  padding-top: 2px;
+}
+.account-change {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--account-ink);
+  background: var(--account-tint);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast);
+}
+.account-change:hover {
+  border-radius: 16px;
+}
+.account-change:active {
+  border-radius: 10px;
+  transform: scale(0.96);
+}
+.account-change-danger {
+  color: #a5231c;
+  background: #fdeae8;
+}
+.care-account :is(.account-change, .account-link, .account-legal, .icon-button):focus-visible {
+  outline: 3px solid var(--blue-400);
+  outline-offset: 3px;
+}
+.account-on {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--account-ink);
+}
+.account-note {
+  margin: 0;
+  padding: 0 26px;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-650);
+}
+.care-account .edit-details {
+  margin: 0;
+  padding: 18px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.account-group > * + .edit-details {
+  border-top: 1px solid var(--line-hairline);
+}
+
+/* The text as it will arrive: a message, in a message's shape. */
+.account-sms {
+  margin: 6px 0 0;
+  padding: 0 26px;
+}
+.account-sms figcaption {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.account-sms p {
+  max-width: 480px;
+  margin: 8px 0 0;
+  padding: 14px 18px;
+  border-radius: 24px 24px 24px 6px;
+  font-size: 14.5px;
+  line-height: 21px;
+  color: var(--ink-primary);
+  background: var(--account-tint);
+}
+
+/* The hospital's units, on the same white surfaces. */
+.care-account .hospital-units :is(.unit-list, .site-map, .unit-detail) {
+  border: 0;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+}
+
+/* ---------------------------------------------------- the empty state */
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 30px;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+}
+.empty-shape {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  color: var(--account-ink, var(--blue-700));
+  background: var(--account-tint, var(--care-tint, #dce8fd));
+  border-radius: 58% 42% 48% 52% / 48% 56% 44% 52%;
+  animation: care-shape 12s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.empty-text {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+.empty-title,
+.empty-body {
+  margin: 0;
+}
+.empty-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+.empty-body {
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink-650);
+}
+.empty-text .account-change {
+  margin-top: 8px;
+}
+.empty-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.empty-points li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-650);
+}
+.empty-points svg {
+  flex: none;
+  color: var(--blue-700);
+}
+
+/* =============================================================== tablet */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .care-account {
+    zoom: calc(1 / var(--fit, 1));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    max-width: 860px;
+    padding: 0 6px 20px;
+  }
+  .account-side {
+    position: static;
+  }
+  .account-me {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 26px 30px;
+  }
+  .account-sections {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .account-link-sub,
+  .account-link > svg {
+    display: none;
+  }
+  .account-legal {
+    display: none;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  .care-account {
+    display: block;
+    max-width: 560px;
+    padding: 0;
+  }
+  .care-app .patient-main:has(> .care-account) {
+    padding: 0 16px 92px;
+  }
+  .account-side {
+    position: static;
+    gap: 14px;
+  }
+  /* The person on the page's own ground, and the settings under them. */
+  .account-me {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    min-height: 0;
+    padding: 22px 4px 8px;
+    border-radius: 0;
+    color: var(--ink-primary);
+    background: none;
+    box-shadow: none;
+  }
+  .account-face {
+    width: 72px;
+    height: 72px;
+    font-size: 25px;
+    color: #ffffff;
+    background: var(--account-ink);
+  }
+  .account-kind {
+    color: var(--account-ink);
+  }
+  .account-me-name {
+    padding: 2px 0;
+    font-size: 25px;
+  }
+  .account-contact {
+    color: var(--ink-650);
+  }
+  .account-sections {
+    gap: 0;
+    padding: 6px;
+    border-radius: 28px;
+    background: #ffffff;
+    box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  }
+  .account-link {
+    min-height: 62px;
+    padding: 8px 12px 8px 8px;
+    border-radius: 22px;
+  }
+  .account-link:hover {
+    background: none;
+  }
+  .account-link:active {
+    background: var(--care-ground);
+  }
+  .account-link-out .account-link-title {
+    color: #a5231c;
+  }
+  .account-link-out .account-link-icon {
+    color: #a5231c;
+    background: #fdeae8;
+  }
+  .account-open {
+    gap: 14px;
+  }
+  .account-open-head {
+    height: 60px;
+    margin-left: -10px;
+    padding: 0;
+  }
+  .account-open-head .icon-button {
+    width: 46px;
+    height: 46px;
+    border-radius: 23px;
+    color: var(--care-navy);
+  }
+  .account-open-head h2 {
+    font-size: 23px;
+    letter-spacing: -0.025em;
+  }
+  .account-group {
+    padding: 4px 18px;
+    border-radius: 28px;
+  }
+  .account-row-plain {
+    gap: 12px;
+    min-height: 70px;
+  }
+  .account-change {
+    padding: 0 16px;
+  }
+  .account-note,
+  .account-sms {
+    padding: 0 10px;
+  }
+  .empty-state {
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 28px;
+  }
+  .empty-shape {
+    width: 60px;
+    height: 60px;
+  }
+  .empty-shape svg {
+    width: 24px;
+    height: 24px;
+  }
+  .empty-title {
+    font-size: 17px;
+  }
+  .empty-points {
+    flex-direction: column;
+  }
+}

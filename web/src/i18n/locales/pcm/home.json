@@ -60,7 +60,10 @@
   },
   "upcoming": {
     "title": "Wetin dey come",
-    "empty": "Yu no book anything yet. Yu visits go show here."
+    "empty": "Yu visits go show for here",
+    "emptyWho": "Who yu go see, which place and which time",
+    "emptyReminder": "One SMS di day before every visit",
+    "emptyChange": "Move or cancel yu visit from here"
   },
   "row": {
     "procedure": "Procedure request",

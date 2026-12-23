@@ -562,7 +562,6 @@ class ApiStack(Stack):
             (queue_policy := one_clinic.add_resource("queue-policy"), "PATCH"),
             (queue_policy, "GET"),
             (one_session.add_resource("policy"), "PATCH"),
-            (self.api.root.add_resource("procedure-requests"), "POST"),
         ):
             resource.add_method(
                 method,

@@ -1,14 +1,15 @@
 /** Language menu: the same choice list as the sign-out menu, no native select. */
 
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { useMenu } from "../components/FilterMenu";
-import { Close, Globe } from "../components/icons";
+import { Check, Close, Globe } from "../components/icons";
 import { OFFERED, useLanguage } from "./LanguageProvider";
 
-export function LanguageSwitcher({ className = "icon-button" }: { className?: string }) {
+/** With children, the button is whatever they say (a settings row); without, the globe. */
+export function LanguageSwitcher({ className = "icon-button", children }: { className?: string; children?: ReactNode }) {
   const { t } = useTranslation("common");
   const { language, setLanguage } = useLanguage();
   const button = useRef<HTMLButtonElement>(null);
@@ -23,12 +24,12 @@ export function LanguageSwitcher({ className = "icon-button" }: { className?: st
         ref={button}
         type="button"
         className={className}
-        aria-label={t("language")}
+        aria-label={children ? undefined : t("language")}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((shown) => !shown)}
       >
-        <Globe size={17} />
+        {children ?? <Globe size={18} />}
       </button>
       {open &&
         createPortal(
@@ -57,8 +58,8 @@ export function LanguageSwitcher({ className = "icon-button" }: { className?: st
                   >
                     <span className="suggest-text">
                       <span className="suggest-main">{t(`languages.${code}`)}</span>
-                      {code === language && <span className="suggest-hint">{t("languageHint")}</span>}
                     </span>
+                    {code === language && <Check size={18} />}
                   </button>
                 ))}
               </div>

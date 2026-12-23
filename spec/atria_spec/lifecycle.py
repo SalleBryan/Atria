@@ -34,8 +34,10 @@ TERMINAL_APPOINTMENT_STATES = [
 APPOINTMENT_TRANSITIONS = [
     (None, "BOOKED", "slot taken or ticket issued",
      "A specialist booking locks its units, or a general consultation is issued a ticket"),
-    (None, "REQUESTED", "patient requests a procedure",
-     "No time is held until staff size and place it. ADR 0005"),
+    # History only: no endpoint creates a request any more (ADR 0025). The state
+    # is kept so that what patients asked for before then can still be answered.
+    (None, "REQUESTED", "a patient's request, before ADR 0025",
+     "No longer created. No time is held until staff size and place it"),
     ("REQUESTED", "BOOKED", "staff size it and place it", "Staff set the duration and the start"),
     ("REQUESTED", "DECLINED", "staff decline", "Terminal; the patient is told why"),
     ("BOOKED", "CONFIRMED", "patient confirms", "Confirmation is the patient's own act"),

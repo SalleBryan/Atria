@@ -69,7 +69,6 @@ interface MockType {
   durationUnits: number | null;
   bufferUnits: number;
   bookableBy: string;
-  patientRequestable: boolean;
   clinicIds: string[] | null;
   feeBandId: string;
   minNoticeMinutes: number;
@@ -101,7 +100,6 @@ const types: MockType[] = APPOINTMENT_TYPES.map((t) => ({
   durationUnits: t.durationUnits,
   bufferUnits: t.bufferUnits,
   bookableBy: t.bookableBy,
-  patientRequestable: "patientRequestable" in t ? t.patientRequestable : false,
   clinicIds: "clinicIds" in t ? [...t.clinicIds] : null,
   feeBandId: t.feeBandId,
   minNoticeMinutes: 30,
@@ -1337,29 +1335,6 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (method === "GET" && inbox) {
     const waiting = requests.filter((r) => r.clinicId === inbox[1] && r.state === "REQUESTED");
     return json(200, { clinicId: inbox[1], count: waiting.length, appointments: waiting, patients }, 300);
-  }
-  if (method === "POST" && path === "/procedure-requests") {
-    const asked = body as { appointmentTypeId: string; clinicId: string; note?: string };
-    const made = {
-      appointmentId: `a-r${Math.random().toString(16).slice(2, 8)}`,
-      reference: `APT-R${Math.floor(Math.random() * 9000) + 1000}`,
-      tenantId: "t-cm-001",
-      clinicId: asked.clinicId,
-      patientProfileId: "pp-preview",
-      appointmentTypeId: asked.appointmentTypeId,
-      clinicianProfileId: null,
-      sessionId: null,
-      startAt: new Date().toISOString(),
-      endAt: new Date().toISOString(),
-      state: "REQUESTED",
-      channel: "ONLINE",
-      requestNote: asked.note || null,
-      version: 1,
-      createdAt: new Date().toISOString(),
-    };
-    appointments.push(made);
-    requests.push(made);
-    return json(201, made, 500);
   }
   const decided = path.match(/^\/appointments\/([^/]+)\/(place|decline)$/);
   if (method === "POST" && decided) {

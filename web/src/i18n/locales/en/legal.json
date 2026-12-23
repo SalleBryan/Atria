@@ -33,7 +33,7 @@
         "title": "What Atria is",
         "blocks": [
           {
-            "p": "Atria is the booking service of {{hospital}}. You can book a visit, take a place in a queue, ask for a procedure and get reminders."
+            "p": "Atria is the booking service of {{hospital}}. You can book a visit, take a place in a queue and get reminders."
           },
           { "p": "Atria does not give medical advice. Decisions about your care are made by you and the hospital's staff." },
           { "gap": "The legal name and address of the organisation that runs Atria." }
@@ -74,7 +74,7 @@
             "list": [
               "A time is yours once Atria shows the visit as booked.",
               "A place in a queue comes with a time to arrive. It is an estimate and can move. The front desk can call an urgent patient first.",
-              "A request for a procedure is not a booking. It becomes one when you accept a time the unit offers.",
+              "A procedure is booked for you by the unit. Atria asks you to confirm that you can come.",
               "You can move or cancel a visit in Atria. Please do it as early as you can.",
               "The hospital may have to move or cancel a visit, for example when a doctor is away.",
               "If you miss several visits, the hospital can limit you to booking up to 24 hours ahead. The front desk can still book further ahead for you."
@@ -177,7 +177,6 @@
             "list": [
               "Who you are: your name, date of birth, mobile number, email address, patient number and language.",
               "Your visits: the unit, the clinician, the date, your place in a queue, whether you came, and any change with its reason. The name of a unit can say something about your health.",
-              "Requests: what you write when you ask for a procedure.",
               "Answers before a visit: only if you choose to give them.",
               "Fees: the amount, whether it was paid, and part of the mobile number that paid.",
               "Messages: which reminders were sent, to which number or address, when, and whether they arrived.",
@@ -229,8 +228,7 @@
           },
           {
             "p": "Only you and the clinician for the visit can read your answers. When staff open your record, Atria writes down who did it and when."
-          },
-          { "p": "What you write in a procedure request is different: the staff who handle the request can read it." }
+          }
         ]
       },
       {

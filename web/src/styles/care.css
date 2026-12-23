@@ -1,0 +1,917 @@
+/*
+ * The patient app after the landing page (2026-12-23): its pale ground, navy
+ * and one blue, white tiles without outlines, the display face for the one
+ * thing that matters, and pills that change shape under a finger.
+ *
+ * .care-app is the frame around every patient screen; .care-home is Home.
+ * Loaded last, because it refines the frame patient.css shares with staff.
+ */
+
+.care-app {
+  --care-navy: #0b2462;
+  --care-ground: #eef3fd;
+  --care-tint: #dce8fd;
+  grid-template-columns: 256px minmax(0, 1fr);
+  background: linear-gradient(180deg, var(--care-tint) 0%, var(--care-ground) 34%);
+}
+
+/* ------------------------------------------------------------- the menu */
+
+.care-app .side-margin {
+  padding: 0;
+}
+.care-app .side {
+  gap: 18px;
+  padding: 28px 16px 20px 24px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.care-app .side-brand {
+  padding: 0 8px;
+}
+.care-app .side-name {
+  letter-spacing: 1.2px;
+  color: var(--care-navy);
+}
+.care-app .side-scroll {
+  margin: 0;
+  padding: 6px 0;
+}
+.care-app .side-nav {
+  --item: 52px;
+}
+.care-app .side-pill {
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px -12px rgba(16, 42, 94, 0.28);
+}
+.care-app .side-item {
+  gap: 14px;
+  padding: 0 16px;
+  border-radius: 26px;
+  font-size: 15px;
+}
+.care-app .side-item.active {
+  color: var(--blue-700);
+}
+.nav-face {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 -2px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--care-navy);
+}
+.active .nav-face {
+  background: var(--blue-700);
+}
+.side-base {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.care-app .side-base .side-account {
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 12px;
+}
+.side-base .side-account.active {
+  background: #ffffff;
+  box-shadow: 0 10px 24px -12px rgba(16, 42, 94, 0.28);
+}
+.side-base .icon-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: var(--ink-650);
+}
+.side-base .icon-button:active {
+  border-radius: 12px;
+}
+/* The console's menu holds more places, so they stand closer. */
+.staff-app .side-nav {
+  --item: 46px;
+}
+.care-app .side-product {
+  line-height: 14px;
+  color: var(--ink-650);
+}
+/* The administration keeps its own accent until its pages are redesigned. */
+.care-app.admin-app .side-item.active {
+  color: var(--admin-base);
+}
+.care-app.admin-app .active .nav-face {
+  background: var(--admin-base);
+}
+
+/* ----------------------------------------------------------------- Home */
+
+.care-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  align-items: stretch;
+  gap: 20px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 10px 14px 24px;
+}
+.care-home > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+  animation:
+    rise var(--move-slow) both,
+    fade-in var(--fade-slow) both;
+}
+.care-home > :nth-child(n + 4) {
+  animation-delay: 80ms, 80ms;
+}
+.care-home > :nth-child(n + 5) {
+  animation-delay: 150ms, 150ms;
+}
+/* The search suggestions open over what follows. */
+.care-bar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.care-home .top-search {
+  width: 480px;
+  max-width: 100%;
+}
+.care-home .top-search:focus-within {
+  width: 560px;
+}
+
+/* The next visit: the landing's blue, its display type and its shape. */
+.care-home > .care-next {
+  grid-column: 1;
+}
+.care-next {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-height: calc(340px + 60px * var(--tall));
+  padding: 34px 36px 36px;
+  border-radius: 40px;
+  color: #ffffff;
+  background: linear-gradient(150deg, #123a8c 0%, #2c63de 58%, #4a83f0 100%);
+  box-shadow: 0 30px 60px -32px rgba(11, 36, 98, 0.6);
+  overflow: hidden;
+  isolation: isolate;
+}
+.care-next p,
+.care-next h2 {
+  margin: 0;
+}
+.care-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: auto !important;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #dce8fd;
+}
+.care-eyebrow::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.care-next h2 {
+  max-width: 500px;
+  padding: 18px 0 14px;
+  font-family: var(--font-display);
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.care-who {
+  font-size: 19px;
+  font-weight: 700;
+}
+.care-where {
+  max-width: 390px;
+  padding-top: 4px;
+  font-size: 15px;
+  line-height: 23px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+}
+.care-reminder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #dce8fd;
+}
+.care-reminder svg {
+  flex: none;
+}
+.care-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.care-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 52px;
+  padding: 0 20px;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: 26px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    background-color var(--fade-fast);
+}
+.care-action:hover {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.care-action:active {
+  border-radius: 12px;
+  transform: scale(0.96);
+}
+.care-action-main {
+  padding: 0 30px;
+  border-color: transparent;
+  color: var(--blue-800);
+  background: #ffffff;
+}
+.care-action-main:hover {
+  background: #f1f6ff;
+}
+.care-home :is(.care-action, .care-row, .care-now, .icon-button):focus-visible,
+.free-today a:focus-visible {
+  outline: 3px solid var(--blue-400);
+  outline-offset: 3px;
+}
+.care-face,
+.care-ring {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: 56px;
+  width: 190px;
+  height: 190px;
+}
+.care-face {
+  display: grid;
+  place-items: center;
+  margin-top: -95px;
+  font-family: var(--font-display);
+  font-size: 62px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--blue-700);
+  background: #ffffff;
+  border-radius: 58% 42% 48% 52% / 48% 56% 44% 52%;
+  animation: care-shape 12s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.care-ring {
+  margin: -127px -32px 0 0;
+  width: 254px;
+  height: 254px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+}
+@keyframes care-shape {
+  50% {
+    border-radius: 44% 56% 58% 42% / 56% 44% 56% 44%;
+  }
+  to {
+    border-radius: 52% 48% 42% 58% / 42% 52% 48% 58%;
+  }
+}
+
+/* The ways to get care, one shape for all of them. */
+.care-services {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 14px;
+}
+.care-home > .care-services {
+  grid-column: 2;
+}
+/* With only a visit to move at the top, the services take the row. */
+.care-home > .needs-time + .care-services {
+  grid-column: 1 / -1;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.care-services .care-now {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  gap: 2px 16px;
+  min-height: 92px;
+  padding: 16px 18px 16px 20px;
+  border: 0;
+  border-radius: 32px;
+  background: #ffffff;
+  backdrop-filter: none;
+  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  transition:
+    border-radius var(--move),
+    transform var(--move-fast),
+    box-shadow var(--fade);
+}
+.care-services .care-now:hover {
+  border-radius: 24px;
+  box-shadow: 0 20px 40px -18px rgba(16, 42, 94, 0.3);
+}
+.care-services .care-now:active {
+  border-radius: 18px;
+  transform: scale(0.98);
+}
+.care-services .care-now-icon {
+  grid-row: 1 / span 2;
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  color: var(--blue-700);
+  background: var(--care-tint);
+  box-shadow: none;
+}
+.care-services .care-now:first-child .care-now-icon {
+  color: #ffffff;
+  background: var(--blue-700);
+}
+.care-services .care-now-text:not(:has(+ .care-now-places)) {
+  grid-row: 1 / span 2;
+}
+.care-services .care-now-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.care-services .care-now-sub {
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-650);
+}
+.care-services .care-now-places {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--blue-700);
+  background: none;
+}
+.care-services .care-now-go {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: auto;
+  height: auto;
+  color: var(--ink-soft);
+  background: none;
+}
+
+/* A visit that needs a new time: the one place another colour is used. */
+.care-home .needs-time {
+  border: 0;
+  border-radius: 32px;
+  background: #fff3df;
+  box-shadow: none;
+}
+.care-home .needs-time-action {
+  height: 48px;
+  border-radius: 24px;
+  background: var(--care-navy);
+  box-shadow: none;
+}
+.care-home .needs-time-action:active {
+  border-radius: 12px;
+}
+.care-home .care-head .link {
+  padding: 12px 0;
+  color: var(--blue-700);
+}
+
+.care-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 6px 12px;
+}
+.care-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+.care-coming > ul,
+.free-today ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* One surface, divided by space: a list to run an eye down. */
+.care-coming > ul {
+  padding: 8px;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+}
+.care-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  padding: 10px 14px 10px 12px;
+  border-radius: 24px;
+  color: var(--ink-primary);
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    background-color var(--fade-fast),
+    border-radius var(--move-fast);
+}
+.care-row:hover {
+  background: var(--care-ground);
+}
+.care-row:active {
+  border-radius: 16px;
+}
+.care-row > svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.care-date {
+  display: grid;
+  flex: none;
+  place-content: center;
+  justify-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 20px;
+  font-family: var(--font-display);
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.care-date > :first-child {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.care-date > :last-child {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 21px;
+}
+.care-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.care-row-name,
+.care-row-sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.care-row-name {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.care-row-sub {
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: var(--ink-650);
+}
+/* Faces to swipe through. */
+.free-today ul {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 2px;
+  scrollbar-width: none;
+}
+.free-today li {
+  flex: none;
+  scroll-snap-align: start;
+  animation: pop-in var(--move-fast) both calc(var(--i, 0) * 40ms);
+}
+.free-today a {
+  display: grid;
+  justify-items: center;
+  width: 78px;
+  color: var(--ink-primary);
+  text-decoration: none;
+  border-radius: 24px;
+}
+.free-face {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--care-ground);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--blue-800);
+  background: var(--care-tint);
+  box-shadow: 0 0 0 2px var(--blue-500);
+  transition: border-radius var(--move-fast);
+}
+.free-today a:active .free-face {
+  border-radius: 22px;
+}
+.free-name {
+  max-width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.free-time {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--blue-700);
+}
+/* Nothing booked: what will be listed, beside who is free today. */
+.care-home > .care-coming:has(+ .free-today) {
+  grid-column: 1;
+}
+.care-coming + .free-today {
+  align-self: start;
+}
+.care-home > .care-coming + .free-today {
+  grid-column: 2;
+}
+
+/* =============================================================== tablet */
+
+/* The canvas is zoomed down to a tablet's width (layout/fit.ts), which made
+   touch targets as small as 34px. The menu and Home undo that zoom and are
+   laid out in the tablet's own pixels. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .care-app {
+    grid-template-columns: calc(84px / var(--fit, 1)) minmax(0, 1fr);
+  }
+  .care-app .side-margin,
+  .care-home {
+    zoom: calc(1 / var(--fit, 1));
+  }
+  .care-app .side {
+    padding: 22px 0 18px 4px;
+  }
+  .care-app .side-brand {
+    padding: 0;
+  }
+  .care-app .side-name {
+    display: none;
+  }
+  .care-app .side .side-nav {
+    --pill-step: 68px;
+    gap: 12px;
+  }
+  .care-app .side .side-item,
+  .care-app .side .side-pill {
+    width: 56px;
+    height: 56px;
+    border-radius: 28px;
+  }
+  /* The base as a rail has it: Account, then the language and signing out. */
+  .side-base {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .care-app .side-base .side-account {
+    flex: none;
+    padding: 0;
+  }
+  .side-base .icon-button {
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+  }
+  .care-app .side .side-pill {
+    margin-left: -28px;
+  }
+  .care-app .side .side-item {
+    padding: 0;
+  }
+  .care-app .side .side-item svg {
+    width: 23px;
+    height: 23px;
+  }
+  .care-app .nav-face {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    font-size: 12.5px;
+  }
+
+  /* The statement over the full width, and the ways to get care beneath it. */
+  .care-home {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 6px 20px;
+  }
+  .care-home > .care-next,
+  .care-home > .care-services,
+  .care-home > .care-coming + .free-today {
+    grid-column: 1;
+  }
+  .care-next {
+    min-height: 330px;
+  }
+  .care-services {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .care-services .care-now {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 4px;
+    padding: 20px;
+  }
+  .care-services .care-now-icon {
+    grid-row: 1;
+    margin-bottom: 14px;
+  }
+  .care-services .care-now-text,
+  .care-services .care-now-text:not(:has(+ .care-now-places)) {
+    grid-row: 2;
+  }
+  .care-services .care-now-places {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .care-services .care-now-go {
+    display: none;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  /* A bar on the edge, as the apps people already use have it. */
+  .care-app .bottom-nav {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 -1px 0 rgba(16, 42, 94, 0.07);
+  }
+  .care-app .bottom-item {
+    font-size: 11.5px;
+  }
+  .care-app .bottom-indicator {
+    width: 60px;
+    height: 32px;
+    border-radius: 16px;
+  }
+  .care-app .bottom-item.active .bottom-indicator {
+    color: var(--blue-700);
+    background: var(--care-tint);
+    box-shadow: none;
+  }
+  .care-app .patient-main:has(> .care-home) {
+    padding: 0 16px 92px;
+  }
+
+  .care-home {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    max-width: 560px;
+    padding: 0;
+  }
+  .care-home > .care-next,
+  .care-home > .care-services,
+  .care-home > .care-coming + .free-today {
+    grid-column: 1;
+  }
+  .care-bar {
+    gap: 2px;
+    height: 60px;
+    margin-right: -8px;
+  }
+  .care-bar .icon-button {
+    width: 46px;
+    height: 46px;
+    border-radius: 23px;
+    color: var(--care-navy);
+  }
+  .care-logo {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    color: #ffffff;
+    background: var(--gradient-primary);
+  }
+  .care-wordmark {
+    flex: 1;
+    padding-left: 10px;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    color: var(--care-navy);
+  }
+
+  .care-next {
+    min-height: 0;
+    padding: 22px 22px 20px;
+    border-radius: 32px;
+  }
+  .care-eyebrow {
+    font-size: 11px;
+  }
+  .care-next h2 {
+    padding: 14px 0 8px;
+    font-size: clamp(33px, 10.4vw, 46px);
+  }
+  .care-who {
+    font-size: 17px;
+  }
+  .care-where {
+    font-size: 14px;
+    line-height: 21px;
+  }
+  .care-reminder {
+    padding-top: 8px;
+    font-size: 13px;
+  }
+  .care-actions {
+    flex-wrap: nowrap;
+    align-self: stretch;
+    margin-top: 16px;
+  }
+  .care-action {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+  }
+  .care-action-main {
+    flex: 1;
+    width: auto;
+  }
+  /* The icon says it; the words stay for a screen reader. */
+  .care-action > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .care-face,
+  .care-ring {
+    display: none;
+  }
+
+  .care-home .needs-time {
+    gap: 10px 12px;
+    padding: 16px 18px;
+    border-radius: 28px;
+  }
+  /* The colour already says it; the room goes to the words. */
+  .care-home .needs-time-icon {
+    display: none;
+  }
+  .care-home .needs-time-text {
+    grid-column: 1 / -1;
+  }
+
+  /* Two doors side by side, the third a row beneath. */
+  .care-services,
+  .care-home > .needs-time + .care-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-rows: auto;
+    gap: 12px;
+  }
+  .care-services .care-now {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 4px;
+    min-height: 0;
+    padding: 16px;
+    border-radius: 28px;
+  }
+  .care-services .care-now-icon {
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+  }
+  .care-services .care-now-text,
+  .care-services .care-now-text:not(:has(+ .care-now-places)) {
+    grid-row: 2;
+  }
+  .care-services .care-now-places {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .care-services .care-now-title {
+    font-size: 17px;
+    line-height: 21px;
+  }
+  .care-services .care-now-sub {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .care-services .care-now-go {
+    display: none;
+  }
+  .care-services .care-now:nth-child(odd):last-child {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+  }
+  .care-services .care-now:nth-child(odd):last-child .care-now-icon {
+    margin: 0;
+  }
+  .care-services .care-now:nth-child(odd):last-child .care-now-text {
+    grid-row: 1;
+  }
+
+  .care-head {
+    padding: 8px 4px 10px;
+  }
+  .care-head h2 {
+    font-size: 20px;
+  }
+  .care-row {
+    gap: 12px;
+    padding: 8px 10px 8px 8px;
+  }
+  .care-row .chip {
+    display: none;
+  }
+  .care-coming > ul {
+    border-radius: 28px;
+  }
+
+  /* Edge to edge under a thumb. */
+  .free-today ul {
+    margin: 0 -16px;
+    padding: 2px 12px 6px;
+    scroll-padding: 12px;
+  }
+}
+
+/* An upright tablet has room for the date or the shape, not both. */
+@media (min-width: 768px) and (max-width: 1000px) {
+  .care-face,
+  .care-ring {
+    display: none;
+  }
+}

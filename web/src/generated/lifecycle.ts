@@ -29,7 +29,7 @@ export type AppointmentState = (typeof APPOINTMENT_STATES)[number];
 
 export const APPOINTMENT_TRANSITIONS: readonly Transition<AppointmentState>[] = [
   { from: null, to: "BOOKED", trigger: "slot taken or ticket issued", note: "A specialist booking locks its units, or a general consultation is issued a ticket" },
-  { from: null, to: "REQUESTED", trigger: "patient requests a procedure", note: "No time is held until staff size and place it. ADR 0005" },
+  { from: null, to: "REQUESTED", trigger: "a patient's request, before ADR 0025", note: "No longer created. No time is held until staff size and place it" },
   { from: "REQUESTED", to: "BOOKED", trigger: "staff size it and place it", note: "Staff set the duration and the start" },
   { from: "REQUESTED", to: "DECLINED", trigger: "staff decline", note: "Terminal; the patient is told why" },
   { from: "BOOKED", to: "CONFIRMED", trigger: "patient confirms", note: "Confirmation is the patient's own act" },

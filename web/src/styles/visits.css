@@ -82,6 +82,119 @@
   margin-top: 6px;
 }
 
+/* The list in its groups, what needs the patient's answer first: the groups
+   scroll together, so each list inside is as long as it is. */
+.visit-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.visit-groups > .clinicians {
+  flex: none;
+  overflow: visible;
+}
+.visit-group {
+  flex: none;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.visit-list + .visit-group {
+  margin-top: 8px;
+}
+.visit-ask {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--status-awaiting-ink);
+}
+.visit-asks > .visit-item:not(.visit-item-on),
+.visit-asks.visit-card {
+  border-color: rgba(217, 131, 36, 0.45);
+}
+/* Nothing booked: what will show here, and the two ways to book. */
+.visits-none {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 26px 20px;
+  border: 1px solid #ffffff;
+  border-radius: 24px;
+  text-align: center;
+  background: #ffffff;
+  box-shadow: 0 1px 8px rgba(16, 42, 94, 0.06);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.visits-none-icon {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 20px;
+  color: var(--blue-600);
+  background: rgba(47, 107, 228, 0.12);
+  animation: pop-in var(--move-fast) both 120ms;
+}
+.visits-none h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.014em;
+  color: var(--ink-primary);
+}
+.visits-none p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-650);
+}
+.visits-none .dock-button {
+  justify-content: center;
+  height: 50px;
+  text-decoration: none;
+}
+
+/* A button with the platform's state layer and ripple under its own look
+   (controls.tsx RippleButton). */
+.rippled {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.rippled::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fade-fast);
+}
+.rippled:hover:not(:disabled)::before {
+  opacity: 0.08;
+}
+.rippled:is(:focus-visible, :active):not(:disabled)::before {
+  opacity: 0.1;
+}
+
 /* ------------------------------------------------------------ the detail */
 
 .visit-detail {
@@ -167,12 +280,53 @@
   white-space: nowrap;
 }
 
+/* On the day a ticket holds six facts: when to come, how the queue stands, and the place. */
+.visit-cells-live > div:nth-child(n + 5) {
+  grid-column: span 2;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+}
+.visit-cells-live > div:nth-child(5) {
+  border-left: 0;
+}
+/* A visit that is off keeps only when it was and its reference. */
+.visit-cells-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.visit-hero .visit-live {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  animation: fade-in var(--fade) both 200ms;
+}
+.visit-live > svg {
+  flex: none;
+}
+
+/* The visit, then its fee, in one column beside the activity. */
+.visit-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.visit-col > :first-child {
+  flex: 1;
+}
+
 .visit-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   flex: 1;
   min-height: 0;
+}
+/* With the fee under it the first column is much the longer: the activity keeps
+   its own height, so its actions stay in reach. */
+.visit-cols:has(.pay-card) {
+  align-items: start;
 }
 .inner-card {
   border: 1px solid #ffffff;
@@ -558,11 +712,22 @@
   .find-care.visits {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* On a phone the page scrolls, not the list. */
+  .visit-groups {
+    flex: none;
+    overflow: visible;
+  }
   .visit-cells {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .visit-cells > div:nth-child(3) {
+  .visit-cells > div:nth-child(odd) {
     border-left: 0;
+  }
+  .visit-cells-live > div:nth-child(n) {
+    grid-column: auto;
+  }
+  .visit-cells-live > div:nth-child(n + 3) {
+    border-top: 1px solid rgba(255, 255, 255, 0.35);
   }
   .visit-cols {
     grid-template-columns: minmax(0, 1fr);
@@ -814,16 +979,23 @@
   }
 }
 
-/* A disrupted visit's one-tap new times (patient/NewTimeOffer.tsx): the
-   cancel dialog's amber note, then the next times as full-width rows of
-   Find care's time chips, each booked in one tap. */
+/* What a visit asks of the patient, first on its page. For a disrupted one its
+   one-tap new times (patient/NewTimeOffer.tsx): the cancel dialog's amber note,
+   then the next times as rows of Find care's time chips, each booked in one tap. */
 .new-time {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  animation:
-    rise var(--move) both,
-    fade-in var(--fade) both;
+  flex: none;
+  gap: 10px;
+}
+.new-time > .dock-button {
+  justify-content: center;
+  height: 50px;
+  text-decoration: none;
+}
+.new-time-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-650);
 }
 .new-time-head {
   display: flex;
@@ -841,16 +1013,19 @@
   flex: none;
   margin-top: 2px;
 }
+.new-time-phone {
+  white-space: nowrap;
+}
 .new-time-offers {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .new-time-offer {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
+  height: 48px;
   padding: 0 8px 0 14px;
   border: 1.5px solid var(--line-hairline);
   border-radius: 16px;
@@ -926,7 +1101,44 @@
   color: var(--ink-650);
 }
 
-/* Fee payment by mobile money (components/SandboxPayment.tsx). */
+/* The visit fee and paying it by mobile money (components/SandboxPayment.tsx). */
+.pay-card {
+  flex: none;
+}
+.pay-head,
+.pay-what {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pay-what {
+  align-items: baseline;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-650);
+}
+.pay-what strong {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+.pay-fee-waiting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-650);
+}
+.pay-fee-waiting > :first-child {
+  flex: none;
+  color: var(--blue-600);
+}
 .pay-fee {
   display: flex;
   flex-wrap: wrap;
@@ -936,6 +1148,11 @@
 .pay-fee .field {
   flex: 1 1 100%;
   min-width: 0;
+  padding-bottom: 0;
+}
+.pay-fee > .notice {
+  flex: 1 1 100%;
+  margin: 0;
 }
 .pay-fee .tonal-button {
   flex: 1 1 100%;
@@ -946,11 +1163,15 @@
 .pay-fee-note {
   margin: 0;
   flex-basis: 100%;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-650);
 }
 .pay-fee-paid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   margin: 0;
   padding: 8px 14px;
   border-radius: 999px;

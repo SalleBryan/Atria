@@ -21,7 +21,7 @@ class AtriaConfig {
   static const demo = bool.fromEnvironment('ATRIA_DEMO');
 
   /// The hospital the app is for (the tenant's display name).
-  static const hospital = String.fromEnvironment('ATRIA_HOSPITAL', defaultValue: 'Regional Hospital Buea');
+  static const hospital = String.fromEnvironment('ATRIA_HOSPITAL', defaultValue: 'Demonstration Hospital');
 
   static bool get configured => userPoolId.isNotEmpty && patientClientId.isNotEmpty && apiBase.isNotEmpty;
 }

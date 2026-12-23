@@ -24,6 +24,7 @@ def main() -> int:
     idp = devkit.cognito()
     pool = devkit.user_pool(idp)
     values = {
+        "ATRIA_HOSPITAL": devkit.tenant_name(),
         "ATRIA_REGION": devkit.REGION,
         "ATRIA_USER_POOL_ID": pool,
         "ATRIA_PATIENT_CLIENT_ID": devkit.app_client(idp, pool, "patient"),

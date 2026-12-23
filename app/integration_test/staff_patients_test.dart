@@ -13,7 +13,7 @@ void main() {
     final tour = await Tour.boot(tester, email: 'n.fotso@example.com', audience: Audience.staff);
     await tour.go('/console/patients');
     await tour.shot('pat-1-list');
-    await tour.tap('', finder: find.textContaining('RHB-').first);
+    await tour.tap('', finder: find.textContaining('DEM-').first);
     await tour.until(find.text('Contact'));
     await tour.shot('pat-2-record');
     await tour.tap('Book a visit');

@@ -79,7 +79,7 @@ def main() -> cdk.App:
         env=target,
     )
     CostGuardStack(app, env.stack_name("cost-guard"), settings=env, env=target)
-    DeployAccessStack(app, env.stack_name("deploy-access"), settings=env, env=target)
+    DeployAccessStack(app, env.stack_name("deploy-access"), settings=env, data=data, env=target)
 
     for key, value in env.tags.items():
         cdk.Tags.of(app).add(key, value)

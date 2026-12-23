@@ -202,7 +202,7 @@ void main() {
     await tester.enterText(fields.at(1), '02/04/1990');
     await tester.enterText(fields.at(2), 'brice@example.com');
     await tester.enterText(fields.at(3), '670000177');
-    await tester.enterText(fields.at(4), 'Buea-Clinic-2026');
+    await tester.enterText(fields.at(4), 'Hill-Clinic-2026');
     await tester.ensureVisible(find.textContaining('I agree'));
     await tester.tap(find.textContaining('I agree'));
     await tester.ensureVisible(find.text('Create account'));

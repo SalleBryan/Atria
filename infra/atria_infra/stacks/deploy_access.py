@@ -12,8 +12,8 @@ The role can assume the roles `cdk bootstrap` created in this account, which
 carry what an infrastructure deployment needs, so what CI deploys is exactly
 what `cdk deploy` from a developer's machine deploys. Beyond that it may
 publish the web client (tools/deploy_web.py, 2026-09-30): read the user pool's
-settings the build needs (tools/web_env.py), read the hosting stack's
-outputs, and run a manual deployment on Amplify. Nothing else.
+settings and the hospital's name, which the build needs (tools/web_env.py),
+read the hosting stack's outputs, and run a manual deployment on Amplify. Nothing else.
 """
 
 from __future__ import annotations
@@ -25,13 +25,21 @@ from aws_cdk import aws_iam as iam
 from constructs import Construct
 
 from atria_infra.config import Environment
+from atria_infra.stacks.data import DataStack
 
 GITHUB_ISSUER = "token.actions.githubusercontent.com"
 DEPLOY_ENVIRONMENT = "dev"
 
 
 class DeployAccessStack(Stack):
-    def __init__(self, scope: Construct, construct_id: str, settings: Environment, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        settings: Environment,
+        data: DataStack,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
         provider = iam.OpenIdConnectProvider(
@@ -99,6 +107,29 @@ class DeployAccessStack(Stack):
                     "amplify:StopJob",
                 ],
                 resources=[f"arn:aws:amplify:{region}:{account}:apps/*/branches/main*"],
+            )
+        )
+
+        # The hospital's name, from its own tenant record. The table also holds
+        # patients, so the role may read this one item, and of it the name only.
+        self.role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["dynamodb:GetItem"],
+                resources=[data.main_table.table_arn],
+                conditions={
+                    "ForAllValues:StringEquals": {
+                        "dynamodb:LeadingKeys": [f"TENANT#{settings.default_tenant_id}"],
+                        "dynamodb:Attributes": ["pk", "sk", "name"],
+                    },
+                    "StringEquals": {"dynamodb:Select": "SPECIFIC_ATTRIBUTES"},
+                },
+            )
+        )
+        self.role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["kms:Decrypt"],
+                resources=[data.main_key.key_arn],
+                conditions={"StringEquals": {"kms:ViaService": f"dynamodb.{region}.amazonaws.com"}},
             )
         )
 

@@ -1,11 +1,11 @@
-"""Move the development data onto the Regional Hospital of Buea's units.
+"""Move the development data onto the demonstration hospital's units.
 
     python tools/migrate_units.py            say what would move
     python tools/migrate_units.py --write    move it
 
 Until 2026-09-26 the development tenant had two invented clinics, Akwa
 Clinic (c-douala-akwa) and Bastos Medical Centre (c-yaounde-bastos). It is
-now the Regional Hospital of Buea, whose outpatient units are the clinics
+now the demonstration hospital, whose outpatient units are the clinics
 (tools/seed_dev.py). This moves what points at the old two:
 
 - each seeded clinician, by family name, to the unit of their specialty, on

@@ -18,7 +18,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const GRID = 10;
 
 /**
- * The Regional Hospital Buea as the development tenant is seeded with it
+ * The demonstration hospital as the development tenant is seeded with it
  * (atria_spec.hospital, generated): its outpatient units, appointment types
  * and invented staff. Unit phone numbers are fictional.
  */
@@ -269,7 +269,7 @@ const register = Object.entries(patients).map(([id, name], i) => ({
   patientProfileId: id,
   ...name,
   phoneE164: `+1202555${String(1100 + i * 7)}`,
-  patientNumber: `RHB-${String(120 + i * 13).padStart(6, "0")}`,
+  patientNumber: `${TENANT_SETTINGS.patientNumberPrefix}-${String(120 + i * 13).padStart(6, "0")}`,
   dateOfBirth: `${1958 + ((i * 7) % 60)}-${String(1 + (i % 12)).padStart(2, "0")}-${String(3 + i).padStart(2, "0")}`,
   email: i === 0 ? "amina.ngo@example.com" : null,
   preferredLanguage: i % 3 === 0 ? "fr" : "en",
@@ -1881,7 +1881,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       givenName: made.givenName,
       familyName: made.familyName,
       phoneE164: made.phoneE164,
-      patientNumber: `RHB-${String(registerNext).padStart(6, "0")}`,
+      patientNumber: `${TENANT_SETTINGS.patientNumberPrefix}-${String(registerNext).padStart(6, "0")}`,
       dateOfBirth: made.dateOfBirth ?? null,
       email: null,
       preferredLanguage: "en",

@@ -1,0 +1,64 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "list": "Yu visit dem",
+  "visit": "Visit",
+  "ready": "Dey here",
+  "withYou": "Dey with yu",
+  "seen": "Don see",
+  "now": {
+    "with": "Dey with yu now",
+    "ready": "Dey wait yu",
+    "next": "Next person, never come",
+    "nextLate_one": "Next person, {{count}} min late",
+    "nextLate_other": "Next person, {{count}} min late"
+  },
+  "act": {
+    "start": "Start consultation",
+    "complete": "Finish visit",
+    "here": "Dem don come"
+  },
+  "call": {
+    "tag": "Di line",
+    "title": "Call yu next patient",
+    "body": "Di line show who don come and who get turn. Di patient wey yu call go open here.",
+    "open": "Open di line"
+  },
+  "show": {
+    "see": "For see",
+    "seen": "Don see",
+    "all": "All"
+  },
+  "answers": {
+    "title": "Answer dem before visit",
+    "who": "Only yu and di patient dey read dis",
+    "show": "Show",
+    "hide": "Hide"
+  },
+  "none": {
+    "today": "Yu patient dem for today go dey here",
+    "day": "Nobody book with yu for {{day}}",
+    "body": "Each visit wey dem book with yu go show here, with button for start consultation. Patient fit book only for time wey yu dey.",
+    "queueBody": "Patient wey yu call from di line go show for di day wey yu see dem.",
+    "hours": "See yu time"
+  },
+  "done": {
+    "title": "Yu don see all man wey book today",
+    "body": "New visit for today go show here.",
+    "check_one": "One visit finish and nobody mark say dem come. Talk if dem come.",
+    "check_other": "{{count}} visit finish and nobody mark say dem come. Talk if dem come.",
+    "tomorrow": "See tomorrow"
+  },
+  "empty": {
+    "see": "Nobody remain for see",
+    "seeBody": "New visit for today go show here.",
+    "last": "Nobody dey after dis patient",
+    "lastBody": "New visit for today go show here.",
+    "queueBody": "Di next patient dey come from di line.",
+    "seen": "Yu never see anybody today",
+    "seenBody": "Visit wey yu finish go stay here.",
+    "check": "Nothing remain for check",
+    "checkBody": "Visit wey finish without mark go show here.",
+    "all": "No visit",
+    "allBody": "Visit dem for dis day go show here."
+  }
+}

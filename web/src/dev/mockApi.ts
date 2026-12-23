@@ -560,6 +560,9 @@ const appointments: Record<string, unknown>[] = [
  * and the front desk's day, whatever the hour of the run:
  *     &day=busy           visits around now: here, late, next and never came
  *     &day=none           nobody booked
+ * A doctor is given the day's visits as their own, and has two more:
+ *     &day=free           nobody with them, the next patient here
+ *     &day=done           everyone seen
  */
 const visitsShown = new URLSearchParams(window.location.search).get("visits");
 if (visitsShown === "none") {
@@ -590,10 +593,29 @@ if (dayShown) {
     const from = Date.parse(String(a.startAt)) - midnight;
     return a.patientProfileId !== "pp-preview" && from >= 0 && from < DAY_MS;
   });
+  const doctorIs = { clinician: "s-nkoulou", surgeon: "s-ekane" }[new URLSearchParams(window.location.search).get("as") ?? ""];
+  // A general practitioner's busy day: the ticket in consultation is theirs.
+  const called = todayQueue.find((q) => q.state === "IN_CONSULTATION");
+  if (dayShown === "busy" && called) called.clinicianProfileId = "s-mbua";
+  if (doctorIs) {
+    const unit = clinicians.find((c) => c.clinicianProfileId === doctorIs)?.clinicId;
+    for (const a of todays) Object.assign(a, { clinicianProfileId: doctorIs, clinicId: unit });
+  }
   if (dayShown === "none") for (const a of todays) appointments.splice(appointments.indexOf(a), 1);
-  if (dayShown === "busy") {
+  if (dayShown !== "none") {
     // Minutes from now, and the state each is in, in the order of the seed's day.
-    const around: [number, string][] = [
+    const forDoctor: [number, string][] = [
+      [-150, "COMPLETED"],
+      [-110, "COMPLETED"],
+      [-95, dayShown === "done" ? "COMPLETED" : "BOOKED"],
+      [-25, dayShown === "busy" ? "IN_CONSULTATION" : "COMPLETED"],
+      [-5, dayShown === "done" ? "COMPLETED" : "ARRIVED"],
+      [15, dayShown === "done" ? "COMPLETED" : "ARRIVED"],
+      [40, "PATIENT_CANCELLED"],
+      [55, dayShown === "done" ? "COMPLETED" : "BOOKED"],
+      [90, dayShown === "done" ? "COMPLETED" : "CONFIRMED"],
+    ];
+    const forDesk: [number, string][] = [
       [-150, "COMPLETED"],
       [-95, "BOOKED"],
       [-40, "PATIENT_CANCELLED"],
@@ -604,6 +626,7 @@ if (dayShown) {
       [35, "BOOKED"],
       [70, "CONFIRMED"],
     ];
+    const around = doctorIs ? forDoctor : forDesk;
     todays.sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)));
     todays.forEach((a, i) => {
       const [minutes, state] = around[i % around.length] as [number, string];
@@ -782,7 +805,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (method === "GET" && calendar) {
     const from = url.searchParams.get("from") ?? clinicDate(new Date());
     const to = url.searchParams.get("to") ?? from;
-    const found = appointments
+    // A queue ticket is on a doctor's calendar once they have called it.
+    const found = [...appointments, ...todayQueue]
       .filter((a) => a.clinicianProfileId === calendar[1] && clinicDate(a.startAt) >= from && clinicDate(a.startAt) <= to)
       .sort(byStart);
     const clinicId = clinicians.find((c) => c.clinicianProfileId === calendar[1])?.clinicId;

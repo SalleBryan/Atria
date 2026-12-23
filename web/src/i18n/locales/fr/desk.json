@@ -79,8 +79,10 @@
     "REFERRAL": "Par orientation"
   },
   "said": {
-    "arrived": "{{name}} est sur place.",
-    "missed": "L'absence de {{name}} est notée."
+    "arrive": "{{name}} est sur place.",
+    "no-show": "L'absence de {{name}} est notée.",
+    "start": "Consultation avec {{name}} commencée.",
+    "complete": "Visite avec {{name}} terminée."
   },
   "none": {
     "today": "Les visites du jour seront listées ici",

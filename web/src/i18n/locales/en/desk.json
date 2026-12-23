@@ -79,8 +79,10 @@
     "REFERRAL": "By referral"
   },
   "said": {
-    "arrived": "{{name}} is here.",
-    "missed": "{{name}} is recorded as not having come."
+    "arrive": "{{name}} is here.",
+    "no-show": "{{name}} is recorded as not having come.",
+    "start": "Consultation with {{name}} started.",
+    "complete": "Visit with {{name}} completed."
   },
   "none": {
     "today": "Today's visits will be listed here",

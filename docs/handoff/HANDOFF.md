@@ -92,8 +92,9 @@ Gotchas (Windows, Git Bash, OneDrive):
 - Prefer DOM measurements over screenshots; screenshots catch animations mid-flight. Use real pointer clicks to test overlays.
 - Set `MSYS_NO_PATHCONV=1` for `/aws/lambda/...` log commands.
 
-## 8. Current state (updated 2026-12-22, pain lane, SMS cost)
+## 8. Current state (updated 2026-12-23, pain lane, My visits)
 
+- **My visits (branch `feat/visits-new-time-first`, web only).** Visits that wait on the patient (`DISRUPTED`, and placed procedures to confirm) come first under "Needs your answer"; the rule is `web/src/patient/answers.ts`. On the day, the queue ticket shows patients ahead and the likely time beside the arrival window; before the day it shows neither. The fee has its own section on the visit, with the same API calls and hiding rules as before (ADR 0023). Patients no longer see Move visit on a procedure, because the API always refuses it. Preview flags: `&visits=none`, `&visits=today`, `&visits=procedure`. New text is English only so far.
 - `CLAUDE.md` and `CONTRIBUTING.md` are no longer in the repository (owner's rule, 2026-12-22): only `README.md` is published. Pulling this change deletes your copies, so save them first and put them back; Git ignores them.
 - **SMS cost (PR 48, merged, ADR 0024).** AWS bills about 173 XAF per text to Cameroon; local gateways publish 9 to 13. A queue move on the day now sends one text, not two. Each hospital has an enforced daily SMS budget and an "App before text" wait, both in Settings. Queue news is pushed first and texted only if the ticket is not opened. The gateway is chosen per deployment (`sms_provider`): dev stays on `sns`; SMSPRO is built and tested against a fake only. Owner actions: open the SMSPRO account, register the sender name, store the secret (`docs/runbooks/smspro.md`). The owner's earlier MTN choice (OI-05) still stands for voice.
 - The duplicate CloudTrail trail (`management-events`) has stopped logging; it was most of the real bill. `atria-dev-trail` is ours and stays on.

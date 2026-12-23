@@ -13,8 +13,8 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import { describeFailure } from "../api/failure";
 import { useOnReconnect } from "../api/network";
-import { Notice } from "../components/controls";
-import { Alert } from "../components/icons";
+import { Notice, RippleButton } from "../components/controls";
+import { Alert, Calendar } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { type Appointment, clock, usePatientData } from "./data";
 
@@ -103,20 +103,19 @@ export function NewTimeOffer({
   }
 
   return (
-    <section className="new-time" aria-labelledby="new-time-title">
-      <p className="new-time-head" id="new-time-title">
+    <section className="panel inner-card new-time" aria-labelledby="new-time-title">
+      <h3 id="new-time-title">Choose a new time</h3>
+      <p className="new-time-head">
         <Alert size={16} />
-        Your clinician can no longer see you at {clock.time(appointment.startAt)}. Choose a new time below; please don't come in at the old
-        one.
+        Your clinician can no longer see you at {clock.time(appointment.startAt)}. Please don't come in at the old time.
       </p>
       {offers === null ? (
         <LoadingPane className="compact" label="Finding the next free times" />
       ) : offers.length ? (
         <div className="new-time-offers">
           {offers.map((slot) => (
-            <button
+            <RippleButton
               key={slot.startAt}
-              type="button"
               className="new-time-offer"
               disabled={busy !== null}
               aria-busy={busy === slot.startAt || undefined}
@@ -127,7 +126,7 @@ export function NewTimeOffer({
               <span className="new-time-take" aria-hidden="true">
                 Book
               </span>
-            </button>
+            </RippleButton>
           ))}
         </div>
       ) : unread ? (
@@ -161,9 +160,10 @@ export function NewTimeOffer({
           )}
         </Notice>
       )}
-      <button type="button" className="outline-button" onClick={onMore} disabled={busy !== null}>
+      <RippleButton className="outline-button" onClick={onMore} disabled={busy !== null}>
+        <Calendar size={15} />
         Other times
-      </button>
+      </RippleButton>
     </section>
   );
 }

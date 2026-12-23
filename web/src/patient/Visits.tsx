@@ -9,6 +9,9 @@
  * so the reminder is stated rather than chosen; and rescheduling is not in
  * Phase 1, so a visit is kept or cancelled.
  *
+ * A visit that waits for the patient's answer (answers.ts) comes first in the
+ * list under its own heading, and what it asks comes first on its page.
+ *
  * The list can be searched and narrowed by specialty, clinician or clinic,
  * and it is paged rather than scrolled (feedback 2026-09-25).
  *
@@ -22,18 +25,33 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { api } from "../api/client";
-import { Notice } from "../components/controls";
+import { Notice, RippleButton } from "../components/controls";
 import { FailureNotice } from "../components/FailureNotice";
 import { LoadingPane } from "../components/LoadingPane";
 import { byPopularity, ChipRow, FilterMenu } from "../components/FilterMenu";
 import { VisitHistory } from "../components/VisitHistory";
 import { FeeRecord } from "../components/FeeRecord";
 import { MoveVisit } from "../components/MoveVisit";
+import { type Ask, askOf, choosesOwnTime } from "./answers";
 import { BeforeVisit } from "./BeforeVisit";
 import { NewTimeOffer } from "./NewTimeOffer";
 import { PayFee } from "../components/SandboxPayment";
 import { RequestDetail, TicketDetail } from "./QueueVisit";
-import { Alert, Bell, Building, Calendar, CheckMark, ChevronLeft, Close, Filter, Info, Mail, Stethoscope, User } from "../components/icons";
+import {
+  Alert,
+  Bell,
+  Building,
+  Calendar,
+  CheckMark,
+  ChevronLeft,
+  Close,
+  Filter,
+  Info,
+  Mail,
+  Phone,
+  Stethoscope,
+  User,
+} from "../components/icons";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { rank, SearchSuggest, type SuggestionGroup } from "../components/SearchSuggest";
 import { LoadingIndicator } from "../components/LoadingIndicator";
@@ -71,6 +89,32 @@ function bookedVia({ channel, bookedByRole }: Pick<Appointment, "channel" | "boo
   return BOOKED_VIA[channel ?? ""] ?? "Atria";
 }
 
+/** What a visit that waits for an answer asks, in a line and on its button. */
+const ASK: Record<Ask, { chip: string; line: (at: string) => string; action: string }> = {
+  "new-time": { chip: "New time needed", line: (at) => `${at} is no longer available`, action: "Choose a new time" },
+  "call-unit": { chip: "New time needed", line: (at) => `${at} is no longer available`, action: "See what to do" },
+  "confirm-time": { chip: "Confirm the time", line: (at) => `The unit has set ${at} for you`, action: "Confirm the time" },
+};
+
+/** What a visit says under its name in the list. One that is off gives no time to come at. */
+function visitSubtitle(
+  appointment: Appointment,
+  clinic: string | undefined,
+  specialty: string | null | undefined,
+  ask: Ask | null,
+): string {
+  const parts = appointment.sessionId
+    ? [clinic, ticketSubtitle(appointment)]
+    : appointment.state === "REQUESTED"
+      ? [clinic, requestSubtitle(appointment)]
+      : appointment.state === "DECLINED"
+        ? [clinic, `asked ${clock.day(appointment.createdAt)}`]
+        : ask
+          ? [specialty, clinic]
+          : [specialty, clinic, `${appointment.state.endsWith("CANCELLED") ? "was " : ""}${clock.time(appointment.startAt)}`];
+  return parts.filter(Boolean).join(" · ");
+}
+
 function hoursUntil(instant: string, now = Date.now()): number {
   return (Date.parse(instant) - now) / 3600000;
 }
@@ -81,19 +125,30 @@ export function Visits() {
   const phone = useTier() === "mobile";
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const [done, setDone] = useState<string | null>(null);
+  // What was just done, and to which visit: it is said on that visit only.
+  const [done, setDone] = useState<{ id: string; text: string } | null>(null);
+  const doneAt = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // A new time can be taken from further down the page than its answer shows.
+    if (done) doneAt.current?.scrollIntoView?.({ block: "nearest" });
+  }, [done]);
 
   const data = state.status === "ready" ? state.data : undefined;
-  const ahead = data ? upcoming(data.appointments) : [];
-  const behind = data ? past(data.appointments) : [];
+  const askFor = (a: Appointment) => (data ? askOf(a, join(data, a).type) : null);
+  const asking = data ? data.appointments.filter((a) => askFor(a)).sort((a, b) => a.startAt.localeCompare(b.startAt)) : [];
+  const ahead = data ? upcoming(data.appointments).filter((a) => !asking.includes(a)) : [];
+  const behind = data ? past(data.appointments).filter((a) => !asking.includes(a)) : [];
   // A cancelled visit that was still ahead belongs with the past: it is over.
   const cancelledAhead = data
     ? data.appointments.filter((a) => !ACTIVE_STATES.includes(a.state) && Date.parse(a.startAt) > Date.now())
     : [];
   const earlier = [...cancelledAhead, ...behind];
   const selectedVisit = data?.appointments.find((a) => a.appointmentId === id);
-  const tab = params.get("show") === "past" || (selectedVisit && !ahead.includes(selectedVisit)) ? "past" : "upcoming";
-  const inTab = tab === "past" ? earlier : ahead;
+  const tab =
+    params.get("show") === "past" || (selectedVisit && !ahead.includes(selectedVisit) && !asking.includes(selectedVisit))
+      ? "past"
+      : "upcoming";
+  const inTab = tab === "past" ? earlier : [...asking, ...ahead];
 
   const [query, setQuery] = useState("");
   const [specialty, setSpecialty] = useState<string | null>(null);
@@ -172,6 +227,14 @@ export function Visits() {
   const cancelling = params.get("cancel") === "1" && selected && ACTIVE_STATES.includes(selected.state);
   const moving = params.get("move") === "1" && selected && ACTIVE_STATES.includes(selected.state);
 
+  /** After an answer the page stays on that visit, wherever it now sorts in the list. */
+  async function settle(id: string, text: string) {
+    navigate({ pathname: `/visits/${id}`, search: params.toString() }, { replace: true });
+    await reload();
+    setDone({ id, text });
+    navigate(`/visits/${id}`, { replace: true });
+  }
+
   function choose(which: "upcoming" | "past") {
     setDone(null);
     navigate(which === "past" ? "/visits?show=past" : "/visits");
@@ -186,6 +249,53 @@ export function Visits() {
     );
   }
 
+  const none = data.appointments.length === 0;
+  const asked = pages.shown.filter((a) => asking.includes(a));
+  const rest = pages.shown.filter((a) => !asking.includes(a));
+
+  const row = (appointment: Appointment) => {
+    const { clinician, clinic, type } = join(data, appointment);
+    const status = stateLabel(appointment.state);
+    const ask = askFor(appointment);
+    const on = appointment === selected;
+    const card = phone && tab === "upcoming" && (ask !== null || ACTIVE_STATES.includes(appointment.state));
+    const to = `/visits/${appointment.appointmentId}`;
+    return (
+      <li key={appointment.appointmentId} className={[card && "visit-card", ask && "visit-asks"].filter(Boolean).join(" ") || undefined}>
+        <Link className={`visit-item${on ? " visit-item-on" : ""}`} to={to} aria-current={on ? "true" : undefined}>
+          <span className="date-tile" aria-hidden="true">
+            <span>{clock.month(appointment.startAt)}</span>
+            <span>{clock.date(appointment.startAt)}</span>
+          </span>
+          <span className="visit-text">
+            <span className="visit-name">
+              {appointment.sessionId
+                ? `Outpatient queue, place ${appointment.position ?? ""}`
+                : appointment.state === "REQUESTED" || appointment.state === "DECLINED"
+                  ? (type?.name ?? "Procedure request")
+                  : clinicianName(clinician)}
+            </span>
+            <span className="visit-sub">{visitSubtitle(appointment, clinic?.name, clinician?.specialty, ask)}</span>
+            {ask && <span className="visit-ask">{ASK[ask].line(clock.time(appointment.startAt))}</span>}
+            <span className={`chip chip-${ask ? "awaiting" : status.tone}`}>{ask ? ASK[ask].chip : status.label}</span>
+          </span>
+        </Link>
+        {card && (
+          <div className="visit-card-actions">
+            {Date.parse(appointment.startAt) > Date.now() && (
+              <Link className="outline-danger" to={`${to}?cancel=1`}>
+                Cancel visit
+              </Link>
+            )}
+            <Link className="dock-button" to={to}>
+              {ask ? ASK[ask].action : "Details"}
+            </Link>
+          </div>
+        )}
+      </li>
+    );
+  };
+
   return (
     // On a phone the list and one visit are two screens (Mobile · My visits,
     // 36:4, and Mobile · Visit details, 36:115); wider, they sit side by side.
@@ -194,6 +304,7 @@ export function Visits() {
         <header className="find-head">
           <h1 id="visits-title">Your visits</h1>
           <p>
+            {asking.length > 0 && `${asking.length} ${asking.length === 1 ? "needs" : "need"} your answer · `}
             {ahead.length} upcoming · {behind.filter((a) => ["COMPLETED", "AWAITING_FEEDBACK"].includes(a.state)).length} completed
           </p>
         </header>
@@ -210,26 +321,28 @@ export function Visits() {
             Past visits
           </button>
         </div>
-        <SearchSuggest
-          label="Search your visits"
-          placeholder="Clinician, specialty or reference"
-          value={query}
-          onChange={setQuery}
-          groups={suggestions}
-          trailing={
-            <button
-              ref={filterButton}
-              type="button"
-              className={`filter-button${menuOpen || menuFilters ? " filter-on" : ""}`}
-              aria-label="Filters"
-              aria-haspopup="dialog"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(true)}
-            >
-              <Filter size={17} />
-            </button>
-          }
-        />
+        {!none && (
+          <SearchSuggest
+            label="Search your visits"
+            placeholder="Clinician, specialty or reference"
+            value={query}
+            onChange={setQuery}
+            groups={suggestions}
+            trailing={
+              <button
+                ref={filterButton}
+                type="button"
+                className={`filter-button${menuOpen || menuFilters ? " filter-on" : ""}`}
+                aria-label="Filters"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(true)}
+              >
+                <Filter size={17} />
+              </button>
+            }
+          />
+        )}
         {specialties.length > 1 && (
           <ChipRow
             label="Specialty"
@@ -264,68 +377,42 @@ export function Visits() {
             setClinicId(null);
           }}
         />
-        <ul className="clinicians visit-list" aria-label={tab === "past" ? "Past visits" : "Upcoming visits"}>
-          {pages.shown.map((appointment) => {
-            const { clinician, clinic, type } = join(data, appointment);
-            const status = stateLabel(appointment.state);
-            const on = appointment === selected;
-            return (
-              <li key={appointment.appointmentId} className={phone && ACTIVE_STATES.includes(appointment.state) ? "visit-card" : undefined}>
-                <Link
-                  className={`visit-item${on ? " visit-item-on" : ""}`}
-                  to={`/visits/${appointment.appointmentId}`}
-                  aria-current={on ? "true" : undefined}
-                >
-                  <span className="date-tile" aria-hidden="true">
-                    <span>{clock.month(appointment.startAt)}</span>
-                    <span>{clock.date(appointment.startAt)}</span>
-                  </span>
-                  <span className="visit-text">
-                    <span className="visit-name">
-                      {appointment.sessionId
-                        ? `Outpatient queue, place ${appointment.position ?? ""}`
-                        : appointment.state === "REQUESTED" || appointment.state === "DECLINED"
-                          ? (type?.name ?? "Procedure request")
-                          : clinicianName(clinician)}
-                    </span>
-                    <span className="visit-sub">
-                      {(appointment.sessionId
-                        ? [clinic?.name, ticketSubtitle(appointment)]
-                        : appointment.state === "REQUESTED"
-                          ? [clinic?.name, requestSubtitle(appointment)]
-                          : [clinician?.specialty, clinic?.name, clock.time(appointment.startAt)]
-                      )
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                    <span className={`chip chip-${status.tone}`}>{status.label}</span>
-                  </span>
-                </Link>
-                {phone && ACTIVE_STATES.includes(appointment.state) && tab === "upcoming" && (
-                  <div className="visit-card-actions">
-                    <Link className="outline-danger" to={`/visits/${appointment.appointmentId}?cancel=1`}>
-                      Cancel visit
-                    </Link>
-                    <Link className="dock-button" to={`/visits/${appointment.appointmentId}`}>
-                      Details
-                    </Link>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-          {!shown.length && inTab.length > 0 && <li className="empty">No visits match. Try another name, or clear the filters.</li>}
-          {!inTab.length && (
-            <li className="empty">
-              {tab === "past" ? "Past visits will be listed here." : "Nothing booked."}{" "}
-              {tab === "upcoming" && (
-                <Link className="link" to="/find-care">
-                  Find care
-                </Link>
-              )}
-            </li>
+        {/* What needs the patient comes first, whatever its date. */}
+        <div className="visit-groups">
+          {asked.length > 0 && (
+            <>
+              <h2 className="visit-group" id="visits-asking">
+                Needs your answer
+              </h2>
+              <ul className="clinicians visit-list" aria-labelledby="visits-asking">
+                {asked.map(row)}
+              </ul>
+            </>
           )}
-        </ul>
+          {asked.length > 0 && rest.length > 0 && <h2 className="visit-group">Coming up</h2>}
+          {rest.length > 0 && (
+            <ul className="clinicians visit-list" aria-label={tab === "past" ? "Past visits" : "Upcoming visits"}>
+              {rest.map(row)}
+            </ul>
+          )}
+          {!shown.length && inTab.length > 0 && <p className="empty">No visits match. Try another name, or clear the filters.</p>}
+          {!inTab.length && tab === "past" && <p className="empty">Past visits will be listed here.</p>}
+          {!inTab.length && tab === "upcoming" && (
+            <div className="visits-none">
+              <span className="visits-none-icon" aria-hidden="true">
+                <Calendar size={24} />
+              </span>
+              <h2>{none ? "No visits yet" : "Nothing booked"}</h2>
+              <p>Once you book, your visit shows here with when to come and where to go.</p>
+              <Link className="dock-button" to="/find-care/queue">
+                See a doctor
+              </Link>
+              <Link className="outline-button" to="/find-care">
+                Find care
+              </Link>
+            </div>
+          )}
+        </div>
         {shown.length > 0 && (
           <Pager
             first={pages.first}
@@ -346,24 +433,31 @@ export function Visits() {
           </Link>
           <span>Visit details</span>
         </div>
-        {done && <Notice tone="success">{done}</Notice>}
+        {done && done.id === selected?.appointmentId && (
+          <div ref={doneAt}>
+            <Notice tone="success">{done.text}</Notice>
+          </div>
+        )}
         {selected ? (
           <VisitDetail
             key={selected.appointmentId}
             appointment={selected}
             onCancel={() => setParams({ cancel: "1" })}
             onMove={() => setParams({ move: "1" })}
-            onMoved={async (moved) => {
-              await reload();
-              setDone(`Booked for ${clock.day(moved.startAt)} at ${clock.time(moved.startAt)}. Your reference stays ${moved.reference}.`);
-            }}
-            onConfirmed={async () => {
-              await reload();
-              setDone("Thank you. The unit knows you are coming.");
-            }}
+            onMoved={(moved) =>
+              settle(
+                selected.appointmentId,
+                `Booked for ${clock.day(moved.startAt)} at ${clock.time(moved.startAt)}. Your reference stays ${moved.reference}.`,
+              )
+            }
+            onConfirmed={() => settle(selected.appointmentId, "Thank you. The unit knows you are coming.")}
           />
         ) : (
-          <p className="empty">Choose a visit to see its details.</p>
+          <p className="empty">
+            {inTab.length
+              ? "Choose a visit to see its details."
+              : "The details of a visit show here: when to come, where to go and who you will see."}
+          </p>
         )}
       </section>
 
@@ -379,24 +473,19 @@ export function Visits() {
           withWhom={join(data, selected).clinic?.name ?? ""}
           byStaff={false}
           onClose={() => setParams({})}
-          onMoved={async (moved) => {
-            await reload();
-            setParams({});
-            setDone(
+          onMoved={(moved) =>
+            settle(
+              selected.appointmentId,
               `Moved to ${clock.day(moved.startAt)} at ${clock.time(moved.startAt)}. Your reference stays ${moved.reference}, and we have emailed you.`,
-            );
-          }}
+            )
+          }
         />
       )}
       {cancelling && selected && (
         <CancelDialog
           appointment={selected}
           onClose={() => setParams({})}
-          onCancelled={async (message) => {
-            await reload();
-            setParams({});
-            setDone(message);
-          }}
+          onCancelled={(message) => settle(selected.appointmentId, message)}
         />
       )}
     </div>
@@ -422,8 +511,14 @@ function VisitDetail({
   if (state.status !== "ready") return null;
   const { clinician, clinic, type } = join(state.data, appointment);
   const status = stateLabel(appointment.state);
-  const minutes = (type?.durationUnits ?? 0) * state.data.gridUnitMinutes;
+  const ask = askOf(appointment, type);
+  // Staff size a procedure when they place it, so its own length comes before the type's.
+  const held = (Date.parse(appointment.endAt) - Date.parse(appointment.startAt)) / 60000;
+  const minutes = held > 0 ? held : (type?.durationUnits ?? 0) * state.data.gridUnitMinutes;
   const active = ACTIVE_STATES.includes(appointment.state) && Date.parse(appointment.startAt) > Date.now();
+  // Cancelled or without a time: nothing on the page may read as a time to come at.
+  const cancelled = appointment.state.endsWith("CANCELLED");
+  const off = cancelled || appointment.state === "DISRUPTED";
   const reminderAt = new Date(Date.parse(appointment.startAt) - DAY_MS);
   const directions = clinic ? directionsTo(clinic) : "https://www.google.com/maps";
   // Tablet (52:2) and phone (36:115) hold the actions outside the cards.
@@ -440,31 +535,70 @@ function VisitDetail({
     }
   }
 
+  const confirmButton = (label: string, className: string) => (
+    <RippleButton className={className} disabled={confirming} aria-busy={confirming || undefined} onClick={confirm}>
+      {confirming ? <LoadingIndicator size={20} label="Confirming" /> : <CheckMark size={15} />}
+      {confirming ? "Confirming" : label}
+    </RippleButton>
+  );
+
+  // What the visit asks, first on its page (answers.ts).
+  const answer =
+    ask === "new-time" ? (
+      <NewTimeOffer appointment={appointment} onMoved={onMoved} onMore={onMove} />
+    ) : ask === "call-unit" ? (
+      <section className="panel inner-card new-time" aria-labelledby="new-time-title">
+        <h3 id="new-time-title">The unit sets your new time</h3>
+        <p className="new-time-head">
+          <Alert size={16} />
+          Your clinician can no longer see you at {clock.time(appointment.startAt)}. Please don't come in at the old time.
+        </p>
+        <p className="new-time-note">
+          A procedure is given its time by {clinic?.name ?? "the unit"}, so it cannot be chosen here. Call them to agree on another.
+        </p>
+        {clinic?.phone && (
+          <a className="dock-button" href={`tel:${clinic.phone.replace(/\s/g, "")}`}>
+            <Phone size={16} />
+            Call {clinic.phone}
+          </a>
+        )}
+      </section>
+    ) : ask === "confirm-time" ? (
+      <section className="panel inner-card new-time" aria-labelledby="new-time-title">
+        <h3 id="new-time-title">Confirm the time</h3>
+        <p className="new-time-note">
+          {clinic?.name ?? "The unit"} has set your procedure for {clock.day(appointment.startAt)} at {clock.time(appointment.startAt)}.
+          Tell them you will be there. If you cannot come, cancel below or call the unit
+          {clinic?.phone && (
+            <>
+              {" "}
+              on <span className="new-time-phone">{clinic.phone}</span>
+            </>
+          )}
+          .
+        </p>
+        {failed && <Notice tone="error">{failed}</Notice>}
+        {confirmButton("Confirm the time", "dock-button")}
+      </section>
+    ) : null;
+
   const actions = (
-    <div className="visit-actions">
-      {appointment.state === "DISRUPTED" && <NewTimeOffer appointment={appointment} onMoved={onMoved} onMore={onMove} />}
-      {failed && <Notice tone="error">{failed}</Notice>}
-      {active && appointment.state === "BOOKED" && (
-        <button type="button" className="tonal-button" disabled={confirming} aria-busy={confirming || undefined} onClick={confirm}>
-          <CheckMark size={15} />
-          {confirming ? <LoadingIndicator size={20} label="Confirming" /> : null}
-          {confirming ? "Confirming" : "I'll be there"}
-        </button>
-      )}
-      {active && <PayFee appointmentId={appointment.appointmentId} />}
-      {active && appointment.state !== "DISRUPTED" && (
-        <button type="button" className="outline-button" onClick={onMove}>
+    <div className={`visit-actions${ask ? " visit-actions-quiet" : ""}`}>
+      {failed && !ask && <Notice tone="error">{failed}</Notice>}
+      {active && !ask && appointment.state === "BOOKED" && confirmButton("I'll be there", "tonal-button")}
+      {active && !ask && choosesOwnTime(type) && (
+        <RippleButton className="outline-button" onClick={onMove}>
           Move visit
-        </button>
+        </RippleButton>
       )}
       {active && (
-        <button type="button" className="outline-danger" onClick={onCancel}>
+        <RippleButton className="outline-danger" onClick={onCancel}>
           Cancel visit
-        </button>
+        </RippleButton>
       )}
       {/* Only while the visit is going ahead: a cancelled, past or
           rebook-needed visit has nowhere to go yet. */}
-      {active && appointment.state !== "DISRUPTED" && (
+      {active && !off && (
         <a className="dock-button directions" href={directions} target="_blank" rel="noreferrer">
           Get directions
         </a>
@@ -478,13 +612,13 @@ function VisitDetail({
     return (
       <TicketDetail
         appointment={appointment}
+        payment={waiting ? <PayFee appointmentId={appointment.appointmentId} service={type?.name} /> : null}
         actions={
           <div className="visit-actions">
-            {waiting && <PayFee appointmentId={appointment.appointmentId} />}
             {waiting && (
-              <button type="button" className="outline-danger" onClick={onCancel}>
+              <RippleButton className="outline-danger" onClick={onCancel}>
                 Give up my place
-              </button>
+              </RippleButton>
             )}
             {waiting && (
               <a className="dock-button directions" href={directions} target="_blank" rel="noreferrer">
@@ -515,30 +649,36 @@ function VisitDetail({
 
   return (
     <>
-      <div className={`visit-hero${active && appointment.state !== "DISRUPTED" ? "" : ` visit-hero-${status.tone}`}`}>
+      <div className={`visit-hero${ask ? " visit-hero-awaiting" : active ? "" : ` visit-hero-${status.tone}`}`}>
         <span className="hero-bloom" aria-hidden="true" />
-        <span className="hero-tag">{status.label.toUpperCase()}</span>
+        <span className="hero-tag">{(ask ? ASK[ask].chip : status.label).toUpperCase()}</span>
         <h2>{clock.long(appointment.startAt)}</h2>
         <p>{[type?.name, `${minutes} minutes`, clinic?.name].filter(Boolean).join(" · ")}</p>
-        <dl className="visit-cells">
+        <dl className={`visit-cells${off ? " visit-cells-pair" : ""}`}>
           <div>
-            <dt>STARTS</dt>
+            <dt>{off ? "WAS AT" : "STARTS"}</dt>
             <dd>{clock.time(appointment.startAt)}</dd>
           </div>
-          <div>
-            <dt>ENDS</dt>
-            <dd>{clock.time(appointment.endAt)}</dd>
-          </div>
-          <div>
-            <dt>DURATION</dt>
-            <dd>{minutes} min</dd>
-          </div>
+          {!off && (
+            <>
+              <div>
+                <dt>ENDS</dt>
+                <dd>{clock.time(appointment.endAt)}</dd>
+              </div>
+              <div>
+                <dt>DURATION</dt>
+                <dd>{minutes} min</dd>
+              </div>
+            </>
+          )}
           <div>
             <dt>REF</dt>
             <dd>{appointment.reference}</dd>
           </div>
         </dl>
       </div>
+
+      {answer}
 
       {/* Keyed on the state and time: a cancel or a move re-reads whether the
           answers can still be changed. */}
@@ -551,49 +691,58 @@ function VisitDetail({
       )}
 
       <div className="visit-cols">
-        <section className="panel inner-card" aria-labelledby="who-title">
-          <h3 id="who-title">Clinician and unit</h3>
-          <div className="who">
-            <span className="clinician-avatar" style={{ background: "var(--gradient-primary)" }} aria-hidden="true">
-              {initials(clinician?.givenName, clinician?.familyName)}
-            </span>
-            <span>
-              <span className="clinician-name">{clinicianName(clinician)}</span>
-              <span className="who-sub">{clinician?.specialty}</span>
-            </span>
-          </div>
-          <dl className="facts-list">
-            <div>
-              <dt>Unit</dt>
-              <dd>{clinic?.name ?? "Not listed"}</dd>
-            </div>
-            <div>
-              <dt>Address</dt>
-              <dd>{clinic?.address ?? "Ask the clinic"}</dd>
-            </div>
-            <div>
-              <dt>Booked</dt>
-              <dd>{clock.day(appointment.createdAt)}</dd>
-            </div>
-            <div>
-              <dt>Booked via</dt>
-              <dd>{bookedVia(appointment)}</dd>
-            </div>
-            <FeeRecord appointmentId={appointment.appointmentId} state={appointment.state} />
-            {active && (
-              <div>
-                <dt>Reminder</dt>
-                <dd>
-                  {appointment.state === "DISRUPTED"
-                    ? "Set again once you choose"
-                    : reminderAt.getTime() > Date.now()
-                      ? "SMS and email, 24 hours before"
-                      : "SMS sent at booking"}
-                </dd>
-              </div>
+        <div className="visit-col">
+          <section className="panel inner-card" aria-labelledby="who-title">
+            <h3 id="who-title">Clinician and unit</h3>
+            {cancelled && (
+              <p className="queue-note">
+                <Info size={16} />
+                This visit is cancelled. You do not need to come for it.
+              </p>
             )}
-          </dl>
-        </section>
+            <div className="who">
+              <span className="clinician-avatar" style={{ background: "var(--gradient-primary)" }} aria-hidden="true">
+                {initials(clinician?.givenName, clinician?.familyName)}
+              </span>
+              <span>
+                <span className="clinician-name">{clinicianName(clinician)}</span>
+                <span className="who-sub">{clinician?.specialty}</span>
+              </span>
+            </div>
+            <dl className="facts-list">
+              <div>
+                <dt>Unit</dt>
+                <dd>{clinic?.name ?? "Not listed"}</dd>
+              </div>
+              <div>
+                <dt>Address</dt>
+                <dd>{clinic?.address ?? "Ask the clinic"}</dd>
+              </div>
+              <div>
+                <dt>Booked</dt>
+                <dd>{clock.day(appointment.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Booked via</dt>
+                <dd>{bookedVia(appointment)}</dd>
+              </div>
+              <FeeRecord appointmentId={appointment.appointmentId} state={appointment.state} />
+              {active && (
+                <div>
+                  <dt>Reminder</dt>
+                  <dd>
+                    {appointment.state === "DISRUPTED"
+                      ? "Set again once you choose"
+                      : reminderAt.getTime() > Date.now()
+                        ? "SMS and email, 24 hours before"
+                        : "SMS sent at booking"}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+          {active && <PayFee appointmentId={appointment.appointmentId} service={type?.name} />}
+        </div>
 
         <section className="panel inner-card" aria-labelledby="activity-title">
           <h3 id="activity-title">Activity</h3>
@@ -845,7 +994,7 @@ function CancelDialog({
             )}
           </dl>
           <p className="fee-band-note">
-            {ENTITLEMENT[preview?.entitlement ?? (late ? "PARTIAL" : "FULL")].note} Nothing is charged or paid through Atria.
+            {ENTITLEMENT[preview?.entitlement ?? (late ? "PARTIAL" : "FULL")].note} This is a record only: cancelling here moves no money.
           </p>
           {failure && <Notice tone="error">{failure}</Notice>}
           <div className="dialog-actions">

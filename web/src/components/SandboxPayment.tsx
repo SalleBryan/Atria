@@ -2,6 +2,9 @@ import { useCallback, useEffect, useId, useState } from "react";
 
 import { api } from "../api/client";
 import { startPolling } from "../api/network";
+import { Notice, RippleButton } from "./controls";
+import { CheckMark, Phone } from "./icons";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 interface AppointmentPayment {
   appointmentId: string;
@@ -80,71 +83,103 @@ function usePayment(appointmentId: string, poll = false) {
   return { payment, open, busy, failure, check, start };
 }
 
-export function PayFee({ appointmentId }: { appointmentId: string }) {
+/**
+ * The patient's side: what the fee is for, that it can be paid at the hospital
+ * as well, and where a mobile money payment stands. Nothing is shown where
+ * there is no fee, or where the hospital does not take mobile money.
+ */
+export function PayFee({ appointmentId, service }: { appointmentId: string; service?: string }) {
   const { payment, open, busy, failure, start } = usePayment(appointmentId, true);
   const [phone, setPhone] = useState("");
   const field = useId();
   if (!payment || payment.amount == null || payment.amount <= 0) return null;
+  if (!payment.paid && !open && payment.amount < 100) return null;
   const owed = money(payment.amount, payment.currency);
-  if (payment.paid)
-    return (
-      <p className="pay-fee-paid" role="status">
-        Fee paid, {owed}.
-      </p>
-    );
-  if (open) {
-    const sent = payment.status === "PENDING" || payment.status === "CREATED";
-    return (
-      <p className="pay-fee-note" role="status">
-        {sent
-          ? `Approve the payment on your phone.${payment.payerPhone ? ` We sent a prompt to ${payment.payerPhone}.` : ""}`
-          : "We are checking whether the payment prompt was sent."}
-      </p>
-    );
-  }
-  if (payment.amount < 100) return null;
+  const failed = !payment.paid && !open && RETRY.includes(payment.status);
+  const sent = payment.status === "PENDING" || payment.status === "CREATED";
+  const standing = payment.paid
+    ? { label: "Paid", tone: "confirmed" }
+    : open
+      ? { label: "Waiting", tone: "awaiting" }
+      : failed
+        ? { label: "Did not go through", tone: "cancelled" }
+        : { label: "Not paid", tone: "neutral" };
 
   return (
-    <form
-      className="pay-fee"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!busy) void start(phone.trim());
-      }}
-    >
-      {RETRY.includes(payment.status) && (
-        <p className="pay-fee-note" role="status">
-          The payment did not go through. You can try again.
-        </p>
-      )}
-      <div className="field">
-        <label className="field-label" htmlFor={field}>
-          Mobile money number
-        </label>
-        <input
-          className="input"
-          id={field}
-          type="tel"
-          autoComplete="tel"
-          required
-          disabled={busy}
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          aria-describedby={`${field}-hint`}
-        />
-        <p className="field-hint" id={`${field}-hint`}>
-          Enter a Cameroon mobile number, for example 6 70 00 00 00.
-        </p>
+    <section className="panel inner-card pay-card" aria-labelledby={`${field}-title`}>
+      <div className="pay-head">
+        <h3 id={`${field}-title`}>Visit fee</h3>
+        <span className={`chip chip-${standing.tone}`}>{standing.label}</span>
       </div>
-      <button type="submit" className="tonal-button" disabled={busy || !phone.trim()} aria-busy={busy || undefined}>
-        {busy ? "Sending payment prompt..." : `Pay ${owed} with mobile money`}
-      </button>
-      {failure && (
-        <p className="field-error" role="alert">
-          {failure}
+      <p className="pay-what">
+        <span>{service ?? "This visit"}</span>
+        <strong>{owed}</strong>
+      </p>
+      {payment.paid ? (
+        <p className="pay-fee-paid" role="status">
+          <CheckMark size={15} />
+          Fee paid, {owed}.
         </p>
+      ) : open ? (
+        <p className="pay-fee-waiting" role="status">
+          <LoadingIndicator size={26} label="Waiting for the payment" />
+          <span>
+            {sent
+              ? `Approve the payment on your phone.${payment.payerPhone ? ` We sent a prompt to ${payment.payerPhone}.` : ""}`
+              : "We are checking whether the payment prompt was sent."}{" "}
+            This updates here by itself.
+          </span>
+        </p>
+      ) : (
+        <form
+          className="pay-fee"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!busy) void start(phone.trim());
+          }}
+        >
+          {failed ? (
+            <Notice tone="error" role="status">
+              The payment did not go through. You can try again, or pay at the hospital.
+            </Notice>
+          ) : (
+            <p className="pay-fee-note">You can pay at the hospital on the day, or now with mobile money.</p>
+          )}
+          <div className="field">
+            <label className="field-label" htmlFor={field}>
+              Mobile money number
+            </label>
+            <div className="input">
+              <span className="input-icon" aria-hidden="true">
+                <Phone size={17} />
+              </span>
+              <input
+                id={field}
+                type="tel"
+                autoComplete="tel"
+                required
+                disabled={busy}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                aria-describedby={`${field}-hint`}
+              />
+            </div>
+            <p className="field-hint" id={`${field}-hint`}>
+              Enter a Cameroon mobile number, for example 6 70 00 00 00.
+            </p>
+          </div>
+          <RippleButton type="submit" className="tonal-button" disabled={busy || !phone.trim()} aria-busy={busy || undefined}>
+            {busy ? <LoadingIndicator size={20} label="Sending" /> : null}
+            {busy ? "Sending payment prompt" : `Pay ${owed} with mobile money`}
+          </RippleButton>
+          {failure && (
+            <p className="field-error" role="alert">
+              {failure}
+            </p>
+          )}
+        </form>
       )}
-    </form>
+    </section>
   );
 }
 

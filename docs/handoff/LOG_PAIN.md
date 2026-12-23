@@ -168,3 +168,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - `useSchedule`'s `reload(true)` keeps the rows on screen when a refresh fails; `reload()` is unchanged.
 - `DaySchedule.test.tsx` now signs in a unit manager; the desk is covered by `FrontDesk.test.tsx`.
 - Checked: the full web set, and 12 sizes from 344 to 1440 wide with a full and an empty day, on synthetic data. Not checked: a real unit's data, and a screen reader. Flutter untouched.
+
+## 2026-12-23 pain lane: the front desk's day, second version
+
+- Branch `feat/schedule-separate-cards`, web only. The owner rejected the first version, above all on phones, because the list was one box. The state is in the handoff, section 8.
+- Checked: the full web set, and 12 sizes from 344 to 1440 wide with a full and an empty day, on synthetic data. Flutter untouched.

@@ -1,0 +1,467 @@
+/*
+ * Terms and privacy (components/Legal.tsx, pages/LegalPage.tsx). The sign-in
+ * screens' ground, switch and cards, set for reading: 16px text in a column
+ * no wider than about 70 characters. The page grows with a large window like
+ * every screen (src/layout/fit.ts), but never shrinks below its own size,
+ * because this is text to read and not a layout to fit.
+ */
+
+.legal-page {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: clip;
+  zoom: max(1, var(--fit, 1));
+  background: var(--gradient-page);
+}
+.legal-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 18px 24px 0;
+}
+.legal-logo {
+  min-height: 46px;
+  border-radius: 16px;
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+.legal-logo .logo-mark {
+  color: #ffffff;
+  background: var(--gradient-primary);
+}
+.legal-main {
+  position: relative;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px 24px 72px;
+}
+.legal-main > .legal-switch {
+  max-width: 420px;
+}
+.legal-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  grid-template-rows: auto 1fr;
+  column-gap: 48px;
+  margin-top: 28px;
+}
+.legal-head,
+.legal-article {
+  grid-column: 1;
+  max-width: 720px;
+}
+.legal-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+  color: var(--ink-primary);
+}
+.legal-lede {
+  margin: 10px 0 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink-700);
+}
+.legal-meta {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ink-600);
+}
+
+/* The switch between the two brings the other one in from below. */
+.legal-turn {
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+
+/* ------------------------------------------------ draft notice, summary */
+
+.legal-draft {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--status-awaiting);
+  border-radius: 18px;
+  color: var(--status-awaiting-ink);
+  background: #fdf3e2;
+}
+.legal-draft > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.legal-draft p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.legal-short {
+  margin-top: 14px;
+  padding: 22px 24px;
+  border: 1px solid #ffffff;
+  border-radius: 28px;
+  background: var(--glass-card);
+  box-shadow: var(--shadow-panel);
+}
+.legal-short h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+.legal-short ul {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.legal-short li {
+  display: flex;
+  gap: 12px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--ink-900);
+}
+.legal-tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 8px;
+  color: #ffffff;
+  background: var(--gradient-primary);
+}
+
+/* -------------------------------------------------------- the sections */
+
+.legal-section {
+  padding-top: 32px;
+  scroll-margin-top: 4px;
+}
+.legal-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 23px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+.legal-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  font-size: 15px;
+  letter-spacing: 0;
+  color: var(--blue-700);
+  background: #ffffff;
+}
+.dialog .legal-number {
+  background: var(--blue-100);
+}
+.legal-section p,
+.legal-list li,
+.legal-rows dd {
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink-800);
+}
+.legal-section p {
+  margin: 0 0 12px;
+}
+.legal-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+.legal-list li::marker {
+  color: var(--blue-600);
+}
+.legal-rows {
+  margin: 0 0 14px;
+  overflow: hidden;
+  border: 1px solid #ffffff;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: var(--shadow-panel);
+}
+.legal-rows > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 4px 20px;
+  padding: 14px 20px;
+}
+.legal-rows > div + div {
+  border-top: 1px solid var(--line-hairline);
+}
+.legal-rows dt {
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.legal-rows dd {
+  margin: 0;
+  font-size: 15px;
+}
+/* What nobody has settled yet: dashed and labelled, so it cannot be read as the text itself. */
+.legal-section .legal-gap {
+  padding: 12px 16px;
+  border: 1.5px dashed var(--status-awaiting);
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-800);
+  background: #fffaf0;
+}
+.legal-gap strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--status-awaiting-ink);
+}
+
+/* -------------------------------------------------------- on this page */
+
+.legal-contents {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  padding: 18px 12px;
+  border: 1px solid #ffffff;
+  border-radius: 24px;
+  background: var(--glass-card);
+  box-shadow: var(--shadow-panel);
+}
+.legal-contents > p {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-600);
+}
+.legal-contents ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legal-contents a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-700);
+  text-decoration: none;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    color var(--fade);
+}
+.legal-contents a::before,
+.legal-logo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fade-fast);
+}
+.legal-contents a:hover {
+  color: var(--blue-700);
+}
+.legal-contents a:hover::before {
+  opacity: 0.08;
+}
+.legal-contents a:focus-visible::before,
+.legal-contents a:active::before {
+  opacity: 0.1;
+}
+.legal-contents a:active {
+  border-radius: 8px;
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.legal-page) {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (max-width: 1199px) {
+  .legal-contents a {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 900px) {
+  .legal-columns {
+    display: block;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+  .legal-main > .legal-switch {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+  .legal-bar {
+    max-width: 768px;
+  }
+  .legal-contents {
+    position: static;
+    margin-top: 14px;
+  }
+  .legal-contents ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .legal-bar {
+    padding: 14px 16px 0;
+  }
+  .legal-main {
+    padding: 16px 16px 48px;
+  }
+  .legal-columns {
+    margin-top: 22px;
+  }
+  .legal-head h1 {
+    font-size: 32px;
+  }
+  .legal-lede {
+    font-size: 16px;
+  }
+  .legal-short {
+    padding: 20px 18px;
+  }
+  .legal-rows > div {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 16px;
+  }
+}
+@media (max-width: 480px) {
+  .legal-contents ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------- the dialog over a form */
+
+/* The words that open it. Underlined, since colour alone does not say link. */
+.legal-link {
+  position: relative;
+  font-weight: 700;
+  color: var(--blue-650);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 6px;
+  transition:
+    background-color var(--fade-fast),
+    text-decoration-thickness var(--fade-fast);
+}
+.legal-link:hover {
+  text-decoration-thickness: 2px;
+  background-color: rgba(47, 107, 228, 0.08);
+}
+.legal-link:active {
+  background-color: rgba(47, 107, 228, 0.16);
+}
+/* A finger's reach around a word in a line of text. */
+.legal-link::after {
+  content: "";
+  position: absolute;
+  inset: -13px -4px;
+}
+
+.move-dialog.legal-dialog {
+  max-width: 680px;
+}
+.legal-dialog-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+.legal-dialog-bar .legal-switch {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-field);
+}
+.legal-dialog-bar .icon-button {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+}
+.legal-body {
+  flex: 1;
+  padding-block: 10px;
+  overscroll-behavior: contain;
+}
+.legal-body:focus-visible {
+  outline: 0;
+}
+.dialog .legal-dialog-title {
+  margin: 4px 0 0;
+  font-size: 28px;
+  line-height: 1.15;
+}
+.dialog .legal-meta {
+  margin-top: 6px;
+}
+.dialog .legal-short,
+.dialog .legal-rows {
+  border-color: var(--line-hairline);
+  box-shadow: none;
+}
+.dialog .legal-short h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.dialog .legal-section {
+  padding-top: 26px;
+}
+.dialog .legal-section h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+.dialog .legal-section p,
+.dialog .legal-list li {
+  font-size: 15px;
+}
+.legal-dialog .dialog-actions .button {
+  height: 52px;
+  margin: 0;
+  border-radius: 17px;
+}

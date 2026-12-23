@@ -1,5 +1,6 @@
 import "./styles/tokens.css";
 import "./styles/auth.css";
+import "./styles/legal.css";
 import "./styles/motion.css";
 import "./styles/patient.css";
 import "./styles/booking.css";

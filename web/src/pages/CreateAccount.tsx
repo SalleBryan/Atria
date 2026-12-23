@@ -22,15 +22,16 @@ import { AuthLayout, PatientBrand } from "../components/AuthLayout";
 import { Button, Checkbox, Divider, Field, Notice } from "../components/controls";
 import { BirthDateField, birthDate } from "../components/BirthDateField";
 import { Lock, Mail, User } from "../components/icons";
+import { LegalText, useLegal } from "../components/Legal";
 import { PhoneField } from "../components/PhoneField";
 import { PatientModeSwitch } from "./PatientModeSwitch";
 import { PATIENT_FOOTER } from "./PatientSignIn";
-import { TENANT } from "../tenant";
 
 type Errors = Partial<Record<"givenName" | "familyName" | "email" | "phone" | "born" | "password" | "terms", string>>;
 
 export function CreateAccount() {
   const navigate = useNavigate();
+  const legal = useLegal();
   const [form, setForm] = useState({ givenName: "", familyName: "", email: "", phone: "", born: "", password: "" });
   const [country, setCountry] = useState<CountryCode>(HOME_COUNTRY);
   const [terms, setTerms] = useState(false);
@@ -172,7 +173,7 @@ export function CreateAccount() {
           error={errors.password}
         />
         <Checkbox checked={terms} onChange={setTerms}>
-          I agree to the Atria terms and privacy notice.
+          <LegalText text="agree" onOpen={legal.open} />
         </Checkbox>
         {errors.terms && <p className="field-error">{errors.terms}</p>}
         <Button type="submit" busy={busy === "form"} disabled={busy !== null}>
@@ -186,7 +187,10 @@ export function CreateAccount() {
           Continue with Google
         </Button>
       </form>
-      <p className="legal">By creating an account you agree to the Atria terms and the privacy notice of {TENANT.name}.</p>
+      <p className="legal">
+        <LegalText text="byCreating" onOpen={legal.open} />
+      </p>
+      {legal.dialog}
     </AuthLayout>
   );
 }

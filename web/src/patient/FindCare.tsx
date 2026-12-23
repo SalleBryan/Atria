@@ -22,7 +22,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api, ApiError } from "../api/client";
 import { describeFailure } from "../api/failure";
-import { Notice } from "../components/controls";
+import { Notice, useRipples } from "../components/controls";
 import { FailureNotice } from "../components/FailureNotice";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { IntakeDialog } from "../components/IntakeDialog";
@@ -47,6 +47,7 @@ import {
   SENIORITY,
   usePatientData,
 } from "./data";
+import { nextPlaces, queueUnit, type Session, sessionWhen, useQueueSessions } from "./queueSessions";
 
 interface Slot {
   startAt: string;
@@ -107,6 +108,42 @@ function newKey(): string {
     : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** The first choice on Find care: a doctor without an appointment, and when there is a place. */
+function GeneralCare({ sessions, failed }: { sessions: Session[] | null; failed: boolean }) {
+  const { start, layer } = useRipples();
+  const next = nextPlaces(sessions ?? []);
+  // Says only what the sessions say; when they could not be read, nothing about places.
+  const places =
+    sessions === null
+      ? failed
+        ? null
+        : "Checking for places"
+      : next
+        ? `Next places ${sessionWhen(next)}`
+        : sessions.length
+          ? "Every published session is full"
+          : "No sessions are published yet";
+  return (
+    <Link to="/find-care/queue" className="find-general" onPointerDown={start}>
+      {layer}
+      <span className="find-general-icon">
+        <Users size={22} />
+      </span>
+      <span className="find-general-text">
+        <span className="find-general-title">See a doctor</span>
+        <span className="find-general-sub">Not sure who to see? Start here</span>
+        {places && (
+          <span className="find-general-when" key={places}>
+            <Clock size={13} />
+            {places}
+          </span>
+        )}
+      </span>
+      <ChevronRight size={18} />
+    </Link>
+  );
+}
+
 export function FindCare() {
   const { state, reload } = usePatientData();
   const [params] = useSearchParams();
@@ -135,6 +172,8 @@ export function FindCare() {
   const [freshness, setFreshness] = useState(0);
 
   const data = state.status === "ready" ? state.data : undefined;
+  const queue = useMemo(() => queueUnit(data), [data]);
+  const { sessions: queueSessions, failed: queueFailed } = useQueueSessions(queue?.unit.clinicId);
 
   // Most clinicians first: the specialties, clinics and languages people are likeliest to want.
   const {
@@ -328,23 +367,17 @@ export function FindCare() {
             {specialty ? ` in ${specialty.toLowerCase()}` : " you can book"}
           </p>
         </header>
-        {/* The other two lines (FR-BKG-09): a place in the day's queue, or a procedure asked for. */}
+        {/* The other two lines (FR-BKG-09). General care comes first: it is where to start without knowing
+            which specialist to see. A procedure is for someone who was already told they need one. */}
         <nav className="find-routes" aria-label="Other ways to be seen">
-          <Link to="/find-care/queue" className="find-route">
-            <Users size={16} />
-            <span>
-              <span className="find-route-title">See a doctor today</span>
-              <span className="find-route-sub">A place in the outpatient queue</span>
-            </span>
-          </Link>
+          {queue && <GeneralCare sessions={queueSessions} failed={queueFailed} />}
           <Link to="/find-care/request" className="find-route">
             <Stethoscope size={16} />
-            <span>
-              <span className="find-route-title">Request a procedure</span>
-              <span className="find-route-sub">The unit offers you a time</span>
-            </span>
+            <span className="find-route-title">Request a procedure</span>
+            <ChevronRight size={15} />
           </Link>
         </nav>
+        <h2 className="find-or">Or choose a specialist</h2>
         <SearchSuggest
           label="Search clinicians or specialties"
           placeholder="Search clinicians or specialties"
@@ -478,7 +511,9 @@ export function FindCare() {
                 {SENIORITY[selected.seniorityBand]} {selected.specialty?.toLowerCase()} practitioner at {clinic?.name ?? "the clinic"}
                 {clinic?.address ? `, ${clinic.address}` : ""}. Consults in {languages.join(" and ") || "French"}.
               </p>
-              <p className="detail-bio">You pay the fee at the hospital. Atria does not collect payment.</p>
+              <p className="detail-pay">
+                Nothing is charged now. You can pay at the hospital. If it takes mobile money, you will see that choice on your visit.
+              </p>
             </div>
 
             {bookable.length > 1 && (

@@ -77,7 +77,9 @@ function respond(appointments: unknown[]) {
     if (path.startsWith("/patients/me/appointments")) return { appointments };
     if (path === "/clinicians") return { clinicians: [MBARGA] };
     if (path === "/clinics") {
-      return { clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Buea", phone: null, openingHours: null }] };
+      return {
+        clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Example Town", phone: null, openingHours: null }],
+      };
     }
     if (path === "/clinics/c-akwa/sessions") {
       if (!queue || queue === "failing") throw new Error("offline");

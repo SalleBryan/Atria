@@ -62,3 +62,20 @@ def test_only_the_repository_dev_environment_can_deploy() -> None:
         f"{config.DEV.github_subject}:environment:dev"
     )
     assert "StringLike" not in condition
+
+
+def test_the_deploy_role_reads_only_the_hospitals_name() -> None:
+    """The table it reads the name from holds patients, so one item and one attribute is all it gets."""
+    found = application.main().node.find_child(config.DEV.stack_name("deploy-access"))
+    assert isinstance(found, cdk.Stack)
+    policies = Template.from_stack(found).find_resources("AWS::IAM::Policy").values()
+    statements = [s for p in policies for s in p["Properties"]["PolicyDocument"]["Statement"]]
+    reads = [s for s in statements if "dynamodb" in str(s["Action"])]
+    assert [s["Action"] for s in reads] == ["dynamodb:GetItem"]
+    assert reads[0]["Condition"] == {
+        "ForAllValues:StringEquals": {
+            "dynamodb:LeadingKeys": [f"TENANT#{config.DEV.default_tenant_id}"],
+            "dynamodb:Attributes": ["pk", "sk", "name"],
+        },
+        "StringEquals": {"dynamodb:Select": "SPECIFIC_ATTRIBUTES"},
+    }

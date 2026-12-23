@@ -6,6 +6,7 @@ import { Waiting } from "./components/Waiting";
 import { AuthCallback } from "./pages/AuthCallback";
 import { CreateAccount } from "./pages/CreateAccount";
 import { Landing } from "./pages/Landing";
+import { LegalPage } from "./pages/LegalPage";
 import { VerifyEmail } from "./pages/VerifyEmail";
 import { PatientSignIn } from "./pages/PatientSignIn";
 import { ResetPassword } from "./pages/ResetPassword";
@@ -85,6 +86,9 @@ export function App() {
           </SignedOutOnly>
         }
       />
+      {/* Open to everyone, signed in or not, so a link to either works on its own. */}
+      <Route path="/terms" element={<LegalPage doc="terms" />} />
+      <Route path="/privacy" element={<LegalPage doc="privacy" />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       {staffRoutes}
       {patientRoutes}

@@ -18,6 +18,7 @@ import { useSession } from "../auth/session";
 import { AuthLayout, PatientBrand } from "../components/AuthLayout";
 import { Button, Checkbox, Notice } from "../components/controls";
 import { BirthDateField, birthDate } from "../components/BirthDateField";
+import { LegalText, useLegal } from "../components/Legal";
 import { PhoneField } from "../components/PhoneField";
 import { SignOutMenu } from "../components/SignOutMenu";
 import { PATIENT_FOOTER } from "./PatientSignIn";
@@ -28,6 +29,7 @@ export { birthDate } from "../components/BirthDateField";
 
 export function CompleteProfile({ me }: { me: Me }) {
   const { refresh } = useSession();
+  const legal = useLegal();
   const missing = me.missing ?? [];
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState<CountryCode>(HOME_COUNTRY);
@@ -96,7 +98,7 @@ export function CompleteProfile({ me }: { me: Me }) {
         {missing.includes("terms") && (
           <>
             <Checkbox checked={terms} onChange={setTerms}>
-              I agree to the Atria terms and privacy notice.
+              <LegalText text="agree" onOpen={legal.open} />
             </Checkbox>
             {errors.terms && <p className="field-error">{errors.terms}</p>}
           </>
@@ -108,6 +110,7 @@ export function CompleteProfile({ me }: { me: Me }) {
       <p className="legal">
         Not you? <SignOutMenu className="link link-button">Sign out</SignOutMenu>
       </p>
+      {legal.dialog}
     </AuthLayout>
   );
 }

@@ -365,19 +365,19 @@ export function Reports() {
                     id: "attended",
                     label: "Attended",
                     value: found.attended,
-                    color: "#10b981",
+                    color: "var(--tone-good-solid)",
                   },
                   {
                     id: "noshow",
                     label: "No-show",
                     value: found.noShow,
-                    color: "#f43f5e",
+                    color: "var(--tone-stop-solid)",
                   },
                   {
                     id: "cancelled",
                     label: "Cancelled",
                     value: found.cancelled,
-                    color: "#f59e0b",
+                    color: "var(--tone-ask-solid)",
                   },
                   ...(found.booked - (found.attended + found.noShow + found.cancelled + found.lateCancelled) > 0
                     ? [
@@ -385,7 +385,7 @@ export function Reports() {
                           id: "open",
                           label: "Still open",
                           value: found.booked - (found.attended + found.noShow + found.cancelled + found.lateCancelled),
-                          color: "#94a3b8",
+                          color: "var(--ink-350)",
                         },
                       ]
                     : []),
@@ -395,7 +395,7 @@ export function Reports() {
                           id: "lateCancelled",
                           label: "Late cancelled",
                           value: found.lateCancelled,
-                          color: "#ea580c",
+                          color: "var(--tone-ask-solid)",
                         },
                       ]
                     : []),

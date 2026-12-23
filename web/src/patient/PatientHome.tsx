@@ -13,6 +13,9 @@
  *   no patient endpoint until Phase 2.
  *   The clinic card is the next visit's clinic, with its hours today and a
  *   link to directions; the map is a drawing, not a live map.
+ *
+ * Two things come before the frame's own order (assessment 2026-12-22): a
+ * visit whose time no longer works, and the queue to see a doctor today.
  */
 
 import { type ReactElement, useMemo, useState } from "react";
@@ -42,6 +45,8 @@ import {
 import { useTier } from "../layout/fit";
 import { AvailableToday } from "./AvailableToday";
 import { AddToCalendar } from "./AddToCalendar";
+import { NewTimeNeeded, needingNewTime } from "./NewTimeNeeded";
+import { SeeDoctor } from "./SeeDoctor";
 import { careChoices, careSuggestions } from "./careSearch";
 import { dayLong, dayShort, greetingText, monthTile, untilText } from "./homeText";
 
@@ -110,8 +115,10 @@ export function PatientHome() {
   const behind = data ? past(data.appointments) : [];
   // The hero is the next visit with a time. A procedure request has none
   // yet: its "start" is when it was asked, which read "15:06, in Now" here
-  // (audit 2026-10-06). Requests stay in the list below.
-  const next = ahead.find((a) => a.state !== "REQUESTED");
+  // (audit 2026-10-06). Requests stay in the list below. Nor is a visit whose
+  // time no longer works: it is asked about above, never shown as going ahead.
+  const next = ahead.find((a) => a.state !== "REQUESTED" && a.state !== "DISRUPTED");
+  const needTime = data ? needingNewTime(data.appointments) : [];
   const nextJoined = data && next ? join(data, next) : undefined;
   const reminderAt = next ? new Date(new Date(next.startAt).getTime() - DAY_MS) : undefined;
   const reminderDue = reminderAt && reminderAt > new Date();
@@ -172,12 +179,16 @@ export function PatientHome() {
         <LoadingPane label={t("summary.loading")} />
       ) : (
         <>
-          {phone && (
+          <NewTimeNeeded visits={needTime} />
+          {phone && <SeeDoctor />}
+          {phone && (next || !needTime.length) && (
             <div className="today-head">
               <h2>{t("nextAppointment")}</h2>
-              <Link className="link" to="/visits">
-                {t("seeAll")}
-              </Link>
+              {data.appointments.length > 0 && (
+                <Link className="link" to="/visits">
+                  {t("seeAll")}
+                </Link>
+              )}
             </div>
           )}
           {next && nextJoined ? (
@@ -228,7 +239,7 @@ export function PatientHome() {
                 </AddToCalendar>
               </div>
             </section>
-          ) : (
+          ) : needTime.length ? null : (
             <section className="hero hero-empty" aria-label={t("hero.label")}>
               <span className="hero-bloom" aria-hidden="true" />
               <div className="hero-copy">
@@ -248,6 +259,7 @@ export function PatientHome() {
 
           <div className="home-cols">
             <div className="home-left">
+              {!phone && <SeeDoctor />}
               <nav className="quick-actions" aria-label={t("quick.label")}>
                 <Link className="quick glass-tile" to="/find-care">
                   <span className="quick-icon tone-blue">
@@ -317,7 +329,7 @@ export function PatientHome() {
                 </h2>
                 <Activity appointments={data.appointments} next={next} reminderAt={reminderDue ? reminderAt : undefined} />
               </section>
-              <ClinicCard clinic={nextJoined?.clinic ?? data.clinics[0]} />
+              <ClinicCard clinic={nextJoined?.clinic ?? data.clinics[0]} visited={!!next} />
             </div>
           </div>
         </>
@@ -438,13 +450,14 @@ function Activity({ appointments, next, reminderAt }: { appointments: Appointmen
   );
 }
 
-function ClinicCard({ clinic }: { clinic?: Clinic }) {
+/** `visited` when it is the next visit's clinic; otherwise it is only named, never called where a visit is. */
+function ClinicCard({ clinic, visited }: { clinic?: Clinic; visited: boolean }) {
   const { t } = useTranslation("home");
   if (!clinic) return null;
   const today = hoursOn(clinic);
   const directions = directionsTo(clinic);
   return (
-    <section className="panel glass clinic-card" aria-label={t("clinic.label")}>
+    <section className="panel glass clinic-card" aria-label={visited ? t("clinic.label") : clinic.name}>
       <div className="map" aria-hidden="true">
         <svg viewBox="0 0 312 69" preserveAspectRatio="xMidYMid slice">
           <rect width="312" height="69" className="map-ground" />

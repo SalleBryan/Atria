@@ -369,6 +369,9 @@
 .home-right > :nth-child(2) {
   animation-delay: 220ms, 220ms;
 }
+.home-left > :nth-child(3) {
+  animation-delay: 290ms, 290ms;
+}
 .quick-actions > :nth-child(1) {
   animation-delay: 170ms, 170ms;
 }
@@ -677,6 +680,218 @@
 }
 .hero-empty h2 {
   max-width: 560px;
+}
+
+/* ------------------------------------------- a visit that needs a new time */
+
+/* First on Home, in the amber the visit itself uses for the same news. */
+.needs-time {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px 16px;
+  align-items: center;
+  padding: 18px 20px;
+  border: 1.5px solid rgba(217, 131, 36, 0.42);
+  border-radius: 26px;
+  background: linear-gradient(150deg, rgba(255, 248, 236, 0.98), rgba(253, 236, 209, 0.92));
+  box-shadow: 0 4px 18px rgba(155, 94, 14, 0.12);
+}
+.needs-time-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  color: #ffffff;
+  background: var(--status-awaiting-strong);
+  animation: pop-in var(--move-fast) both 200ms;
+}
+.needs-time-text {
+  min-width: 0;
+}
+.needs-time h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+.needs-time p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-800);
+}
+.needs-time-rows {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.needs-time-row {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 14px;
+  overflow: hidden;
+  border-radius: 16px;
+  color: var(--blue-700);
+  background: #ffffff;
+  text-decoration: none;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast);
+}
+.needs-time-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.needs-time-who,
+.needs-time-was {
+  display: block;
+}
+.needs-time-who {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.needs-time-was {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.needs-time-choose {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.needs-time-row > svg {
+  flex: none;
+  transition: transform var(--move-fast);
+}
+.needs-time-all {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+/* ------------------------------------------------------ see a doctor today */
+
+.care-now {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 4px 14px;
+  align-items: center;
+  min-height: 82px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border-radius: 24px;
+  color: var(--ink-primary);
+  text-decoration: none;
+  transition:
+    transform var(--move-fast),
+    box-shadow var(--fade),
+    border-radius var(--move-fast);
+}
+/* The state layer: hover 8%, focus and press 10%, under the content. */
+.care-now::before,
+.needs-time-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--blue-700);
+  opacity: 0;
+  transition: opacity var(--fade-fast);
+}
+.care-now:hover::before,
+.needs-time-row:hover::before {
+  opacity: 0.08;
+}
+.care-now:is(:focus-visible, :active)::before,
+.needs-time-row:is(:focus-visible, :active)::before {
+  opacity: 0.1;
+}
+.care-now > .ripple {
+  color: var(--blue-700);
+}
+.care-now:hover {
+  box-shadow: 0 10px 24px rgba(16, 42, 94, 0.12);
+}
+.care-now:active,
+.needs-time-row:active {
+  border-radius: 14px;
+  transform: scale(0.98);
+}
+.care-now-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 17px;
+  color: #ffffff;
+  background: var(--gradient-primary);
+  box-shadow: 0 8px 16px rgba(36, 97, 219, 0.28);
+  transition: border-radius var(--move-fast);
+}
+.care-now:hover .care-now-icon {
+  border-radius: 25px;
+}
+.care-now-text {
+  min-width: 0;
+}
+.care-now-title {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.015em;
+}
+.care-now-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.care-now-places {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--status-confirmed-ink);
+  background: rgba(14, 156, 107, 0.16);
+  animation: pop-in var(--move-fast) both;
+}
+.care-now-go {
+  grid-column: -2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  color: var(--blue-700);
+  background: rgba(47, 107, 228, 0.12);
+}
+.care-now-go svg {
+  transition: transform var(--move-fast);
+}
+.care-now:hover .care-now-go svg,
+.needs-time-row:hover > svg {
+  transform: translateX(3px);
 }
 
 /* ------------------------------------------------------------- columns */
@@ -1189,6 +1404,33 @@
   }
   .top-search:focus-within {
     width: 100%;
+  }
+  /* On a phone the action and the places left take the line below. */
+  .needs-time {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+  .needs-time-action {
+    grid-column: 1 / -1;
+    height: 48px;
+  }
+  .needs-time-row > svg {
+    display: none;
+  }
+  .care-now {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .care-now-icon,
+  .care-now-go {
+    grid-row: 1 / span 2;
+  }
+  .care-now-text:not(:has(+ .care-now-places)) {
+    grid-row: 1 / span 2;
+  }
+  .care-now-places {
+    grid-column: 2;
+    grid-row: 2;
   }
   .hero-row {
     flex-wrap: wrap;

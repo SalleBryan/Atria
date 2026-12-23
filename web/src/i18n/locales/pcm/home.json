@@ -4,6 +4,7 @@
   "welcome": "Welcome",
   "summary": {
     "loading": "Wi de load yu visits",
+    "upcoming_zero": "Yu no book anything yet",
     "upcoming_one": "{{count}} visit wey de kam",
     "upcoming_other": "{{count}} visits wey de kam",
     "reminder": "reminder {{day}}",
@@ -31,12 +32,47 @@
     "emptyBody": "Choose doctor, pick day and hold time. Wi go send yu text di day before fo remind yu.",
     "findCare": "Find care"
   },
+  "newTime": {
+    "title_one": "Yu visit need new time",
+    "title_other": "{{count}} visits need new time",
+    "body": "{{doctor}} no fit see yu again {{day}} fo {{time}}. Abeg no kam dat time.",
+    "bodySeveral": "Dis times no de work again. Abeg no kam fo dem.",
+    "was": "E bi {{day}}, {{time}}",
+    "choose": "Choose new time",
+    "see": "See wetin fo do",
+    "all": "See all {{count}}"
+  },
+  "doctor": {
+    "title": "See doctor",
+    "titleToday": "See doctor today",
+    "held": "Yu get place today",
+    "checking": "Wi de check today sessions",
+    "failed": "Take place fo outpatient queue. Wi no fit check today sessions.",
+    "running": {
+      "MORNING": "Morning session, e open reach {{end}}",
+      "AFTERNOON": "Afternoon session, e open reach {{end}}",
+      "EVENING": "Evening session, e open reach {{end}}"
+    },
+    "coming": {
+      "MORNING": "Morning session, {{start}} to {{end}}",
+      "AFTERNOON": "Afternoon session, {{start}} to {{end}}",
+      "EVENING": "Evening session, {{start}} to {{end}}"
+    },
+    "places_one": "{{count}} place don remain",
+    "places_other": "{{count}} places don remain",
+    "todayFull": "Today don full.",
+    "todayOver": "No session remain today.",
+    "next": "Next one: {{day}}, {{start}} to {{end}}",
+    "allFull": "All di sessions don full. Ask di desk about new ones.",
+    "none": "No session de yet. Di desk fit add yu wen yu reach."
+  },
   "quick": {
     "label": "Quick actions",
     "findSub": "Find free time",
     "again": "Book again",
     "againFirst": "After yu first visit",
     "visits": "My visits",
+    "pastVisits_zero": "Nothing yet",
     "pastVisits_one": "{{count}} visit don pass",
     "pastVisits_other": "{{count}} visits don pass",
     "reminders": "Reminders",

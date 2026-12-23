@@ -3,6 +3,7 @@
   "welcome": "Welcome",
   "summary": {
     "loading": "Loading your visits",
+    "upcoming_zero": "Nothing booked yet",
     "upcoming_one": "{{count}} upcoming visit",
     "upcoming_other": "{{count}} upcoming visits",
     "reminder": "reminder {{day}}",
@@ -30,12 +31,47 @@
     "emptyBody": "Choose a clinician, pick a day and hold a time. A text reminds you the day before.",
     "findCare": "Find care"
   },
+  "newTime": {
+    "title_one": "Your visit needs a new time",
+    "title_other": "{{count}} visits need a new time",
+    "body": "{{doctor}} can no longer see you on {{day}} at {{time}}. Please do not come at that time.",
+    "bodySeveral": "These times no longer work. Please do not come at them.",
+    "was": "Was {{day}}, {{time}}",
+    "choose": "Choose a new time",
+    "see": "See what to do",
+    "all": "See all {{count}}"
+  },
+  "doctor": {
+    "title": "See a doctor",
+    "titleToday": "See a doctor today",
+    "held": "You have a place today",
+    "checking": "Checking today's sessions",
+    "failed": "Take a place in the outpatient queue. We could not check today's sessions.",
+    "running": {
+      "MORNING": "Morning session, open until {{end}}",
+      "AFTERNOON": "Afternoon session, open until {{end}}",
+      "EVENING": "Evening session, open until {{end}}"
+    },
+    "coming": {
+      "MORNING": "Morning session, {{start}} to {{end}}",
+      "AFTERNOON": "Afternoon session, {{start}} to {{end}}",
+      "EVENING": "Evening session, {{start}} to {{end}}"
+    },
+    "places_one": "{{count}} place left",
+    "places_other": "{{count}} places left",
+    "todayFull": "Today is full.",
+    "todayOver": "No sessions left today.",
+    "next": "Next: {{day}}, {{start}} to {{end}}",
+    "allFull": "Every published session is full. The desk can tell you about new ones.",
+    "none": "No sessions are published yet. The desk can add you when you arrive."
+  },
   "quick": {
     "label": "Quick actions",
     "findSub": "Find an opening",
     "again": "Book again",
     "againFirst": "After your first visit",
     "visits": "My visits",
+    "pastVisits_zero": "None yet",
     "pastVisits_one": "{{count}} past visit",
     "pastVisits_other": "{{count}} past visits",
     "reminders": "Reminders",

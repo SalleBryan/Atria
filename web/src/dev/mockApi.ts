@@ -557,6 +557,9 @@ const appointments: Record<string, unknown>[] = [
  *     &visits=none        an account that has never booked
  *     &visits=today       a queue place for now, whatever the hour
  *     &visits=procedure   a procedure the unit has placed, to be confirmed
+ * and the front desk's day, whatever the hour of the run:
+ *     &day=busy           visits around now: here, late, next and never came
+ *     &day=none           nobody booked
  */
 const visitsShown = new URLSearchParams(window.location.search).get("visits");
 if (visitsShown === "none") {
@@ -576,6 +579,37 @@ if (visitsShown === "procedure") {
     appointments.push({
       ...appointment(surgeon.clinicianProfileId, "at-minor-proc", local(6, 10), "BOOKED", 4),
       requestNote: "A cyst on my left wrist, getting bigger",
+    });
+  }
+}
+
+const dayShown = new URLSearchParams(window.location.search).get("day");
+if (dayShown) {
+  const midnight = Date.parse(`${new Date(Date.now() + OFFSET_MS).toISOString().slice(0, 10)}T00:00:00Z`) - OFFSET_MS;
+  const todays = appointments.filter((a) => {
+    const from = Date.parse(String(a.startAt)) - midnight;
+    return a.patientProfileId !== "pp-preview" && from >= 0 && from < DAY_MS;
+  });
+  if (dayShown === "none") for (const a of todays) appointments.splice(appointments.indexOf(a), 1);
+  if (dayShown === "busy") {
+    // Minutes from now, and the state each is in, in the order of the seed's day.
+    const around: [number, string][] = [
+      [-150, "COMPLETED"],
+      [-95, "BOOKED"],
+      [-40, "PATIENT_CANCELLED"],
+      [-25, "IN_CONSULTATION"],
+      [-10, "ARRIVED"],
+      [-5, "BOOKED"],
+      [15, "CLINIC_CANCELLED"],
+      [35, "BOOKED"],
+      [70, "CONFIRMED"],
+    ];
+    todays.sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)));
+    todays.forEach((a, i) => {
+      const [minutes, state] = around[i % around.length] as [number, string];
+      const length = Date.parse(String(a.endAt)) - Date.parse(String(a.startAt));
+      const start = Math.round((Date.now() + minutes * 60000) / 300000) * 300000;
+      Object.assign(a, { state, startAt: iso(new Date(start)), endAt: iso(new Date(start + length)) });
     });
   }
 }

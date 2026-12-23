@@ -1,0 +1,585 @@
+/*
+ * The front desk's day (staff/FrontDesk.tsx). A list of people beside the one
+ * chosen, in the calm frame of care.css; a phone gets the list alone, with the
+ * next arrival on top and booking under the thumb.
+ */
+
+.desk {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.desk > .notice {
+  grid-row: 2;
+}
+.desk:has(> .notice) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.desk > .empty-state {
+  align-self: start;
+}
+.desk-bar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.desk .top-search {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+  max-width: 420px;
+}
+.desk-day {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.desk-day h1 {
+  min-width: 158px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink-primary);
+}
+.desk .icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: var(--care-navy);
+}
+.desk .icon-button:active {
+  border-radius: 12px;
+}
+.desk-today {
+  margin-left: 4px;
+}
+.desk-book,
+.desk-queue,
+.desk-fab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 50px;
+  padding: 0 24px 0 20px;
+  border-radius: 25px;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #ffffff;
+  background: var(--blue-700);
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    background-color var(--fade-fast);
+}
+.desk-book:hover,
+.desk-fab:hover {
+  background: var(--blue-800);
+}
+.desk-queue {
+  padding: 0 20px;
+  color: var(--blue-700);
+  background: var(--care-tint);
+}
+.desk-book:active,
+.desk-queue:active,
+.desk-fab:active {
+  border-radius: 14px;
+  transform: scale(0.97);
+}
+.desk :is(a, button):focus-visible {
+  outline: 3px solid var(--blue-400);
+  outline-offset: 2px;
+}
+
+.desk-week {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 44px;
+  margin-right: 6px;
+  padding: 0 14px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--care-navy);
+  transition:
+    border-radius var(--move-fast),
+    background-color var(--fade-fast);
+}
+.desk-week:hover {
+  background: var(--care-tint);
+}
+.desk-week:active {
+  border-radius: 12px;
+}
+
+/* ------------------------------------------------------------- the list */
+
+.desk-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 20px;
+  min-height: 0;
+}
+/* Nobody listed, nobody to open: the empty state takes the width. */
+.desk-cols:not(:has(> .desk-open)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.desk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.desk-chips {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.desk-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-650);
+  background: #ffffff;
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    color var(--fade-fast),
+    background-color var(--fade-fast);
+}
+.desk-chip:active {
+  border-radius: 12px;
+}
+.desk-chip-ask {
+  color: #7a4a00;
+  background: #fff3df;
+}
+.desk-chip-on {
+  border-radius: 14px;
+  color: #ffffff;
+  background: var(--care-navy);
+}
+.desk-chip-who {
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.desk-count {
+  font-variant-numeric: tabular-nums;
+}
+.desk-rows {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  border-radius: 32px;
+  list-style: none;
+  background: #ffffff;
+  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+}
+.desk-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+  border-radius: 24px;
+  transition: background-color var(--fade-fast);
+}
+.desk-row:hover {
+  background: var(--care-ground);
+}
+.desk-row-on,
+.desk-row-on:hover {
+  background: var(--care-tint);
+}
+.desk-row-open {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 8px 8px 8px 18px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-primary);
+  background: none;
+  cursor: pointer;
+}
+.desk-time {
+  flex: none;
+  width: 58px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--blue-800);
+}
+.desk-row-done :is(.desk-time, .care-row-name) {
+  color: var(--ink-650);
+}
+.desk-standing {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+.desk-standing-awaiting {
+  color: #8a5300;
+}
+.desk-standing-confirmed {
+  color: #0c6b45;
+}
+.desk-standing-cancelled {
+  color: #a5231c;
+}
+.desk-standing-neutral {
+  color: var(--ink-650);
+}
+.desk-arrive {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue-700);
+  background: var(--care-tint);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    color var(--fade-fast),
+    background-color var(--fade-fast);
+}
+.desk-row-on .desk-arrive {
+  background: #ffffff;
+}
+.desk-arrive:hover:not(:disabled) {
+  color: #ffffff;
+  background: var(--blue-700);
+}
+.desk-arrive:active {
+  border-radius: 12px;
+}
+.desk-arrive:disabled {
+  cursor: default;
+}
+.desk-arrive[aria-busy] {
+  opacity: 0.55;
+}
+.desk-last {
+  margin: 0;
+  padding: 10px 8px;
+  font-size: 14px;
+  color: var(--ink-650);
+}
+
+/* ----------------------------------------------------------- the person */
+
+.desk-open {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: 40px;
+  scrollbar-width: none;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.desk-next {
+  min-height: calc(300px + 70px * var(--tall));
+  padding: 30px 32px 32px;
+  box-shadow: none;
+}
+.desk-next h2 {
+  padding: 16px 0 12px;
+  font-size: 42px;
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+}
+.desk-next .care-action b {
+  font-weight: 700;
+}
+.desk-next .care-action:disabled {
+  opacity: 0.7;
+}
+.desk-next .care-action-main {
+  padding: 0 26px 0 20px;
+}
+.desk-facts {
+  margin: 0;
+  padding: 6px 26px;
+  border-radius: 32px;
+  background: #ffffff;
+}
+.desk-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+}
+.desk-facts > div + div {
+  border-top: 1px solid var(--line-hairline);
+}
+.desk-facts dt {
+  font-size: 13.5px;
+  color: var(--ink-650);
+}
+.desk-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--ink-primary);
+}
+.desk-facts svg {
+  flex: none;
+  color: var(--blue-700);
+}
+.desk-empty-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* =============================================================== tablet */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .desk {
+    zoom: calc(1 / var(--fit, 1));
+    padding: 0 6px 14px;
+  }
+  .desk-bar {
+    flex-wrap: wrap;
+  }
+  /* The search takes the first line; the day and what to do sit under it. */
+  .desk .desk-bar > .top-search {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .desk-day {
+    margin: 0 auto 0 0;
+  }
+  .desk-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 40%);
+    gap: 14px;
+  }
+  .desk-arrive {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .desk-arrive > span:last-child {
+    display: none;
+  }
+  .desk-row-open {
+    gap: 12px;
+    padding-left: 14px;
+  }
+  .desk-next {
+    padding: 24px;
+  }
+  .desk-next h2 {
+    font-size: 34px;
+  }
+  .desk-facts {
+    padding: 6px 20px;
+  }
+}
+
+/* An upright tablet: the person chosen over the list, not squeezed beside it. */
+@media (min-width: 768px) and (max-width: 1000px) {
+  .desk-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .desk-open {
+    order: -1;
+    overflow: visible;
+  }
+  .desk-next {
+    min-height: 220px;
+  }
+  .desk-open .desk-facts {
+    display: none;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  .care-app .patient-main:has(> .desk) {
+    padding: 0 16px 168px;
+  }
+  .desk,
+  .desk:has(> .notice) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: auto;
+    max-width: 560px;
+  }
+  .desk .care-bar {
+    height: 60px;
+  }
+  .desk > .care-bar .icon-button {
+    width: 46px;
+    height: 46px;
+  }
+  .desk .top-search {
+    flex: none;
+    order: 0;
+    width: 100%;
+    max-width: none;
+  }
+  .desk-day {
+    margin: 0 -8px;
+  }
+  .desk-today {
+    margin-right: 8px;
+  }
+  .desk-day h1 {
+    flex: 1;
+    min-width: 0;
+    font-size: 19px;
+  }
+  .desk-cols {
+    display: block;
+  }
+  /* Edge to edge under a thumb. */
+  .desk-chips {
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .desk-rows {
+    padding: 6px;
+    overflow: visible;
+    border-radius: 28px;
+  }
+  .desk-row {
+    padding-right: 6px;
+  }
+  .desk-row-open {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    min-height: 68px;
+    padding: 10px 4px 10px 12px;
+  }
+  .desk-row-open .care-row-text {
+    flex: 1 0 calc(100% - 66px);
+    max-width: calc(100% - 66px);
+  }
+  .desk-time {
+    width: 54px;
+    font-size: 18px;
+  }
+  .desk-standing {
+    margin: 3px 0 0 66px;
+  }
+  .desk-arrive {
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 23px;
+  }
+  .desk-arrive > span:last-child {
+    display: none;
+  }
+
+  /* The next arrival: a name, a time and the one thing to press. */
+  .desk-next {
+    min-height: 0;
+    padding: 18px 20px;
+    border-radius: 28px;
+  }
+  .desk-next h2 {
+    padding: 8px 0 4px;
+    font-size: 29px;
+  }
+  .desk-next .care-who {
+    font-size: 15px;
+  }
+  .desk-next .care-actions {
+    margin-top: 12px;
+  }
+  .desk-next .care-action {
+    flex: 1;
+    width: auto;
+    padding: 0 12px;
+  }
+
+  .desk-fab {
+    position: fixed;
+    right: 16px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    z-index: 20;
+    height: 56px;
+    border-radius: 18px;
+    box-shadow: 0 14px 28px -10px rgba(11, 36, 98, 0.55);
+  }
+  .staff-app:has(.desk-fab) .snackbar-slot {
+    bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+}
+
+/* A short phone: the button gives its words up so the list shows. */
+@media (max-width: 767px) and (max-height: 720px) {
+  .desk-fab {
+    width: 56px;
+    padding: 0;
+  }
+  .desk-fab > span {
+    display: none;
+  }
+}

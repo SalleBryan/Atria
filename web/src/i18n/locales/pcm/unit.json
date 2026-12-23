@@ -1,0 +1,93 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "tab": {
+    "needs": "Need yu",
+    "doctors": "Doctor dem",
+    "visits": "Visit dem"
+  },
+  "showAll": "{{name}}. Show all visit",
+  "now": {
+    "label": "Di unit",
+    "none": "Nobody book",
+    "booked_one": "{{count}} visit don book",
+    "booked_other": "{{count}} visit don book",
+    "left_one": "{{count}} patient remain for see",
+    "left_other": "{{count}} patient remain for see",
+    "over": "Nobody again dey come",
+    "seen": "Dem don see all man wey book",
+    "onShift_one": "{{working}} of {{count}} doctor dey work now",
+    "onShift_other": "{{working}} of {{count}} doctor dey work now",
+    "working_one": "{{working}} of {{count}} doctor go work",
+    "working_other": "{{working}} of {{count}} doctor go work",
+    "split": "{{here}} dey here, {{coming}} dey come"
+  },
+  "away": {
+    "title": "{{name}} no dey",
+    "body_one": "{{count}} patient still book with dem. Move or cancel di visit.",
+    "body_other": "{{count}} patient still book with dem. Move or cancel di visit dem.",
+    "do": "See dia visit",
+    "titlePart": "{{name}} no go dey for part of di day",
+    "bodyPart_one": "{{count}} patient book for inside dat time. Move or cancel di visit.",
+    "bodyPart_other": "{{count}} patient book for inside dat time. Move or cancel di visit dem."
+  },
+  "moves": {
+    "short": "Need new time",
+    "title_one": "{{count}} patient need new time",
+    "title_other": "{{count}} patient need new time",
+    "body": "Dem don remove dia time. Dem fit choose another one, or yu fit do am for dem.",
+    "do": "See who",
+    "none": "Nobody need new time",
+    "noneBody": "Patient wey dem remove dia time go stay here till dem get another one."
+  },
+  "check": {
+    "title_one": "{{count}} visit no get arrival mark",
+    "title_other": "{{count}} visit no get arrival mark",
+    "body": "Di time don pass. Talk if dem come.",
+    "do": "Check",
+    "none": "Nothing remain for check",
+    "noneBody": "Visit wey finish without mark go show here."
+  },
+  "messages": {
+    "title_one": "{{count}} message fail today",
+    "title_other": "{{count}} message fail today",
+    "body": "Di patient dem fit no know about dia visit. Di desk fit call dem.",
+    "do": "See message dem"
+  },
+  "unread": {
+    "title": "Some check no work",
+    "body": "We no fit read di doctor dem time or today message."
+  },
+  "calm": {
+    "title": "Nothing need yu now",
+    "body": "Doctor wey no dey but get patient, visit wey no get time and message wey fail go show here."
+  },
+  "week": {
+    "title": "Dis week",
+    "came_one": "{{attended}} of {{count}} patient come",
+    "came_other": "{{attended}} of {{count}} patient come"
+  },
+  "empty": {
+    "doctor": "Visit wey dem book with dem for dis day go show here."
+  },
+  "doctors": {
+    "loading": "Dey load di doctor dem",
+    "broken": "We no fit load di doctor dem",
+    "none": "No doctor dey dis unit yet",
+    "noneBody": "Administrator go add dem for Staff accounts. Dia time and visit go show here.",
+    "hours": "{{from}} to {{to}}",
+    "notWorking": "No dey work",
+    "visits_one": "{{count}} visit",
+    "visits_other": "{{count}} visit",
+    "load": "How {{name}} day full reach"
+  },
+  "status": {
+    "ON_SHIFT": "Dey work",
+    "LATER": "Go start later",
+    "SCHEDULED": "Go work",
+    "UNAVAILABLE": "No dey available",
+    "FINISHED": "Don finish",
+    "LEAVE": "Dey for leave",
+    "OFF": "Day off"
+  },
+  "checking": "Dey check di unit"
+}

@@ -605,11 +605,7 @@ function NoVisits({
     <EmptyState
       icon={Calendar}
       title={clinician ? t("none.clinician", { name: clinician }) : isToday ? t("none.today") : t("none.day", { day })}
-      points={[
-        { icon: Users, text: t("none.who") },
-        { icon: Check, text: t("none.arrive") },
-        { icon: Bell, text: t("none.check") },
-      ]}
+      body={t("none.body")}
     >
       <span className="desk-empty-acts">
         {clinician ? (

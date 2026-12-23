@@ -69,29 +69,6 @@
   --status-cancelled-ink: #b93b4c;
   --status-booked-ink: #2a5bc2;
 
-  /*
-   * Atria colour / tones: what a colour says inside the app.
-   *
-   * One hue leads, the brand blue (262 degrees in OKLCH). What is going well is
-   * its neighbour on the wheel (teal, 210). What asks for an action is its exact
-   * opposite (amber, 82), so it stands out because nothing else is warm. What was
-   * refused or failed, and what deletes, is rose (10). Everything else is blue or
-   * grey: a fact that asks for nothing, such as leave, has no colour of its own.
-   * Only blue fills a large area; the other three stay small, on chips and marks.
-   *
-   * The tones share one lightness per part (container .95, ink .40), so none shouts
-   * over another. Change the hue, not the lightness. Each ink reads at 7:1 or more.
-   */
-  --tone-good-container: #d7f3f8;
-  --tone-good-ink: #12515a;
-  --tone-good-solid: #2a8f9e;
-  --tone-ask-container: #ffecc9;
-  --tone-ask-ink: #5c430d;
-  --tone-ask-solid: #c28412;
-  --tone-stop-container: #fce7e9;
-  --tone-stop-ink: #782639;
-  --tone-stop-solid: #ba4760;
-
   /* Atria colour / admin: the console's purple identity */
   --admin-base: #5b34c4;
   --admin-light: #8b5cf0;
@@ -239,18 +216,4 @@ textarea {
 .loading-pane.compact {
   min-height: 120px;
   padding: 12px;
-}
-
-/* Signed in, the older status names carry the tones too. The public pages keep their own. */
-body:has(.care-app) {
-  --status-confirmed: var(--tone-good-solid);
-  --status-confirmed-ink: var(--tone-good-ink);
-  --status-awaiting: var(--tone-ask-solid);
-  --status-awaiting-light: var(--tone-ask-solid);
-  --status-awaiting-strong: var(--tone-ask-ink);
-  --status-awaiting-ink: var(--tone-ask-ink);
-  --status-cancelled: var(--tone-stop-solid);
-  --status-cancelled-strong: var(--tone-stop-solid);
-  --status-cancelled-ink: var(--tone-stop-ink);
-  --m3-error: var(--tone-stop-solid);
 }

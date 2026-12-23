@@ -223,10 +223,13 @@ export function useSchedule(url: string | undefined) {
   const [state, setState] = useState<Loading<Schedule>>({ status: "loading" });
   const [fresh, setFresh] = useState(0);
   const shown = useRef<string | undefined>(undefined);
+  // A quiet reload that fails keeps the rows on screen: the desk goes on working from them.
+  const quiet = useRef(false);
 
   useEffect(() => {
     if (!url) return;
     let live = true;
+    if (shown.current !== url) quiet.current = false;
     // A new date starts from loading; a refresh of the same one keeps its rows
     // on screen until the new answer replaces them.
     if (shown.current !== url) setState({ status: "loading" });
@@ -236,17 +239,21 @@ export function useSchedule(url: string | undefined) {
       .catch(
         (error: unknown) =>
           live &&
-          setState({
-            status: "failed",
-            message: error instanceof Error ? error.message : "The schedule could not be loaded.",
-          }),
+          setState((now) =>
+            quiet.current && now.status === "ready"
+              ? now
+              : { status: "failed", message: error instanceof Error ? error.message : "The schedule could not be loaded." },
+          ),
       );
     return () => {
       live = false;
     };
   }, [url, fresh]);
 
-  const reload = useCallback(() => setFresh((n) => n + 1), []);
+  const reload = useCallback((quietly = false) => {
+    quiet.current = quietly;
+    setFresh((n) => n + 1);
+  }, []);
   return { state, reload };
 }
 

@@ -1,0 +1,114 @@
+{
+  "loading": "Chargement de la journée",
+  "tryAgain": "Réessayer",
+  "failed": "Cela n'a pas abouti. Réessayez.",
+  "patient": "Patient",
+  "list": "Visites",
+  "filters": "Afficher",
+  "queue": "Ouvrir la file d'attente",
+  "book": "Prendre un rendez-vous",
+  "week": "Semaine",
+  "arrived": "Arrivé",
+  "arrivedNamed": "{{name}} est arrivé",
+  "place": "Place {{place}}",
+  "everyone": "{{name}}. Afficher tous les cliniciens",
+  "lastOne": "Personne d'autre n'est attendu après cette visite.",
+  "search": {
+    "label": "Patient, clinicien ou référence",
+    "clinicians": "Cliniciens",
+    "theirDay": "Afficher seulement ses visites"
+  },
+  "day": {
+    "previous": "Jour précédent",
+    "next": "Jour suivant",
+    "today": "Aujourd'hui, {{day}}",
+    "back": "Aujourd'hui",
+    "pick": "Choisir un jour"
+  },
+  "show": {
+    "due": "Attendus",
+    "here": "Sur place",
+    "check": "Sont-ils venus ?",
+    "all": "Tous"
+  },
+  "standing": {
+    "due": "Attendu",
+    "late_one": "{{count}} min de retard",
+    "late_other": "{{count}} min de retard",
+    "check": "Est-il venu ?",
+    "newTime": "Nouvel horaire requis"
+  },
+  "state": {
+    "ARRIVED": "En attente",
+    "IN_CONSULTATION": "Avec le clinicien",
+    "COMPLETED": "Venu",
+    "AWAITING_FEEDBACK": "Venu",
+    "NO_SHOW": "Non venu",
+    "PATIENT_CANCELLED": "Annulé par le patient",
+    "CLINIC_CANCELLED": "Annulé par l'hôpital",
+    "DECLINED": "Refusé"
+  },
+  "open": {
+    "label": "Visite choisie",
+    "next": "Prochaine arrivée",
+    "nextLate_one": "Prochaine arrivée, {{count}} min de retard",
+    "nextLate_other": "Prochaine arrivée, {{count}} min de retard",
+    "when_one": "{{time}}, {{count}} minute",
+    "when_other": "{{time}}, {{count}} minutes",
+    "ask": "La visite est terminée et aucune arrivée n'a été notée.",
+    "came": "Est venu",
+    "missed": "N'est pas venu",
+    "visit": "Ouvrir la visite"
+  },
+  "facts": {
+    "reference": "Référence",
+    "booked": "Réservé",
+    "reminder": "Rappel par SMS",
+    "reminderAt": "Envoi {{at}}",
+    "reminderDue": "Prévu {{at}}",
+    "noReminder": "Aucun, réservé à moins de 24 heures"
+  },
+  "channel": {
+    "ONLINE": "En ligne",
+    "WEB": "En ligne",
+    "APP": "Dans l'application",
+    "PHONE": "Par téléphone",
+    "WALK_IN": "À l'accueil",
+    "REFERRAL": "Par orientation"
+  },
+  "said": {
+    "arrived": "{{name}} est sur place.",
+    "missed": "L'absence de {{name}} est notée."
+  },
+  "none": {
+    "today": "Les visites du jour seront listées ici",
+    "day": "Aucune visite le {{day}}",
+    "clinician": "Aucune visite avec {{name}} ce jour-là",
+    "who": "Qui vient, quand et pour voir qui",
+    "arrive": "Une seule pression à l'arrivée",
+    "check": "Une question sur les personnes jamais venues",
+    "everyone": "Afficher tous les cliniciens"
+  },
+  "empty": {
+    "due": "Plus personne n'est attendu aujourd'hui",
+    "dueBody": "Toutes les personnes inscrites sont arrivées, ont été vues ou ont annulé.",
+    "dueCheck_one": "Une visite s'est terminée sans arrivée notée.",
+    "dueCheck_other": "{{count}} visites se sont terminées sans arrivée notée.",
+    "checkNow": "Vérifier",
+    "here": "Personne n'attend",
+    "hereBody": "Les personnes notées comme arrivées restent ici jusqu'à leur consultation.",
+    "check": "Plus rien à vérifier",
+    "checkBody": "Les visites terminées sans arrivée notée apparaissent ici.",
+    "all": "Aucune visite",
+    "allBody": "Les visites de ce jour seront listées ici."
+  },
+  "noMatch": {
+    "title": "Aucune visite de ce jour ne correspond à « {{words}} »",
+    "body": "La personne est peut-être inscrite un autre jour, ou pas encore au registre.",
+    "register": "Chercher dans le registre"
+  },
+  "broken": {
+    "title": "La journée n'a pas pu être chargée",
+    "body": "Vérifiez votre connexion et réessayez."
+  }
+}

@@ -161,3 +161,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - `StaffShell` now needs `LanguageProvider`; the staff tests are wrapped in it. The console itself is still English only.
 - UML-01 is Approved in Lucidchart, which locks it. The exported figure is corrected; the original is unchanged until the owner reopens it.
 - Checked: the full CI set, and Home and Account at 12 sizes from 344 to 1440 wide with synthetic data. Not checked: a dark theme, which does not exist yet.
+
+## 2026-12-23 pain lane: the front desk's day
+
+- Branch `feat/front-desk-redesign`, web only. The state is in the handoff, section 8.
+- `useSchedule`'s `reload(true)` keeps the rows on screen when a refresh fails; `reload()` is unchanged.
+- `DaySchedule.test.tsx` now signs in a unit manager; the desk is covered by `FrontDesk.test.tsx`.
+- Checked: the full web set, and 12 sizes from 344 to 1440 wide with a full and an empty day, on synthetic data. Not checked: a real unit's data, and a screen reader. Flutter untouched.

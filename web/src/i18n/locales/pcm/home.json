@@ -1,36 +1,28 @@
 {
+  "title": "Home",
   "_review": "NEEDS NATIVE SPEAKER REVIEW",
-  "greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" },
-  "welcome": "Welcome",
   "summary": {
-    "loading": "Wi de load yu visits",
-    "upcoming_zero": "Yu no book anything yet",
-    "upcoming_one": "{{count}} visit wey de kam",
-    "upcoming_other": "{{count}} visits wey de kam",
-    "reminder": "reminder {{day}}",
-    "lastVisit": "las visit {{day}}"
+    "loading": "Wi de load yu visits"
   },
   "tryAgain": "Try again",
   "search": "Search doctor or di sick wey dem de treat",
   "book": "Book visit",
-  "nextAppointment": "Yu next appointment",
   "seeAll": "See all",
   "hero": {
     "label": "Yu next visit",
     "tag": "NEXT VISIT · {{status}}",
     "queue": "Outpatient queue, place {{place}}",
     "yourClinician": "Yu doctor",
-    "date": "DATE",
-    "time": "TIME",
-    "in": "FO",
-    "ref": "REF",
     "details": "Look details",
-    "cancel": "Cancel",
     "calendar": "Put am fo calendar",
     "emptyTag": "NO VISIT DON BOOK",
     "emptyTitle": "Find time wey fit yu.",
     "emptyBody": "Choose doctor, pick day and hold time. Wi go send yu text di day before fo remind yu.",
-    "findCare": "Find care"
+    "findCare": "Find care",
+    "today": "Today",
+    "when": "{{day}}, {{time}}",
+    "reminder": "We go text yu {{day}} for {{time}}",
+    "directions": "Directions"
   },
   "newTime": {
     "title_one": "Yu visit need new time",
@@ -66,37 +58,11 @@
     "allFull": "All di sessions don full. Ask di desk about new ones.",
     "none": "No session de yet. Di desk fit add yu wen yu reach."
   },
-  "quick": {
-    "label": "Quick actions",
-    "findSub": "Find free time",
-    "again": "Book again",
-    "againFirst": "After yu first visit",
-    "visits": "My visits",
-    "pastVisits_zero": "Nothing yet",
-    "pastVisits_one": "{{count}} visit don pass",
-    "pastVisits_other": "{{count}} visits don pass",
-    "reminders": "Reminders",
-    "remindersSub": "24 hours before, SMS"
-  },
   "upcoming": {
-    "title": "Visits wey de kam",
+    "title": "Wetin dey come",
     "empty": "Yu no book anything yet. Yu visits go show here."
   },
-  "activity": {
-    "title": "Wetin don happen",
-    "empty": "Bookings, cancels and reminders go show here.",
-    "reminder": "Reminder don set",
-    "reminderBody": "SMS go go {{day}} fo {{time}}",
-    "reminderFoot": "24 hours before yu visit",
-    "cancelled": "Visit don cancel",
-    "requested": "Procedure don request",
-    "booked": "Visit don book",
-    "requestedBody": "{{reference}}, di unit go set di time",
-    "bookedBody": "{{reference}} fo {{day}} fo {{time}}",
-    "foot": "Book {{day}}, {{time}}"
-  },
   "row": {
-    "manage": "Manage",
     "procedure": "Procedure request",
     "timeRange": "{{start}} to {{end}}",
     "arrive": "kam {{time}}",
@@ -105,7 +71,9 @@
     "theRequest": " di request wey yu make fo ",
     "theVisit": " di visit fo "
   },
-  "until": { "days": "{{count}} days", "tomorrow": "Tomorrow", "hours": "{{count}} h", "minutes": "{{count}} min", "now": "Now now" },
+  "until": {
+    "tomorrow": "Tomorrow"
+  },
   "state": {
     "REQUESTED": "Don request",
     "DECLINED": "Dem refuse",
@@ -121,10 +89,13 @@
     "PATIENT_CANCELLED": "Don cancel",
     "NO_SHOW": "Yu no kam"
   },
-  "clinic": {
-    "label": "Where yu next visit de",
-    "open": "e open {{start}} to {{end}} today",
-    "closed": "e don close today",
-    "directions": "Get directions"
+  "services": {
+    "label": "Get care",
+    "bookSub": "Choose specialist and time",
+    "again": "Book again"
+  },
+  "openings": {
+    "title": "Free today",
+    "label": "{{doctor}}, {{specialty}}, next free time na {{time}}"
   }
 }

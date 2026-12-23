@@ -104,7 +104,6 @@ export interface VisitType {
   durationUnits: number | null;
   bufferUnits: number | null;
   bookableBy: "PATIENT" | "STAFF" | "BOTH";
-  patientRequestable: boolean | null;
   minNoticeMinutes: number | null;
   maxAdvanceDays: number | null;
   cancellationWindowMinutes: number | null;
@@ -959,10 +958,7 @@ function TypesTab({ found, onSaved }: { found: Overview; onSaved: (message: stri
                     <span className={`chip ${LINE_TONE[t.serviceLine]}`}>{LINE[t.serviceLine]}</span>
                     {off && <span className="chip chip-neutral">Retired</span>}
                   </span>
-                  <span className="account-sub">
-                    {BOOKED_BY[t.bookableBy]}
-                    {t.patientRequestable ? ", patients can request" : ""}
-                  </span>
+                  <span className="account-sub">{BOOKED_BY[t.bookableBy]}</span>
                 </span>
               </span>
               <span className="account-role">
@@ -1019,7 +1015,6 @@ function TypeDialog({
   const [duration, setDuration] = useState(type?.durationUnits ?? 3);
   const [buffer, setBuffer] = useState(type?.bufferUnits ?? 1);
   const [bookable, setBookable] = useState<VisitType["bookableBy"]>(type?.bookableBy ?? "BOTH");
-  const [requestable, setRequestable] = useState(Boolean(type?.patientRequestable));
   const [band, setBand] = useState(type?.feeBandId ?? found.feeBands[0]?.feeBandId ?? "");
   const [units, setUnits] = useState<string[]>(type?.clinicIds ?? []);
   const [notice, setNotice] = useState(type?.minNoticeMinutes ?? 30);
@@ -1044,7 +1039,6 @@ function TypeDialog({
       durationUnits: general ? null : duration,
       bufferUnits: general ? 0 : buffer,
       bookableBy: procedure ? "STAFF" : bookable,
-      patientRequestable: procedure && requestable,
       feeBandId: band,
       clinicIds: units.length ? units : null,
       minNoticeMinutes: notice,
@@ -1107,7 +1101,7 @@ function TypeDialog({
         {general
           ? "A general consultation is a ticket in the day's queue, with no set length."
           : procedure
-            ? "Sized and placed by staff. A patient can be allowed to request one."
+            ? "Booked by staff, who set its length and its time."
             : "A set time with a named clinician."}
       </p>
       {!general && (
@@ -1134,11 +1128,7 @@ function TypeDialog({
           </div>
         </div>
       )}
-      {procedure ? (
-        <Checkbox checked={requestable} onChange={setRequestable}>
-          Patients can request one
-        </Checkbox>
-      ) : (
+      {!procedure && (
         <>
           <span className="settings-label">Booked by</span>
           <div className="segmented" role="radiogroup" aria-label="Booked by">
@@ -1397,7 +1387,6 @@ const PERMISSION_LABEL: Record<string, string> = {
   "appointment.check_in": "Record arrival",
   "appointment.mark_no_show": "Mark no-shows",
   "procedure.size_and_place": "Size and place procedures",
-  "procedure.request": "Request procedures",
   "care_context.read": "Read care context",
   "care_context.write": "Write care context",
   "availability.read": "See availability",

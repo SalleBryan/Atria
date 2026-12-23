@@ -12,18 +12,20 @@
   "arrivedNamed": "{{name}} has arrived",
   "place": "Place {{place}}",
   "everyone": "{{name}}. Show every clinician",
-  "lastOne": "Nobody else is expected after this visit.",
   "search": {
     "label": "Patient, clinician or reference",
     "clinicians": "Clinicians",
-    "theirDay": "Show only their visits"
+    "theirDay": "Show only their visits",
+    "open": "Search",
+    "close": "Close the search"
   },
   "day": {
-    "previous": "Previous day",
-    "next": "Next day",
     "today": "Today, {{day}}",
     "back": "Today",
-    "pick": "Pick a day"
+    "pick": "Pick a day",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "week": "Days"
   },
   "show": {
     "due": "To arrive",
@@ -110,5 +112,10 @@
   "broken": {
     "title": "The day could not be loaded",
     "body": "Check your connection and try again."
-  }
+  },
+  "bookShort": "Book",
+  "minutes_one": "{{count}} min",
+  "minutes_other": "{{count}} min",
+  "ask_one": "1 visit ended with no arrival recorded",
+  "ask_other": "{{count}} visits ended with no arrival recorded"
 }

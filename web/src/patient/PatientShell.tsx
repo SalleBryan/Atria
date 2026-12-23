@@ -1,11 +1,12 @@
 /**
- * The patient app's frame, from the Rev A patient desktop screens: a glass
- * sidebar with the brand, the navigation and the signed-in person, beside the
- * screen itself. It is a layout route, so it stays mounted while the screens
- * change and the selected navigation pill slides from one item to the next.
+ * The patient app's frame: four places, always in the same spot. A laptop
+ * has a quiet rail on the page's own ground (no card, no headings), a tablet
+ * the same rail as icons, and a phone a bar along the bottom edge. The
+ * person's initials are the Account item, so they are shown once.
  *
- * Below 960px the sidebar gives way to a Material 3 navigation bar along the
- * bottom, as the mobile frames have it.
+ * It is a layout route, so it stays mounted while the screens change and the
+ * selected pill slides from one item to the next. Its look is styles/care.css;
+ * the shape is shared with the staff console.
  *
  * The Rev A sidebar also lists Notifications. The patient's messages have no
  * endpoint until Phase 2 (FR-MSG-05), so the item is left out rather than
@@ -32,6 +33,8 @@ interface Destination {
   label: string;
   icon: ComponentType<{ size?: number }>;
   count?: number;
+  /** The person's initials, worn in place of the icon. */
+  face?: string;
 }
 
 export function PatientShell() {
@@ -61,7 +64,7 @@ function Shell({ me }: { me: Me }) {
     { to: "/home", label: "Home", icon: Home },
     { to: "/find-care", label: "Find care", icon: Search },
     { to: "/visits", label: "My visits", icon: Calendar, count: ahead || undefined },
-    { to: "/account", label: "Account", icon: User },
+    { to: "/account", label: "Account", icon: User, face: initials(me.givenName, me.familyName) },
   ];
   // -1 when the page is not in the list (Account, or Queue before the unit's
   // types arrive): no pill then, rather than one on Schedule.
@@ -77,13 +80,8 @@ function Shell({ me }: { me: Me }) {
     revealSelected(pill.current, selected);
   }, [selected]);
 
-  const name = [me.givenName, me.familyName].filter(Boolean).join(" ") || "Your account";
-
   return (
-    <div className="patient-app">
-      <span className="orb patient-orb-a" aria-hidden="true" />
-      <span className="orb patient-orb-b" aria-hidden="true" />
-      <span className="orb patient-orb-c" aria-hidden="true" />
+    <div className="patient-app care-app">
       <ConnectionBanner />
 
       <aside className="side-margin">
@@ -92,13 +90,9 @@ function Shell({ me }: { me: Me }) {
             <span className="side-mark">
               <Pulse size={21} />
             </span>
-            <span>
-              <span className="side-name">ATRIA</span>
-              <span className="side-product">Patient</span>
-            </span>
+            <span className="side-name">ATRIA</span>
           </div>
           <div className="side-scroll">
-            <p className="side-label">YOUR CARE</p>
             <nav className="side-nav" aria-label="Patient">
               <span
                 ref={pill}
@@ -106,11 +100,11 @@ function Shell({ me }: { me: Me }) {
                 aria-hidden="true"
                 style={{ "--at": Math.max(at, 0) } as CSSProperties}
               />
-              {destinations.map(({ to, label, icon: IconComponent, count }) => (
+              {destinations.map(({ to, label, icon: IconComponent, count, face }) => (
                 <NavLink key={to} to={to} className="side-item">
                   {/* Material 3's large badge, pinned to the icon as on a navigation rail. */}
                   <span className="side-icon">
-                    <IconComponent size={18} />
+                    {face ? <span className="nav-face">{face}</span> : <IconComponent size={21} />}
                     {count ? (
                       <span key={count} className="m3-badge" aria-label={`${count} upcoming`}>
                         {count > 99 ? "99+" : count}
@@ -123,13 +117,6 @@ function Shell({ me }: { me: Me }) {
             </nav>
           </div>
           <div className="side-me">
-            <span className="side-avatar" aria-hidden="true">
-              {initials(me.givenName, me.familyName) || "A"}
-            </span>
-            <span className="side-me-text">
-              <span className="side-me-name">{name}</span>
-              <span className="side-me-sub">Patient</span>
-            </span>
             <LanguageSwitcher />
             <button type="button" className="icon-button" onClick={() => void signOut()} aria-label="Sign out">
               <SignOut size={17} />
@@ -144,10 +131,10 @@ function Shell({ me }: { me: Me }) {
       </main>
 
       <nav className="bottom-nav" aria-label="Patient">
-        {destinations.map(({ to, label, icon: IconComponent, count }) => (
+        {destinations.map(({ to, label, icon: IconComponent, count, face }) => (
           <NavLink key={to} to={to} className="bottom-item">
             <span className="bottom-indicator">
-              <IconComponent size={20} />
+              {face ? <span className="nav-face">{face}</span> : <IconComponent size={22} />}
               {count ? (
                 <span key={count} className="m3-badge" aria-hidden="true">
                   {count > 99 ? "99+" : count}

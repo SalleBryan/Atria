@@ -124,6 +124,17 @@
   .home > .hero {
     grid-column: 1;
   }
+  /* A visit that needs a new time adds a row of its own above the hero, or
+     stands in its place when no other visit is ahead. */
+  .home > .needs-time {
+    grid-column: 1;
+  }
+  .home:has(> .needs-time + .hero) {
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .home:has(> .needs-time + .hero) .home-right {
+    grid-row: 1 / span 4;
+  }
   .home > .home-cols {
     display: contents;
   }

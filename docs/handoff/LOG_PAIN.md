@@ -141,3 +141,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/see-a-doctor-clarity`, web only. The state is in the handoff, section 8. `useRipples` in `components/controls.tsx` is now exported.
 - A failed read of the sessions offers another try, and a session that fills while it is being chosen can no longer be sent.
 - Checked: the full web set and ten sizes from 344 to 1440 wide, with synthetic data. Flutter untouched.
+
+## 2026-12-23 pain lane: patient Home
+
+- Branch `feat/patient-home-first`, web only. The state is in the handoff, section 8.
+- Home reads the queue through `queueSessions.ts`, so it cannot offer a place the next screen does not have. It costs Home one more request.
+- Checked: the full web set and ten sizes from 344 to 1440 wide, with synthetic data. Flutter untouched.

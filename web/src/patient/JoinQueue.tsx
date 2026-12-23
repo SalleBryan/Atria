@@ -1,12 +1,11 @@
 /**
- * Seeing a doctor in the outpatient queue, and asking for a procedure (FR-BKG-09, FR-BKG-11, FR-BKG-14).
+ * Seeing a doctor in the outpatient queue (FR-BKG-09, FR-BKG-11).
  *
  * The general line is a place in a session, not a time with a named doctor:
  * the patient chooses a day and a part of the day, the server gives the next
- * place, and the ticket shows when to arrive. A procedure is asked for, not
- * booked: the unit sizes and places it, and the patient confirms the time.
+ * place, and the ticket shows when to arrive.
  *
- * Both extend Find care's Rev A look: the glass panel, its header, Find care's
+ * It extends Find care's Rev A look: the glass panel, its header, Find care's
  * day chips, the platform's pickers and the booking dock.
  */
 
@@ -18,11 +17,10 @@ import { describeFailure } from "../api/failure";
 import { Notice, useRipples } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { FailureNotice } from "../components/FailureNotice";
-import { ArrowLeft, ChevronRight, Clock, Info, Stethoscope, Users } from "../components/icons";
+import { ArrowLeft, ChevronRight, Clock, Info, Users } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
-import { SelectMenu } from "../components/Pickers";
-import { type Appointment, clock, feeText, offeredAt, usePatientData } from "./data";
+import { type Appointment, clock, feeText, usePatientData } from "./data";
 import { nextPlaces, PART, queueUnit, sessionWhen, useQueueSessions } from "./queueSessions";
 
 function sentence(text: string): string {
@@ -259,116 +257,6 @@ export function JoinQueue() {
               {layer}
               {busy ? <LoadingIndicator size={20} label="Taking a place" /> : null}
               {busy ? "Taking a place" : "Take a place"}
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-export function RequestProcedure() {
-  const { state, reload } = usePatientData();
-  const navigate = useNavigate();
-  const data = state.status === "ready" ? state.data : undefined;
-  const procedures = (data?.types ?? []).filter((t) => t.serviceLine === "PROCEDURE" && t.patientRequestable);
-  const [typeId, setTypeId] = useState<string | null>(null);
-  const type = procedures.find((t) => t.appointmentTypeId === typeId) ?? procedures[0];
-  const units = (data?.clinics ?? []).filter((c) => type && offeredAt(type, c.clinicId));
-  const [clinicId, setClinicId] = useState<string | null>(null);
-  const unit = units.find((c) => c.clinicId === clinicId) ?? units[0];
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    if (!type || !unit) return;
-    setBusy(true);
-    setFailure(null);
-    try {
-      const made = await api<Appointment>("/procedure-requests", {
-        method: "POST",
-        json: { appointmentTypeId: type.appointmentTypeId, clinicId: unit.clinicId, note: note.trim() },
-      });
-      await reload();
-      navigate(`/visits/${made.appointmentId}`);
-    } catch (caught) {
-      const failed = describeFailure(caught, { write: true });
-      setFailure(
-        failed.outcomeUnknown
-          ? `${failed.text} Look in My visits before you send it again. What you wrote is kept here.`
-          : failed.kind === "offline" || failed.kind === "server"
-            ? `${failed.text} Nothing was sent. What you wrote is kept.`
-            : `${sentence(failed.text)} Nothing was sent.`,
-      );
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="find-care queue-page">
-      <form className="find-list glass queue-panel" aria-labelledby="request-title" onSubmit={send}>
-        <header className="find-head">
-          <Link to="/find-care" className="square-button" aria-label="Back to Find care">
-            <ArrowLeft size={16} />
-          </Link>
-          <div>
-            <h1 id="request-title">Request a procedure</h1>
-            <p>No time is held yet. The unit sizes it and offers you a time to confirm.</p>
-          </div>
-        </header>
-        <div className="off-fields">
-          <div className="off-field">
-            <span>Procedure</span>
-            <SelectMenu
-              label="Procedure"
-              value={type?.appointmentTypeId ?? null}
-              width={320}
-              icon={<Stethoscope size={15} />}
-              options={procedures.map((t) => ({ id: t.appointmentTypeId, label: t.name }))}
-              onChange={(id) => {
-                setTypeId(id);
-                setClinicId(null);
-              }}
-            />
-          </div>
-          <div className="off-field">
-            <span>Unit</span>
-            <SelectMenu
-              label="Unit"
-              value={unit?.clinicId ?? null}
-              width={320}
-              options={units.map((c) => ({ id: c.clinicId, label: c.name }))}
-              onChange={setClinicId}
-            />
-          </div>
-        </div>
-        <label className="settings-label" htmlFor="request-note">
-          What it is for
-        </label>
-        <textarea
-          id="request-note"
-          className="dialog-text"
-          maxLength={500}
-          placeholder="A few words for the unit, for example what the doctor who referred you said"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        <p className="queue-explain">
-          <Clock size={17} />
-          You can follow the request in your visits. Nothing is charged, and nothing happens until you confirm a time.
-        </p>
-        {failure && <Notice tone="error">{failure}</Notice>}
-        <div className="dock queue-dock">
-          <div className="dock-row">
-            <span className="dock-selection">
-              <span className="dock-label">Request</span>
-              <span className="dock-title">{type && unit ? `${type.name}, ${unit.name}` : "Choose a procedure"}</span>
-            </span>
-            <button type="submit" className="dock-button" disabled={!type || !unit || busy} aria-busy={busy || undefined}>
-              {busy ? <LoadingIndicator size={20} label="Sending" /> : null}
-              {busy ? "Sending" : "Send request"}
             </button>
           </div>
         </div>

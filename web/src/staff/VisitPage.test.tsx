@@ -4,6 +4,7 @@ import { MemoryRouter, Routes } from "react-router-dom";
 
 import { ApiError, type Me } from "../api/client";
 import { SessionContext } from "../auth/session";
+import { LanguageProvider } from "../i18n/LanguageProvider";
 import { clock } from "../patient/data";
 import { staffRoutes } from "./routes";
 
@@ -73,9 +74,11 @@ function renderVisit(path = "/console/visits/a-1") {
   const session = { state: { status: "signed-in", me: DESK, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   return render(
     <SessionContext.Provider value={session as never}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>{staffRoutes}</Routes>
-      </MemoryRouter>
+      <LanguageProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>{staffRoutes}</Routes>
+        </MemoryRouter>
+      </LanguageProvider>
     </SessionContext.Provider>,
   );
 }

@@ -114,7 +114,6 @@ TYPE_FIELDS = (
     "durationUnits",
     "bufferUnits",
     "bookableBy",
-    "patientRequestable",
     "minNoticeMinutes",
     "maxAdvanceDays",
     "cancellationWindowMinutes",

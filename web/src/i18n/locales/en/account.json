@@ -2,14 +2,17 @@
   "title": "Account",
   "back": "Back to your account",
   "sectionsLabel": "Account sections",
-  "sections": { "details": "Personal details", "notifications": "Notifications", "clinics": "Units" },
+  "sections": {
+    "details": "Personal details",
+    "notifications": "Notifications",
+    "clinics": "Units"
+  },
   "yourAccount": "Your account",
   "noEmailOnRecord": "No email on record",
-  "patientTag": "PATIENT ACCOUNT",
-  "stats": { "upcoming": "Upcoming", "completed": "Completed", "units": "Units" },
+  "patientTag": "Patient",
   "signOut": "Sign out",
   "details": {
-    "lede": "What Atria holds about you. Change your name and date of birth here; your email is how you sign in, and the front desk at {{hospital}} can help with it.",
+    "lede": "Your email is how you sign in. The front desk at {{hospital}} can help you if it changes.",
     "name": "Name",
     "email": "Email",
     "notGiven": "Not given",
@@ -19,12 +22,11 @@
     "born": "Date of birth",
     "privacy": "Who can see your record",
     "privacySub": "Only your healthcare institution, and you",
-    "language": "Language",
-    "languageSub": "Used in the app, your reminders and your emails",
     "change": "Change",
     "changeName": "Change your name",
     "changePhone": "Change your mobile",
-    "changeBorn": "Change your date of birth"
+    "changeBorn": "Change your date of birth",
+    "privacyLink": "Read more"
   },
   "delete": {
     "title": "Delete your account",
@@ -40,12 +42,12 @@
     "confirm": "Delete my account"
   },
   "units": {
-    "lede": "The units of {{hospital}} you can book: where each one is, its hours, and the way to its door.",
-    "loading": "Loading the units"
+    "loading": "Loading the units",
+    "empty": "No units are listed yet",
+    "emptyBody": "The units of {{hospital}} will be here with their hours and the way to each door."
   },
   "notifications": {
-    "lede": "How Atria reaches you. Confirmations always go to email, because they are your record of the booking. Choosing other channels and lead times arrives in a later release.",
-    "channels": "Channels",
+    "lede": "Booking receipts always go to your email, because they are your record of the visit.",
     "sms": "SMS reminders",
     "smsSub": "A text 24 hours before every visit",
     "emailConfirm": "Email confirmations",
@@ -53,14 +55,12 @@
     "shortNotice": "Short-notice bookings",
     "shortNoticeSub": "A confirmation text straight away instead",
     "on": "On",
-    "timing": "Reminder timing",
-    "lead48": "two days",
-    "lead24": "one day",
-    "lead2": "same day",
-    "later": "Later release",
-    "preview": "SMS PREVIEW",
+    "preview": "Your next text",
     "reminder": "Atria reminder: appointment {{date}} at {{time}}, {{clinic}}, {{clinician}}. Ref {{reference}}. To cancel: Atria app.",
-    "fallbackClinic": "the clinic"
+    "fallbackClinic": "the clinic",
+    "none": "No reminder is planned",
+    "noneBody": "Once you book a visit, the text you will receive is shown here.",
+    "noneAction": "Find care"
   },
   "push": {
     "title": "Notifications on this device",
@@ -89,5 +89,30 @@
     "phoneHome": "Enter a Cameroonian mobile number, such as 6 70 00 00 00.",
     "phoneAbroad": "Enter a mobile number that works in {{country}}.",
     "bornInvalid": "Enter your date of birth as day, month and year, such as 02/04/1990."
+  },
+  "legal": "Terms and privacy",
+  "about": {
+    "details": "Your name, mobile and date of birth",
+    "notifications": "Reminders and receipts",
+    "clinics": "Where each one is, and its hours"
+  },
+  "staff": {
+    "role": "Role and unit",
+    "roleAbout": "What you can open, and where you work",
+    "email": "Work email",
+    "noEmail": "None, you sign in with your mobile",
+    "mobile": "Work mobile",
+    "detailsNote": "Your work email is how you sign in. An administrator can change it.",
+    "loading": "Loading your role and unit",
+    "access": "Role",
+    "unit": "Unit",
+    "everyUnit": "Every unit",
+    "specialty": "Specialty",
+    "registered": "Registered since",
+    "qualifications": "Qualifications",
+    "consultsIn": "Consults in",
+    "noUnit": "You have no unit yet",
+    "noUnitBody": "An administrator gives you one. The unit's schedule and patients appear after that.",
+    "roleNote": "An administrator sets your role and unit."
   }
 }

@@ -46,7 +46,7 @@ DAY = "2026-03-04"
 
 @pytest.fixture
 def opd(wired, repository):
-    """A general consultation type at the unit, a requestable procedure, a second patient."""
+    """A general consultation type at the unit, a procedure, a second patient."""
     queue_service.use(None)
     for type_id, fields in (
         (
@@ -66,7 +66,6 @@ def opd(wired, repository):
                 "durationUnits": 6,
                 "bufferUnits": 2,
                 "bookableBy": "STAFF",
-                "patientRequestable": True,
             },
         ),
     ):
@@ -440,38 +439,44 @@ class TestOutboxForTheQueue:
 
 
 class TestProcedureRequests:
-    def request(self):
-        return call(
-            "POST",
-            "/procedure-requests",
-            context=patient_context(),
-            body={
-                "appointmentTypeId": "at-minor",
-                "clinicId": DOUALA,
-                "note": "A cyst on my wrist",
-            },
-        )
+    def request(self, repository):
+        """One made before ADR 0025, as it was stored then."""
+        item = {
+            "type": "APPOINTMENT",
+            "appointmentId": "a-asked",
+            "reference": "APT-ASKED",
+            "tenantId": TENANT,
+            "clinicId": DOUALA,
+            "patientProfileId": PATIENT,
+            "appointmentTypeId": "at-minor",
+            "sessionId": None,
+            "startAt": "2026-03-02T09:00:00Z",
+            "endAt": "2026-03-02T09:00:00Z",
+            "clinicDay": f"{DOUALA}#REQUESTS",
+            "state": "REQUESTED",
+            "channel": "ONLINE",
+            "bookedByPersonId": "p-patient",
+            "requestNote": "A cyst on my wrist",
+            "version": 1,
+            "createdAt": "2026-03-02T09:00:00Z",
+        }
+        repository.put(keys.appointment(TENANT, "a-asked"), item)
+        return item
 
-    def test_fr_bkg_14_a_request_holds_no_time(self, opd):
-        made = body_of(self.request())
-        assert (made["state"], made["clinicianProfileId"], made["requestNote"]) == (
-            "REQUESTED",
-            None,
-            "A cyst on my wrist",
-        )
-
-    def test_only_a_requestable_procedure(self, opd):
+    def test_adr_0025_a_patient_can_no_longer_ask(self, opd):
         result = call(
             "POST",
             "/procedure-requests",
             context=patient_context(),
-            body={"appointmentTypeId": "at-gen", "clinicId": DOUALA},
+            body={"appointmentTypeId": "at-minor", "clinicId": DOUALA},
         )
-        assert result["statusCode"] == 400
+        assert result["statusCode"] == 500  # no handler; the API has no such route
+        inbox = call("GET", "/clinics/{id}/requests", context=MANAGER, path={"id": DOUALA})
+        assert body_of(inbox)["count"] == 0
 
     def test_fr_stf_15_the_inbox_lists_it_and_staff_place_it(self, opd, repository):
         _repo, clinician = opd
-        made = body_of(self.request())
+        made = self.request(repository)
         inbox = body_of(call("GET", "/clinics/{id}/requests", context=MANAGER, path={"id": DOUALA}))
         assert [a["appointmentId"] for a in inbox["appointments"]] == [made["appointmentId"]]
         placed = act(
@@ -497,9 +502,9 @@ class TestProcedureRequests:
             == 0
         )
 
-    def test_the_desk_cannot_place(self, opd):
+    def test_the_desk_cannot_place(self, opd, repository):
         _repo, clinician = opd
-        made = body_of(self.request())
+        made = self.request(repository)
         refused = act(
             made["appointmentId"],
             "place",
@@ -507,8 +512,8 @@ class TestProcedureRequests:
         )
         assert refused["statusCode"] == 403
 
-    def test_declined_with_a_reason(self, opd):
-        made = body_of(self.request())
+    def test_declined_with_a_reason(self, opd, repository):
+        made = self.request(repository)
         assert act(made["appointmentId"], "decline", context=MANAGER, body={})["statusCode"] == 400
         declined = body_of(
             act(
@@ -525,24 +530,13 @@ class TestProcedureRequests:
 
 
 class TestIndexKeys:
-    def test_a_ticket_and_a_request_carry_no_null_index_key(self, opd, repository):
+    def test_a_ticket_carries_no_null_index_key(self, opd, repository):
         """DynamoDB refuses a null value for an index key (moto does not), so the
         clinician is absent until assigned, never null (found on dev 2026-09-27)."""
         session = body_of(publish())
         made = body_of(ticket(session["sessionId"]))
         stored = repository.get(keys.appointment(TENANT, made["appointmentId"]))
         assert "clinicianProfileId" not in stored
-        asked = body_of(
-            call(
-                "POST",
-                "/procedure-requests",
-                context=patient_context(),
-                body={"appointmentTypeId": "at-minor", "clinicId": DOUALA},
-            )
-        )
-        assert "clinicianProfileId" not in repository.get(
-            keys.appointment(TENANT, asked["appointmentId"])
-        )
 
 
 class TestDeletingTheAccount:

@@ -3,14 +3,17 @@
   "title": "Account",
   "back": "Go back to yu account",
   "sectionsLabel": "Account sections",
-  "sections": { "details": "Yu details", "notifications": "Notifications", "clinics": "Units" },
+  "sections": {
+    "details": "Yu details",
+    "notifications": "Notifications",
+    "clinics": "Units"
+  },
   "yourAccount": "Yu account",
   "noEmailOnRecord": "No email dey",
-  "patientTag": "PATIENT ACCOUNT",
-  "stats": { "upcoming": "Dem di kam", "completed": "Don finish", "units": "Units" },
+  "patientTag": "Patient",
   "signOut": "Sign out",
   "details": {
-    "lede": "Wetin Atria get about yu. Change yu name and date of birth here; yu email na how yu di sign in, and di front desk fo {{hospital}} fit help yu with am.",
+    "lede": "Yu email na how yu di sign in. Di front desk fo {{hospital}} fit help yu if e change.",
     "name": "Name",
     "email": "Email",
     "notGiven": "Yu no give am",
@@ -20,12 +23,11 @@
     "born": "Date of birth",
     "privacy": "Who fit see yu record",
     "privacySub": "Na only yu healthcare institution, and yu",
-    "language": "Language",
-    "languageSub": "Wi go use am fo di app, yu reminders and yu emails",
     "change": "Change",
     "changeName": "Change yu name",
     "changePhone": "Change yu mobile",
-    "changeBorn": "Change yu date of birth"
+    "changeBorn": "Change yu date of birth",
+    "privacyLink": "Read more"
   },
   "delete": {
     "title": "Delete yu account",
@@ -41,12 +43,12 @@
     "confirm": "Delete my account"
   },
   "units": {
-    "lede": "Di units fo {{hospital}} wey yu fit book: where each one de, di hours, and di road fo reach am.",
-    "loading": "Di units de load"
+    "loading": "Di units de load",
+    "empty": "No unit de here yet",
+    "emptyBody": "Di units fo {{hospital}} go de here with dia hours and di road fo reach each one."
   },
   "notifications": {
-    "lede": "How Atria di reach yu. Confirmations always go fo email, because na yu record fo di booking. Fo choose oda channels and times go kam inside one later release.",
-    "channels": "Channels",
+    "lede": "Booking receipts always go fo yu email, because na yu record fo di visit.",
     "sms": "SMS reminders",
     "smsSub": "Wi di send text 24 hours before every visit",
     "emailConfirm": "Email confirmations",
@@ -54,14 +56,12 @@
     "shortNotice": "Booking wey no get plenty time",
     "shortNoticeSub": "Wi go send confirmation text sharp sharp instead",
     "on": "On",
-    "timing": "When reminder go kam",
-    "lead48": "two days",
-    "lead24": "one day",
-    "lead2": "di same day",
-    "later": "Later release",
-    "preview": "SMS PREVIEW",
+    "preview": "Yu next text",
     "reminder": "Atria reminder: appointment {{date}} fo {{time}}, {{clinic}}, {{clinician}}. Ref {{reference}}. Fo cancel: Atria app.",
-    "fallbackClinic": "di clinic"
+    "fallbackClinic": "di clinic",
+    "none": "No reminder de yet",
+    "noneBody": "When yu book visit, di text wey yu go get go show here.",
+    "noneAction": "Find care"
   },
   "push": {
     "title": "Notifications fo dis device",
@@ -90,5 +90,30 @@
     "phoneHome": "Put one Cameroon mobile number, like 6 70 00 00 00.",
     "phoneAbroad": "Put one mobile number wey de work fo {{country}}.",
     "bornInvalid": "Put yu date of birth as day, month and year, like 02/04/1990."
+  },
+  "legal": "Terms and privacy",
+  "about": {
+    "details": "Yu name, mobile and date of birth",
+    "notifications": "Reminders and receipts",
+    "clinics": "Where each one de, and di hours"
+  },
+  "staff": {
+    "role": "Role and unit",
+    "roleAbout": "Wetin yu fit open, and where yu di work",
+    "email": "Work email",
+    "noEmail": "None, yu di sign in with yu mobile",
+    "mobile": "Work mobile",
+    "detailsNote": "Yu work email na how yu di sign in. Administrator fit change am.",
+    "loading": "Yu role and unit de load",
+    "access": "Role",
+    "unit": "Unit",
+    "everyUnit": "Every unit",
+    "specialty": "Specialty",
+    "registered": "Registered since",
+    "qualifications": "Qualifications",
+    "consultsIn": "Di consult in",
+    "noUnit": "Yu no get unit yet",
+    "noUnitBody": "Administrator go give yu one. After dat di unit schedule and patients go show.",
+    "roleNote": "Na administrator di set yu role and unit."
   }
 }

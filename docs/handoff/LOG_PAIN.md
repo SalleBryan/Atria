@@ -153,3 +153,11 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/terms-and-privacy-pages`. The state is in the handoff, section 8. Touches spec, infra (deploy role), tools, web, and in the app only the default name, a placeholder and the demo data.
 - Fixed on the way: `devkit.put_tenant`, used by the seed and four smoke scripts, reset the hospital's name on every run.
 - The site no longer shows the hospital's town, because no setting holds it.
+
+## 2026-12-23 pain lane: calmer patient Home, menus, Account, and no procedure requests
+
+- Branch `feat/patient-home-redesign`. The state is in the handoff, section 8; the decision is ADR 0025. Touches spec, backend, infra, web, docs, and in the app only a generated file.
+- `REQUESTED` stays in the lifecycle as history, so old requests can still be answered.
+- `StaffShell` now needs `LanguageProvider`; the staff tests are wrapped in it. The console itself is still English only.
+- UML-01 is Approved in Lucidchart, which locks it. The exported figure is corrected; the original is unchanged until the owner reopens it.
+- Checked: the full CI set, and Home and Account at 12 sizes from 344 to 1440 wide with synthetic data. Not checked: a dark theme, which does not exist yet.

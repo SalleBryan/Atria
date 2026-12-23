@@ -1,56 +1,54 @@
 /**
- * "Desktop · Home" (123:2): the next visit, what to do next, what is coming
- * up and what has happened (FR-VIS-01).
+ * Home: the next visit, the ways to get care, and what else is coming up
+ * (FR-VIS-01).
  *
- * The frame's layout is kept; its content is Atria's own data. Where the
- * frame shows something Phase 1 does not have, the space holds the nearest
- * true thing instead:
- *   Reschedule is not in Phase 1, so the next visit offers details, cancel
- *   and add to calendar.
- *   My records becomes My visits: past visits are what Phase 1 records.
- *   Recent activity is built from the patient's own bookings, cancellations
- *   and the reminder due before their next visit, since the message log has
- *   no patient endpoint until Phase 2.
- *   The clinic card is the next visit's clinic, with its hours today and a
- *   link to directions; the map is a drawing, not a live map.
+ * Redesigned 2026-12-23 with the landing page as its reference: one large
+ * statement, white tiles on a pale ground, blue as the only accent, and no
+ * greeting. Each thing is said once. What Home used to repeat lives where it
+ * belongs: the reference, cancelling and the unit's hours on the visit, past
+ * visits and what happened to them in My visits, reminders in Account.
  *
- * Two things come before the frame's own order (assessment 2026-12-22): a
- * visit whose time no longer works, and the queue to see a doctor today.
+ * Two things keep their place at the top (assessment 2026-12-22): a visit
+ * whose time no longer works, and the queue to see a doctor today.
  */
 
-import { type ReactElement, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
-import { useSession } from "../auth/session";
-import { Notice } from "../components/controls";
+import { Notice, useRipples } from "../components/controls";
+import { Bell, Calendar, ChevronRight, Pin, Plus, Pulse, Repeat, Search, Stethoscope } from "../components/icons";
+import { EmptyState } from "../components/EmptyState";
 import { LoadingPane } from "../components/LoadingPane";
 import { SearchSuggest } from "../components/SearchSuggest";
-import { Bell, Calendar, CheckMark, Clipboard, Mail, Pin, Plus, Repeat } from "../components/icons";
+import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
+import { useTier } from "../layout/fit";
+import { AddToCalendar } from "./AddToCalendar";
+import { AvailableToday } from "./AvailableToday";
+import { careChoices, careSuggestions } from "./careSearch";
 import {
   type Appointment,
-  type Clinic,
   clinicianName,
   clock,
-  hoursOn,
+  directionsTo,
   initials,
   join,
+  type Loaded,
   past,
   stateLabel,
   ticketWaits,
   upcoming,
   usePatientData,
-  directionsTo,
 } from "./data";
-import { useTier } from "../layout/fit";
-import { AvailableToday } from "./AvailableToday";
-import { AddToCalendar } from "./AddToCalendar";
+import { dayLong, dayNear, dayShort, monthTile } from "./homeText";
 import { NewTimeNeeded, needingNewTime } from "./NewTimeNeeded";
 import { SeeDoctor } from "./SeeDoctor";
-import { careChoices, careSuggestions } from "./careSearch";
-import { dayLong, dayShort, greetingText, monthTile, untilText } from "./homeText";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Visits listed before the rest are left to My visits. */
+const ROWS = 4;
+/** A visit in one of these states is going ahead, so its row needs no label. */
+const AS_PLANNED = ["BOOKED", "CONFIRMED"];
 
 /** "Dr Name", or the neutral phrase when the directory has no such clinician. */
 function useDoctor() {
@@ -68,34 +66,9 @@ function useStatus() {
 }
 
 export function PatientHome() {
-  const { t, i18n } = useTranslation("home");
-  const lng = i18n.resolvedLanguage ?? i18n.language;
-  const status = useStatus();
-  const doctor = useDoctor();
-  const { state: session } = useSession();
+  const { t } = useTranslation("home");
   const { state, reload } = usePatientData();
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const me = session.status === "signed-in" ? session.me : undefined;
   const phone = useTier() === "mobile";
-
-  function search(words: string) {
-    navigate(words.trim() ? `/find-care?q=${encodeURIComponent(words.trim())}` : "/find-care");
-  }
-
-  // Guesses from everything Find care can narrow by, and goes there already narrowed.
-  const ready = state.status === "ready" ? state.data : undefined;
-  const suggestions = useMemo(() => {
-    const clinicians = ready?.bookable ?? [];
-    const clinics = ready?.clinics ?? [];
-    const go = (name: string, value: string) => navigate(`/find-care?${name}=${encodeURIComponent(value)}`);
-    return careSuggestions(clinicians, clinics, careChoices(clinicians, clinics), {
-      clinician: (id) => go("clinician", id),
-      specialty: (name) => go("specialty", name),
-      clinic: (id) => go("clinic", id),
-      language: (code) => go("language", code),
-    });
-  }, [ready, navigate]);
 
   if (state.status === "failed") {
     return (
@@ -111,373 +84,276 @@ export function PatientHome() {
   }
 
   const data = state.status === "ready" ? state.data : undefined;
-  const ahead = data ? upcoming(data.appointments) : [];
-  const behind = data ? past(data.appointments) : [];
-  // The hero is the next visit with a time. A procedure request has none
-  // yet: its "start" is when it was asked, which read "15:06, in Now" here
-  // (audit 2026-10-06). Requests stay in the list below. Nor is a visit whose
-  // time no longer works: it is asked about above, never shown as going ahead.
-  const next = ahead.find((a) => a.state !== "REQUESTED" && a.state !== "DISRUPTED");
-  const needTime = data ? needingNewTime(data.appointments) : [];
-  const nextJoined = data && next ? join(data, next) : undefined;
-  const reminderAt = next ? new Date(new Date(next.startAt).getTime() - DAY_MS) : undefined;
-  const reminderDue = reminderAt && reminderAt > new Date();
-  const lastAttended = behind.find((a) => ["COMPLETED", "AWAITING_FEEDBACK"].includes(a.state));
-  // Book again suggests the clinician last seen, or else the one booked
-  // next; never one whose visit was cancelled.
-  const lastSeen = behind.find((a) => !a.state.endsWith("CANCELLED")) ?? next;
-  const lastClinician = data ? data.clinicians.find((c) => c.clinicianProfileId === lastSeen?.clinicianProfileId) : undefined;
-
-  const summary = data
-    ? [
-        t("summary.upcoming", { count: ahead.length }),
-        reminderDue && reminderAt ? t("summary.reminder", { day: dayShort(reminderAt, lng) }) : null,
-        lastAttended ? t("summary.lastVisit", { day: dayShort(lastAttended.startAt, lng) }) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : t("summary.loading");
-
   return (
-    <div className="page home" data-loading={data ? undefined : ""}>
-      {phone && (
-        <header className="phone-head">
-          <span className="side-avatar phone-avatar" aria-hidden="true">
-            {initials(me?.givenName, me?.familyName) || "A"}
-          </span>
-          <span>
-            <span className="phone-hello">{greetingText(t)}</span>
-            <span className="phone-name">{[me?.givenName, me?.familyName].filter(Boolean).join(" ") || t("welcome")}</span>
-          </span>
-        </header>
-      )}
-      <header className="top-bar glass">
-        <div className="greeting">
-          <h1>
-            {greetingText(t)}
-            {me?.givenName ? `, ${me.givenName}` : ""}
-          </h1>
-          <p>{summary}</p>
-        </div>
-        <SearchSuggest
-          form
-          className="top-search"
-          label={t("search")}
-          placeholder={t("search")}
-          value={query}
-          onChange={setQuery}
-          onSubmit={search}
-          groups={suggestions}
-        />
-        <Link className="pill-button pill-primary" to="/find-care">
-          <Plus size={16} />
-          {t("book")}
-        </Link>
-      </header>
-
-      {!data ? (
-        <LoadingPane label={t("summary.loading")} />
-      ) : (
-        <>
-          <NewTimeNeeded visits={needTime} />
-          {phone && <SeeDoctor />}
-          {phone && (next || !needTime.length) && (
-            <div className="today-head">
-              <h2>{t("nextAppointment")}</h2>
-              {data.appointments.length > 0 && (
-                <Link className="link" to="/visits">
-                  {t("seeAll")}
-                </Link>
-              )}
-            </div>
-          )}
-          {next && nextJoined ? (
-            <section className="hero" aria-label={t("hero.label")}>
-              <span className="hero-bloom" aria-hidden="true" />
-              <div className="hero-row">
-                <span className="hero-avatar" aria-hidden="true">
-                  {initials(nextJoined.clinician?.givenName, nextJoined.clinician?.familyName) || "DR"}
-                </span>
-                <div className="hero-copy">
-                  <span className="hero-tag">
-                    <CheckMark size={11} />
-                    {t("hero.tag", { status: status(next.state).label.toUpperCase() })}
-                  </span>
-                  {/* A queue place reads as the web's other lists put it: the queue and the place. */}
-                  <h2>{next.sessionId ? t("hero.queue", { place: next.position ?? "" }) : doctor(nextJoined.clinician)}</h2>
-                  <p>{[nextJoined.clinician?.specialty, nextJoined.clinic?.name, nextJoined.type?.name].filter(Boolean).join(" · ")}</p>
-                </div>
-                <dl className="hero-when">
-                  <div>
-                    <dt>{t("hero.date")}</dt>
-                    <dd>{dayShort(next.startAt, lng)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("hero.time")}</dt>
-                    <dd>{clock.time(next.startAt)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("hero.in")}</dt>
-                    <dd>{untilText(t, next.startAt)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("hero.ref")}</dt>
-                    <dd>{next.reference}</dd>
-                  </div>
-                </dl>
-              </div>
-              <div className="hero-actions">
-                <Link className="hero-button hero-button-solid" to={`/visits/${next.appointmentId}`}>
-                  {t("hero.details")}
-                </Link>
-                <Link className="hero-button" to={`/visits/${next.appointmentId}?cancel=1`}>
-                  {t("hero.cancel")}
-                </Link>
-                <AddToCalendar appointment={next} joined={nextJoined} className="hero-button">
-                  <Calendar size={15} />
-                  {t("hero.calendar")}
-                </AddToCalendar>
-              </div>
-            </section>
-          ) : needTime.length ? null : (
-            <section className="hero hero-empty" aria-label={t("hero.label")}>
-              <span className="hero-bloom" aria-hidden="true" />
-              <div className="hero-copy">
-                <span className="hero-tag">{t("hero.emptyTag")}</span>
-                <h2>{t("hero.emptyTitle")}</h2>
-                <p>{t("hero.emptyBody")}</p>
-              </div>
-              <div className="hero-actions">
-                <Link className="hero-button hero-button-solid" to="/find-care">
-                  {t("hero.findCare")}
-                </Link>
-              </div>
-            </section>
-          )}
-
-          {phone && <AvailableToday />}
-
-          <div className="home-cols">
-            <div className="home-left">
-              {!phone && <SeeDoctor />}
-              <nav className="quick-actions" aria-label={t("quick.label")}>
-                <Link className="quick glass-tile" to="/find-care">
-                  <span className="quick-icon tone-blue">
-                    <Plus size={20} />
-                  </span>
-                  <span className="quick-title">{t("book")}</span>
-                  <span className="quick-sub">{t("quick.findSub")}</span>
-                </Link>
-                {lastClinician ? (
-                  <Link className="quick glass-tile" to={`/find-care?clinician=${lastClinician.clinicianProfileId}`}>
-                    <span className="quick-icon tone-green">
-                      <Repeat size={20} />
-                    </span>
-                    <span className="quick-title">{t("quick.again")}</span>
-                    <span className="quick-sub">
-                      {doctor(lastClinician)}, {lastClinician.specialty}
-                    </span>
-                  </Link>
-                ) : (
-                  <Link className="quick glass-tile" to="/find-care">
-                    <span className="quick-icon tone-green">
-                      <Repeat size={20} />
-                    </span>
-                    <span className="quick-title">{t("quick.again")}</span>
-                    <span className="quick-sub">{t("quick.againFirst")}</span>
-                  </Link>
-                )}
-                <Link className="quick glass-tile" to="/visits?show=past">
-                  <span className="quick-icon tone-violet">
-                    <Clipboard size={20} />
-                  </span>
-                  <span className="quick-title">{t("quick.visits")}</span>
-                  <span className="quick-sub">{t("quick.pastVisits", { count: behind.length })}</span>
-                </Link>
-                <Link className="quick glass-tile" to="/account">
-                  <span className="quick-icon tone-amber">
-                    <Bell size={20} />
-                  </span>
-                  <span className="quick-title">{t("quick.reminders")}</span>
-                  <span className="quick-sub">{t("quick.remindersSub")}</span>
-                </Link>
-              </nav>
-
-              <section className="panel glass" aria-labelledby="upcoming-title">
-                <div className="panel-head">
-                  <h2 id="upcoming-title">{t("upcoming.title")}</h2>
-                  <Link className="link" to="/visits">
-                    {t("seeAll")}
-                  </Link>
-                </div>
-                {ahead.length ? (
-                  <ul className="visit-rows">
-                    {ahead.slice(0, 3).map((appointment) => (
-                      <VisitRow key={appointment.appointmentId} appointment={appointment} />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="empty">{t("upcoming.empty")}</p>
-                )}
-              </section>
-            </div>
-
-            <div className="home-right">
-              <section className="panel glass" aria-labelledby="activity-title">
-                <h2 id="activity-title" className="panel-title">
-                  {t("activity.title")}
-                </h2>
-                <Activity appointments={data.appointments} next={next} reminderAt={reminderDue ? reminderAt : undefined} />
-              </section>
-              <ClinicCard clinic={nextJoined?.clinic ?? data.clinics[0]} visited={!!next} />
-            </div>
-          </div>
-        </>
-      )}
+    <div className="care-home">
+      <h1 className="visually-hidden">{t("title")}</h1>
+      {phone ? <PhoneBar /> : <SearchBar data={data} />}
+      {data ? <Content data={data} phone={phone} /> : <LoadingPane label={t("summary.loading")} />}
     </div>
   );
 }
 
-export function VisitRow({ appointment, action }: { appointment: Appointment; action?: string }) {
+/** The phone's bar: whose app this is, and search a tap away. */
+function PhoneBar() {
+  const { t } = useTranslation("home");
+  return (
+    <header className="care-bar">
+      <span className="care-logo" aria-hidden="true">
+        <Pulse size={20} />
+      </span>
+      <span className="care-wordmark">ATRIA</span>
+      <Link className="icon-button" to="/find-care" aria-label={t("search")}>
+        <Search size={21} />
+      </Link>
+      <LanguageSwitcher />
+    </header>
+  );
+}
+
+function SearchBar({ data }: { data?: Loaded }) {
+  const { t } = useTranslation("home");
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+
+  // Guesses from everything Find care can narrow by, and goes there already narrowed.
+  const suggestions = useMemo(() => {
+    const clinicians = data?.bookable ?? [];
+    const clinics = data?.clinics ?? [];
+    const go = (name: string, value: string) => navigate(`/find-care?${name}=${encodeURIComponent(value)}`);
+    return careSuggestions(clinicians, clinics, careChoices(clinicians, clinics), {
+      clinician: (id) => go("clinician", id),
+      specialty: (name) => go("specialty", name),
+      clinic: (id) => go("clinic", id),
+      language: (code) => go("language", code),
+    });
+  }, [data, navigate]);
+
+  return (
+    <header className="care-bar">
+      <SearchSuggest
+        form
+        className="top-search"
+        label={t("search")}
+        placeholder={t("search")}
+        value={query}
+        onChange={setQuery}
+        onSubmit={(words) => navigate(words.trim() ? `/find-care?q=${encodeURIComponent(words.trim())}` : "/find-care")}
+        groups={suggestions}
+      />
+    </header>
+  );
+}
+
+function Content({ data, phone }: { data: Loaded; phone: boolean }) {
+  const { t } = useTranslation("home");
+  const doctor = useDoctor();
+  const ahead = upcoming(data.appointments);
+  const needTime = needingNewTime(data.appointments);
+  // The statement is the next visit with a time. A procedure request has none
+  // yet: its "start" is when it was asked (audit 2026-10-06). Nor is it a
+  // visit whose time no longer works, which is asked about above.
+  const next = ahead.find((a) => a.state !== "REQUESTED" && a.state !== "DISRUPTED");
+  // A visit the hospital called off stays in view until its day has gone.
+  const calledOff = data.appointments.filter((a) => a.state === "CLINIC_CANCELLED" && new Date(a.startAt) > new Date());
+  const others = [...ahead.filter((a) => a !== next && a.state !== "DISRUPTED"), ...calledOff].sort((a, b) =>
+    a.startAt.localeCompare(b.startAt),
+  );
+  // Book again suggests the clinician last seen, or else the one booked
+  // next; never one whose visit was cancelled.
+  const lastSeen = past(data.appointments).find((a) => !a.state.endsWith("CANCELLED")) ?? next;
+  const again = data.clinicians.find((c) => c.clinicianProfileId === lastSeen?.clinicianProfileId);
+
+  return (
+    <>
+      <NewTimeNeeded visits={needTime} />
+      {next ? <NextVisit visit={next} data={data} /> : !needTime.length && <NoVisit />}
+
+      <nav className="care-services" aria-label={t("services.label")}>
+        <SeeDoctor />
+        <Service to="/find-care" icon={<Plus size={22} />} title={t("book")} detail={t("services.bookSub")} />
+        {again && (
+          <Service
+            to={`/find-care?clinician=${again.clinicianProfileId}`}
+            icon={<Repeat size={21} />}
+            title={t("services.again")}
+            detail={doctor(again)}
+          />
+        )}
+      </nav>
+
+      {others.length > 0 ? (
+        <section className="care-coming" aria-labelledby="coming-title">
+          <div className="care-head">
+            <h2 id="coming-title">{t("upcoming.title")}</h2>
+            <Link className="link" to="/visits">
+              {t("seeAll")}
+            </Link>
+          </div>
+          <ul>
+            {others.slice(0, ROWS).map((visit) => (
+              <VisitRow key={visit.appointmentId} visit={visit} data={data} />
+            ))}
+          </ul>
+        </section>
+      ) : (
+        !next && !needTime.length && <NothingComing />
+      )}
+
+      {/* With nothing booked, who can see you today is the next step on every screen. */}
+      {(phone || !ahead.length) && <AvailableToday />}
+    </>
+  );
+}
+
+/** The next visit as one statement: when, with whom, and the ways to act on it. */
+function NextVisit({ visit, data }: { visit: Appointment; data: Loaded }) {
   const { t, i18n } = useTranslation("home");
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const status = useStatus();
   const doctor = useDoctor();
-  const { state } = usePatientData();
-  if (state.status !== "ready") return null;
-  const { clinician, clinic, type } = join(state.data, appointment);
-  const requested = appointment.state === "REQUESTED";
-  // As ticketSubtitle in data.tsx words it, driven by state so a given-back place never says arrive.
-  const ticketText = (a: Appointment) =>
-    ticketWaits(a.state)
-      ? t("row.arrive", { time: clock.time(a.startAt) })
-      : a.state.endsWith("CANCELLED")
-        ? t("row.givenBack")
-        : clock.time(a.startAt);
-  const label = status(appointment.state);
+  const joined = join(data, visit);
+  const { clinician, clinic } = joined;
+  const reminderAt = new Date(new Date(visit.startAt).getTime() - DAY_MS);
+
   return (
-    <li className="visit-row">
-      <span className="date-tile" aria-hidden="true">
-        <span>{monthTile(appointment.startAt, lng)}</span>
-        <span>{clock.date(appointment.startAt)}</span>
+    <section className="care-next" aria-label={t("hero.label")}>
+      <p className="care-eyebrow">{t("hero.tag", { status: status(visit.state).label.toUpperCase() })}</p>
+      <h2>{t("hero.when", { day: dayNear(t, visit.startAt, lng), time: clock.time(visit.startAt) })}</h2>
+      {/* A queue place reads as the other lists put it: the queue and the place. */}
+      <p className="care-who">{visit.sessionId ? t("hero.queue", { place: visit.position ?? "" }) : doctor(clinician)}</p>
+      <p className="care-where">{[clinician?.specialty, clinic?.name].filter(Boolean).join(" · ")}</p>
+      {reminderAt > new Date() && (
+        <p className="care-reminder">
+          <Bell size={15} />
+          {t("hero.reminder", { day: dayShort(reminderAt, lng), time: clock.time(reminderAt) })}
+        </p>
+      )}
+      <div className="care-actions">
+        <Link className="care-action care-action-main" to={`/visits/${visit.appointmentId}`}>
+          {t("hero.details")}
+        </Link>
+        {clinic?.address && (
+          <a className="care-action" href={directionsTo(clinic)} target="_blank" rel="noreferrer">
+            <Pin size={18} />
+            <span>{t("hero.directions")}</span>
+          </a>
+        )}
+        <AddToCalendar appointment={visit} joined={joined} className="care-action">
+          <Calendar size={18} />
+          <span>{t("hero.calendar")}</span>
+        </AddToCalendar>
+      </div>
+      <span className="care-ring" aria-hidden="true" />
+      <span className="care-face" aria-hidden="true">
+        {visit.sessionId ? (visit.position ?? "") : initials(clinician?.givenName, clinician?.familyName) || "DR"}
       </span>
-      <span className="visit-text">
-        <span className="visit-name">
-          {appointment.sessionId
-            ? t("hero.queue", { place: appointment.position ?? "" })
-            : requested
-              ? (type?.name ?? t("row.procedure"))
-              : doctor(clinician)}
-        </span>
-        <span className="visit-sub">
-          {/* As My visits words them: a request has no time, a queue place an arrival. */}
-          {(appointment.sessionId
-            ? [clinic?.name, ticketText(appointment)]
-            : requested
-              ? [clinic?.name, t("row.asked", { day: dayShort(appointment.startAt, lng) })]
-              : [
-                  clinician?.specialty,
-                  clinic?.name,
-                  t("row.timeRange", { start: clock.time(appointment.startAt), end: clock.time(appointment.endAt) }),
-                ]
-          )
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-      </span>
-      <span className={`chip chip-${label.tone}`}>{label.label}</span>
-      <Link className="link row-link" to={`/visits/${appointment.appointmentId}`}>
-        {action ?? t("row.manage")}
-        <span className="visually-hidden">
-          {requested ? t("row.theRequest") : t("row.theVisit")}
-          {dayLong(appointment.startAt, lng)}
-        </span>
-      </Link>
-    </li>
+    </section>
   );
 }
 
-function Activity({ appointments, next, reminderAt }: { appointments: Appointment[]; next?: Appointment; reminderAt?: Date }) {
+/** Nothing booked: what Atria does, and where to start. */
+function NoVisit() {
+  const { t } = useTranslation("home");
+  return (
+    <section className="care-next care-none" aria-label={t("hero.label")}>
+      <p className="care-eyebrow">{t("hero.emptyTag")}</p>
+      <h2>{t("hero.emptyTitle")}</h2>
+      <p className="care-where">{t("hero.emptyBody")}</p>
+      <div className="care-actions">
+        <Link className="care-action care-action-main" to="/find-care">
+          {t("hero.findCare")}
+        </Link>
+      </div>
+      <span className="care-ring" aria-hidden="true" />
+      <span className="care-face" aria-hidden="true">
+        <Calendar size={64} />
+      </span>
+    </section>
+  );
+}
+
+/** What this list will hold, for someone who has not booked yet. */
+function NothingComing() {
+  const { t } = useTranslation("home");
+  return (
+    <section className="care-coming" aria-labelledby="coming-title">
+      <div className="care-head">
+        <h2 id="coming-title">{t("upcoming.title")}</h2>
+      </div>
+      <EmptyState
+        icon={Calendar}
+        title={t("upcoming.empty")}
+        points={[
+          { icon: Stethoscope, text: t("upcoming.emptyWho") },
+          { icon: Bell, text: t("upcoming.emptyReminder") },
+          { icon: Repeat, text: t("upcoming.emptyChange") },
+        ]}
+      />
+    </section>
+  );
+}
+
+/** One way to get care, in the shape of "See a doctor today" beside it. */
+function Service({ to, icon, title, detail }: { to: string; icon: ReactNode; title: string; detail: string }) {
+  const { start, layer } = useRipples();
+  return (
+    <Link className="care-now glass-tile" to={to} onPointerDown={start}>
+      {layer}
+      <span className="care-now-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="care-now-text">
+        <span className="care-now-title">{title}</span>
+        <span className="care-now-sub">{detail}</span>
+      </span>
+      <span className="care-now-go" aria-hidden="true">
+        <ChevronRight size={18} />
+      </span>
+    </Link>
+  );
+}
+
+/** A visit in the list: the whole row opens it, and a label shows only when something is not as planned. */
+function VisitRow({ visit, data }: { visit: Appointment; data: Loaded }) {
   const { t, i18n } = useTranslation("home");
   const lng = i18n.resolvedLanguage ?? i18n.language;
-  const items: { key: string; tone: string; icon: ReactElement; title: string; body: string; foot: string }[] = [];
-  if (next && reminderAt) {
-    items.push({
-      key: "reminder",
-      tone: "tone-amber",
-      icon: <Bell size={17} />,
-      title: t("activity.reminder"),
-      body: t("activity.reminderBody", { day: dayShort(reminderAt, lng), time: clock.time(reminderAt) }),
-      foot: t("activity.reminderFoot"),
-    });
-  }
-  const recent = [...appointments].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  for (const appointment of recent) {
-    if (items.length >= 3) break;
-    const cancelled = appointment.state.endsWith("CANCELLED");
-    const requested = appointment.state === "REQUESTED";
-    items.push({
-      key: appointment.appointmentId,
-      tone: cancelled ? "tone-red" : "tone-blue",
-      icon: cancelled ? <Calendar size={17} /> : <Mail size={17} />,
-      title: cancelled ? t("activity.cancelled") : requested ? t("activity.requested") : t("activity.booked"),
-      body: requested
-        ? t("activity.requestedBody", { reference: appointment.reference })
-        : t("activity.bookedBody", {
-            reference: appointment.reference,
-            day: dayShort(appointment.startAt, lng),
-            time: clock.time(appointment.startAt),
-          }),
-      foot: t("activity.foot", { day: dayShort(appointment.createdAt, lng), time: clock.time(appointment.createdAt) }),
-    });
-  }
-  if (!items.length) return <p className="empty">{t("activity.empty")}</p>;
+  const status = useStatus();
+  const doctor = useDoctor();
+  const { start, layer } = useRipples();
+  const { clinician, clinic, type } = join(data, visit);
+  const requested = visit.state === "REQUESTED";
+  const label = status(visit.state);
+  // A request has no time, a queue place an arrival, as My visits words them.
+  const when = requested
+    ? t("row.asked", { day: dayShort(visit.startAt, lng) })
+    : visit.sessionId && ticketWaits(visit.state)
+      ? t("row.arrive", { time: clock.time(visit.startAt) })
+      : clock.time(visit.startAt);
   return (
-    <ul className="activity">
-      {items.map((item) => (
-        <li key={item.key}>
-          <span className={`activity-icon ${item.tone}`} aria-hidden="true">
-            {item.icon}
-          </span>
-          <span>
-            <span className="activity-title">{item.title}</span>
-            <span className="activity-body">{item.body}</span>
-            <span className="activity-foot">{item.foot}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** `visited` when it is the next visit's clinic; otherwise it is only named, never called where a visit is. */
-function ClinicCard({ clinic, visited }: { clinic?: Clinic; visited: boolean }) {
-  const { t } = useTranslation("home");
-  if (!clinic) return null;
-  const today = hoursOn(clinic);
-  const directions = directionsTo(clinic);
-  return (
-    <section className="panel glass clinic-card" aria-label={visited ? t("clinic.label") : clinic.name}>
-      <div className="map" aria-hidden="true">
-        <svg viewBox="0 0 312 69" preserveAspectRatio="xMidYMid slice">
-          <rect width="312" height="69" className="map-ground" />
-          <path className="map-road" d="M-10 44 L120 44 L160 20 L330 20" />
-          <path className="map-road map-road-thin" d="M60 -5 L60 80 M210 -5 L240 80 M-5 12 L110 12" />
-          <path className="map-route" d="M40 58 L60 44 L120 44 L160 20 L232 20" pathLength={1} />
-        </svg>
-        <span className="map-pin">
-          <Pin size={16} />
+    <li>
+      <Link className="care-row" to={`/visits/${visit.appointmentId}`} onPointerDown={start}>
+        {layer}
+        <span className="care-date" aria-hidden="true">
+          <span>{monthTile(visit.startAt, lng)}</span>
+          <span>{clock.date(visit.startAt)}</span>
         </span>
-      </div>
-      <p className="clinic-name">{clinic.name}</p>
-      <p className="clinic-sub">
-        {[clinic.address, today ? t("clinic.open", { start: today.start, end: today.end }) : t("clinic.closed")]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      <a className="outline-button" href={directions} target="_blank" rel="noreferrer">
-        {t("clinic.directions")}
-      </a>
-    </section>
+        <span className="care-row-text">
+          <span className="care-row-name">
+            {visit.sessionId
+              ? t("hero.queue", { place: visit.position ?? "" })
+              : requested
+                ? (type?.name ?? t("row.procedure"))
+                : doctor(clinician)}
+          </span>
+          <span className="care-row-sub">{[when, clinic?.name].filter(Boolean).join(" · ")}</span>
+          <span className="visually-hidden">
+            {requested ? t("row.theRequest") : t("row.theVisit")}
+            {dayLong(visit.startAt, lng)}
+          </span>
+        </span>
+        {!AS_PLANNED.includes(visit.state) && <span className={`chip chip-${label.tone}`}>{label.label}</span>}
+        <ChevronRight size={18} />
+      </Link>
+    </li>
   );
 }

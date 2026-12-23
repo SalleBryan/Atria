@@ -545,8 +545,6 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             resource.endswith("/sessions") or resource.endswith("/tickets")
         )
         return responses.created(queued) if created else responses.ok(queued)
-    if method == "POST" and resource.endswith("/procedure-requests"):
-        return responses.created(procedure_requests.request(principal, event))
     if method == "GET" and resource.endswith("/clinics/{id}/requests"):
         return responses.ok(procedure_requests.inbox(principal, event, people=staff_people))
 

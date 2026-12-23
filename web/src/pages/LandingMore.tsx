@@ -128,8 +128,8 @@ const WAYS = [
     key: "procedure",
     chip: "Procedure",
     icon: Clipboard,
-    title: "Request a procedure",
-    body: "Ask a unit for a minor procedure in a few words. The unit sizes it and offers you a time; nothing is booked until you confirm it.",
+    title: "Have a procedure arranged",
+    body: "When you need a procedure, the unit books it for you. It appears in your visits with its time, and you confirm there that you can come.",
   },
 ];
 

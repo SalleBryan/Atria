@@ -323,7 +323,6 @@ def appointment_type_fields(
         "durationUnits",
         "bufferUnits",
         "bookableBy",
-        "patientRequestable",
         "minNoticeMinutes",
         "maxAdvanceDays",
         "cancellationWindowMinutes",
@@ -364,13 +363,8 @@ def appointment_type_fields(
         raise Invalid("bookableBy must be one of these", detail={"allowed": list(BOOKABLE_BY)})
     if line == "PROCEDURE" and bookable != "STAFF":
         # A procedure is sized and placed by staff (D-05).
-        raise Invalid("a procedure is booked by staff; a patient requests one instead")
+        raise Invalid("a procedure is booked by staff")
     out["bookableBy"] = bookable
-
-    requestable = bool(merged.get("patientRequestable", False))
-    if requestable and line != "PROCEDURE":
-        raise Invalid("only a procedure can be requested")
-    out["patientRequestable"] = requestable
 
     out["minNoticeMinutes"] = _whole(
         {"v": merged.get("minNoticeMinutes", 30)}, "v", low=0, high=10080

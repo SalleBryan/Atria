@@ -11,22 +11,21 @@
  * Moving and cancelling stay on the visit itself.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
 import type { Me } from "../api/client";
 import { Notice, RippleButton } from "../components/controls";
-import { DatePickerMenu } from "../components/DatePickerMenu";
 import { EmptyState } from "../components/EmptyState";
-import { Calendar, Check, ChevronRight, Clock, Close, Plus, Pulse, Search, User, Users } from "../components/icons";
+import { Calendar, Check, ChevronRight, Clock, Close, Search, Users } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
-import { rank, SearchSuggest } from "../components/SearchSuggest";
+import { rank } from "../components/SearchSuggest";
 import { useTier } from "../layout/fit";
-import { dayLong, dayShort } from "../patient/homeText";
-import { CameOrNot, Days, Facts, MainAction, Statement, useDay, useStanding, VisitCard } from "./dayParts";
-import { doctor, fullName, joinDirectory, noonOf, useStaffData } from "./data";
+import { dayLong } from "../patient/homeText";
+import { CameOrNot, DayHead, DeskCard, Facts, MainAction, Statement, useDay, useStanding } from "./dayParts";
+import { doctor, joinDirectory, noonOf, useStaffData } from "./data";
 import { groupOf, minutesLate, sortDay } from "./deskView";
 import { runsQueue } from "./Queue";
 import { Snackbar } from "./Snackbar";
@@ -48,12 +47,6 @@ export function FrontDesk({ me }: { me: Me }) {
   const standing = useStanding();
 
   const [query, setQuery] = useState("");
-  // A phone keeps the search behind its button until it is asked for.
-  const [searching, setSearching] = useState(false);
-  const top = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (searching) top.current?.querySelector("input")?.focus();
-  }, [searching]);
   const chosen = params.get("clinician");
   const theirs = useMemo(() => visits.filter((a) => !chosen || a.clinicianProfileId === chosen), [visits, chosen]);
   const day = sortDay(theirs);
@@ -73,49 +66,8 @@ export function FrontDesk({ me }: { me: Me }) {
     (isToday && !words && (show === "due" || show === "all") ? day.next : undefined) ??
     listed[0];
 
-  const clinicians = useMemo(
-    () =>
-      (data?.clinicians ?? [])
-        .filter((c) => c.clinicId === me.clinicId)
-        .map((c) => ({
-          id: c.clinicianProfileId,
-          label: doctor(c),
-          match: fullName(c),
-          hint: t("search.theirDay"),
-          onPick: () => {
-            setQuery("");
-            go({ clinician: c.clinicianProfileId, visit: null });
-          },
-        })),
-    [data, me.clinicId, t, params],
-  );
   const chosenName = chosen ? doctor(data?.clinicians.find((c) => c.clinicianProfileId === chosen)) : null;
   const queue = runsQueue(data?.types ?? [], me.clinicId);
-  const week = `/console/week?date=${date}${chosen ? `&clinician=${chosen}` : ""}`;
-
-  const search = (
-    <SearchSuggest
-      className="top-search"
-      label={t("search.label")}
-      placeholder={t("search.label")}
-      value={query}
-      onChange={setQuery}
-      groups={[{ id: "clinicians", label: t("search.clinicians"), icon: User, items: clinicians }]}
-    />
-  );
-  const heading = <h1>{isToday ? t("day.today", { day: dayShort(noonOf(date), lng) }) : dayShort(noonOf(date), lng)}</h1>;
-  const backToToday = !isToday && (
-    <RippleButton className="desk-today" onClick={() => toDay(null)}>
-      {t("day.back")}
-    </RippleButton>
-  );
-  const pickDay = <DatePickerMenu value={date} label={t("day.pick")} buttonClass="icon-button" align="end" onChange={toDay} />;
-  const toWeek = (
-    <Link className="desk-week" to={week}>
-      {t("week")}
-    </Link>
-  );
-
   const onAnswer = (visit: (typeof theirs)[number]) => (came: boolean) => void record(visit, came ? "arrive" : "no-show");
   const selectedGroup = selected && groupOf(selected);
   const tag = () => {
@@ -126,65 +78,16 @@ export function FrontDesk({ me }: { me: Me }) {
   };
   return (
     <div className="desk">
-      {phone ? (
-        <>
-          <header className="care-bar" ref={top}>
-            {searching ? (
-              <>
-                {search}
-                <RippleButton
-                  className="icon-button"
-                  aria-label={t("search.close")}
-                  onClick={() => {
-                    setQuery("");
-                    setSearching(false);
-                  }}
-                >
-                  <Close size={20} />
-                </RippleButton>
-              </>
-            ) : (
-              <>
-                <span className="care-logo" aria-hidden="true">
-                  <Pulse size={20} />
-                </span>
-                <span className="care-wordmark">ATRIA</span>
-                <RippleButton className="icon-button" aria-label={t("search.open")} onClick={() => setSearching(true)}>
-                  <Search size={21} />
-                </RippleButton>
-                <Link className="desk-book" to="/console/book" aria-label={t("book")}>
-                  <Plus size={18} />
-                  {t("bookShort")}
-                </Link>
-              </>
-            )}
-          </header>
-          <div className="desk-head">
-            {heading}
-            {backToToday}
-            {pickDay}
-            {toWeek}
-          </div>
-        </>
-      ) : (
-        <header className="desk-bar">
-          {heading}
-          {backToToday}
-          {pickDay}
-          {toWeek}
-          {search}
-          {queue && (
-            <Link className="desk-queue" to="/console/queue">
-              {t("queue")}
-            </Link>
-          )}
-          <Link className="desk-book" to="/console/book">
-            <Plus size={19} />
-            {t("book")}
-          </Link>
-        </header>
-      )}
-      <Days date={date} lng={lng} swipe={phone} onPick={toDay} />
+      <DayHead
+        me={me}
+        phone={phone}
+        date={date}
+        onPick={toDay}
+        clinician={chosen}
+        query={query}
+        onQuery={setQuery}
+        onClinician={(id) => go({ clinician: id, visit: null })}
+      />
 
       {failed && <Notice tone="error">{failed}</Notice>}
 
@@ -304,49 +207,6 @@ export function FrontDesk({ me }: { me: Me }) {
 
       <Snackbar message={said} onDone={hush} />
     </div>
-  );
-}
-
-/** The shared card in the desk's words: with whom, and "Arrived" while they are expected. */
-function DeskCard({
-  visit,
-  name,
-  on,
-  next,
-  today: isToday,
-  busy,
-  onOpen,
-  onArrive,
-  onAnswer,
-}: {
-  visit: Parameters<typeof VisitCard>[0]["visit"];
-  name: string;
-  on: boolean;
-  next: boolean;
-  today: boolean;
-  busy: string | null;
-  onOpen: () => void;
-  onArrive: () => void;
-  onAnswer?: (came: boolean) => void;
-}) {
-  const { t } = useTranslation("desk");
-  const { state: directory } = useStaffData();
-  const { clinician, type } = joinDirectory(directory.status === "ready" ? directory.data : undefined, visit);
-  const group = groupOf(visit);
-  const standing = useStanding()(visit, isToday) ?? (next ? { text: t("open.next"), tone: "next" } : null);
-  return (
-    <VisitCard
-      visit={visit}
-      name={name}
-      detail={[visit.sessionId ? t("place", { place: visit.position ?? "" }) : clinician && doctor(clinician), type?.name]}
-      standing={standing}
-      on={on}
-      blue={next}
-      busy={busy}
-      onOpen={onOpen}
-      act={isToday && group === "due" ? { text: t("arrived"), named: t("arrivedNamed", { name }), run: onArrive } : undefined}
-      onAnswer={group === "check" ? onAnswer : undefined}
-    />
   );
 }
 

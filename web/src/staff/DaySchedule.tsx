@@ -59,15 +59,17 @@ import {
 import { CancelVisit } from "./CancelVisit";
 import { DoctorDay } from "./DoctorDay";
 import { FrontDesk } from "./FrontDesk";
+import { UnitBoard } from "./UnitBoard";
 import { useTier } from "../layout/fit";
 import { BOOKED_BY, CHANNEL, staffState } from "./labels";
 import { Snackbar } from "./Snackbar";
 
-/** The front desk and the doctors have their own pages; the other roles keep this one until theirs is redesigned. */
+/** The front desk, the doctors and a unit's manager have their own pages; the other roles keep this one until theirs is redesigned. */
 export function DaySchedule() {
   const { state } = useSession();
   if (state.status === "signed-in" && roleOf(state.me) === "RECEPTIONIST") return <FrontDesk me={state.me} />;
   if (state.status === "signed-in" && roleOf(state.me) === "CLINICIAN") return <DoctorDay me={state.me} />;
+  if (state.status === "signed-in" && roleOf(state.me) === "CLINIC_MANAGER") return <UnitBoard me={state.me} />;
   return <UnitDay />;
 }
 

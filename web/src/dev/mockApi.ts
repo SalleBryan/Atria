@@ -203,6 +203,8 @@ function leaveWeek(): { from: string; to: string } {
 }
 const onLeave = (clinicianId: string, date: string) => {
   const { from, to } = leaveWeek();
+  const asked = new URLSearchParams(window.location.search);
+  if (asked.get("as") === "manager" && asked.get("day") === "busy" && clinicianId === "s-bello") return true;
   return clinicianId === "s-tabi" && date >= from && date <= to;
 };
 
@@ -560,6 +562,8 @@ const appointments: Record<string, unknown>[] = [
  * and the front desk's day, whatever the hour of the run:
  *     &day=busy           visits around now: here, late, next and never came
  *     &day=none           nobody booked
+ * A unit's manager on a busy day also has a doctor on leave with patients
+ * booked, a visit without a time and failed messages; &day=free has none.
  * A doctor is given the day's visits as their own, and has two more:
  *     &day=free           nobody with them, the next patient here
  *     &day=done           everyone seen
@@ -615,6 +619,18 @@ if (dayShown) {
       [55, dayShown === "done" ? "COMPLETED" : "BOOKED"],
       [90, dayShown === "done" ? "COMPLETED" : "CONFIRMED"],
     ];
+    const forManager: [number, string][] = [
+      [-150, "COMPLETED"],
+      [-95, dayShown === "busy" ? "BOOKED" : "COMPLETED"],
+      [-40, "COMPLETED"],
+      [-25, "IN_CONSULTATION"],
+      [-10, "ARRIVED"],
+      [20, "BOOKED"],
+      [35, dayShown === "busy" ? "DISRUPTED" : "BOOKED"],
+      [55, "BOOKED"],
+      [90, "CONFIRMED"],
+    ];
+    const manages = new URLSearchParams(window.location.search).get("as") === "manager";
     const forDesk: [number, string][] = [
       [-150, "COMPLETED"],
       [-95, "BOOKED"],
@@ -626,7 +642,7 @@ if (dayShown) {
       [35, "BOOKED"],
       [70, "CONFIRMED"],
     ];
-    const around = doctorIs ? forDoctor : forDesk;
+    const around = doctorIs ? forDoctor : manages ? forManager : forDesk;
     todays.sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)));
     todays.forEach((a, i) => {
       const [minutes, state] = around[i % around.length] as [number, string];
@@ -794,7 +810,10 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (method === "GET" && day) {
     const date = url.searchParams.get("date") ?? clinicDate(new Date());
     const isAll = day[1] === "all";
-    const found = appointments.filter((a) => (isAll || a.clinicId === day[1]) && clinicDate(a.startAt) === date).sort(byStart);
+    // Queue tickets are visits of the day too (data/booking.clinic_day).
+    const found = [...appointments, ...todayQueue]
+      .filter((a) => (isAll || a.clinicId === day[1]) && clinicDate(a.startAt) === date)
+      .sort(byStart);
     return json(
       200,
       { clinicId: day[1], date, timezone: "Africa/Douala", count: found.length, appointments: found, patients: named(found) },
@@ -1426,8 +1445,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       .slice(0, only ? 14 : 30)
       .map((a, i) => {
         const channel = i % 3 === 1 ? "EMAIL" : "SMS";
-        const failed = (i + seed) % 5 === 0;
-        const bounced = channel === "EMAIL" && (i + seed) % 7 === 3;
+        const failed = dayShown !== "free" && (i + seed) % 5 === 0;
+        const bounced = dayShown !== "free" && channel === "EMAIL" && (i + seed) % 7 === 3;
         const state = failed || bounced ? "FAILED" : i % 4 === 2 ? "SENT" : "DELIVERED";
         const name = patients[String(a.patientProfileId)] ?? { givenName: null, familyName: null };
         return {
@@ -1955,11 +1974,12 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       .filter((c) => c.clinicId === roster[1])
       .map((c, i) => {
         const visits =
-          appointments.filter(
+          [...appointments, ...todayQueue].filter(
             (a) =>
               a.clinicianProfileId === c.clinicianProfileId && String(a.startAt).slice(0, 10) === date && a.state !== "PATIENT_CANCELLED",
           ).length +
-          ((i * 3) % 7);
+          // Made fuller, except where the page shows the visits themselves.
+          (dayShown ? 0 : (i * 3) % 7);
         const leave = Boolean(hours) && onLeave(c.clinicianProfileId, date);
         const status = !hours
           ? "OFF"
@@ -1985,11 +2005,11 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
             ? []
             : leave
               ? [{ kind: "LEAVE", startTime: null, endTime: null }]
-              : i === 1
+              : i === 1 && dayShown !== "free"
                 ? [{ kind: "BLOCK", startTime: "12:00", endTime: "13:00" }]
                 : [],
-          visits: leave || !hours ? 0 : visits,
-          bookedMinutes: leave || !hours ? 0 : visits * 30,
+          visits,
+          bookedMinutes: visits * 30,
           workingMinutes: leave ? 0 : working,
           load: leave || !working ? null : Math.min(1, (visits * 30) / working),
         };

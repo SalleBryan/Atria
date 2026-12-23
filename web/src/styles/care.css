@@ -115,6 +115,13 @@
 .care-app.admin-app .side-item.active {
   color: var(--admin-base);
 }
+.care-app.admin-app .bottom-item.active {
+  color: var(--admin-base);
+}
+.care-app.admin-app .bottom-item.active .bottom-indicator {
+  color: var(--admin-base);
+  background: #ece5fd;
+}
 .care-app.admin-app .active .nav-face {
   background: var(--admin-base);
 }

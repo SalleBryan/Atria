@@ -176,7 +176,10 @@ export function StaffAccounts() {
   const [fresh, setFresh] = useState(0);
   const [query, setQuery] = useState("");
   const [words, setWords] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
+  const location = useLocation();
+  // The overview's "See who" arrives with ?status=awaiting.
+  const [status, setStatus] = useState<string | null>(() => new URLSearchParams(location.search).get("status"));
+
   const [role, setRole] = useState<string | null>(null);
   const [clinic, setClinic] = useState<string | null>(null);
   const [sort, setSort] = useState<"name_asc" | "name_desc" | "date_desc" | "date_asc">("name_asc");
@@ -184,7 +187,6 @@ export function StaffAccounts() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [menuOpen, setMenuOpen] = useState(false);
   const filterButton = useRef<HTMLButtonElement>(null);
-  const location = useLocation();
   // The overview's "Create account" arrives with ?create=1 and opens the form.
   const [creating, setCreating] = useState(() => new URLSearchParams(location.search).get("create") === "1");
   const [changing, setChanging] = useState<Listed | null>(null);

@@ -1,101 +1,97 @@
 /**
- * "Admin · Overview" (211:2): where the administrator lands. The accounts in
- * four figures, the week's message delivery as a chart with what failed, the
- * coming week's cover, quick ways into the rest of the console, and what
- * administrators changed lately.
+ * The hospital for its administrator: how the week is going, every unit, and
+ * what needs someone. A manager's page one level up (UnitBoard.tsx), built
+ * from the same parts: the statement, the cards, the tabs.
  *
- * Built from the endpoints the other screens read: /admin/staff for the
- * accounts, /messages/delivery for the chart, /capacity for the cover and
- * /audit for the activity. Each panel loads on its own, so one slow source
- * never holds the others back.
+ * On a phone or a tablet the units, the needs and the changes are three tabs,
+ * one at a time; on a wide screen the units stay open and the other two share the
+ * column beside them. Charts live in Reports and Messages, one step away.
+ *
+ * Every panel is read on its own, so one slow source never holds the others.
  */
 
-import { type ComponentType, type CSSProperties, useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { type ComponentType, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
-import { api } from "../api/client";
+import { apiAll } from "../api/client";
 import { useSession } from "../auth/session";
+import { RippleButton } from "../components/controls";
+import { EmptyState } from "../components/EmptyState";
+import {
+  Alert,
+  Building,
+  Calendar,
+  Chart,
+  Check,
+  ChevronRight,
+  Clock,
+  Mail,
+  Plus,
+  Pulse,
+  Shield,
+  Sliders,
+  User,
+} from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
-import { DonutChart, MultiUnitBarChart } from "../components/ExpressiveCharts";
-import { Alert, Building, Calendar, Check, Clock, Mail, Plus, Shield, Sliders, User } from "../components/icons";
-import { clock, initials } from "../patient/data";
+import { useTier } from "../layout/fit";
+import { type AppointmentType, type Clinic, type Clinician, clock, initials } from "../patient/data";
+import { dayShort } from "../patient/homeText";
 import { TENANT } from "../tenant";
 import { ACTION_LABEL, type AuditEntry } from "./AuditLog";
-import { attendanceOf, roleOf } from "./data";
+import { mondayOf, noonOf, roleOf, today } from "./data";
+import { NeedCard } from "./dayParts";
+import {
+  type Capacity,
+  type Delivery,
+  type HospitalDirectory,
+  type HospitalNeed,
+  hospitalNeeds,
+  type HospitalReport,
+  lacksOf,
+  messagesSince,
+} from "./hospitalView";
+import { type Live, useLive } from "./useLive";
 
-interface Channel {
-  attempted: number;
-  delivered: number;
-  failed: number;
-}
-interface Delivery {
-  totals: { email: Channel & { bounced: number }; sms: Channel };
-  days: { day: string; email: Channel & { bounced: number }; sms: Channel }[];
-}
-interface Capacity {
-  from: string;
-  to: string;
-  cliniciansOnShift: number;
-  leave: { clinicianProfileId: string; clinicianName: string; clinicName: string; from: string; to: string; booked: number }[];
-  uncovered: { clinicId: string; clinicName: string; days: string[] }[];
-  covered: { clinicId: string; clinicName: string; clinicians: number; freeHours: number }[];
-}
-interface StaffFacets {
-  total: number;
-  facets: { status: Record<string, number> };
-}
-interface HospitalReport {
-  week: string;
-  booked: number;
-  attended: number;
-  noShow: number;
-  cancelled: number;
-  lateCancelled: number;
-  units?: {
-    clinicId: string;
-    clinicName: string | null;
-    booked: number;
-    attended: number;
-    noShow: number;
-    cancelled: number;
-    attendance: number | null;
-  }[];
-}
+type Show = "needs" | "units" | "changes";
+/** The hospital moves slower than a desk, and each reading covers every unit. */
+const SLOW = { every: 5 * 60_000 };
+const CHANGES_SHOWN = 8;
+const CHANGES_DAYS = 30;
 
-const rateShown = (rate: number | null) => (rate == null ? "Not yet" : `${Math.round(rate * 100)}%`);
-const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-const SHORT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-
-function useLoad<T>(path: string): { found: T | null; failed: boolean } {
-  const [found, setFound] = useState<T | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let live = true;
-    api<T>(path)
-      .then((data) => live && setFound(data))
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [path]);
-  return { found, failed };
+/** Read afresh, not from the console's own copy, so a unit added a moment ago is here. */
+async function readDirectory(): Promise<HospitalDirectory> {
+  const [c, p, t] = await Promise.all([
+    apiAll<{ clinics: Clinic[]; nextCursor?: string | null }>("/clinics", "clinics"),
+    apiAll<{ clinicians: Clinician[]; nextCursor?: string | null }>("/clinicians", "clinicians"),
+    apiAll<{ appointmentTypes: AppointmentType[]; nextCursor?: string | null }>("/appointment-types", "appointmentTypes"),
+  ]);
+  return { clinics: c.clinics, clinicians: p.clinicians, types: t.appointmentTypes };
 }
+const DIRECTORY = { ...SLOW, read: readDirectory };
 
-function sent(c: Channel & { bounced?: number }) {
-  return { ok: c.delivered, bad: c.failed + (c.bounced ?? 0), all: c.attempted };
-}
+const dataOf = <T,>(live: Live<T>): T | null => (live.status === "ready" ? live.data : null);
 
 export function AdminOverview() {
+  const { t } = useTranslation(["hospital", "desk"]);
   const { state } = useSession();
   const me = state.status === "signed-in" ? state.me : null;
-  const staff = useLoad<StaffFacets>("/admin/staff?limit=1");
-  const delivery = useLoad<Delivery>("/messages/delivery?days=7");
-  const capacity = useLoad<Capacity>("/capacity");
-  const report = useLoad<HospitalReport>("/reports");
-  const [metricView, setMetricView] = useState<"delivery" | "visits" | "units">("delivery");
-  const from = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-  const today = new Date().toISOString().slice(0, 10);
-  const audit = useLoad<{ entries: AuditEntry[] }>(`/audit?kind=WRITE&from=${from}&to=${today}&limit=40`);
+  const tier = useTier();
+  const phone = tier === "mobile";
+  /** Room for the units and the needs side by side. */
+  const wide = tier !== "mobile" && tier !== "tablet";
+  const [params, setParams] = useSearchParams();
+  const day = today();
+  const since = new Date(noonOf(day).getTime() - CHANGES_DAYS * 86400000).toISOString().slice(0, 10);
+
+  const mine = me !== null && roleOf(me) === "TENANT_ADMIN";
+  const directory = useLive<HospitalDirectory>(mine ? "directory" : null, DIRECTORY);
+  const report = useLive<HospitalReport>(mine ? "/reports" : null, SLOW);
+  const capacity = useLive<Capacity>(mine ? "/capacity" : null, SLOW);
+  const delivery = useLive<Delivery>(mine ? "/messages/delivery?days=7" : null, SLOW);
+  const staff = useLive<{ facets: { status: Record<string, number> } }>(mine ? "/admin/staff?limit=1" : null, SLOW);
+  const audit = useLive<{ entries: AuditEntry[] }>(mine ? `/audit?kind=WRITE&from=${since}&to=${day}&limit=40` : null, SLOW);
+
   // Seen once this session, "/console" is the schedule again (StaffShell).
   useEffect(() => {
     try {
@@ -105,342 +101,370 @@ export function AdminOverview() {
     }
   }, []);
 
-  if (me && roleOf(me) !== "TENANT_ADMIN") return <Navigate to="/console" replace />;
+  if (me && !mine) return <Navigate to="/console" replace />;
 
-  const status = staff.found?.facets.status ?? {};
-  const email = delivery.found ? sent(delivery.found.totals.email) : null;
-  const sms = delivery.found ? sent(delivery.found.totals.sms) : null;
-  const rate = email && sms && email.all + sms.all ? (email.ok + sms.ok) / (email.all + sms.all) : null;
-  const attention = email && sms ? email.bad + sms.bad : null;
+  const asked = params.get("show");
+  const wanted: Show = asked === "units" || asked === "changes" ? asked : "needs";
+  const show: Show = wide && wanted === "units" ? "needs" : wanted;
+  const open = (next: Show) => setParams(next === "needs" ? {} : { show: next }, { replace: true });
 
-  const tiles: { label: string; value: string; tone: string; icon: ComponentType<{ size?: number }> }[] = [
-    { label: "Console accounts", value: staff.found ? String(staff.found.total) : "-", tone: "overview-violet", icon: User },
-    { label: "Awaiting first sign-in", value: staff.found ? String(status.awaiting ?? 0) : "-", tone: "overview-amber", icon: Clock },
-    { label: "Delivered, last 7 days", value: rate === null ? "-" : `${(rate * 100).toFixed(1)}%`, tone: "overview-green", icon: Check },
-    { label: "Messages need attention", value: attention === null ? "-" : String(attention), tone: "overview-red", icon: Alert },
-  ];
+  const places = dataOf(directory.live);
+  const needs = hospitalNeeds({
+    capacity: dataOf(capacity.live),
+    failedToday: messagesSince(dataOf(delivery.live), day).failed,
+    directory: places,
+    awaiting: dataOf(staff.live)?.facets.status.awaiting ?? 0,
+  });
+  const checks = [directory, capacity, delivery, staff];
+  const unread = checks.filter((c) => c.live.status === "failed");
+  const checking = checks.some((c) => c.live.status === "loading");
+  const changes = (dataOf(audit.live)?.entries ?? []).filter((e) => e.actorRole === "TENANT_ADMIN").slice(0, CHANGES_SHOWN);
+
+  const add = (
+    <Link className="desk-book" to="/console/staff?create=1" aria-label={t("add")}>
+      <Plus size={18} />
+      {phone ? t("addShort") : t("add")}
+    </Link>
+  );
+  const units = <Units directory={directory.live} again={directory.again} report={dataOf(report.live)} capacity={dataOf(capacity.live)} />;
+
+  const needList = (
+    <div className="unit-needs">
+      {unread.length > 0 && (
+        <NeedCard icon={Alert} title={t("unread.title")} body={t("unread.body")}>
+          <RippleButton className="unit-need-do" onClick={() => unread.forEach((c) => c.again())}>
+            {t("desk:tryAgain")}
+          </RippleButton>
+        </NeedCard>
+      )}
+      {needs.map((need) => (
+        <NeedRow key={need.id === "leave" ? `${need.leave.clinicianProfileId}-${need.leave.from}` : need.id} need={need} />
+      ))}
+      {!needs.length && !unread.length && checking && <LoadingPane label={t("checking")} />}
+      {!needs.length && !unread.length && !checking && (
+        <EmptyState icon={Check} title={t("calm.title")} body={places?.clinics.length ? t("calm.body") : t("calm.new")} />
+      )}
+    </div>
+  );
+
+  const changeList =
+    audit.live.status === "loading" ? (
+      <LoadingPane label={t("changes.loading")} />
+    ) : audit.live.status === "failed" ? (
+      <EmptyState icon={Shield} title={t("changes.broken")} body={t("desk:broken.body")}>
+        <button type="button" className="account-change" onClick={audit.again}>
+          {t("desk:tryAgain")}
+        </button>
+      </EmptyState>
+    ) : !changes.length ? (
+      <EmptyState icon={Shield} title={t("changes.none")} body={t("changes.noneBody", { count: CHANGES_DAYS })} />
+    ) : (
+      <div className="unit-needs">
+        <Changes entries={changes} />
+        <Link className="unit-week" to="/console/audit">
+          <Shield size={20} />
+          <span>
+            <b>{t("changes.all")}</b>
+            {t("changes.allBody")}
+          </span>
+          <ChevronRight size={18} />
+        </Link>
+      </div>
+    );
 
   return (
-    <div className="accounts-page admin-overview">
-      <header className="accounts-top">
-        <div>
-          <h1>Overview</h1>
-          <p>{clock.long(new Date().toISOString())} · everything below is scoped to this institution</p>
+    <div className="desk unit hospital">
+      {phone ? (
+        <>
+          <header className="care-bar">
+            <span className="care-logo" aria-hidden="true">
+              <Pulse size={20} />
+            </span>
+            <span className="care-wordmark">ATRIA</span>
+            {add}
+          </header>
+          <div className="desk-head">
+            <h1>{TENANT.name}</h1>
+          </div>
+        </>
+      ) : (
+        <header className="desk-bar">
+          <h1>{TENANT.name}</h1>
+          {add}
+        </header>
+      )}
+
+      <div className="desk-cols">
+        <div className="unit-main">
+          <Week report={report.live} again={report.again} delivery={dataOf(delivery.live)} places={places} />
+          {wide && units}
         </div>
-        <span className="overview-tenant">
-          <Building size={19} />
-          <span>
-            <span className="overview-tenant-label">TENANT</span>
-            <span className="overview-tenant-name">{TENANT.name}</span>
-          </span>
-        </span>
-      </header>
-
-      <section className="overview-kpis" aria-label="In numbers">
-        {tiles.map(({ label, value, tone, icon: IconComponent }, i) => (
-          <div key={label} className="glass overview-kpi" style={{ "--i": i } as CSSProperties}>
-            <span className={`overview-kpi-icon ${tone}`} aria-hidden="true">
-              <IconComponent size={20} />
-            </span>
-            <span className="overview-kpi-text">
-              <span className="overview-kpi-value">{value}</span>
-              <span className="overview-kpi-label">{label}</span>
-            </span>
-          </div>
-        ))}
-      </section>
-
-      <div className="overview-cols">
-        <section className="glass overview-card" aria-label="Delivery and capacity">
-          <div className="overview-hrow">
-            <div className="overview-segmented-control" role="tablist" aria-label="Metrics view">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={metricView === "delivery"}
-                className={`overview-segment-btn ${metricView === "delivery" ? "active" : ""}`}
-                onClick={() => setMetricView("delivery")}
+        <section className="desk-list" aria-label={t(`tab.${show}`)}>
+          <div className="desk-tabs" role="group" aria-label={t("desk:filters")}>
+            {(wide ? (["needs", "changes"] as const) : (["needs", "units", "changes"] as const)).map((id) => (
+              <RippleButton
+                key={id}
+                className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
+                aria-pressed={show === id}
+                onClick={() => open(id)}
               >
-                Message delivery
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={metricView === "visits"}
-                className={`overview-segment-btn ${metricView === "visits" ? "active" : ""}`}
-                onClick={() => setMetricView("visits")}
-              >
-                Patient visits
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={metricView === "units"}
-                className={`overview-segment-btn ${metricView === "units" ? "active" : ""}`}
-                onClick={() => setMetricView("units")}
-              >
-                Unit volume
-              </button>
-            </div>
-            <span>
-              {metricView === "delivery"
-                ? email && sms
-                  ? `${email.all + sms.all} sent`
-                  : ""
-                : metricView === "visits"
-                  ? report.found
-                    ? `${report.found.booked} visits recorded`
-                    : ""
-                  : report.found?.units
-                    ? `${report.found.units.length} units active`
-                    : ""}
-            </span>
-          </div>
-
-          {metricView === "delivery" && (
-            <>
-              {delivery.failed ? (
-                <p className="overview-empty">The delivery figures could not be loaded.</p>
-              ) : !delivery.found ? (
-                <LoadingPane className="compact" label="Loading delivery" />
-              ) : (
-                <DeliveryChart days={delivery.found.days} />
-              )}
-              {attention ? (
-                <div className="overview-alert" role="note">
-                  <Alert size={18} />
-                  <p>
-                    <strong>
-                      {attention} {attention === 1 ? "message" : "messages"} did not arrive this week.
-                    </strong>{" "}
-                    The visits are still booked, so a receptionist should phone those patients.{" "}
-                    <Link to="/console/messages">See which</Link>
-                  </p>
-                </div>
-              ) : null}
-            </>
-          )}
-
-          {metricView === "visits" && (
-            <div className="overview-expressive-card">
-              {report.failed ? (
-                <p className="overview-empty">The visit figures could not be loaded.</p>
-              ) : !report.found ? (
-                <LoadingPane className="compact" label="Loading visits" />
-              ) : (
-                <DonutChart
-                  title="How visits ended"
-                  subtitle="Attended, missed or cancelled, as a share of this week's visits."
-                  segments={[
-                    {
-                      id: "attended",
-                      label: "Attended",
-                      value: report.found.attended,
-                      color: "#10b981",
-                    },
-                    {
-                      id: "noshow",
-                      label: "No-show",
-                      value: report.found.noShow,
-                      color: "#f43f5e",
-                    },
-                    {
-                      id: "cancelled",
-                      label: "Cancelled",
-                      value: report.found.cancelled + report.found.lateCancelled,
-                      color: "#f59e0b",
-                    },
-                  ]}
-                  // Attended of those due to come, as Reports shows it: dividing
-                  // by every booking counted the cancelled too, so the two
-                  // pages disagreed (audit 2026-10-05).
-                  centerValue={rateShown(attendanceOf(report.found))}
-                  centerSub="Attendance"
-                  size={230}
-                />
-              )}
-            </div>
-          )}
-
-          {metricView === "units" && (
-            <div className="overview-expressive-card">
-              {report.failed ? (
-                <p className="overview-empty">The unit volume could not be loaded.</p>
-              ) : !report.found || !report.found.units ? (
-                <LoadingPane className="compact" label="Loading unit volume" />
-              ) : (
-                <MultiUnitBarChart
-                  title="Volume by unit"
-                  subtitle="Visits and attendance at each unit."
-                  units={report.found.units.map((u) => ({
-                    unitId: u.clinicId,
-                    name: u.clinicName || u.clinicId,
-                    attended: u.attended,
-                    noShow: u.noShow,
-                    cancelled: u.cancelled,
-                    total: u.booked,
-                    rate: u.attendance,
-                  }))}
-                />
-              )}
-            </div>
-          )}
-
-          <div className="overview-hrow">
-            <h2>Capacity next week</h2>
-            <span>{capacity.found ? `${capacity.found.cliniciansOnShift} clinicians on shift` : ""}</span>
-          </div>
-          {capacity.failed ? (
-            <p className="overview-empty">The week's cover could not be loaded.</p>
-          ) : !capacity.found ? (
-            <LoadingPane className="compact" label="Loading the week" />
-          ) : (
-            <CapacityList found={capacity.found} />
-          )}
-        </section>
-
-        <section className="glass overview-card overview-side" aria-label="Quick actions and activity">
-          <h2>Quick actions</h2>
-          <div className="overview-quick">
-            {(
-              [
-                ["/console/staff?create=1", "Create account", "Staff or admin", Plus, "overview-violet"],
-                ["/console/messages", "Messaging", "Senders and health", Mail, "overview-blue"],
-                ["/console/settings", "Hospital settings", "Units, visit types, fees", Sliders, "overview-green"],
-                ["/console/onboarding", "Set up a unit", "What a unit still needs", Check, "overview-blue"],
-                ["/console/audit", "Audit log", "Who changed what", Shield, "overview-grey"],
-              ] as const
-            ).map(([to, title, sub, IconComponent, tone]) => (
-              <Link key={to} to={to} className="overview-q">
-                <span className={`overview-q-icon ${tone}`} aria-hidden="true">
-                  <IconComponent size={18} />
-                </span>
-                <span className="overview-q-title">{title}</span>
-                <span className="overview-q-sub">{sub}</span>
-              </Link>
+                {t(`tab.${id}`)}
+                {id === "needs" && <span className="desk-count">{needs.length}</span>}
+                {id === "units" && places && <span className="desk-count">{places.clinics.length}</span>}
+              </RippleButton>
             ))}
           </div>
-
-          <div className="overview-hrow">
-            <h2>Recent admin activity</h2>
-            <Link to="/console/audit">See all</Link>
-          </div>
-          {audit.failed ? (
-            <p className="overview-empty">The activity could not be loaded.</p>
-          ) : !audit.found ? (
-            <LoadingPane className="compact" label="Loading activity" />
-          ) : (
-            <Activity entries={audit.found.entries.filter((e) => e.actorRole === "TENANT_ADMIN").slice(0, 5)} />
-          )}
+          {show === "needs" ? needList : show === "units" ? units : changeList}
         </section>
       </div>
     </div>
   );
 }
 
-function DeliveryChart({ days }: { days: Delivery["days"] }) {
-  const rows = days.slice(-7).map((d) => {
-    const e = sent(d.email);
-    const s = sent(d.sms);
-    return { day: d.day, ok: e.ok + s.ok, bad: e.bad + s.bad };
-  });
-  const top = Math.max(1, ...rows.map((r) => r.ok + r.bad));
+/** The hospital's week in one sentence: of those who were due, how many came. */
+function Week({
+  report,
+  again,
+  delivery,
+  places,
+}: {
+  report: Live<HospitalReport>;
+  again: () => void;
+  delivery: Delivery | null;
+  places: HospitalDirectory | null;
+}) {
+  const { t } = useTranslation(["hospital", "desk"]);
+  const fresh = places !== null && !places.clinics.length;
+  const found = dataOf(report);
+  const due = found ? found.attended + found.noShow : 0;
+  const sent = messagesSince(delivery, mondayOf(today()));
+  const title = fresh
+    ? t("week.fresh")
+    : report.status === "loading"
+      ? t("week.loading")
+      : !found
+        ? t("week.broken")
+        : due
+          ? t("week.came", { count: due, attended: found.attended })
+          : found.booked
+            ? t("week.booked", { count: found.booked })
+            : t("week.none");
   return (
-    <figure className="overview-chart">
-      <div
-        className="overview-plot"
-        role="img"
-        aria-label={rows.map((r) => `${DAY.format(new Date(`${r.day}T12:00:00Z`))}: ${r.ok} delivered, ${r.bad} failed`).join("; ")}
-      >
-        {rows.map((r, i) => (
-          <div key={r.day} className="overview-bar" style={{ "--i": i } as CSSProperties}>
-            {r.bad > 0 && <span className="overview-bar-bad" style={{ height: `${Math.min(96, Math.max(4, (r.bad / top) * 100))}%` }} />}
-            <span className="overview-bar-ok" style={{ height: `${Math.min(r.bad > 0 ? 96 : 100, (r.ok / top) * 100)}%` }} />
-          </div>
-        ))}
-      </div>
-      <div className="overview-x" aria-hidden="true">
-        {rows.map((r) => (
-          <span key={r.day}>{DAY.format(new Date(`${r.day}T12:00:00Z`))}</span>
-        ))}
-      </div>
-      <figcaption className="overview-legend">
-        <span>
-          <i className="overview-swatch-ok" /> Delivered
-        </span>
-        <span>
-          <i className="overview-swatch-bad" /> Failed
-        </span>
-        <span className="overview-legend-note">Confirmations, cancellations and reminders combined</span>
-      </figcaption>
-    </figure>
+    <section className="care-next desk-next" aria-label={t("week.label")} aria-busy={report.status === "loading"}>
+      <p className="care-eyebrow">{t("week.label").toUpperCase()}</p>
+      <h2>{title}</h2>
+      {fresh ? (
+        <p className="care-who">{t("week.freshBody")}</p>
+      ) : (
+        <>
+          {found && due > 0 && <p className="care-who">{t("week.booked", { count: found.booked })}</p>}
+          {sent.sent > 0 && (
+            <p className="care-where">
+              {t("week.sent", { count: sent.sent })}, {sent.failed ? t("week.failed", { count: sent.failed }) : t("week.noneFailed")}
+            </p>
+          )}
+        </>
+      )}
+      {(fresh || report.status === "failed" || (found && found.booked > 0)) && (
+        <div className="care-actions">
+          {fresh ? (
+            <Link className="care-action care-action-main" to="/console/settings">
+              <Building size={19} />
+              <b>{t("week.first")}</b>
+            </Link>
+          ) : report.status === "failed" ? (
+            <RippleButton className="care-action care-action-main" onClick={again}>
+              <b>{t("desk:tryAgain")}</b>
+            </RippleButton>
+          ) : (
+            <Link className="care-action care-action-main" to="/console/reports">
+              <Chart size={19} />
+              <b>{t("week.report")}</b>
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
-function CapacityList({ found }: { found: Capacity }) {
-  const rows = [
-    ...found.leave.map((l) => ({
-      key: `leave-${l.clinicianProfileId}-${l.from}`,
-      tone: "overview-red",
-      icon: Calendar,
-      title: `Dr ${l.clinicianName} away, ${l.from === l.to ? SHORT.format(new Date(`${l.from}T12:00:00Z`)) : `${SHORT.format(new Date(`${l.from}T12:00:00Z`))} to ${SHORT.format(new Date(`${l.to}T12:00:00Z`))}`}`,
-      sub: `${l.clinicName} · ${l.booked ? `${l.booked} ${l.booked === 1 ? "visit" : "visits"} already booked inside that time` : "nothing booked inside that time"}`,
-      figure: String(l.booked),
-      ink: "overview-ink-red",
-    })),
-    ...found.uncovered.map((u) => ({
-      key: `gap-${u.clinicId}`,
-      tone: "overview-amber",
-      icon: Clock,
-      title: `${u.clinicName} has no cover on ${u.days.join(", ")}`,
-      sub: "Open, but no clinician of the unit works those days",
-      figure: "0",
-      ink: "overview-ink-amber",
-    })),
-    ...found.covered.slice(0, 3).map((c) => ({
-      key: `ok-${c.clinicId}`,
-      tone: "overview-green",
-      icon: Check,
-      title: `${c.clinicName} fully covered`,
-      sub: `${c.clinicians} ${c.clinicians === 1 ? "clinician" : "clinicians"}, ${c.freeHours} hours still free`,
-      figure: String(c.freeHours),
-      ink: "overview-ink-green",
-    })),
-  ].slice(0, 5);
-  if (!rows.length) return <p className="overview-empty">No clinicians are rostered for that week yet.</p>;
+/** Every unit, the busiest this week first. One opens on its day. */
+function Units({
+  directory,
+  again,
+  report,
+  capacity,
+}: {
+  directory: Live<HospitalDirectory>;
+  again: () => void;
+  report: HospitalReport | null;
+  capacity: Capacity | null;
+}) {
+  const { t, i18n } = useTranslation(["hospital", "desk"]);
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  if (directory.status === "loading") return <LoadingPane label={t("units.loading")} />;
+  if (directory.status === "failed")
+    return (
+      <EmptyState icon={Building} title={t("units.broken")} body={t("desk:broken.body")}>
+        <button type="button" className="account-change" onClick={again}>
+          {t("desk:tryAgain")}
+        </button>
+      </EmptyState>
+    );
+  const { clinics } = directory.data;
+  if (!clinics.length) return <EmptyState icon={Building} title={t("units.none")} body={t("units.noneBody")} />;
+  const rows = clinics
+    .map((unit) => ({
+      unit,
+      figures: report?.units?.find((u) => u.clinicId === unit.clinicId),
+      gap: capacity?.uncovered.find((u) => u.clinicId === unit.clinicId),
+      unready: lacksOf(unit, directory.data).length > 0,
+    }))
+    .sort((a, b) => (b.figures?.booked ?? 0) - (a.figures?.booked ?? 0) || a.unit.name.localeCompare(b.unit.name));
   return (
-    <ul className="overview-gaps">
-      {rows.map(({ key, tone, icon: IconComponent, title, sub, figure, ink }, i) => (
-        <li key={key} style={{ "--i": i } as CSSProperties}>
-          <span className={`overview-gap-icon ${tone}`} aria-hidden="true">
-            <IconComponent size={18} />
+    <ul className="unit-doctors" aria-label={t("tab.units")}>
+      {rows.map(({ unit, figures, gap, unready }) => {
+        const due = figures ? figures.attended + figures.noShow : 0;
+        const [first, ...more] = gap?.dates ?? [];
+        return (
+          <li key={unit.clinicId}>
+            <Link className="unit-doctor" to={`/console?clinic=${encodeURIComponent(unit.clinicId)}`}>
+              <span className="unit-face" aria-hidden="true">
+                <Building size={20} />
+              </span>
+              <span className="unit-doctor-name">
+                <b>{unit.name}</b>
+                {(unready || first) && (
+                  <span className="hospital-flag">
+                    {unready
+                      ? t("units.unready")
+                      : more.length
+                        ? t("units.gaps", { count: more.length + 1 })
+                        : t("units.gap", { day: dayShort(noonOf(first!), lng) })}
+                  </span>
+                )}
+              </span>
+              <span className="unit-doctor-day">
+                <span>{figures ? t("units.visits", { count: figures.booked }) : t("units.unknown")}</span>
+                {due > 0 && figures && <b>{t("units.came", { count: due, attended: figures.attended })}</b>}
+              </span>
+              {due > 0 && figures && (
+                <span
+                  className="unit-load"
+                  role="meter"
+                  aria-label={t("units.share", { name: unit.name })}
+                  aria-valuemin={0}
+                  aria-valuemax={due}
+                  aria-valuenow={figures.attended}
+                >
+                  <span style={{ width: `${Math.round((figures.attended / due) * 100)}%` }} />
+                </span>
+              )}
+            </Link>
+          </li>
+        );
+      })}
+      <li>
+        <Link className="unit-week" to="/console/onboarding">
+          <Sliders size={20} />
+          <span>
+            <b>{t("units.setup")}</b>
+            {t("units.setupBody")}
           </span>
-          <span className="overview-gap-text">
-            <span className="overview-gap-title">{title}</span>
-            <span className="overview-gap-sub">{sub}</span>
-          </span>
-          <span className={`overview-gap-figure ${ink}`}>{figure}</span>
-        </li>
-      ))}
+          <ChevronRight size={18} />
+        </Link>
+      </li>
     </ul>
   );
 }
 
-function Activity({ entries }: { entries: AuditEntry[] }) {
-  if (!entries.length) return <p className="overview-empty">No administrator has changed anything in the last 30 days.</p>;
+const NEED_ICON: Record<HospitalNeed["id"], ComponentType<{ size?: number }>> = {
+  leave: Calendar,
+  cover: Clock,
+  messages: Mail,
+  setup: Sliders,
+  accounts: User,
+};
+
+function NeedRow({ need }: { need: HospitalNeed }) {
+  const { t, i18n } = useTranslation("hospital");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const day = (date: string) => dayShort(noonOf(date), lng);
+  const said = ((): { title: string; body: string; to: string } => {
+    switch (need.id) {
+      case "leave": {
+        const { clinicianName, clinicianProfileId, clinicId, from, to, booked } = need.leave;
+        return {
+          title: t("leave.title", { name: `Dr ${clinicianName}` }),
+          body:
+            from === to
+              ? t("leave.bodyDay", { count: booked, day: day(from) })
+              : t("leave.body", { count: booked, from: day(from), to: day(to) }),
+          to: `/console/week?date=${from}&clinic=${encodeURIComponent(clinicId)}&clinician=${encodeURIComponent(clinicianProfileId)}`,
+        };
+      }
+      case "cover": {
+        const [only] = need.units;
+        const days = (dates: string[]) => dates.map(day).join(", ");
+        return need.units.length === 1 && only
+          ? {
+              title: t("cover.title", { name: only.clinicName }),
+              body: t("cover.body", { days: days(only.dates) }),
+              to: `/console/week?date=${only.dates[0]}&clinic=${encodeURIComponent(only.clinicId)}`,
+            }
+          : {
+              title: t("cover.titleMany", { count: need.units.length }),
+              body: t("cover.bodyMany", { units: need.units.map((u) => `${u.clinicName} (${days(u.dates)})`).join("; ") }),
+              to: `/console/week?date=${only?.dates[0] ?? today()}`,
+            };
+      }
+      case "messages":
+        return { title: t("messages.title", { count: need.count }), body: t("messages.body"), to: "/console/messages" };
+      case "setup": {
+        const [only] = need.units;
+        return need.units.length === 1 && only
+          ? {
+              title: t("setup.title", { name: only.unit.name }),
+              body: t("setup.body", { lacks: only.lacks.map((lack) => t(`lack.${lack}`)).join(", ") }),
+              to: `/console/onboarding?unit=${encodeURIComponent(only.unit.clinicId)}`,
+            }
+          : {
+              title: t("setup.titleMany", { count: need.units.length }),
+              body: t("setup.bodyMany", { units: need.units.map((u) => u.unit.name).join(", ") }),
+              to: `/console/onboarding?unit=${encodeURIComponent(only?.unit.clinicId ?? "")}`,
+            };
+      }
+      case "accounts":
+        return { title: t("accounts.title", { count: need.count }), body: t("accounts.body"), to: "/console/staff?status=awaiting" };
+    }
+  })();
+  // A French month is shortened with a full stop, which a sentence may end on.
   return (
-    <ul className="overview-activity">
-      {entries.map((e, i) => {
+    <NeedCard icon={NEED_ICON[need.id]} title={said.title} body={said.body.replace("..", ".")}>
+      <Link className="unit-need-do" to={said.to}>
+        {t(`${need.id}.do`)}
+      </Link>
+    </NeedCard>
+  );
+}
+
+/** What administrators changed lately, each on its own card. */
+function Changes({ entries }: { entries: AuditEntry[] }) {
+  const { t, i18n } = useTranslation("hospital");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  return (
+    <ul className="hospital-changes" aria-label={t("tab.changes")}>
+      {entries.map((e) => {
         const [given, family] = e.actorName.split(" ");
         return (
-          <li key={e.auditEntryId} style={{ "--i": i } as CSSProperties}>
-            <span className="overview-avatar" aria-hidden="true">
+          <li key={e.auditEntryId}>
+            <span className="unit-face" aria-hidden="true">
               {initials(given, family) || "A"}
             </span>
-            <span className="overview-act-text">
-              <span className="overview-act-what">{ACTION_LABEL[e.action] ?? e.action}</span>
-              <span className="overview-act-when">
-                {e.actorName} · {clock.day(e.occurredAt)}, {clock.time(e.occurredAt)}
+            <span className="unit-doctor-name">
+              <b>{t(`action.${e.action.replace(".", "_")}`, { defaultValue: ACTION_LABEL[e.action] ?? e.action })}</b>
+              <span>
+                {e.actorName}, {dayShort(e.occurredAt, lng)}, {clock.time(e.occurredAt)}
               </span>
             </span>
           </li>

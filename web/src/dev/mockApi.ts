@@ -567,6 +567,8 @@ const appointments: Record<string, unknown>[] = [
  * A doctor is given the day's visits as their own, and has two more:
  *     &day=free           nobody with them, the next patient here
  *     &day=done           everyone seen
+ * An administrator has &day=none, a hospital with no unit yet, and &day=free,
+ * one where nothing needs them.
  */
 const visitsShown = new URLSearchParams(window.location.search).get("visits");
 if (visitsShown === "none") {
@@ -777,6 +779,25 @@ function json(status: number, body: unknown, delay = 420): Promise<Response> {
 
 function answer(method: string, url: URL, body: unknown): Promise<Response> {
   const path = url.pathname.replace(/^\/api/, "");
+  // The administrator's own days: a hospital with no unit yet, and one where nothing is wrong.
+  if (method === "GET" && callerRole === "TENANT_ADMIN" && (dayShown === "none" || dayShown === "free")) {
+    const fresh = dayShown === "none";
+    const quiet = { attempted: 0, delivered: 0, failed: 0, bounced: 0 };
+    const sent = fresh ? quiet : { attempted: 24, delivered: 24, failed: 0, bounced: 0 };
+    if (path === "/capacity") return json(200, { cliniciansOnShift: 0, leave: [], uncovered: [], covered: [] }, 300);
+    if (path === "/admin/staff")
+      return json(
+        200,
+        { count: 1, total: 1, accounts: [], nextCursor: null, facets: { roles: {}, clinics: {}, status: { active: 1 } } },
+        300,
+      );
+    if (path === "/messages/delivery") return json(200, { days: [{ day: clinicDate(new Date()), email: sent, sms: sent }] }, 300);
+    if (fresh && path === "/reports") return json(200, { booked: 0, attended: 0, noShow: 0, units: [] }, 300);
+    if (fresh && path === "/audit") return json(200, { entries: [], actors: [], actions: [] }, 300);
+    if (fresh && path === "/clinics") return json(200, { clinics: [], count: 0 });
+    if (fresh && path === "/clinicians") return json(200, { clinicians: [], count: 0 });
+    if (fresh && path === "/appointment-types") return json(200, { appointmentTypes: [], count: 0 });
+  }
   if (method === "GET" && path === "/clinicians") return json(200, { clinicians, count: clinicians.length });
   if (method === "GET" && path === "/clinics") return json(200, { clinics, count: clinics.length });
   if (method === "GET" && path === "/appointment-types") {
@@ -1529,10 +1550,10 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const count = Number(url.searchParams.get("days") ?? "14");
     const today = clinicDate(new Date());
     const figures = (n: number) => {
-      const attempted = n % 7 === 6 ? 0 : 18 + ((n * 11) % 25);
+      const attempted = n % 7 === 3 ? 0 : 18 + ((n * 11) % 25);
       const delivered = Math.max(0, attempted - (n % 3));
       const bounced = attempted ? n % 3 : 0;
-      const texts = n % 7 === 6 ? 0 : 30 + ((n * 13) % 40);
+      const texts = n % 7 === 3 ? 0 : 30 + ((n * 13) % 40);
       const textsDelivered = Math.max(0, texts - (n % 4));
       return {
         email: {

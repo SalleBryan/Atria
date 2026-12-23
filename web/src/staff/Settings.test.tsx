@@ -29,7 +29,7 @@ const MANAGER = { ...ADMIN, roles: ["CLINIC_MANAGER"], clinicId: "u-med" } as un
 const OVERVIEW = {
   tenant: {
     tenantId: "t-1",
-    name: "Regional Hospital Buea",
+    name: "Demonstration Hospital",
     regionPackCode: "CM",
     gridUnitMinutes: 10,
     languages: ["en", "fr"],
@@ -41,10 +41,10 @@ const OVERVIEW = {
     qualityProgrammeEnabled: false,
     ratingAffectsFee: false,
     guardianConsent: "DESK_OR_GUARDIAN_ACCOUNT",
-    smsSenderId: "RHBUEA",
+    smsSenderId: "ATRIA",
     smsDailyCapXaf: 5000,
     smsAfterPushMinutes: 3,
-    emailSenderName: "Regional Hospital Buea",
+    emailSenderName: "Demonstration Hospital",
     firstAppointmentAt: "2026-09-19T08:12:40Z",
     regionPackLocked: true,
     lockReason: "Locked since the first appointment on 2026-09-19.",
@@ -61,7 +61,7 @@ const OVERVIEW = {
     {
       clinicId: "u-med",
       name: "Medical Unit",
-      address: "Buea",
+      address: "Example Town",
       phone: "+237600000000",
       description: "Adult internal medicine.",
       services: ["Internal medicine"],

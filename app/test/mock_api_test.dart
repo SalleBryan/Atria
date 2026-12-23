@@ -99,7 +99,7 @@ void main() {
     expect((get('/reports?week=$today')['units'] as List), hasLength(11));
     expect((get('/clinics/u-rhb-medicine/roster?date=$today')['clinicians'] as List), isNotEmpty);
     expect(get('/patients?q=tag')['count'], 1);
-    expect(get('/patients?q=RHB-000120')['count'], 1);
+    expect(get('/patients?q=DEM-000120')['count'], 1);
     expect(
       () => post('/patients', {'givenName': 'A', 'familyName': 'B', 'phoneE164': '+12025551100'}),
       throwsA(isA<ApiError>().having((e) => e.detail, 'detail', isNotNull)),

@@ -125,7 +125,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
           child: SearchSuggest(
             controller: query,
             groups: const [],
-            placeholder: 'Name, mobile or RHB number',
+            placeholder: 'Name, mobile or patient number',
             onChanged: (v) {
               wait?.cancel();
               wait = Timer(const Duration(milliseconds: 300), () => find(v));
@@ -1034,7 +1034,7 @@ class _PickState extends State<_Pick> {
                 controller: query,
                 groups: const [],
                 autofocus: true,
-                placeholder: 'Name, mobile or RHB number',
+                placeholder: 'Name, mobile or patient number',
                 onChanged: (v) {
                   wait?.cancel();
                   wait = Timer(const Duration(milliseconds: 300), () async {

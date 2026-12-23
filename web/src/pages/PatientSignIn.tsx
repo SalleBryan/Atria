@@ -15,7 +15,7 @@ import { TENANT } from "../tenant";
 
 export const PATIENT_FOOTER = (
   <>
-    {TENANT.name}, {TENANT.place}.
+    {TENANT.name}.
     <br />
     Staff sign in at the staff console, not here.
   </>

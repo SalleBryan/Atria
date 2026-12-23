@@ -36,6 +36,8 @@ const DESK: Me = {
   permissions: {},
   landing: [],
 };
+/** The unit manager keeps this page; the front desk has its own (FrontDesk.test.tsx). */
+const MANAGER: Me = { ...DESK, givenName: "Rodrigue", familyName: "Owona", roles: ["CLINIC_MANAGER"], staffId: "s-manager" };
 const CLINICIAN: Me = {
   ...DESK,
   personId: "p-mbarga",
@@ -116,9 +118,9 @@ function renderConsole(me: Me, path = "/console", audience: "staff" | "patient" 
 describe("Day schedule", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("fr_stf_01: the front desk reads the clinic's day, with every patient named", async () => {
+  it("fr_stf_01: the unit manager reads the clinic's day, with every patient named", async () => {
     respond();
-    renderConsole(DESK);
+    renderConsole(MANAGER);
     const list = await screen.findByRole("list", { name: "Appointments" });
     expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${today()}`);
     const rows = within(list).getAllByRole("button");
@@ -129,7 +131,7 @@ describe("Day schedule", () => {
 
   it("counts the day on its tiles", async () => {
     respond();
-    renderConsole(DESK);
+    renderConsole(MANAGER);
     const figures = await screen.findByRole("region", { name: "The day in figures" });
     await within(list()).findAllByRole("button");
     expect(figures).toHaveTextContent("2Booked today");
@@ -139,7 +141,7 @@ describe("Day schedule", () => {
 
   it("details the next visit still to come, and offers to cancel it", async () => {
     respond();
-    renderConsole(DESK);
+    renderConsole(MANAGER);
     const panel = await screen.findByRole("region", { name: "Selected visit" });
     expect(await within(panel).findByText("Brice Tagne")).toBeInTheDocument();
     const brice = SCHEDULE.appointments[1]!;
@@ -150,7 +152,7 @@ describe("Day schedule", () => {
 
   it("offers no cancel for a visit already cancelled", async () => {
     respond();
-    renderConsole(DESK, "/console?visit=b");
+    renderConsole(MANAGER, "/console?visit=b");
     const panel = await screen.findByRole("region", { name: "Selected visit" });
     expect(await within(panel).findByText("Ama Darko")).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: "Cancel this visit" })).not.toBeInTheDocument();
@@ -158,7 +160,7 @@ describe("Day schedule", () => {
 
   it("moves a day at a time, and back to today", async () => {
     respond();
-    renderConsole(DESK);
+    renderConsole(MANAGER);
     await screen.findByRole("list", { name: "Appointments" });
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Next day" }));
@@ -179,7 +181,7 @@ describe("Day schedule", () => {
 
   it("says so when the day is empty", async () => {
     respond({ appointments: [], patients: {} });
-    renderConsole(DESK);
+    renderConsole(MANAGER);
     expect(await screen.findByText("Nothing booked on this day.")).toBeInTheDocument();
   });
 

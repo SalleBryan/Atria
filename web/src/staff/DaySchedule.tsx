@@ -57,11 +57,19 @@ import {
   useStaffData,
 } from "./data";
 import { CancelVisit } from "./CancelVisit";
+import { FrontDesk } from "./FrontDesk";
 import { useTier } from "../layout/fit";
 import { BOOKED_BY, CHANNEL, staffState } from "./labels";
 import { Snackbar } from "./Snackbar";
 
+/** The front desk has its own page; the other roles keep this one until theirs is redesigned. */
 export function DaySchedule() {
+  const { state } = useSession();
+  if (state.status === "signed-in" && roleOf(state.me) === "RECEPTIONIST") return <FrontDesk me={state.me} />;
+  return <UnitDay />;
+}
+
+function UnitDay() {
   const { state: session } = useSession();
   const { state: directory } = useStaffData();
   const [params, setParams] = useSearchParams();

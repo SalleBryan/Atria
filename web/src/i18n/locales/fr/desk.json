@@ -12,18 +12,20 @@
   "arrivedNamed": "{{name}} est arrivé",
   "place": "Place {{place}}",
   "everyone": "{{name}}. Afficher tous les cliniciens",
-  "lastOne": "Personne d'autre n'est attendu après cette visite.",
   "search": {
     "label": "Patient, clinicien ou référence",
     "clinicians": "Cliniciens",
-    "theirDay": "Afficher seulement ses visites"
+    "theirDay": "Afficher seulement ses visites",
+    "open": "Rechercher",
+    "close": "Fermer la recherche"
   },
   "day": {
-    "previous": "Jour précédent",
-    "next": "Jour suivant",
     "today": "Aujourd'hui, {{day}}",
     "back": "Aujourd'hui",
-    "pick": "Choisir un jour"
+    "pick": "Choisir un jour",
+    "previousWeek": "Semaine précédente",
+    "nextWeek": "Semaine suivante",
+    "week": "Jours"
   },
   "show": {
     "due": "Attendus",
@@ -110,5 +112,10 @@
   "broken": {
     "title": "La journée n'a pas pu être chargée",
     "body": "Vérifiez votre connexion et réessayez."
-  }
+  },
+  "bookShort": "Réserver",
+  "minutes_one": "{{count}} min",
+  "minutes_other": "{{count}} min",
+  "ask_one": "1 visite terminée sans arrivée notée",
+  "ask_other": "{{count}} visites terminées sans arrivée notée"
 }

@@ -13,18 +13,20 @@
   "arrivedNamed": "{{name}} don come",
   "place": "Place {{place}}",
   "everyone": "{{name}}. Show all doctor dem",
-  "lastOne": "Nobody else dey come after dis visit.",
   "search": {
     "label": "Patient, doctor or reference",
     "clinicians": "Doctor dem",
-    "theirDay": "Show only dia visit dem"
+    "theirDay": "Show only dia visit dem",
+    "open": "Search",
+    "close": "Close search"
   },
   "day": {
-    "previous": "Day before",
-    "next": "Next day",
     "today": "Today, {{day}}",
     "back": "Today",
-    "pick": "Choose day"
+    "pick": "Choose day",
+    "previousWeek": "Week before",
+    "nextWeek": "Next week",
+    "week": "Days"
   },
   "show": {
     "due": "Never come",
@@ -111,5 +113,10 @@
   "broken": {
     "title": "Di day no fit load",
     "body": "Check yu connection and try again."
-  }
+  },
+  "bookShort": "Book",
+  "minutes_one": "{{count}} min",
+  "minutes_other": "{{count}} min",
+  "ask_one": "1 visit finish and nobody mark say dem come",
+  "ask_other": "{{count}} visit finish and nobody mark say dem come"
 }

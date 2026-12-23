@@ -1,56 +1,51 @@
 /*
- * The front desk's day (staff/FrontDesk.tsx). A list of people beside the one
- * chosen, in the calm frame of care.css; a phone gets the list alone, with the
- * next arrival on top and booking under the thumb.
+ * The front desk's day (staff/FrontDesk.tsx). Every piece stands apart on the
+ * page's own ground: a tile for each day, a tab for each group, a card for
+ * each visit. Nothing is packed into one box.
  */
 
 .desk {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 16px;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 14px;
   height: 100%;
   max-width: 1240px;
   margin: 0 auto;
 }
-.desk > .notice {
-  grid-row: 2;
-}
 .desk:has(> .notice) {
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 .desk > .empty-state {
   align-self: start;
+}
+.desk :is(a, button):focus-visible {
+  outline: 3px solid var(--blue-400);
+  outline-offset: 2px;
+}
+.desk h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--ink-primary);
 }
 .desk-bar {
   position: relative;
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+.desk-bar h1 {
+  margin-right: 6px;
 }
 .desk .top-search {
-  flex: 1 1 220px;
+  flex: 0 1 380px;
   width: auto;
   min-width: 0;
-  max-width: 420px;
-}
-.desk-day {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
   margin-left: auto;
-}
-.desk-day h1 {
-  min-width: 158px;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-align: center;
-  white-space: nowrap;
-  color: var(--ink-primary);
 }
 .desk .icon-button {
   display: grid;
@@ -64,108 +59,14 @@
 .desk .icon-button:active {
   border-radius: 12px;
 }
-.desk-today {
-  margin-left: 4px;
-}
 .desk-book,
 .desk-queue,
-.desk-fab {
+.desk-week,
+.desk-today {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  height: 50px;
-  padding: 0 24px 0 20px;
-  border-radius: 25px;
-  font-size: 14.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  text-decoration: none;
-  color: #ffffff;
-  background: var(--blue-700);
-  transition:
-    border-radius var(--move-fast),
-    transform var(--move-fast),
-    background-color var(--fade-fast);
-}
-.desk-book:hover,
-.desk-fab:hover {
-  background: var(--blue-800);
-}
-.desk-queue {
-  padding: 0 20px;
-  color: var(--blue-700);
-  background: var(--care-tint);
-}
-.desk-book:active,
-.desk-queue:active,
-.desk-fab:active {
-  border-radius: 14px;
-  transform: scale(0.97);
-}
-.desk :is(a, button):focus-visible {
-  outline: 3px solid var(--blue-400);
-  outline-offset: 2px;
-}
-
-.desk-week {
-  display: grid;
-  flex: none;
-  place-items: center;
-  height: 44px;
-  margin-right: 6px;
-  padding: 0 14px;
-  border-radius: 22px;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  color: var(--care-navy);
-  transition:
-    border-radius var(--move-fast),
-    background-color var(--fade-fast);
-}
-.desk-week:hover {
-  background: var(--care-tint);
-}
-.desk-week:active {
-  border-radius: 12px;
-}
-
-/* ------------------------------------------------------------- the list */
-
-.desk-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 20px;
-  min-height: 0;
-}
-/* Nobody listed, nobody to open: the empty state takes the width. */
-.desk-cols:not(:has(> .desk-open)) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-}
-.desk-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  min-height: 0;
-  animation:
-    rise var(--move) both,
-    fade-in var(--fade) both;
-}
-.desk-chips {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.desk-chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
   gap: 8px;
   height: 44px;
   padding: 0 18px;
@@ -174,6 +75,188 @@
   font: inherit;
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--blue-700);
+  background: var(--care-tint);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    background-color var(--fade-fast);
+}
+/* White on the page's blue, so each reads as a button. */
+.desk-queue,
+.desk-today {
+  background: #ffffff;
+}
+.desk-week {
+  color: var(--care-navy);
+  background: #ffffff;
+}
+.desk-book {
+  height: 50px;
+  padding: 0 24px 0 20px;
+  border-radius: 25px;
+  color: #ffffff;
+  background: var(--blue-700);
+}
+.desk-book:hover {
+  background: var(--blue-800);
+}
+:is(.desk-book, .desk-queue, .desk-week, .desk-today):active {
+  border-radius: 14px;
+  transform: scale(0.97);
+}
+
+/* ------------------------------------------------------------- the days */
+
+.desk-week-days {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.desk-days {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-days > li {
+  flex: 1;
+}
+.desk-date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  font: inherit;
+  color: var(--ink-primary);
+  background: #ffffff;
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    color var(--fade-fast),
+    background-color var(--fade-fast);
+}
+.desk-date > span:first-child {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--ink-650);
+}
+.desk-date b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.desk-date:hover {
+  background: var(--care-tint);
+}
+.desk-date:active {
+  border-radius: 10px;
+}
+.desk-date-today b {
+  color: var(--blue-700);
+}
+.desk-date-on,
+.desk-date-on:hover {
+  border-radius: 24px;
+  background: var(--care-navy);
+}
+.desk-date-on :is(span:first-child, b) {
+  color: #ffffff;
+}
+
+/* ----------------------------------------------------------- the visits */
+
+.desk-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 22px;
+  min-height: 0;
+}
+/* Nobody listed, nobody to open: the empty state takes the width. */
+.desk-cols:not(:has(> .desk-open)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.desk-ask {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 19px;
+  text-align: left;
+  color: #6b4100;
+  background: #ffedcf;
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    box-shadow var(--fade-fast);
+}
+.desk-ask > svg {
+  flex: none;
+}
+.desk-ask > span:not(.ripple) {
+  flex: 1;
+}
+.desk-ask b {
+  margin-right: 8px;
+}
+.desk-ask:active {
+  border-radius: 12px;
+}
+.desk-ask-on {
+  box-shadow: inset 0 0 0 2px #b26a00;
+}
+.desk-tabs {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.desk-tab,
+.desk-who {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
   color: var(--ink-650);
   background: #ffffff;
   cursor: pointer;
@@ -182,111 +265,166 @@
     color var(--fade-fast),
     background-color var(--fade-fast);
 }
-.desk-chip:active {
+:is(.desk-tab, .desk-who):active {
   border-radius: 12px;
 }
-.desk-chip-ask {
-  color: #7a4a00;
-  background: #fff3df;
-}
-.desk-chip-on {
+.desk-tab-on {
   border-radius: 14px;
   color: #ffffff;
-  background: var(--care-navy);
+  background: var(--blue-700);
 }
-.desk-chip-who {
+.desk-who {
+  align-self: flex-start;
   color: var(--blue-800);
   background: var(--care-tint);
 }
 .desk-count {
   font-variant-numeric: tabular-nums;
 }
-.desk-rows {
-  flex: 0 1 auto;
+
+/* The scroll box has room for the cards' shadows and draws nothing itself. */
+.desk-cards {
+  display: grid;
+  gap: 12px;
+  align-content: start;
   min-height: 0;
-  margin: 0;
-  padding: 8px;
+  margin: -4px -10px;
+  padding: 4px 10px 20px;
   overflow-y: auto;
-  border-radius: 32px;
   list-style: none;
-  background: #ffffff;
-  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
 }
-.desk-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-right: 10px;
-  border-radius: 24px;
-  transition: background-color var(--fade-fast);
-}
-.desk-row:hover {
-  background: var(--care-ground);
-}
-.desk-row-on,
-.desk-row-on:hover {
-  background: var(--care-tint);
-}
-.desk-row-open {
+.desk-card {
   position: relative;
-  display: flex;
-  flex: 1;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  transition:
+    box-shadow var(--fade-fast),
+    background-color var(--fade-fast);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.desk-card:nth-child(2) {
+  animation-delay: 40ms;
+}
+.desk-card:nth-child(3) {
+  animation-delay: 80ms;
+}
+.desk-card:nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+.desk-card:hover {
+  box-shadow: 0 12px 26px -12px rgba(16, 42, 94, 0.34);
+}
+.desk-card-on {
+  box-shadow: 0 0 0 2px var(--blue-700);
+}
+.desk-card-on:hover {
+  box-shadow: 0 0 0 2px var(--blue-700);
+}
+.desk-card-open {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  min-width: 0;
-  min-height: 72px;
-  padding: 8px 8px 8px 18px;
+  column-gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 20px;
   overflow: hidden;
   border: 0;
-  border-radius: 24px;
+  border-radius: inherit;
   font: inherit;
   text-align: left;
   color: var(--ink-primary);
   background: none;
   cursor: pointer;
 }
-.desk-time {
-  flex: none;
-  width: 58px;
+.desk-card-arrives .desk-card-open {
+  padding-right: 148px;
+}
+.desk-card-when {
+  grid-row: 1 / 3;
+  display: grid;
+  gap: 1px;
+}
+.desk-card-when b {
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--blue-800);
 }
-.desk-row-done :is(.desk-time, .care-row-name) {
+.desk-card-when span {
+  font-size: 12.5px;
+  color: var(--ink-650);
+}
+.desk-card-name {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.desk-card-what {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  padding-top: 2px;
+  font-size: 13.5px;
+  line-height: 19px;
   color: var(--ink-650);
 }
 .desk-standing {
-  flex: none;
-  font-size: 13px;
+  grid-column: 3;
+  grid-row: 1 / 3;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
 }
 .desk-standing-awaiting {
-  color: #8a5300;
+  color: #6b4100;
+  background: #ffedcf;
 }
 .desk-standing-confirmed {
-  color: #0c6b45;
+  color: #0a5a3a;
+  background: #d8f3e5;
 }
 .desk-standing-cancelled {
-  color: #a5231c;
+  color: #97201a;
+  background: #fde4e2;
 }
 .desk-standing-neutral {
   color: var(--ink-650);
+  background: var(--care-ground);
 }
-.desk-arrive {
+.desk-card-done :is(.desk-card-when b, .desk-card-name) {
+  color: var(--ink-650);
+}
+.desk-arrive,
+.desk-answer {
+  position: relative;
   display: inline-flex;
-  flex: none;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   height: 44px;
   padding: 0 18px 0 14px;
+  overflow: hidden;
   border: 0;
   border-radius: 22px;
   font: inherit;
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
   color: var(--blue-700);
   background: var(--care-tint);
   cursor: pointer;
@@ -295,52 +433,53 @@
     color var(--fade-fast),
     background-color var(--fade-fast);
 }
-.desk-row-on .desk-arrive {
-  background: #ffffff;
+.desk-arrive {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  margin-top: -22px;
 }
-.desk-arrive:hover:not(:disabled) {
+.desk-arrive:hover:not(:disabled),
+.desk-answer-yes {
   color: #ffffff;
   background: var(--blue-700);
 }
-.desk-arrive:active {
+:is(.desk-arrive, .desk-answer):active {
   border-radius: 12px;
 }
-.desk-arrive:disabled {
+:is(.desk-arrive, .desk-answer):disabled {
   cursor: default;
 }
 .desk-arrive[aria-busy] {
   opacity: 0.55;
-}
-.desk-last {
-  margin: 0;
-  padding: 10px 8px;
-  font-size: 14px;
-  color: var(--ink-650);
 }
 
 /* ----------------------------------------------------------- the person */
 
 .desk-open {
   display: grid;
+  /* Never squeezed: a short window scrolls the panel, it does not crop the card. */
+  grid-auto-rows: max-content;
   align-content: start;
-  gap: 14px;
+  gap: 12px;
   min-height: 0;
   overflow-y: auto;
-  border-radius: 40px;
+  border-radius: 32px;
   scrollbar-width: none;
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
 }
 .desk-next {
-  min-height: calc(300px + 70px * var(--tall));
-  padding: 30px 32px 32px;
+  min-height: calc(260px + 90px * var(--tall));
+  padding: 26px 28px 28px;
+  border-radius: 32px;
   box-shadow: none;
 }
 .desk-next h2 {
-  padding: 16px 0 12px;
-  font-size: 42px;
-  line-height: 1.02;
+  padding: 16px 0 10px;
+  font-size: 38px;
+  line-height: 1.04;
   overflow-wrap: anywhere;
 }
 .desk-next .care-action b {
@@ -353,10 +492,9 @@
   padding: 0 26px 0 20px;
 }
 .desk-facts {
+  display: grid;
+  gap: 8px;
   margin: 0;
-  padding: 6px 26px;
-  border-radius: 32px;
-  background: #ffffff;
 }
 .desk-facts > div {
   display: flex;
@@ -364,9 +502,9 @@
   justify-content: space-between;
   gap: 16px;
   min-height: 48px;
-}
-.desk-facts > div + div {
-  border-top: 1px solid var(--line-hairline);
+  padding: 0 20px;
+  border-radius: 18px;
+  background: #ffffff;
 }
 .desk-facts dt {
   font-size: 13.5px;
@@ -402,56 +540,53 @@
   .desk-bar {
     flex-wrap: wrap;
   }
-  /* The search takes the first line; the day and what to do sit under it. */
-  .desk .desk-bar > .top-search {
-    flex: 1 0 100%;
-    max-width: none;
-  }
-  .desk-day {
-    margin: 0 auto 0 0;
-  }
-  .desk-cols {
-    grid-template-columns: minmax(0, 1fr) minmax(290px, 40%);
-    gap: 14px;
-  }
-  .desk-arrive {
-    width: 44px;
-    padding: 0;
-    justify-content: center;
-  }
-  .desk-arrive > span:last-child {
+  /* The menu already leads to the queue; the line has room for one button. */
+  .desk-bar .desk-queue {
     display: none;
   }
-  .desk-row-open {
-    gap: 12px;
-    padding-left: 14px;
+  /* The day and what to do take the first line; the search sits under it. */
+  .desk-bar h1 {
+    margin-right: auto;
   }
-  .desk-next {
-    padding: 24px;
+  .desk .desk-bar > .top-search {
+    order: 9;
+    flex: 1 0 100%;
   }
-  .desk-next h2 {
-    font-size: 34px;
-  }
-  .desk-facts {
-    padding: 6px 20px;
+  .desk-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 38%);
+    gap: 16px;
   }
 }
 
 /* An upright tablet: the person chosen over the list, not squeezed beside it. */
-@media (min-width: 768px) and (max-width: 1000px) {
-  .desk-cols {
+@media (min-width: 768px) and (max-width: 1100px) {
+  .desk-cols,
+  .desk-cols:not(:has(> .desk-open)) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
+  }
+  .desk-cols:not(:has(> .desk-open)) {
+    grid-template-rows: minmax(0, 1fr);
   }
   .desk-open {
     order: -1;
     overflow: visible;
   }
   .desk-next {
-    min-height: 220px;
+    min-height: 210px;
   }
   .desk-open .desk-facts {
-    display: none;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+  .desk-facts > div {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-height: 62px;
+  }
+  .desk-facts dd {
+    text-align: left;
   }
 }
 
@@ -459,127 +594,167 @@
 
 @media (max-width: 767px) {
   .care-app .patient-main:has(> .desk) {
-    padding: 0 16px 168px;
+    padding: 0 16px 108px;
   }
   .desk,
   .desk:has(> .notice) {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     height: auto;
     max-width: 560px;
   }
-  .desk .care-bar {
+  .desk > .empty-state {
+    align-self: stretch;
+  }
+  .desk > .care-bar {
+    gap: 8px;
+    height: 60px;
+    margin: 0 0 -6px;
+  }
+  .desk .care-bar .top-search {
+    flex: 1;
+    order: 0;
+    width: auto;
+    margin: 0;
+  }
+  .desk-book {
+    height: 44px;
+    padding: 0 18px 0 14px;
+    border-radius: 22px;
+  }
+  .desk-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .desk-head h1 {
+    flex: 1;
+    font-size: 22px;
+  }
+  .desk-head :is(.desk-week, .desk-today) {
+    padding: 0 14px;
+  }
+
+  /* Seven days to a screen, edge to edge, and the next week a swipe away. */
+  .desk-week-days {
+    margin: 0 -16px;
+  }
+  .desk-days {
+    gap: 6px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scroll-padding: 0 16px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .desk-days > li {
+    flex: 0 0 calc((100% - 36px) / 7);
+  }
+  .desk-days > li:nth-child(7n + 1) {
+    scroll-snap-align: start;
+  }
+  .desk-date {
+    flex-direction: column;
+    gap: 1px;
     height: 60px;
   }
-  .desk > .care-bar .icon-button {
-    width: 46px;
-    height: 46px;
+  .desk-date > span:first-child {
+    font-size: 12px;
   }
-  .desk .top-search {
-    flex: none;
-    order: 0;
-    width: 100%;
-    max-width: none;
-  }
-  .desk-day {
-    margin: 0 -8px;
-  }
-  .desk-today {
-    margin-right: 8px;
-  }
-  .desk-day h1 {
-    flex: 1;
-    min-width: 0;
-    font-size: 19px;
-  }
+
   .desk-cols {
     display: block;
   }
-  /* Edge to edge under a thumb. */
-  .desk-chips {
-    margin: 0 -16px;
-    padding: 0 16px;
+  .desk-list {
+    gap: 14px;
   }
-  .desk-rows {
-    padding: 6px;
+  .desk-tab {
+    flex: 1;
+    padding: 0 8px;
+  }
+  .desk-ask b {
+    display: block;
+  }
+
+  /* The card: when and how it stands, who, then with whom beside the button. */
+  .desk-cards {
+    gap: 14px;
+    margin: 0;
+    padding: 0;
     overflow: visible;
-    border-radius: 28px;
   }
-  .desk-row {
-    padding-right: 6px;
+  .desk-card-open,
+  .desk-card-arrives .desk-card-open {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    min-height: 0;
+    padding: 16px 18px 18px;
   }
-  .desk-row-open {
-    flex-wrap: wrap;
-    gap: 0 12px;
-    min-height: 68px;
-    padding: 10px 4px 10px 12px;
-  }
-  .desk-row-open .care-row-text {
-    flex: 1 0 calc(100% - 66px);
-    max-width: calc(100% - 66px);
-  }
-  .desk-time {
-    width: 54px;
-    font-size: 18px;
+  .desk-card-when {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
   }
   .desk-standing {
-    margin: 3px 0 0 66px;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .desk-card-name {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    padding-top: 8px;
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .desk-card-what {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    display: grid;
+    padding-top: 3px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .desk-card-arrives .desk-card-what {
+    min-height: 43px;
+    padding-right: 118px;
   }
   .desk-arrive {
-    justify-content: center;
-    width: 46px;
-    height: 46px;
-    padding: 0;
-    border-radius: 23px;
-  }
-  .desk-arrive > span:last-child {
-    display: none;
-  }
-
-  /* The next arrival: a name, a time and the one thing to press. */
-  .desk-next {
-    min-height: 0;
-    padding: 18px 20px;
-    border-radius: 28px;
-  }
-  .desk-next h2 {
-    padding: 8px 0 4px;
-    font-size: 29px;
-  }
-  .desk-next .care-who {
-    font-size: 15px;
-  }
-  .desk-next .care-actions {
-    margin-top: 12px;
-  }
-  .desk-next .care-action {
-    flex: 1;
-    width: auto;
-    padding: 0 12px;
-  }
-
-  .desk-fab {
-    position: fixed;
+    top: auto;
     right: 16px;
-    bottom: calc(88px + env(safe-area-inset-bottom));
-    z-index: 20;
-    height: 56px;
-    border-radius: 18px;
-    box-shadow: 0 14px 28px -10px rgba(11, 36, 98, 0.55);
+    bottom: 16px;
+    margin: 0;
   }
-  .staff-app:has(.desk-fab) .snackbar-slot {
-    bottom: calc(156px + env(safe-area-inset-bottom));
+  .desk-answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 16px 16px;
   }
-}
+  .desk-answer {
+    height: 46px;
+    padding: 0 10px;
+  }
 
-/* A short phone: the button gives its words up so the list shows. */
-@media (max-width: 767px) and (max-height: 720px) {
-  .desk-fab {
-    width: 56px;
-    padding: 0;
+  .desk-card-next {
+    background: linear-gradient(150deg, #123a8c 0%, #2c63de 58%, #4a83f0 100%);
+    box-shadow: 0 18px 30px -18px rgba(11, 36, 98, 0.7);
   }
-  .desk-fab > span {
-    display: none;
+  .desk-card-next :is(.desk-card-when b, .desk-card-when span, .desk-card-name, .desk-card-what) {
+    color: #ffffff;
+  }
+  .desk-card-next .desk-card-name {
+    font-size: 26px;
+  }
+  .desk-card-next .desk-standing-next {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .desk-card-next .desk-arrive {
+    color: var(--blue-800);
+    background: #ffffff;
   }
 }

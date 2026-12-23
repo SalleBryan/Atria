@@ -5,7 +5,7 @@
  * build on them.
  */
 
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -528,5 +528,29 @@ export function DeskCard({
       act={isToday && group === "due" ? { text: t("arrived"), named: t("arrivedNamed", { name }), run: onArrive } : undefined}
       onAnswer={group === "check" ? onAnswer : undefined}
     />
+  );
+}
+
+/** Something that asks for a person: what it is, what it means, and the one thing to do. */
+export function NeedCard({
+  icon: IconComponent,
+  title,
+  body,
+  children,
+}: {
+  icon: ComponentType<{ size?: number }>;
+  title: string;
+  body: string;
+  children: ReactNode;
+}) {
+  return (
+    <article className="unit-need">
+      <span className="unit-need-icon" aria-hidden="true">
+        <IconComponent size={20} />
+      </span>
+      <h3>{title}</h3>
+      <p>{body}</p>
+      {children}
+    </article>
   );
 }

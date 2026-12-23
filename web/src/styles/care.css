@@ -11,6 +11,9 @@
   --care-navy: #0b2462;
   --care-ground: #eef3fd;
   --care-tint: #dce8fd;
+  /* The accent of the shared parts (account.css); Account sets its own for an administrator. */
+  --account-ink: var(--blue-700);
+  --account-tint: var(--care-tint);
   grid-template-columns: 256px minmax(0, 1fr);
   background: linear-gradient(180deg, var(--care-tint) 0%, var(--care-ground) 34%);
 }

@@ -7,7 +7,7 @@
  */
 
 import { type CSSProperties, useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { api, apiAll } from "../api/client";
 import { useSession } from "../auth/session";
@@ -16,6 +16,7 @@ import { LoadingPane } from "../components/LoadingPane";
 import { SelectMenu } from "../components/Pickers";
 import { type AppointmentType, type Clinic, type Clinician, offeredAt } from "../patient/data";
 import { roleOf } from "./data";
+import { lacksOf } from "./hospitalView";
 
 interface Step {
   id: string;
@@ -29,7 +30,9 @@ interface Step {
 export function Onboarding() {
   const { state } = useSession();
   const me = state.status === "signed-in" ? state.me : undefined;
-  const [unit, setUnit] = useState("");
+  // The overview names the unit it found wanting.
+  const [params] = useSearchParams();
+  const [unit, setUnit] = useState(() => params.get("unit") ?? "");
   // null while asking, so an unanswered step is not shown as missing.
   const [patients, setPatients] = useState<number | null>(null);
   // Read afresh each time the screen opens: the console's own copy is loaded once,
@@ -87,14 +90,14 @@ export function Onboarding() {
   const offered = types.filter((t) => offeredAt(t, chosen.clinicId));
   const unpriced = offered.filter((t) => t.feeAmountMinor == null);
   const staff = clinicians.filter((c) => c.clinicId === chosen.clinicId);
-  const hours = chosen.openingHours && Object.keys(chosen.openingHours).length > 0;
+  const lacks = lacksOf(chosen, { clinicians, types });
 
   const steps: Step[] = [
     {
       id: "details",
       title: "Unit details",
       detail: "Address, phone and opening hours, as patients read them.",
-      done: Boolean(chosen.address && chosen.phone && hours),
+      done: !lacks.includes("details"),
       to: "/console/settings",
       action: "Open Hospital settings",
     },
@@ -102,7 +105,7 @@ export function Onboarding() {
       id: "types",
       title: "Visit types",
       detail: offered.length ? `${offered.length} offered at this unit.` : "Nothing can be booked here until a visit type is offered.",
-      done: offered.length > 0,
+      done: !lacks.includes("types"),
       to: "/console/settings",
       action: "Open Visit types",
     },
@@ -114,7 +117,7 @@ export function Onboarding() {
         : unpriced.length
           ? `${unpriced.length} of ${offered.length} offered visit types have no fee band.`
           : "Every offered visit type shows its fee.",
-      done: offered.length > 0 && unpriced.length === 0,
+      done: !lacks.includes("fees"),
       to: "/console/settings",
       action: "Open Fees",
     },
@@ -124,7 +127,7 @@ export function Onboarding() {
       detail: staff.length
         ? `${staff.length} bookable at this unit.`
         : "Create the unit's accounts one by one, or import a staff workbook.",
-      done: staff.length > 0,
+      done: !lacks.includes("doctors"),
       to: "/console/staff",
       action: "Open Staff accounts",
     },

@@ -1,0 +1,380 @@
+{
+  "_review": "Draft for the hospital and a lawyer. Every statement was checked against the code and docs on 2026-12-22. A block named gap marks something the product or the hospital has not settled: fill it or remove it, never guess. Raise version and date on every change of meaning.",
+  "language": "en",
+  "agree": "I agree to the Atria <terms>terms</terms> and <privacy>privacy notice</privacy>.",
+  "byCreating": "By creating an account you agree to the Atria <terms>terms</terms> and the <privacy>privacy notice</privacy> of {{hospital}}.",
+  "switchLabel": "Terms and privacy",
+  "tabs": { "terms": "Terms", "privacy": "Privacy notice" },
+  "home": "Go to Atria",
+  "contents": "On this page",
+  "inShort": "In short",
+  "gapLabel": "To be completed",
+  "meta": "Draft version {{version}}, {{date}}",
+  "draftTitle": "This is a draft",
+  "draftBody": "It is waiting for review by the hospital that will use Atria and by a lawyer, and is not final. Atria is still a test version, and the hospital named here is only an example: it has not reviewed or approved this text. Passages marked \"To be completed\" are not settled yet.",
+  "done": "Done",
+  "fullPage": "Open as a page",
+  "newTab": "(opens in a new tab)",
+  "terms": {
+    "version": "0.1",
+    "date": "2026-12-22",
+    "title": "Terms of use",
+    "lede": "What you can expect from Atria, and what Atria expects from you.",
+    "summary": [
+      "Atria is for booking visits and getting reminders at {{hospital}}. Your care comes from the hospital.",
+      "Never use Atria in an emergency.",
+      "Booking is free. The hospital sets the fee for a visit.",
+      "Cancel early if you cannot come, so someone else can have the time.",
+      "You can delete your account whenever you like."
+    ],
+    "sections": [
+      {
+        "id": "about",
+        "title": "What Atria is",
+        "blocks": [
+          {
+            "p": "Atria is the booking service of {{hospital}}. You can book a visit, take a place in a queue, ask for a procedure and get reminders."
+          },
+          { "p": "Atria does not give medical advice. Decisions about your care are made by you and the hospital's staff." },
+          { "gap": "The legal name and address of the organisation that runs Atria." }
+        ]
+      },
+      {
+        "id": "emergencies",
+        "title": "Emergencies",
+        "blocks": [
+          {
+            "p": "Do not use Atria in an emergency. Nobody watches it for urgent messages. Go to the nearest hospital straight away, or ask someone to take you."
+          },
+          { "gap": "The emergency phone number to show here, confirmed by the hospital." }
+        ]
+      },
+      {
+        "id": "account",
+        "title": "Your account",
+        "blocks": [
+          {
+            "list": [
+              "Give your own name, date of birth and mobile number, and keep them correct. Reminders go to that number.",
+              "Keep your password to yourself. If you think someone else knows it, change it.",
+              "Book only for yourself with your account. The front desk can book for someone who has no account."
+            ]
+          },
+          {
+            "p": "Atria cannot yet link a child's account to a parent or guardian. For anyone under 18, a parent or guardian should ask the front desk."
+          },
+          { "gap": "The hospital's rule for people under 18, and how a guardian's consent is recorded." }
+        ]
+      },
+      {
+        "id": "visits",
+        "title": "Booking, moving and cancelling",
+        "blocks": [
+          {
+            "list": [
+              "A time is yours once Atria shows the visit as booked.",
+              "A place in a queue comes with a time to arrive. It is an estimate and can move. The front desk can call an urgent patient first.",
+              "A request for a procedure is not a booking. It becomes one when you accept a time the unit offers.",
+              "You can move or cancel a visit in Atria. Please do it as early as you can.",
+              "The hospital may have to move or cancel a visit, for example when a doctor is away.",
+              "If you miss several visits, the hospital can limit you to booking up to 24 hours ahead. The front desk can still book further ahead for you."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fees",
+        "title": "Fees and payment",
+        "blocks": [
+          {
+            "p": "Atria does not charge you for booking. The fee for a visit is set by the hospital, and Atria shows it when the hospital has entered it."
+          },
+          {
+            "p": "You pay at the hospital or, where it is offered, by mobile money in Atria. Mobile money goes through a payment company, Fapshi, and you approve it on your phone. In this test version, mobile money is only a trial and takes no real money."
+          },
+          { "p": "Atria does not send refunds. If you think you are owed money, ask the front desk." },
+          { "gap": "The hospital's refund rules, including what happens after a late cancellation or a missed visit." }
+        ]
+      },
+      {
+        "id": "reminders",
+        "title": "Reminders",
+        "blocks": [
+          {
+            "p": "Atria sends a text before a visit, usually the day before, and an email if we have your address. A message can arrive late or not at all, so check your visit in Atria too. In this test version, texts and emails may not reach you."
+          },
+          { "p": "Missing a reminder does not cancel your visit." }
+        ]
+      },
+      {
+        "id": "fair-use",
+        "title": "Using Atria fairly",
+        "blocks": [
+          {
+            "list": [
+              "Do not pretend to be someone else.",
+              "Do not book times you do not plan to use.",
+              "Do not try to see other people's details or to disturb the service."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ending",
+        "title": "Closing your account",
+        "blocks": [
+          {
+            "p": "You can delete your account from the Account screen. Your coming visits are cancelled at once. You have 30 days to change your mind: sign in again to take the account back. Cancelled visits do not come back."
+          },
+          { "p": "A hospital administrator can also delete an account. To have it restored within the same 30 days, ask the front desk." },
+          { "p": "The privacy notice says what is erased and what the hospital keeps." }
+        ]
+      },
+      {
+        "id": "changes",
+        "title": "Changes, problems and the law",
+        "blocks": [
+          {
+            "p": "Each version of these terms has a number and a date at the top. If something in Atria is wrong or not clear, ask the front desk at {{hospital}}."
+          },
+          { "gap": "How you will be told when these terms change, and whether you will be asked to agree again." },
+          { "gap": "Where to send a complaint, and how soon you will get an answer." },
+          { "gap": "Who is responsible if something goes wrong, and which law and courts apply. A lawyer has to write this part." }
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "version": "0.1",
+    "date": "2026-12-22",
+    "title": "Privacy notice",
+    "lede": "What Atria knows about you, who sees it, and what you can do about it.",
+    "summary": [
+      "Atria uses your details to book your visits and to remind you.",
+      "Answers you give before a visit are read only by you and the clinician for that visit.",
+      "Your details are stored outside Cameroon, in the United States.",
+      "Your details are not sold, and Atria shows no adverts.",
+      "You can correct your details and delete your account in Atria. The hospital keeps a record of your visits without your name."
+    ],
+    "sections": [
+      {
+        "id": "who",
+        "title": "Who is responsible",
+        "blocks": [
+          {
+            "p": "{{hospital}} uses Atria to run its bookings. This notice follows Cameroon's Law No. 2024/017 on the protection of personal data."
+          },
+          { "gap": "The full legal name and address of the hospital, and confirmation that it is the one responsible for your data." },
+          { "gap": "The organisation that runs Atria for the hospital, and the agreement between them." },
+          { "gap": "The person to contact about your data, with a phone number and an email address." }
+        ]
+      },
+      {
+        "id": "what",
+        "title": "What we hold about you",
+        "blocks": [
+          {
+            "list": [
+              "Who you are: your name, date of birth, mobile number, email address, patient number and language.",
+              "Your visits: the unit, the clinician, the date, your place in a queue, whether you came, and any change with its reason. The name of a unit can say something about your health.",
+              "Requests: what you write when you ask for a procedure.",
+              "Answers before a visit: only if you choose to give them.",
+              "Fees: the amount, whether it was paid, and part of the mobile number that paid.",
+              "Messages: which reminders were sent, to which number or address, when, and whether they arrived.",
+              "Agreement: when you agreed to the terms, and each time you agreed to share answers.",
+              "Notifications: your browser's address for them, if you turn them on."
+            ]
+          },
+          { "p": "If you sign in with Google, Google gives Atria your name and email address. Hospital staff cannot see your password." },
+          {
+            "p": "Your browser keeps you signed in and remembers your language. Atria does not use cookies for adverts or to follow you on other sites."
+          }
+        ]
+      },
+      {
+        "id": "why",
+        "title": "Why we use it",
+        "blocks": [
+          {
+            "list": [
+              "To create your account and keep it safe.",
+              "To book, move and cancel visits, and to run the queue.",
+              "To send you confirmations and reminders.",
+              "To help your clinician prepare, if you answer the questions before a visit.",
+              "To record fees and payments.",
+              "To check who opened patient records.",
+              "To count visits and messages, so the hospital can plan."
+            ]
+          },
+          {
+            "p": "You agree to this notice when you create your account. Sharing answers before a visit is separate: Atria asks each time, and you can book without answering."
+          },
+          { "gap": "The legal ground for each use above. A lawyer has to confirm it." }
+        ]
+      },
+      {
+        "id": "staff",
+        "title": "Who sees it at the hospital",
+        "blocks": [
+          {
+            "rows": [
+              {
+                "name": "Front desk",
+                "text": "Your name, date of birth, contact details and patient number, and your visits, requests and fees in their unit."
+              },
+              { "name": "Your clinician", "text": "Your details, your visits with them, and the answers you gave for those visits." },
+              { "name": "Unit manager", "text": "The same as the front desk, and the record of who opened what in their unit." },
+              { "name": "Administrators", "text": "Your details and all your visits, but never your answers." }
+            ]
+          },
+          {
+            "p": "Only you and the clinician for the visit can read your answers. When staff open your record, Atria writes down who did it and when."
+          },
+          { "p": "What you write in a procedure request is different: the staff who handle the request can read it." }
+        ]
+      },
+      {
+        "id": "others",
+        "title": "Who else receives it",
+        "blocks": [
+          { "p": "Atria needs other companies to work. Each gets only what its part needs." },
+          {
+            "rows": [
+              { "name": "Amazon Web Services", "text": "Stores all of Atria's data, and sends the texts and emails." },
+              {
+                "name": "Mobile and email providers",
+                "text": "Carry your messages. A message can show the date, the time, the unit, the clinician, the fee and your booking reference. It never shows your answers."
+              },
+              {
+                "name": "Fapshi",
+                "text": "Only if you pay by mobile money: the mobile number, the amount and your booking reference."
+              },
+              {
+                "name": "Google",
+                "text": "If you choose to sign in with Google. Atria's pages also load their lettering from Google, which then sees your internet address. Google Maps and Google Calendar open only if you tap them."
+              },
+              {
+                "name": "Your browser's maker",
+                "text": "Only if you turn on notifications: it passes them to your device, locked so that it cannot read them."
+              }
+            ]
+          },
+          { "p": "Your details are not sold and are not used for adverts." },
+          { "gap": "The data protection agreement with each of these companies." }
+        ]
+      },
+      {
+        "id": "abroad",
+        "title": "Where it is stored",
+        "blocks": [
+          {
+            "p": "Outside Cameroon. This test version is stored in the United States, in the state of Virginia. The large companies that store data this way have no centre in Cameroon."
+          },
+          {
+            "p": "The law asks for permission before health data is used and before personal data is sent abroad. That permission is not in place yet."
+          },
+          { "gap": "The permission from the data protection authority, with its number and date." },
+          { "gap": "The country where data will be stored when Atria opens to all patients." }
+        ]
+      },
+      {
+        "id": "how-long",
+        "title": "How long we keep it",
+        "blocks": [
+          {
+            "rows": [
+              {
+                "name": "Answers before a visit",
+                "text": "Deleted automatically about 90 days after the visit. If the visit is moved, the 90 days count from the date it had when you last saved your answers."
+              },
+              {
+                "name": "Your name and contact details",
+                "text": "As long as you have an account. Erased from it 30 days after you delete it."
+              },
+              {
+                "name": "Your visits",
+                "text": "Kept by the hospital, also after you delete your account, but then without your name and contact details. A reason or request you typed stays with the visit. You see your last five years in Atria."
+              },
+              {
+                "name": "Messages, payments and record of access",
+                "text": "Kept, also after you delete your account. The list of messages still holds the number or address each one went to."
+              },
+              {
+                "name": "Notifications",
+                "text": "Until you turn them off on your device. Turn them off before you delete your account."
+              },
+              { "name": "Backup copies", "text": "Deleted data can stay in backups for up to 35 days." }
+            ]
+          },
+          {
+            "gap": "How long visits, messages, payments and the record of access are kept. No end date has been decided, and Atria does not delete them on its own yet."
+          }
+        ]
+      },
+      {
+        "id": "rights",
+        "title": "Your rights",
+        "blocks": [
+          { "p": "The law gives you rights over your data. This is what Atria can do today." },
+          {
+            "rows": [
+              { "name": "See your data", "text": "Your details are on the Account screen, and your visits are under My visits." },
+              {
+                "name": "Get a copy",
+                "text": "Atria has no download button yet. Ask the front desk."
+              },
+              {
+                "name": "Correct it",
+                "text": "Change your name, date of birth and mobile number on the Account screen. For your email address, ask the front desk."
+              },
+              {
+                "name": "Have it erased",
+                "text": "Delete your account on the Account screen. The part above says what is kept."
+              },
+              {
+                "name": "Take back your agreement",
+                "text": "You do not have to answer the questions before a visit. There is no button yet to take back your agreement and keep your account. To stop the rest, delete your account."
+              }
+            ]
+          },
+          { "gap": "How the hospital answers a request made at the front desk, and how soon." },
+          { "gap": "How to complain to the data protection authority." }
+        ]
+      },
+      {
+        "id": "children",
+        "title": "Children",
+        "blocks": [
+          {
+            "p": "The law gives extra protection to people under 18. Atria cannot yet link a child to a parent or guardian, or record their consent in the app. A parent or guardian should ask the front desk."
+          },
+          { "gap": "The hospital's rule for people under 18, and the permission to use their health data." }
+        ]
+      },
+      {
+        "id": "safety",
+        "title": "How we protect it",
+        "blocks": [
+          {
+            "list": [
+              "Data is encrypted where it is stored. Your answers have their own separate key.",
+              "Each member of staff has their own account and sees only what their role allows.",
+              "Administrators need a second code to sign in."
+            ]
+          },
+          { "gap": "What the hospital does, and how you are told, if data is lost or seen by the wrong person." }
+        ]
+      },
+      {
+        "id": "changes",
+        "title": "Changes and questions",
+        "blocks": [
+          {
+            "p": "Each version of this notice has a number and a date at the top. For now it is in English only. If you have a question, ask the front desk at {{hospital}}."
+          },
+          { "gap": "How you will be told when this notice changes, and whether you will be asked to agree again." }
+        ]
+      }
+    ]
+  }
+}

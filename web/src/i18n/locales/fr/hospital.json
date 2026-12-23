@@ -1,0 +1,131 @@
+{
+  "add": "Ajouter du personnel",
+  "addShort": "Personnel",
+  "checking": "Vérification de l'hôpital",
+  "tab": {
+    "needs": "À régler",
+    "units": "Unités",
+    "changes": "Activité"
+  },
+  "week": {
+    "label": "Cette semaine",
+    "loading": "Lecture de la semaine",
+    "broken": "La semaine n'a pas pu être lue",
+    "none": "Aucune visite réservée",
+    "came_one": "{{attended}} patient sur {{count}} est venu",
+    "came_other": "{{attended}} patients sur {{count}} sont venus",
+    "booked_one": "{{count}} visite réservée",
+    "booked_other": "{{count}} visites réservées",
+    "sent_one": "{{count}} message envoyé",
+    "sent_other": "{{count}} messages envoyés",
+    "failed_one": "{{count}} échec",
+    "failed_other": "{{count}} échecs",
+    "noneFailed": "aucun échec",
+    "report": "Rapport de la semaine",
+    "fresh": "Commencez par votre première unité",
+    "freshBody": "Ajoutez ensuite ses types de visite, ses tarifs et ses médecins, et les patients pourront réserver.",
+    "first": "Ajouter une unité"
+  },
+  "units": {
+    "loading": "Chargement des unités",
+    "broken": "Les unités n'ont pas pu être chargées",
+    "none": "Aucune unité pour l'instant",
+    "noneBody": "Chaque unité ajoutée apparaît ici avec ses visites et le nombre de patients venus.",
+    "unready": "Pas encore réservable",
+    "gap": "Aucun médecin {{day}}",
+    "gaps_one": "Aucun médecin {{count}} jour la semaine prochaine",
+    "gaps_other": "Aucun médecin {{count}} jours la semaine prochaine",
+    "visits_one": "{{count}} visite",
+    "visits_other": "{{count}} visites",
+    "came_one": "{{attended}} venu sur {{count}}",
+    "came_other": "{{attended}} venus sur {{count}}",
+    "unknown": "Visites non lues",
+    "share": "Combien de patients sont venus : {{name}}",
+    "setup": "Préparer une unité",
+    "setupBody": "Voir ce qui manque à chaque unité"
+  },
+  "leave": {
+    "title": "{{name}} est absent la semaine prochaine",
+    "body_one": "{{count}} patient a encore rendez-vous, du {{from}} au {{to}}. Déplacez ou annulez la visite.",
+    "body_other": "{{count}} patients ont encore rendez-vous, du {{from}} au {{to}}. Déplacez ou annulez les visites.",
+    "bodyDay_one": "{{count}} patient a encore rendez-vous le {{day}}. Déplacez ou annulez la visite.",
+    "bodyDay_other": "{{count}} patients ont encore rendez-vous le {{day}}. Déplacez ou annulez les visites.",
+    "do": "Voir ses visites"
+  },
+  "cover": {
+    "title": "{{name}} a un jour sans médecin",
+    "body": "L'unité est ouverte mais aucun de ses médecins ne travaille : {{days}}.",
+    "titleMany_one": "{{count}} unité a un jour sans médecin",
+    "titleMany_other": "{{count}} unités ont un jour sans médecin",
+    "bodyMany": "Ouvertes, mais aucun de leurs médecins ne travaille : {{units}}.",
+    "do": "Voir la semaine"
+  },
+  "messages": {
+    "title_one": "{{count}} message a échoué aujourd'hui",
+    "title_other": "{{count}} messages ont échoué aujourd'hui",
+    "body": "Les patients ignorent peut-être leur visite. L'accueil peut les appeler.",
+    "do": "Voir les messages"
+  },
+  "setup": {
+    "title": "{{name}} n'est pas encore réservable",
+    "body": "Il manque : {{lacks}}.",
+    "titleMany_one": "{{count}} unité n'est pas encore réservable",
+    "titleMany_other": "{{count}} unités ne sont pas encore réservables",
+    "bodyMany": "{{units}}.",
+    "do": "Terminer"
+  },
+  "lack": {
+    "details": "adresse, téléphone et horaires",
+    "types": "types de visite",
+    "fees": "tarifs",
+    "doctors": "médecins"
+  },
+  "accounts": {
+    "title_one": "{{count}} personne ne s'est pas encore connectée",
+    "title_other": "{{count}} personnes ne se sont pas encore connectées",
+    "body": "Leurs comptes sont prêts, mais le premier mot de passe n'a pas servi.",
+    "do": "Voir qui"
+  },
+  "unread": {
+    "title": "Certaines vérifications ont échoué",
+    "body": "Les présences de la semaine prochaine, les messages ou les comptes n'ont pas pu être lus."
+  },
+  "calm": {
+    "title": "Rien à régler pour l'instant",
+    "body": "Les médecins absents attendus par des patients, les jours sans médecin, les messages échoués et les unités à terminer apparaissent ici.",
+    "new": "Dès que des unités sont ouvertes, les jours sans médecin et les messages échoués apparaissent ici."
+  },
+  "changes": {
+    "loading": "Chargement de l'activité",
+    "broken": "L'activité n'a pas pu être chargée",
+    "none": "Aucun changement",
+    "noneBody_one": "Ce que les administrateurs modifient reste affiché ici {{count}} jour.",
+    "noneBody_other": "Ce que les administrateurs modifient reste affiché ici {{count}} jours.",
+    "all": "Journal d'audit",
+    "allBody": "Les actions de tous, par jour"
+  },
+  "action": {
+    "staff_create": "Compte du personnel créé",
+    "staff_update_roles": "Rôle modifié",
+    "staff_suspend": "Compte suspendu",
+    "staff_reset_password": "Mot de passe temporaire émis",
+    "staff_update_profile": "Fiche du médecin corrigée",
+    "staff_priority_allowance": "Quota de priorité modifié",
+    "settings_tenant": "Réglages de l'hôpital modifiés",
+    "settings_unit": "Unité modifiée",
+    "settings_unit_create": "Unité ajoutée",
+    "settings_unit_delete": "Unité supprimée",
+    "settings_type_create": "Type de visite ajouté",
+    "settings_type_change": "Type de visite modifié",
+    "settings_form_create": "Questionnaire ajouté",
+    "settings_form_change": "Questionnaire modifié",
+    "settings_fee_band": "Tarif modifié",
+    "availability_time_off": "Congé posé",
+    "appointment_create": "Visite réservée",
+    "appointment_cancel": "Visite annulée",
+    "appointment_reschedule": "Visite déplacée",
+    "appointment_arrive": "Arrivée enregistrée",
+    "patient_create": "Patient enregistré",
+    "audit_export": "Journal d'audit exporté"
+  }
+}

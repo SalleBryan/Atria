@@ -80,8 +80,10 @@
     "REFERRAL": "Dem send am"
   },
   "said": {
-    "arrived": "{{name}} don come.",
-    "missed": "We mark say {{name}} no come."
+    "arrive": "{{name}} don come.",
+    "no-show": "We mark say {{name}} no come.",
+    "start": "Consultation with {{name}} don start.",
+    "complete": "Visit with {{name}} don finish."
   },
   "none": {
     "today": "Today visit dem go show here",

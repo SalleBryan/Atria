@@ -38,14 +38,6 @@ const DESK: Me = {
 };
 /** The unit manager keeps this page; the front desk has its own (FrontDesk.test.tsx). */
 const MANAGER: Me = { ...DESK, givenName: "Rodrigue", familyName: "Owona", roles: ["CLINIC_MANAGER"], staffId: "s-manager" };
-const CLINICIAN: Me = {
-  ...DESK,
-  personId: "p-mbarga",
-  givenName: "Esther",
-  familyName: "Mbarga",
-  roles: ["CLINICIAN"],
-  staffId: "s-mbarga",
-};
 
 function visit(id: string, hoursAhead: number, patient: string, state = "BOOKED", clinician = "s-mbarga") {
   return {
@@ -167,16 +159,6 @@ describe("Day schedule", () => {
     expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${shiftDate(today(), 1)}`);
     await user.click(screen.getByRole("button", { name: "Today" }));
     expect(screen.getByTestId("where")).toHaveTextContent(/^\/console$/);
-  });
-
-  it("fr_stf_01: a clinician reads their own calendar and not the clinic's day", async () => {
-    respond();
-    renderConsole(CLINICIAN);
-    expect(await screen.findByRole("heading", { name: "Your day" })).toBeInTheDocument();
-    expect(api).toHaveBeenCalledWith(`/clinicians/s-mbarga/calendar?from=${today()}&to=${today()}`);
-    expect(api).not.toHaveBeenCalledWith(expect.stringContaining("/day?"));
-    const rows = await within(list()).findAllByRole("button");
-    expect(rows[0]).not.toHaveTextContent("Dr ");
   });
 
   it("says so when the day is empty", async () => {

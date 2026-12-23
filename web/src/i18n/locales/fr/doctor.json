@@ -1,0 +1,63 @@
+{
+  "list": "Vos visites",
+  "visit": "Visite",
+  "ready": "Sur place",
+  "withYou": "Avec vous",
+  "seen": "Vu",
+  "now": {
+    "with": "Avec vous maintenant",
+    "ready": "Vous attend",
+    "next": "Prochaine visite, pas encore arrivé",
+    "nextLate_one": "Prochaine visite, {{count}} min de retard",
+    "nextLate_other": "Prochaine visite, {{count}} min de retard"
+  },
+  "act": {
+    "start": "Commencer la consultation",
+    "complete": "Terminer la visite",
+    "here": "Est arrivé"
+  },
+  "call": {
+    "tag": "La file d'attente",
+    "title": "Appelez le patient suivant",
+    "body": "La file montre qui est arrivé et à qui le tour. Le patient appelé s'ouvre ici.",
+    "open": "Ouvrir la file d'attente"
+  },
+  "show": {
+    "see": "À voir",
+    "seen": "Vus",
+    "all": "Tous"
+  },
+  "answers": {
+    "title": "Réponses avant la visite",
+    "who": "Lues seulement par vous et le patient",
+    "show": "Afficher",
+    "hide": "Masquer"
+  },
+  "none": {
+    "today": "Vos patients du jour seront ici",
+    "day": "Personne n'a rendez-vous avec vous le {{day}}",
+    "body": "Chaque visite réservée avec vous apparaît ici, avec un bouton pour commencer la consultation. Les patients ne réservent que pendant vos heures de disponibilité.",
+    "queueBody": "Les patients que vous appelez depuis la file sont listés au jour de la visite.",
+    "hours": "Voir vos heures"
+  },
+  "done": {
+    "title": "Vous avez vu tous les patients du jour",
+    "body": "Les nouvelles visites du jour apparaîtront ici.",
+    "check_one": "Une visite s'est terminée sans arrivée notée. Dites si la personne est venue.",
+    "check_other": "{{count}} visites se sont terminées sans arrivée notée. Dites si les personnes sont venues.",
+    "tomorrow": "Voir demain"
+  },
+  "empty": {
+    "see": "Plus personne à voir",
+    "seeBody": "Les nouvelles visites du jour apparaîtront ici.",
+    "last": "Personne après ce patient",
+    "lastBody": "Les nouvelles visites du jour apparaîtront ici.",
+    "queueBody": "Le patient suivant vient de la file d'attente.",
+    "seen": "Personne n'a encore été vu aujourd'hui",
+    "seenBody": "Les visites que vous terminez sont gardées ici.",
+    "check": "Plus rien à vérifier",
+    "checkBody": "Les visites terminées sans arrivée notée apparaissent ici.",
+    "all": "Aucune visite",
+    "allBody": "Les visites de ce jour seront listées ici."
+  }
+}

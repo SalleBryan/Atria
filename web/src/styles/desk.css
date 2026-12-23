@@ -604,8 +604,53 @@
     height: auto;
     max-width: 560px;
   }
-  .desk > .empty-state {
+  /* Nothing to list: the picture, the words and the next step, one under the other. */
+  .desk .empty-state {
+    flex-direction: column;
     align-self: stretch;
+    align-items: center;
+    gap: 18px;
+    padding: 32px 24px 24px;
+    text-align: center;
+  }
+  .desk .empty-text {
+    display: grid;
+    justify-items: center;
+    width: 100%;
+  }
+  .desk .empty-title {
+    font-size: 20px;
+    line-height: 26px;
+    text-wrap: balance;
+  }
+  .desk .empty-body {
+    max-width: 300px;
+    padding-top: 8px;
+    font-size: 14.5px;
+    line-height: 22px;
+    text-wrap: pretty;
+  }
+  .desk-empty-acts {
+    display: grid;
+    width: 100%;
+    margin-top: 22px;
+  }
+  .desk .empty-state .account-change {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 50px;
+    margin: 0;
+    border-radius: 25px;
+    font-size: 15px;
+  }
+  .desk-empty-acts > .account-change:first-child {
+    color: #ffffff;
+    background: var(--blue-700);
+  }
+  .desk .empty-text > .account-change {
+    width: 100%;
+    margin-top: 22px;
   }
   .desk > .care-bar {
     gap: 8px;

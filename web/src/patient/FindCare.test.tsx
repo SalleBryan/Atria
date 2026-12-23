@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
-import { PatientDataProvider } from "./data";
+import { clock, PatientDataProvider } from "./data";
 import { FindCare } from "./FindCare";
 
 const api = vi.hoisted(() => vi.fn());
@@ -43,7 +43,20 @@ const CLINICIANS = [
   },
 ];
 
-function respond(book: (body: unknown, init: RequestInit) => unknown) {
+const place = (days: number, remaining: number) => ({
+  sessionId: `se-${days}`,
+  clinicId: "c-akwa",
+  sessionDate: clock.isoDate(new Date(Date.now() + days * DAY)),
+  startTime: "07:30",
+  endTime: "12:00",
+  capacity: 20,
+  issuedTickets: 20 - remaining,
+  remaining,
+  partOfDay: "MORNING",
+  status: "OPEN",
+});
+
+function respond(book: (body: unknown, init: RequestInit) => unknown, sessions: () => unknown[] = () => []) {
   api.mockImplementation(async (path: string, init: RequestInit & { json?: unknown } = {}) => {
     if (path.startsWith("/patients/me/appointments")) return { appointments: [] };
     if (path === "/clinicians") return { clinicians: CLINICIANS };
@@ -71,6 +84,7 @@ function respond(book: (body: unknown, init: RequestInit) => unknown) {
         ],
       };
     }
+    if (path === "/clinics/c-akwa/sessions") return { sessions: sessions() };
     if (path.includes("/slots")) {
       const ask = new URLSearchParams(path.split("?")[1]);
       const date = ask.get("date");
@@ -118,6 +132,39 @@ describe("FindCare", () => {
     expect(within(list).getByText("Dr Jean-Paul Nkoulou")).toBeInTheDocument();
     // One specialist type only, so no switch; the general queue is Phase 2.
     expect(screen.queryByRole("radiogroup", { name: "Kind of visit" })).not.toBeInTheDocument();
+  });
+
+  it("puts general care first and says when the next places are", async () => {
+    respond(
+      () => ({}),
+      () => [place(0, 0), place(1, 6)],
+    );
+    renderFindCare();
+    const routes = await screen.findByRole("navigation", { name: "Other ways to be seen" });
+    expect(await within(routes).findByText("Next places tomorrow, morning")).toBeInTheDocument();
+    const [first, second] = within(routes).getAllByRole("link");
+    expect(first).toHaveTextContent("See a doctor");
+    expect(first).toHaveAttribute("href", "/find-care/queue");
+    expect(second).toHaveTextContent("Request a procedure");
+  });
+
+  it("says nothing about places when the sessions could not be read", async () => {
+    respond(
+      () => ({}),
+      () => {
+        throw new Error("down");
+      },
+    );
+    renderFindCare();
+    const general = await screen.findByRole("link", { name: /See a doctor/ });
+    await waitFor(() => expect(general).not.toHaveTextContent(/places/));
+    expect(general).not.toHaveTextContent(/full|published/);
+  });
+
+  it("tells how the fee can be paid before booking, without promising mobile money", async () => {
+    respond(() => ({}));
+    renderFindCare();
+    expect(await screen.findByText(/Nothing is charged now\. You can pay at the hospital\. If it takes mobile money/)).toBeInTheDocument();
   });
 
   it("narrows by specialty", async () => {

@@ -128,3 +128,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 ## 2026-12-22 pain lane: working notes leave the repository
 
 - PR 48 merged. `CLAUDE.md` and `CONTRIBUTING.md` are untracked and ignored; the README carries the short version of the contribution rules. No code changed.
+
+## 2026-12-23 pain lane: My visits and the queue ticket
+
+- Branch `feat/visits-new-time-first`, web only. The state is in the handoff, section 8. `components/controls.tsx` gained `RippleButton`; nothing already there changed.
+- The place, patients ahead and estimate disagreed only in the preview. Its `/ticket` route in `mockApi.ts` now follows `core/queue.py::outlook`; the backend was right.
+- A disrupted procedure that gets a new time returns to `BOOKED`, so the patient is asked to confirm it again.
+- Checked: the full web set, and no sideways overflow at ten sizes from 344 to 1440 wide, with synthetic data. Not looked at on screen: reduced motion, a ticket after check-in, and a disrupted procedure. Flutter untouched.

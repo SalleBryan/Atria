@@ -52,7 +52,9 @@ function respond(appointments: unknown[], cancel = vi.fn((_path: string, _body: 
       };
     }
     if (path === "/clinics")
-      return { clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Buea", phone: null, openingHours: null }] };
+      return {
+        clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Buea", phone: "+1 202 555 0147", openingHours: null }],
+      };
     if (path === "/appointment-types") {
       return {
         gridUnitMinutes: 10,
@@ -65,6 +67,7 @@ function respond(appointments: unknown[], cancel = vi.fn((_path: string, _body: 
             bookableBy: "BOTH",
             cancellationWindowMinutes: 1440,
           },
+          { appointmentTypeId: "at-proc", name: "Minor procedure", serviceLine: "PROCEDURE", durationUnits: 6, bookableBy: "STAFF" },
         ],
       };
     }
@@ -129,6 +132,119 @@ describe("Visits", () => {
     renderVisits("/visits/before");
     await screen.findByRole("region", { name: "Visit details" });
     expect(screen.queryByRole("button", { name: "Cancel visit" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Visits that need the patient's answer", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const procedure = (id: string, hours: number, state: string) => ({ ...visit(id, hours, state), appointmentTypeId: "at-proc" });
+
+  it("come first under their own heading, whatever their date", async () => {
+    respond([visit("soon", 30), visit("lost", 90, "DISRUPTED"), procedure("placed", 200, "BOOKED")]);
+    renderVisits();
+    const asking = await screen.findByRole("list", { name: "Needs your answer" });
+    expect(within(asking).getAllByRole("link")).toHaveLength(2);
+    expect(asking).toHaveTextContent(/is no longer available/);
+    expect(asking).toHaveTextContent("Confirm the time");
+    expect(asking).not.toHaveTextContent("Confirmed");
+    expect(within(screen.getByRole("list", { name: "Upcoming visits" })).getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByText(/2 need your answer · 1 upcoming/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Visit details" })).toHaveTextContent("APT-lost");
+  });
+
+  it("have no heading when nothing is asked", async () => {
+    respond([visit("soon", 30)]);
+    renderVisits();
+    await screen.findByRole("list", { name: "Upcoming visits" });
+    expect(screen.queryByText("Needs your answer")).not.toBeInTheDocument();
+    expect(screen.queryByText("Coming up")).not.toBeInTheDocument();
+  });
+
+  it("on a phone the card leads with the answer and still lets the patient cancel", async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      respond([visit("lost", 90, "DISRUPTED")]);
+      renderVisits();
+      const asking = await screen.findByRole("list", { name: "Needs your answer" });
+      expect(within(asking).getByRole("link", { name: "Choose a new time" })).toHaveAttribute("href", "/visits/lost");
+      expect(within(asking).getByRole("link", { name: "Cancel visit" })).toHaveAttribute("href", "/visits/lost?cancel=1");
+      expect(within(asking).queryByRole("link", { name: "Details" })).not.toBeInTheDocument();
+    } finally {
+      window.innerWidth = width;
+    }
+  });
+
+  it("a placed procedure is confirmed from the top of its page, and cannot be moved here", async () => {
+    respond([procedure("placed", 60, "BOOKED")]);
+    const base = api.getMockImplementation() as (path: string, init?: RequestInit) => Promise<unknown>;
+    api.mockImplementation(async (path: string, init: RequestInit = {}) =>
+      path === "/appointments/placed/confirm" ? procedure("placed", 60, "CONFIRMED") : base(path, init),
+    );
+    renderVisits("/visits/placed");
+    const confirm = await screen.findByRole("button", { name: "Confirm the time" });
+    expect(screen.queryByRole("button", { name: "Move visit" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel visit" })).toBeInTheDocument();
+    await userEvent.click(confirm);
+    expect(api).toHaveBeenCalledWith("/appointments/placed/confirm", { method: "POST" });
+  });
+
+  it("after an answer stays on that visit, and says what was done there only", async () => {
+    let list = [visit("soon", 30), visit("lost", 90, "DISRUPTED")];
+    respond([]);
+    const base = api.getMockImplementation() as (path: string, init?: RequestInit) => Promise<unknown>;
+    const tomorrow = clockDate(1);
+    const slot = { startAt: `${tomorrow}T10:00:00Z`, endAt: `${tomorrow}T10:30:00Z` };
+    api.mockImplementation(async (path: string, init: RequestInit = {}) => {
+      if (path.startsWith("/patients/me/appointments")) return { appointments: list };
+      if (path.includes("/slots")) return { days: { [tomorrow]: [slot] } };
+      if (path === "/appointments/lost/reschedule") {
+        const moved = { ...visit("lost", 90), ...slot };
+        list = [visit("soon", 2), moved];
+        return moved;
+      }
+      return base(path, init);
+    });
+    // The list opens on the visit that asks; once answered it is no longer the first.
+    renderVisits();
+    await userEvent.click(await screen.findByRole("button", { name: /11:00/ }));
+    expect(await screen.findByText(/Your reference stays APT-lost/)).toBeInTheDocument();
+    const detail = screen.getByRole("region", { name: "Visit details" });
+    expect(within(detail).getAllByText("APT-lost")).toHaveLength(1);
+    const links = within(screen.getByRole("list", { name: "Upcoming visits" })).getAllByRole("link");
+    await userEvent.click(links[0]!);
+    expect(within(detail).getByText("APT-soon")).toBeInTheDocument();
+    expect(screen.queryByText(/Your reference stays/)).not.toBeInTheDocument();
+  });
+
+  it("a procedure that lost its time sends the patient to the unit, not to times they may not book", async () => {
+    respond([procedure("lost", 60, "DISRUPTED")]);
+    renderVisits("/visits/lost");
+    expect(await screen.findByRole("link", { name: /Call \+1 202 555 0147/ })).toHaveAttribute("href", "tel:+12025550147");
+    expect(screen.queryByRole("button", { name: "Other times" })).not.toBeInTheDocument();
+    expect(api.mock.calls.some(([path]) => String(path).includes("/slots"))).toBe(false);
+  });
+});
+
+describe("Visits with nowhere to come to", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("an account with no visits is shown how to book", async () => {
+    respond([]);
+    renderVisits();
+    expect(await screen.findByRole("heading", { name: "No visits yet" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See a doctor" })).toHaveAttribute("href", "/find-care/queue");
+    expect(screen.getByRole("link", { name: "Find care" })).toHaveAttribute("href", "/find-care");
+  });
+
+  it.each(["PATIENT_CANCELLED", "CLINIC_CANCELLED"])("a %s visit says not to come and gives no start time", async (state) => {
+    respond([visit("gone", 60, state)]);
+    renderVisits("/visits/gone");
+    const detail = await screen.findByRole("region", { name: "Visit details" });
+    expect(detail).toHaveTextContent("You do not need to come for it");
+    expect(detail).toHaveTextContent("WAS AT");
+    expect(detail).not.toHaveTextContent("STARTS");
+    expect(screen.queryByRole("link", { name: "Get directions" })).not.toBeInTheDocument();
   });
 });
 
@@ -199,7 +315,7 @@ describe("A disrupted visit (wave 3)", () => {
       return base(path, init);
     });
     renderVisits("/visits/soon");
-    expect(await screen.findByText(/no longer available/)).toBeInTheDocument();
+    expect(await screen.findByText(/can no longer see you/)).toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: /11:00/ }));
     expect(api).toHaveBeenCalledWith("/appointments/soon/reschedule", { method: "POST", json: { startAt: slot.startAt } });
     expect(await screen.findByText(/Your reference stays APT-soon/)).toBeInTheDocument();

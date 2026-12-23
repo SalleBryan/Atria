@@ -3,7 +3,9 @@
  *
  * A ticket shows the day and part of day, the facility, an arrival window,
  * the place as Nth of M, and that the patient is texted if the queue moves.
- * No doctor is named: one is assigned at check-in. A request holds no time; it
+ * On the day, how many are ahead and when the patient is likely to be seen stand
+ * beside the arrival window; before it they would only look live, so the ticket
+ * says they are coming instead. No doctor is named: one is assigned at check-in. A request holds no time; it
  * says so, shows what was asked, and when declined, why.
  *
  * Both extend the visit detail's Rev A look (Visits.tsx): the hero with its
@@ -175,7 +177,41 @@ function InviteReply({ appointmentId, invite }: { appointmentId: string; invite:
   );
 }
 
-export function TicketDetail({ appointment, actions }: { appointment: Appointment; actions: React.ReactNode }) {
+/** The day of a ticket against the hospital's own calendar. */
+export function ticketDay(from: string, now = new Date()): "before" | "today" | "after" {
+  const day = clock.isoDate(from);
+  const today = clock.isoDate(now);
+  return day === today ? "today" : day > today ? "before" : "after";
+}
+
+/** The live facts, as cells of the ticket's hero. */
+function LiveCells({ outlook }: { outlook: Outlook }) {
+  return (
+    <>
+      <div>
+        <dt>AHEAD OF YOU</dt>
+        <dd>
+          {outlook.next ? "You are next" : outlook.ahead === 0 ? "No one" : outlook.ahead === 1 ? "1 patient" : `${outlook.ahead} patients`}
+        </dd>
+      </div>
+      <div>
+        <dt>SEEN AROUND</dt>
+        <dd>{clock.time(outlook.expectedStartAt)}</dd>
+      </div>
+    </>
+  );
+}
+
+export function TicketDetail({
+  appointment,
+  actions,
+  payment = null,
+}: {
+  appointment: Appointment;
+  actions: React.ReactNode;
+  /** The fee and how it can be paid, when there is one to show. */
+  payment?: React.ReactNode;
+}) {
   const { state } = usePatientData();
   const session = useSession(appointment.sessionId);
   const waitingNow = ticketWaits(appointment.state) || appointment.state === "ARRIVED";
@@ -188,6 +224,9 @@ export function TicketDetail({ appointment, actions }: { appointment: Appointmen
   const checkedIn = ["ARRIVED", "IN_CONSULTATION"].includes(appointment.state);
   const from = appointment.arrivalWindowStart ?? appointment.startAt;
   const until = appointment.arrivalWindowEnd ?? appointment.endAt;
+  const day = ticketDay(from);
+  const live = waitingNow && day === "today" ? outlook : null;
+  const place = session ? `${appointment.position} of ${session.issuedTickets}` : appointment.position;
 
   return (
     <>
@@ -201,7 +240,7 @@ export function TicketDetail({ appointment, actions }: { appointment: Appointmen
             .join(" · ")}
         </p>
         {waiting ? (
-          <dl className="visit-cells">
+          <dl className={`visit-cells${live ? " visit-cells-live" : ""}`}>
             <div>
               <dt>ARRIVE FROM</dt>
               <dd>{clock.time(from)}</dd>
@@ -210,9 +249,22 @@ export function TicketDetail({ appointment, actions }: { appointment: Appointmen
               <dt>UNTIL</dt>
               <dd>{clock.time(until)}</dd>
             </div>
+            {live && <LiveCells outlook={live} />}
             <div>
               <dt>PLACE</dt>
-              <dd>{session ? `${appointment.position} of ${session.issuedTickets}` : appointment.position}</dd>
+              <dd>{place}</dd>
+            </div>
+            <div>
+              <dt>REF</dt>
+              <dd>{appointment.reference}</dd>
+            </div>
+          </dl>
+        ) : live ? (
+          <dl className="visit-cells">
+            <LiveCells outlook={live} />
+            <div>
+              <dt>PLACE</dt>
+              <dd>{place}</dd>
             </div>
             <div>
               <dt>REF</dt>
@@ -236,61 +288,64 @@ export function TicketDetail({ appointment, actions }: { appointment: Appointmen
             </div>
           </dl>
         )}
+        {live && asOf && (
+          <p className="visit-live">
+            <Clock size={14} />
+            Estimated at {clock.time(new Date(asOf).toISOString())}. It updates here.
+          </p>
+        )}
       </div>
 
       <div className="visit-cols">
-        <section className="panel inner-card" aria-labelledby="queue-title">
-          <h3 id="queue-title">{waiting ? "Your place" : "This booking"}</h3>
-          <p className="queue-note">
-            <Clock size={16} />
-            {waiting
-              ? `Come to the ${clinic?.name ?? "outpatient"} desk between ${clock.time(from)} and ${clock.time(until)}. A doctor is assigned when you check in.`
-              : cancelled
-                ? "You no longer have a place in this queue, and you do not need to come for this booking. Take a new place from Find care if you still want to be seen."
-                : checkedIn
-                  ? "You are checked in. A doctor is assigned from the queue as one becomes free."
-                  : "This visit is closed. It stays in your history."}
-          </p>
-          {stale && outlook && asOf && waitingNow ? (
-            <Notice tone="info">
-              We could not refresh your place. It was last updated at {clock.time(new Date(asOf).toISOString())} and may have changed. We
-              keep trying, and come to the desk as planned if you are unsure.
-            </Notice>
-          ) : null}
-          {outlook?.invite && waiting ? <InviteReply appointmentId={appointment.appointmentId} invite={outlook.invite} /> : null}
-          <dl className="facts-list">
-            <div>
-              <dt>Unit</dt>
-              <dd>{clinic?.name ?? "Not listed"}</dd>
-            </div>
-            <div>
-              <dt>Address</dt>
-              <dd>{clinic?.address ?? "Ask the desk"}</dd>
-            </div>
-            <div>
-              <dt>Session</dt>
-              <dd>{session ? `${session.startTime} to ${session.endTime}` : "Loading"}</dd>
-            </div>
-            {outlook && waitingNow ? (
-              <>
-                <div>
-                  <dt>Ahead of you</dt>
-                  <dd>{outlook.next ? "No one, you are next" : outlook.ahead === 1 ? "1 patient" : `${outlook.ahead} patients`}</dd>
-                </div>
-                <div>
-                  <dt>Likely to be seen around</dt>
-                  <dd>{clock.time(outlook.expectedStartAt)}, an estimate that updates here</dd>
-                </div>
-              </>
+        <div className="visit-col">
+          <section className="panel inner-card" aria-labelledby="queue-title">
+            <h3 id="queue-title">{waiting ? "Your place" : "This booking"}</h3>
+            <p className="queue-note">
+              <Clock size={16} />
+              {waiting
+                ? `Come to the ${clinic?.name ?? "outpatient"} desk between ${clock.time(from)} and ${clock.time(until)}. A doctor is assigned when you check in.`
+                : cancelled
+                  ? "You no longer have a place in this queue, and you do not need to come for this booking. Take a new place from Find care if you still want to be seen."
+                  : checkedIn
+                    ? "You are checked in. A doctor is assigned from the queue as one becomes free."
+                    : "This visit is closed. It stays in your history."}
+            </p>
+            {stale && live && asOf ? (
+              <Notice tone="info">
+                We could not refresh your place. It was last updated at {clock.time(new Date(asOf).toISOString())} and may have changed. We
+                keep trying, and come to the desk as planned if you are unsure.
+              </Notice>
             ) : null}
-            {waiting ? (
+            {waiting && day === "before" ? (
+              <p className="queue-note">
+                <Bell size={16} />
+                On the day, this page shows how many are ahead of you and when you are likely to be seen.
+              </p>
+            ) : null}
+            {outlook?.invite && waiting ? <InviteReply appointmentId={appointment.appointmentId} invite={outlook.invite} /> : null}
+            <dl className="facts-list">
               <div>
-                <dt>If the queue moves</dt>
-                <dd>We text you a new arrival time</dd>
+                <dt>Unit</dt>
+                <dd>{clinic?.name ?? "Not listed"}</dd>
               </div>
-            ) : null}
-          </dl>
-        </section>
+              <div>
+                <dt>Address</dt>
+                <dd>{clinic?.address ?? "Ask the desk"}</dd>
+              </div>
+              <div>
+                <dt>Session</dt>
+                <dd>{session ? `${session.startTime} to ${session.endTime}` : "Loading"}</dd>
+              </div>
+              {waiting ? (
+                <div>
+                  <dt>If the queue moves</dt>
+                  <dd>We text you a new arrival time</dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
+          {payment}
+        </div>
 
         <section className="panel inner-card" aria-labelledby="ticket-activity">
           <h3 id="ticket-activity">Activity</h3>
@@ -333,7 +388,11 @@ export function TicketDetail({ appointment, actions }: { appointment: Appointmen
                 <span>
                   <span className="timeline-title">{waiting ? "Watching the queue for you" : status.label}</span>
                   <span className="timeline-sub">
-                    {waiting ? "An SMS if your arrival time moves, and a reminder the day before" : "Thank you for coming"}
+                    {waiting
+                      ? "An SMS if your arrival time moves, and a reminder the day before"
+                      : appointment.state === "NO_SHOW"
+                        ? "No arrival was recorded for this place"
+                        : "Thank you for coming"}
                   </span>
                 </span>
               </li>

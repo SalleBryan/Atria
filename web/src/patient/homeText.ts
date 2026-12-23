@@ -30,17 +30,10 @@ export function dayLong(instant: string | Date, lng: string): string {
   return intl(lng, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(instant));
 }
 
-export function greetingText(t: TFunction, now = new Date()): string {
-  const hour = clock.hour(now);
-  return t(hour < 12 ? "greeting.morning" : hour < 18 ? "greeting.afternoon" : "greeting.evening");
-}
-
-/** The words for "in 2 days", "Tomorrow", "3 h", "Now": same rules as `until` in data.tsx. */
-export function untilText(t: TFunction, instant: string, now = new Date()): string {
-  const minutes = Math.round((new Date(instant).getTime() - now.getTime()) / 60000);
-  const days = Math.round((Date.parse(`${clock.isoDate(instant)}T00:00:00Z`) - Date.parse(`${clock.isoDate(now)}T00:00:00Z`)) / 86400000);
-  if (days >= 2) return t("until.days", { count: days });
-  if (days === 1) return t("until.tomorrow");
-  if (minutes >= 60) return t("until.hours", { count: Math.round(minutes / 60) });
-  return minutes > 0 ? t("until.minutes", { count: minutes }) : t("until.now");
+/** The day in as few words as it takes: "Today", "Tomorrow", else "Fri 25 Dec". */
+export function dayNear(t: TFunction, instant: string, lng: string, now = new Date()): string {
+  const midnight = (at: string | Date) => Date.parse(`${clock.isoDate(at)}T00:00:00Z`);
+  const days = Math.round((midnight(instant) - midnight(now)) / 86400000);
+  if (days === 0) return t("hero.today");
+  return days === 1 ? t("until.tomorrow") : dayShort(instant, lng);
 }

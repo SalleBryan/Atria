@@ -177,7 +177,7 @@ export function specialistTypes(types: AppointmentType[], clinicId: string | nul
 
 export const ZONE = PACK.timezone ?? "Africa/Douala";
 
-interface Loaded {
+export interface Loaded {
   appointments: Appointment[];
   /** Everyone in the directory, so any visit can name its clinician. */
   clinicians: Clinician[];
@@ -338,13 +338,6 @@ export function until(instant: string, now = new Date()): string {
   if (days === 1) return "Tomorrow";
   if (minutes >= 60) return `${Math.round(minutes / 60)} h`;
   return minutes > 0 ? `${minutes} min` : "Now";
-}
-
-export function greeting(now = new Date()): string {
-  const hour = clock.hour(now);
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
 }
 
 /** Local opening hours for the weekday of an instant; keys are 0 for Monday. */

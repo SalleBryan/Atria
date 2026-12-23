@@ -134,7 +134,7 @@ class TestTenantSettings:
 
     def test_an_sms_sender_id_fits_what_networks_carry(self, configured):
         assert patch_tenant({"smsSenderId": "REGIONAL-HOSPITAL"})["statusCode"] == 400
-        assert body_of(patch_tenant({"smsSenderId": "RHBUEA"}))["smsSenderId"] == "RHBUEA"
+        assert body_of(patch_tenant({"smsSenderId": "HOSPITAL"}))["smsSenderId"] == "HOSPITAL"
 
     def test_r4_the_invitation_defaults_are_set_and_checked(self, configured):
         changed = body_of(

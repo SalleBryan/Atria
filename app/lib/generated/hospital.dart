@@ -9,10 +9,8 @@ final Map<String, dynamic> hospitalSpec = jsonDecode(_document) as Map<String, d
 const _document = r'''
 {
   "hospital": {
-    "name": "Regional Hospital Buea",
-    "place": "Buea, South-West Region",
-    "address": "Regional Hospital Buea, Buea, South-West Region",
-    "profile": "A 120-bed regional referral hospital and a teaching hospital of the University of Buea's Faculty of Health Sciences."
+    "name": "Demonstration Hospital",
+    "address": "Demonstration Hospital, South-West Region"
   },
   "units": [
     {
@@ -815,11 +813,11 @@ const _document = r'''
     "qualityProgrammeEnabled": false,
     "ratingAffectsFee": false,
     "guardianConsent": "DESK_OR_GUARDIAN_ACCOUNT",
-    "smsSenderId": "RHBUEA",
+    "smsSenderId": "ATRIA",
     "smsDailyCapXaf": 5000,
     "smsAfterPushMinutes": 3,
-    "emailSenderName": "Regional Hospital Buea",
-    "patientNumberPrefix": "RHB"
+    "emailSenderName": "Demonstration Hospital",
+    "patientNumberPrefix": "DEM"
   },
   "intakeForms": [
     {

@@ -88,7 +88,7 @@ describe("add to calendar", () => {
       clinic: {
         clinicId: "u-rhb-medicine",
         name: "Medical Outpatient Unit",
-        address: "Regional Hospital Buea, Buea",
+        address: "Demonstration Hospital, Example Town",
         phone: null,
         openingHours: null,
       },
@@ -103,7 +103,7 @@ describe("add to calendar", () => {
   });
 
   it("escapes commas in the location, as the format requires", () => {
-    expect(entry).toContain("LOCATION:Medical Outpatient Unit\\, Regional Hospital Buea\\, Buea");
+    expect(entry).toContain("LOCATION:Medical Outpatient Unit\\, Demonstration Hospital\\, Example Town");
   });
 
   it("uses CRLF line endings and a two hour alarm", () => {
@@ -114,7 +114,7 @@ describe("add to calendar", () => {
 
 describe("the calendar links", () => {
   const joined = {
-    clinic: { clinicId: "u-rhb-medicine", name: "Medical Outpatient Unit", address: "Buea", phone: null, openingHours: null },
+    clinic: { clinicId: "u-rhb-medicine", name: "Medical Outpatient Unit", address: "Example Town", phone: null, openingHours: null },
   };
 
   it("fills in Google Calendar's new event in UTC", () => {
@@ -122,7 +122,7 @@ describe("the calendar links", () => {
     expect(link.origin).toBe("https://calendar.google.com");
     expect(link.searchParams.get("action")).toBe("TEMPLATE");
     expect(link.searchParams.get("dates")).toBe("20260926T090000Z/20260926T093000Z");
-    expect(link.searchParams.get("location")).toBe("Medical Outpatient Unit, Buea");
+    expect(link.searchParams.get("location")).toBe("Medical Outpatient Unit, Example Town");
     expect(link.searchParams.get("details")).toContain("APT-4958");
   });
 

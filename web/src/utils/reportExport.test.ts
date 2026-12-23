@@ -121,7 +121,7 @@ describe("AtriaWorkbook", () => {
       kicker: "Weekly report",
       title: "General Outpatient Department",
       code: "ATR-RPT · Weekly report",
-      meta: [{ label: "Hospital", value: "Regional Hospital Buea" }],
+      meta: [{ label: "Hospital", value: "Demonstration Hospital" }],
     });
     const page = book.sheet("Summary", [30, 12]);
     page.heading("01", "How visits ended");
@@ -142,7 +142,7 @@ describe("AtriaWorkbook", () => {
     expect(words).toContain("General Outpatient Department");
     expect((banner.fill as ExcelJS.FillPattern).fgColor?.argb).toBe(`FF${INK.p800.slice(1)}`);
     const details = (sheet.getCell("B5").value as ExcelJS.CellRichTextValue).richText.map((r) => r.text).join("");
-    expect(details).toContain("Regional Hospital Buea");
+    expect(details).toContain("Demonstration Hospital");
     const label = sheet.getCell(head, 2);
     expect(label.value).toBe("FIGURE");
     expect((label.fill as ExcelJS.FillPattern).fgColor?.argb).toBe(`FF${INK.tint.slice(1)}`);

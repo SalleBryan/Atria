@@ -2,10 +2,8 @@
 // Do not edit. Change the Python spec and run `python spec/generate.py`.
 
 export const HOSPITAL = {
-  "name": "Regional Hospital Buea",
-  "place": "Buea, South-West Region",
-  "address": "Regional Hospital Buea, Buea, South-West Region",
-  "profile": "A 120-bed regional referral hospital and a teaching hospital of the University of Buea's Faculty of Health Sciences."
+  "name": "Demonstration Hospital",
+  "address": "Demonstration Hospital, South-West Region"
 } as const;
 
 export const UNITS = [
@@ -814,11 +812,11 @@ export const TENANT_SETTINGS = {
   "qualityProgrammeEnabled": false,
   "ratingAffectsFee": false,
   "guardianConsent": "DESK_OR_GUARDIAN_ACCOUNT",
-  "smsSenderId": "RHBUEA",
+  "smsSenderId": "ATRIA",
   "smsDailyCapXaf": 5000,
   "smsAfterPushMinutes": 3,
-  "emailSenderName": "Regional Hospital Buea",
-  "patientNumberPrefix": "RHB"
+  "emailSenderName": "Demonstration Hospital",
+  "patientNumberPrefix": "DEM"
 } as const;
 
 export const INTAKE_FORMS = [

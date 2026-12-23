@@ -53,7 +53,9 @@ function respond(appointments: unknown[], cancel = vi.fn((_path: string, _body: 
     }
     if (path === "/clinics")
       return {
-        clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Buea", phone: "+1 202 555 0147", openingHours: null }],
+        clinics: [
+          { clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Example Town", phone: "+1 202 555 0147", openingHours: null },
+        ],
       };
     if (path === "/appointment-types") {
       return {

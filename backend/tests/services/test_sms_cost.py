@@ -335,7 +335,7 @@ def gateway(monkeypatch):
 @pytest.fixture
 def on_mtn(ticket):
     repository, fakes = ticket
-    set_tenant(repository, smsSenderId="RHBUEA")
+    set_tenant(repository, smsSenderId="HOSPITAL")
     repository.update_existing(
         keys.person(jobs.PERSON), set_values={"phoneE164": MTN}, what="person"
     )
@@ -349,7 +349,7 @@ class TestSmspro:
         move(repository, "2026-03-01T18:30:00Z")
         assert fakes["sns"].published == []
         (call,) = calls
-        assert (call["path"], call["to"], call["from"]) == ("/api/v1/messages", MTN, "RHBUEA")
+        assert (call["path"], call["to"], call["from"]) == ("/api/v1/messages", MTN, "HOSPITAL")
         assert call["headers"]["Authorization"] == "Bearer key-for-tests"
         assert repository.get(keys.sms_spend(TENANT, "2026-03-01"))["spentXaf"] == 13
 

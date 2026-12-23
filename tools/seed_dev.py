@@ -1,4 +1,4 @@
-"""Seed the development tenant as the Regional Hospital Buea (FR-TEN-08).
+"""Seed the development tenant with the demonstration hospital (FR-TEN-08).
 
 Writes the region pack exactly as the specification defines it, the tenant
 with its agreed settings, the hospital's outpatient units, the fee bands, the
@@ -34,8 +34,8 @@ from atria_spec import hospital
 from atria_spec.region_packs import region_pack
 from boto3.dynamodb.conditions import Attr, Key
 
-# Everything below comes from atria_spec.hospital: the Regional Hospital
-# Buea's units as the public record describes them, the agreed fee bands and
+# Everything below comes from atria_spec.hospital: the
+# demonstration hospital's units, the agreed fee bands and
 # appointment types, and an invented staff.
 CLINICS = {unit["clinicId"]: unit for unit in hospital.UNITS}
 APPOINTMENT_TYPES = {t["appointmentTypeId"]: t for t in hospital.APPOINTMENT_TYPES}

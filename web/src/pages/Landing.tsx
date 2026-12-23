@@ -107,7 +107,7 @@ export function Landing() {
                 <span className="landing-trust-icon" aria-hidden="true">
                   <Pin size={13} />
                 </span>
-                {TENANT.name} · {TENANT.place}
+                {TENANT.name}
               </li>
             </ul>
           </section>

@@ -411,7 +411,7 @@
 .care-home .needs-time {
   border: 0;
   border-radius: 32px;
-  background: #fff3df;
+  background: var(--tone-ask-container);
   box-shadow: none;
 }
 .care-home .needs-time-action {
@@ -917,4 +917,26 @@
   .care-ring {
     display: none;
   }
+}
+
+/* Status chips in the app: one container and one ink for each tone (tokens.css). */
+body:has(.care-app) .chip-confirmed {
+  color: var(--tone-good-ink);
+  background: var(--tone-good-container);
+}
+body:has(.care-app) .chip-awaiting {
+  color: var(--tone-ask-ink);
+  background: var(--tone-ask-container);
+}
+body:has(.care-app) .chip-cancelled {
+  color: var(--tone-stop-ink);
+  background: var(--tone-stop-container);
+}
+body:has(.care-app) .chip-booked {
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+body:has(.care-app) .chip-neutral {
+  color: var(--ink-650);
+  background: var(--care-ground);
 }

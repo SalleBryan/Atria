@@ -474,7 +474,7 @@ function Crumbs({ back, text }: { back: string; text: string }) {
 }
 
 /** The patient's intake answers, for the assigned clinician only (FR-PRV-10). */
-function PatientAnswers({ appointmentId }: { appointmentId: string }) {
+export function PatientAnswers({ appointmentId }: { appointmentId: string }) {
   const [care, setCare] = useState<CareContext | null | "failed">(null);
   useEffect(() => {
     let live = true;

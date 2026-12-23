@@ -1,0 +1,63 @@
+{
+  "list": "Your visits",
+  "visit": "Visit",
+  "ready": "Here",
+  "withYou": "With you",
+  "seen": "Seen",
+  "now": {
+    "with": "With you now",
+    "ready": "Ready for you",
+    "next": "Next, not here yet",
+    "nextLate_one": "Next, {{count}} min late",
+    "nextLate_other": "Next, {{count}} min late"
+  },
+  "act": {
+    "start": "Start consultation",
+    "complete": "Complete visit",
+    "here": "They are here"
+  },
+  "call": {
+    "tag": "The queue",
+    "title": "Call your next patient",
+    "body": "The queue shows who has arrived and whose turn it is. The patient you call opens here.",
+    "open": "Open the queue"
+  },
+  "show": {
+    "see": "To see",
+    "seen": "Seen",
+    "all": "All"
+  },
+  "answers": {
+    "title": "Answers before the visit",
+    "who": "Only you and the patient read these",
+    "show": "Show",
+    "hide": "Hide"
+  },
+  "none": {
+    "today": "Your patients for today will be here",
+    "day": "Nobody is booked with you on {{day}}",
+    "body": "Each visit booked with you appears here, with a button to start the consultation. Patients can book only in the hours you are available.",
+    "queueBody": "Patients you call from the queue are listed on the day you see them.",
+    "hours": "See your hours"
+  },
+  "done": {
+    "title": "You have seen everyone booked today",
+    "body": "New visits booked for today will appear here.",
+    "check_one": "One visit ended with no arrival recorded. Say whether they came.",
+    "check_other": "{{count}} visits ended with no arrival recorded. Say whether they came.",
+    "tomorrow": "See tomorrow"
+  },
+  "empty": {
+    "see": "Nobody is left to see",
+    "seeBody": "New visits booked for today will appear here.",
+    "last": "Nobody after this patient",
+    "lastBody": "New visits booked for today will appear here.",
+    "queueBody": "The next patient comes from the queue.",
+    "seen": "Nobody seen yet today",
+    "seenBody": "Visits you complete are kept here.",
+    "check": "Nothing left to check",
+    "checkBody": "Visits that end with no arrival recorded are asked about here.",
+    "all": "No visits",
+    "allBody": "Visits for this day will be listed here."
+  }
+}

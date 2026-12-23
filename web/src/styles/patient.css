@@ -691,7 +691,7 @@
   gap: 14px 16px;
   align-items: center;
   padding: 18px 20px;
-  border: 1.5px solid color-mix(in srgb, var(--status-awaiting) 42%, transparent);
+  border: 1.5px solid rgba(217, 131, 36, 0.42);
   border-radius: 26px;
   background: linear-gradient(150deg, rgba(255, 248, 236, 0.98), rgba(253, 236, 209, 0.92));
   box-shadow: 0 4px 18px rgba(155, 94, 14, 0.12);
@@ -873,7 +873,7 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--status-confirmed-ink);
-  background: color-mix(in srgb, var(--status-confirmed) 16%, transparent);
+  background: rgba(14, 156, 107, 0.16);
   animation: pop-in var(--move-fast) both;
 }
 .care-now-go {
@@ -966,7 +966,7 @@
 }
 .tone-green {
   color: var(--status-confirmed);
-  background: color-mix(in srgb, var(--status-confirmed) 18%, transparent);
+  background: rgba(14, 156, 107, 0.18);
 }
 .tone-violet {
   color: #7c7bf0;
@@ -974,11 +974,11 @@
 }
 .tone-amber {
   color: var(--status-awaiting);
-  background: color-mix(in srgb, var(--status-awaiting) 18%, transparent);
+  background: rgba(217, 131, 36, 0.18);
 }
 .tone-red {
   color: var(--status-cancelled);
-  background: color-mix(in srgb, var(--status-cancelled) 14%, transparent);
+  background: rgba(214, 72, 90, 0.14);
 }
 .quick-title {
   font-family: var(--font-display);
@@ -1115,15 +1115,15 @@
 }
 .chip-confirmed {
   color: #0b7f56;
-  background: color-mix(in srgb, var(--status-confirmed) 18%, transparent);
+  background: rgba(14, 156, 107, 0.18);
 }
 .chip-awaiting {
   color: var(--status-awaiting-ink);
-  background: color-mix(in srgb, var(--status-awaiting) 18%, transparent);
+  background: rgba(217, 131, 36, 0.18);
 }
 .chip-cancelled {
   color: var(--status-cancelled-ink);
-  background: color-mix(in srgb, var(--status-cancelled) 14%, transparent);
+  background: rgba(214, 72, 90, 0.14);
 }
 .chip-neutral {
   color: var(--ink-650);
@@ -1809,12 +1809,7 @@
 }
 .connection-banner {
   pointer-events: auto;
-  background:
-    linear-gradient(
-      color-mix(in srgb, var(--status-cancelled) 10%, transparent),
-      color-mix(in srgb, var(--status-cancelled) 10%, transparent)
-    ),
-    var(--surface-white);
+  background: linear-gradient(rgba(214, 72, 90, 0.1), rgba(214, 72, 90, 0.1)), var(--surface-white);
   box-shadow: 0 10px 26px rgba(13, 27, 52, 0.16);
   animation:
     rise var(--move-fast) both,
@@ -1844,7 +1839,7 @@
   transition: background var(--fade-fast);
 }
 .connection-retry:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--status-cancelled) 10%, transparent);
+  background: rgba(214, 72, 90, 0.1);
 }
 .connection-retry:disabled {
   opacity: 0.6;

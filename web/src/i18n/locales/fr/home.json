@@ -3,6 +3,7 @@
   "welcome": "Bienvenue",
   "summary": {
     "loading": "Chargement de vos visites",
+    "upcoming_zero": "Rien de prévu pour l'instant",
     "upcoming_one": "{{count}} visite à venir",
     "upcoming_other": "{{count}} visites à venir",
     "reminder": "rappel {{day}}",
@@ -30,12 +31,47 @@
     "emptyBody": "Choisissez un médecin, un jour et réservez un créneau. Un SMS vous le rappelle la veille.",
     "findCare": "Trouver des soins"
   },
+  "newTime": {
+    "title_one": "Votre visite a besoin d'un nouvel horaire",
+    "title_other": "{{count}} visites ont besoin d'un nouvel horaire",
+    "body": "{{doctor}} ne peut plus vous recevoir {{day}} à {{time}}. Merci de ne pas venir à cette heure.",
+    "bodySeveral": "Ces horaires ne sont plus valables. Merci de ne pas vous y présenter.",
+    "was": "Était prévue {{day}}, {{time}}",
+    "choose": "Choisir un nouvel horaire",
+    "see": "Voir quoi faire",
+    "all": "Voir les {{count}}"
+  },
+  "doctor": {
+    "title": "Voir un médecin",
+    "titleToday": "Voir un médecin aujourd'hui",
+    "held": "Vous avez une place aujourd'hui",
+    "checking": "Vérification des séances du jour",
+    "failed": "Prenez une place dans la file des consultations externes. Les séances du jour n'ont pas pu être vérifiées.",
+    "running": {
+      "MORNING": "Séance du matin, ouverte jusqu'à {{end}}",
+      "AFTERNOON": "Séance de l'après-midi, ouverte jusqu'à {{end}}",
+      "EVENING": "Séance du soir, ouverte jusqu'à {{end}}"
+    },
+    "coming": {
+      "MORNING": "Séance du matin, {{start}} à {{end}}",
+      "AFTERNOON": "Séance de l'après-midi, {{start}} à {{end}}",
+      "EVENING": "Séance du soir, {{start}} à {{end}}"
+    },
+    "places_one": "{{count}} place libre",
+    "places_other": "{{count}} places libres",
+    "todayFull": "Complet aujourd'hui.",
+    "todayOver": "Plus de séance aujourd'hui.",
+    "next": "Prochaine : {{day}}, {{start}} à {{end}}",
+    "allFull": "Toutes les séances publiées sont complètes. L'accueil peut vous renseigner sur les prochaines.",
+    "none": "Aucune séance n'est encore publiée. L'accueil peut vous ajouter à votre arrivée."
+  },
   "quick": {
     "label": "Actions rapides",
     "findSub": "Trouver un créneau",
     "again": "Reprendre rendez-vous",
     "againFirst": "Après votre première visite",
     "visits": "Mes visites",
+    "pastVisits_zero": "Aucune pour l'instant",
     "pastVisits_one": "{{count}} visite passée",
     "pastVisits_other": "{{count}} visites passées",
     "reminders": "Rappels",

@@ -978,9 +978,10 @@ def test_the_queue_routes_exist(synthesised: cdk.App) -> None:
         ("/clinics/{id}/queue-policy", "PATCH"),
         ("/clinics/{id}/queue-policy", "GET"),
         ("/sessions/{id}/policy", "PATCH"),
-        ("/procedure-requests", "POST"),
     ):
         assert route in served
+    # Patients no longer request procedures (ADR 0025).
+    assert ("/procedure-requests", "POST") not in served
 
 
 def test_no_stack_imports_the_dependency_layer(synthesised: cdk.App) -> None:

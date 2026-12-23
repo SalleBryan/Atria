@@ -112,7 +112,7 @@ Run exactly what CI runs before every push:
 ## 11. Product and domain rules
 - General consultations are a session queue shown as a place and an arrival window ("Outpatient queue, place 15", "Arrive
   between 10:22 and 10:52"). Never lead with a big queue number. A doctor is assigned at check-in. Web and app match.
-- Specialist visits are booked by time with a named clinician. Procedures are requested by patients and placed by staff.
+- Specialist visits are booked by time with a named clinician. Procedures are booked by staff and confirmed by the patient; patients cannot request one (ADR 0025).
 - Waits read in minutes only below an hour, then hours and minutes, then days.
 - Ratings never change a fee in Cameroon (ONMC code; the Cameroon region pack refuses the tenant flag).
 - Wording: clinics are "units", the organisation is the "healthcare institution"; the tenant is the Regional Hospital of Buea

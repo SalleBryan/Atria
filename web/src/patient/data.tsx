@@ -112,8 +112,6 @@ export interface AppointmentType {
   minNoticeMinutes: number | null;
   maxAdvanceDays: number | null;
   cancellationWindowMinutes: number | null;
-  /** Lets a patient request it (a procedure). */
-  patientRequestable?: boolean | null;
   /** The units that offer it; absent, every unit on its line. */
   clinicIds?: string[] | null;
   /** The questions asked when it is booked (FR-BKG-15), as they stand now. */

@@ -517,7 +517,6 @@ export const APPOINTMENT_TYPES = [
     "durationUnits": 6,
     "bufferUnits": 2,
     "bookableBy": "STAFF",
-    "patientRequestable": true,
     "feeBandId": "fb-minor-procedure",
     "clinicIds": [
       "u-rhb-surgery",
@@ -533,7 +532,6 @@ export const APPOINTMENT_TYPES = [
     "durationUnits": 9,
     "bufferUnits": 3,
     "bookableBy": "STAFF",
-    "patientRequestable": true,
     "feeBandId": "fb-major-procedure",
     "clinicIds": [
       "u-rhb-surgery",

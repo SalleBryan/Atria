@@ -1,6 +1,6 @@
 # 0005. Procedures are staff-sized
 
-Status: accepted
+Status: accepted, its first sentence replaced by [ADR 0025](0025-staff-book-procedures.md)
 Source: AD-05 in the Technical Document (ATR-TD-001, section 3)
 
 ## Decision

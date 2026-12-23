@@ -1675,8 +1675,7 @@ paths:
       summary: A new appointment type, without a release (FR-ADM-06)
       description: |
         Permission appointment_type.manage. A GENERAL type is queued and has
-        no duration; a PROCEDURE is booked by STAFF and may be
-        patientRequestable. feeBandId must be one of the tenant's bands;
+        no duration; a PROCEDURE is booked by STAFF. feeBandId must be one of the tenant's bands;
         clinicIds, where given, limits it to those units (FR-TEN-02).
       requestBody:
         required: true
@@ -2486,42 +2485,11 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
-  /procedure-requests:
-    post:
-      tags: [Queue and requests]
-      operationId: requestProcedure
-      summary: A patient asks for a procedure; no time is held (FR-BKG-14)
-      description: |
-        Permission procedure.request. Only a type the unit offers to be
-        requested. The request is an appointment in REQUESTED on the unit's
-        inbox; the patient follows it in their visits.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [clinicId, appointmentTypeId]
-              properties:
-                clinicId: { type: string }
-                appointmentTypeId: { type: string }
-                note: { type: string, maxLength: 500 }
-      responses:
-        "201":
-          description: The request.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Appointment" }
-        "400": { $ref: "#/components/responses/Invalid" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
   /clinics/{id}/requests:
     get:
       tags: [Queue and requests]
       operationId: listRequests
-      summary: The unit's inbox of procedure requests waiting (FR-STF-15)
+      summary: The procedure requests made before ADR 0025 and still waiting (FR-STF-15)
       description: Permission procedure.size_and_place at clinic scope.
       parameters:
         - name: id
@@ -2985,7 +2953,6 @@ components:
         durationUnits: { type: [integer, "null"], minimum: 1, maximum: 48 }
         bufferUnits: { type: integer, minimum: 0, maximum: 12 }
         bookableBy: { type: string, enum: [PATIENT, STAFF, BOTH] }
-        patientRequestable: { type: boolean }
         minNoticeMinutes: { type: integer }
         maxAdvanceDays: { type: integer }
         cancellationWindowMinutes: { type: integer }
@@ -3471,7 +3438,7 @@ components:
         arrivalWindowEnd: { type: [string, "null"], format: date-time }
         requestNote:
           type: [string, "null"]
-          description: What the patient wrote when requesting a procedure (FR-BKG-14).
+          description: What the patient wrote when requesting a procedure, before ADR 0025 ended requests.
         declineReason:
           type: [string, "null"]
           description: Why staff declined a procedure request; the patient reads it.

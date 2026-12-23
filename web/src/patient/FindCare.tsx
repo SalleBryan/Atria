@@ -367,17 +367,16 @@ export function FindCare() {
             {specialty ? ` in ${specialty.toLowerCase()}` : " you can book"}
           </p>
         </header>
-        {/* The other two lines (FR-BKG-09). General care comes first: it is where to start without knowing
-            which specialist to see. A procedure is for someone who was already told they need one. */}
-        <nav className="find-routes" aria-label="Other ways to be seen">
-          {queue && <GeneralCare sessions={queueSessions} failed={queueFailed} />}
-          <Link to="/find-care/request" className="find-route">
-            <Stethoscope size={16} />
-            <span className="find-route-title">Request a procedure</span>
-            <ChevronRight size={15} />
-          </Link>
-        </nav>
-        <h2 className="find-or">Or choose a specialist</h2>
+        {/* The general line (FR-BKG-09) comes first: it is where to start without knowing which specialist to
+            see. A procedure is booked by staff (ADR 0025), so it is not offered here. */}
+        {queue && (
+          <>
+            <nav className="find-routes" aria-label="Other ways to be seen">
+              <GeneralCare sessions={queueSessions} failed={queueFailed} />
+            </nav>
+            <h2 className="find-or">Or choose a specialist</h2>
+          </>
+        )}
         <SearchSuggest
           label="Search clinicians or specialties"
           placeholder="Search clinicians or specialties"

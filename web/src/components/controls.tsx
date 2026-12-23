@@ -102,7 +102,7 @@ interface Ripple {
  * button's own coordinates, because the screen may be zoomed to fit
  * (src/layout/fit.ts) and the pointer arrives in the window's.
  */
-function useRipples() {
+export function useRipples() {
   const [ripples, setRipples] = useState<Ripple[]>([]);
   const next = useRef(0);
   const timers = useRef(new Set<number>());

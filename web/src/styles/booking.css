@@ -368,6 +368,13 @@
   font-size: 16px;
   white-space: nowrap;
 }
+.detail-pay {
+  position: relative;
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
 .detail-bio {
   margin: 15px 0 0;
   font-size: 13px;
@@ -1348,8 +1355,12 @@
     width: 100%;
   }
   .detail-facts > div {
-    flex: 1;
-    padding: 10px 6px;
+    flex: 1 1 auto;
+    padding: 10px 4px;
+  }
+  .detail-facts dd {
+    font-size: 14px;
+    white-space: nowrap;
   }
   /* Seven days never squeeze into a phone: the strip scrolls sideways, each day a thumb wide. */
   /* Snapping honours the padding only through scroll-padding: without it the
@@ -1407,15 +1418,110 @@
 
 /* The other two lines on Find care (FR-BKG-09), and their pages (JoinQueue.tsx). */
 .find-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* General care first: the one filled choice on the screen, deeper than a
+   selection so its small text keeps its contrast. */
+.find-general {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: calc(10px + 4px * var(--tall)) 16px;
+  overflow: hidden;
+  border-radius: 24px;
+  color: #ffffff;
+  text-decoration: none;
+  background: linear-gradient(140deg, var(--blue-600), var(--blue-800));
+  box-shadow: var(--shadow-primary);
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    box-shadow var(--fade);
+}
+.find-general > svg {
+  flex: none;
+}
+.find-general::before,
+.queue-facts-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity var(--fade-fast);
+}
+.find-general:hover::before,
+.queue-facts-head:hover::before {
+  opacity: 0.08;
+}
+.find-general:focus-visible::before,
+.find-general:active::before,
+.queue-facts-head:focus-visible::before,
+.queue-facts-head:active::before {
+  opacity: 0.1;
+}
+.find-general:active {
+  border-radius: 14px;
+  transform: scale(0.98);
+}
+.find-general-icon {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.find-general-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.find-general-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: -0.014em;
+}
+.find-general-sub {
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.find-general-when {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 18px;
+  animation: fade-in var(--fade) both;
+}
+.find-general-when > svg {
+  flex: none;
+}
+.find-or {
+  margin: 2px 0 -4px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ink-primary);
 }
 .find-route {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  min-height: 40px;
+  padding: 0 16px;
   border: 1px solid var(--line-hairline);
   border-radius: 16px;
   color: var(--blue-700);
@@ -1431,21 +1537,38 @@
 .find-route:active {
   transform: scale(0.98);
 }
-.find-route > span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.find-route > svg {
+  flex: none;
 }
 .find-route-title {
+  flex: 1;
   font-size: 13px;
   font-weight: 600;
 }
-.find-route-sub {
-  overflow: hidden;
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* A short laptop window: the two lines share a row, so the clinicians keep the height they had. */
+@media (min-width: 768px) and (max-height: 700px) {
+  .find-routes {
+    flex-direction: row;
+  }
+  .find-general {
+    flex: 1;
+    gap: 12px;
+    padding: 8px 14px;
+  }
+  .find-general-icon,
+  .find-general-sub,
+  .find-route > svg:last-child,
+  .find-or {
+    display: none;
+  }
+  .find-general-when {
+    margin-top: 0;
+  }
+  .find-route {
+    flex: none;
+    width: 118px;
+    padding: 0 12px;
+  }
 }
 .queue-page {
   grid-template-columns: minmax(0, 720px);
@@ -1481,6 +1604,114 @@
   flex: none;
   margin-top: 2px;
   color: var(--blue-600);
+}
+.queue-facts {
+  flex: none;
+  overflow: hidden;
+  border-radius: 18px;
+  color: var(--ink-650);
+  background: var(--surface-field);
+}
+.queue-facts-head {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+.queue-facts-head > svg,
+.queue-facts-more svg {
+  flex: none;
+  color: var(--blue-600);
+}
+.queue-facts-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.queue-facts-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--ink-primary);
+}
+.queue-facts-sub {
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.queue-facts-turn {
+  display: grid;
+  color: var(--blue-600);
+  transition: transform var(--move-fast);
+}
+.queue-facts-open .queue-facts-turn {
+  transform: rotate(90deg);
+}
+/* The rest unfolds on the spring; folded, it is out of reach of the keyboard and screen readers too. */
+.queue-facts-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--move),
+    opacity var(--fade),
+    visibility var(--fade);
+}
+.queue-facts-open .queue-facts-more {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+.queue-facts-more > ul {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.queue-facts-more li {
+  display: flex;
+  gap: 12px;
+  padding: 4px 14px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.queue-facts-more svg {
+  margin-top: 2px;
+}
+.queue-next,
+.queue-none {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+.queue-next > svg {
+  flex: none;
+  color: var(--blue-600);
+}
+.queue-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.queue-day-head > .dialog-label,
+.queue-panel > .queue-part-label {
+  margin: 0;
 }
 .queue-sessions {
   display: flex;
@@ -1568,8 +1799,72 @@
   margin: 0 0 12px;
 }
 @media (max-width: 767px) {
-  .find-routes {
-    grid-template-columns: minmax(0, 1fr);
+  .find-general,
+  .find-route {
+    min-height: var(--touch-target-min);
+  }
+  /* The day picker's arrows and the kinds of visit are a thumb wide. The month takes two lines beside them. */
+  .find-detail .week-nav {
+    gap: 0;
+  }
+  .find-detail .week-nav > span {
+    text-align: center;
+    line-height: 16px;
+  }
+  .find-detail .week-nav .icon-button {
+    flex: none;
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+  .find-detail .row-head h3 {
+    white-space: nowrap;
+  }
+  .type-option {
+    height: auto;
+    min-height: var(--touch-target-min);
+    padding: 4px 8px;
+  }
+
+  /* See a doctor and Request a procedure, as the specialist's booking: the
+     page scrolls, and the action stays at the bottom in place of the
+     navigation, which the back button leads to. */
+  .patient-app:has(.queue-page) .bottom-nav {
+    display: none;
+  }
+  .patient-main:has(> .queue-page) {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+  .queue-page > .queue-panel {
+    gap: 12px;
+    min-height: calc(100dvh - 34px - env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+  .queue-page .square-button {
+    flex: none;
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+    border-radius: 15px;
+  }
+  .queue-page .queue-dock {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 5;
+    padding: 14px 16px;
+    border-color: #ffffff;
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.94));
+    box-shadow: 0 12px 30px rgba(16, 42, 94, 0.16);
+  }
+  .queue-page .dock-row {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .queue-page .dock-title {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .queue-page .dock-button {
+    flex: none;
+    width: auto;
+    padding: 0 20px;
   }
   .queue-session {
     grid-template-columns: minmax(0, 1fr) auto;

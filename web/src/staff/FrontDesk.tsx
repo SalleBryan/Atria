@@ -1,18 +1,17 @@
 /**
- * The receptionist's day (redesigned 2026-12-23): who is still to come, who is
- * here, and who never showed.
+ * The receptionist's day (redesigned 2026-12-23, and again the same day from
+ * the owner's notes): who is still to come, who is here, and who never showed.
  *
- * It works like a list of chats, which everyone at a desk already knows: one
- * search, a row of filters with counts, and a list to run an eye down. On a
- * wide screen the person chosen stays open beside it; on a phone the next
- * arrival sits on top and a row opens the visit. Arrival, the thing the desk
- * does most, is one press from every row.
+ * Everything stands apart: a tile for each day, a tab for each group, and a
+ * card for each visit with its own button, never rows packed in one box. On a
+ * phone the next arrival is the blue card at the head of the list, and booking
+ * is in the bar, so nothing floats over a button. On a wide screen the person
+ * chosen stays open beside the list.
  *
- * The four figure tiles are gone: the filters carry the counts that lead
- * somewhere. Moving and cancelling stay on the visit itself.
+ * Moving and cancelling stay on the visit itself.
  */
 
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -21,7 +20,7 @@ import { startPolling } from "../api/network";
 import { Notice, RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { EmptyState } from "../components/EmptyState";
-import { Bell, Calendar, Check, ChevronLeft, ChevronRight, Close, Plus, Pulse, Search, User, Users } from "../components/icons";
+import { Bell, Calendar, Check, ChevronLeft, ChevronRight, Clock, Close, Plus, Pulse, Search, User, Users } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { rank, SearchSuggest } from "../components/SearchSuggest";
@@ -34,6 +33,7 @@ import {
   isDate,
   joinDirectory,
   minutesOf,
+  mondayOf,
   noonOf,
   patientName,
   reminderAt,
@@ -53,6 +53,8 @@ const REFRESH_MS = 60_000;
 
 type Show = "due" | "here" | "check" | "all";
 const SHOWS: readonly Show[] = ["due", "here", "check", "all"];
+/** The tabs. "check" is a question with a card of its own, there only while it has someone to ask about. */
+const TABS = ["due", "here", "all"] as const;
 
 export function FrontDesk({ me }: { me: Me }) {
   const { t, i18n } = useTranslation("desk");
@@ -70,6 +72,12 @@ export function FrontDesk({ me }: { me: Me }) {
   useEffect(() => startPolling(() => reload(true), REFRESH_MS), [reload]);
 
   const [query, setQuery] = useState("");
+  // A phone keeps the search behind its button until it is asked for.
+  const [searching, setSearching] = useState(false);
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (searching) top.current?.querySelector("input")?.focus();
+  }, [searching]);
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -97,10 +105,7 @@ export function FrontDesk({ me }: { me: Me }) {
         return rank([named(a), a.reference, doctor(clinician, ""), type?.name ?? ""].join(" "), words) > 0;
       })
     : day[show];
-  // On a phone the next arrival is the card above the list, so it is not listed twice.
-  const lead = phone && isToday && !words && show === "due" ? day.next : undefined;
-  const rows = lead ? listed.filter((a) => a !== lead) : listed;
-  const pages = usePages(rows, PAGE_ROWS, `${date}|${show}|${chosen}|${words}`);
+  const pages = usePages(listed, PAGE_ROWS, `${date}|${show}|${chosen}|${words}`);
   const selected =
     day.all.find((a) => a.appointmentId === params.get("visit")) ??
     (isToday && !words && (show === "due" || show === "all") ? day.next : undefined) ??
@@ -162,21 +167,11 @@ export function FrontDesk({ me }: { me: Me }) {
       groups={[{ id: "clinicians", label: t("search.clinicians"), icon: User, items: clinicians }]}
     />
   );
-  const dayControl = (
-    <div className="desk-day">
-      <RippleButton className="icon-button" aria-label={t("day.previous")} onClick={() => toDay(shiftDate(date, -1))}>
-        <ChevronLeft size={20} />
-      </RippleButton>
-      <h1>{isToday ? t("day.today", { day: dayShort(noonOf(date), lng) }) : dayShort(noonOf(date), lng)}</h1>
-      <RippleButton className="icon-button" aria-label={t("day.next")} onClick={() => toDay(shiftDate(date, 1))}>
-        <ChevronRight size={20} />
-      </RippleButton>
-      {!isToday && (
-        <RippleButton className="account-change desk-today" onClick={() => toDay(null)}>
-          {t("day.back")}
-        </RippleButton>
-      )}
-    </div>
+  const heading = <h1>{isToday ? t("day.today", { day: dayShort(noonOf(date), lng) }) : dayShort(noonOf(date), lng)}</h1>;
+  const backToToday = !isToday && (
+    <RippleButton className="desk-today" onClick={() => toDay(null)}>
+      {t("day.back")}
+    </RippleButton>
   );
   const pickDay = <DatePickerMenu value={date} label={t("day.pick")} buttonClass="icon-button" align="end" onChange={toDay} />;
   const toWeek = (
@@ -190,23 +185,51 @@ export function FrontDesk({ me }: { me: Me }) {
     <div className="desk">
       {phone ? (
         <>
-          <header className="care-bar">
-            <span className="care-logo" aria-hidden="true">
-              <Pulse size={20} />
-            </span>
-            <span className="care-wordmark">ATRIA</span>
+          <header className="care-bar" ref={top}>
+            {searching ? (
+              <>
+                {search}
+                <RippleButton
+                  className="icon-button"
+                  aria-label={t("search.close")}
+                  onClick={() => {
+                    setQuery("");
+                    setSearching(false);
+                  }}
+                >
+                  <Close size={20} />
+                </RippleButton>
+              </>
+            ) : (
+              <>
+                <span className="care-logo" aria-hidden="true">
+                  <Pulse size={20} />
+                </span>
+                <span className="care-wordmark">ATRIA</span>
+                <RippleButton className="icon-button" aria-label={t("search.open")} onClick={() => setSearching(true)}>
+                  <Search size={21} />
+                </RippleButton>
+                <Link className="desk-book" to="/console/book" aria-label={t("book")}>
+                  <Plus size={18} />
+                  {t("bookShort")}
+                </Link>
+              </>
+            )}
+          </header>
+          <div className="desk-head">
+            {heading}
+            {backToToday}
             {pickDay}
             {toWeek}
-          </header>
-          {search}
-          {dayControl}
+          </div>
         </>
       ) : (
         <header className="desk-bar">
-          {search}
-          {dayControl}
+          {heading}
+          {backToToday}
           {pickDay}
           {toWeek}
+          {search}
           {queue && (
             <Link className="desk-queue" to="/console/queue">
               {t("queue")}
@@ -218,6 +241,7 @@ export function FrontDesk({ me }: { me: Me }) {
           </Link>
         </header>
       )}
+      <Days date={date} lng={lng} swipe={phone} onPick={toDay} />
 
       {failed && <Notice tone="error">{failed}</Notice>}
 
@@ -240,41 +264,55 @@ export function FrontDesk({ me }: { me: Me }) {
       ) : (
         <div className="desk-cols">
           <section className="desk-list" aria-label={t("list")}>
-            {lead && <Statement visit={lead} next name={named(lead)} compact {...acts} date={date} />}
-            {(isToday || chosenName) && !words && (
-              <div className="desk-chips" role="group" aria-label={t("filters")}>
-                {isToday &&
-                  SHOWS.filter((id) => id !== "check" || day.check.length > 0 || show === "check").map((id) => (
-                    <RippleButton
-                      key={id}
-                      className={`desk-chip${show === id ? " desk-chip-on" : ""}${id === "check" ? " desk-chip-ask" : ""}`}
-                      aria-pressed={show === id}
-                      onClick={() => go({ show: id === "due" ? null : id, visit: null })}
-                    >
-                      {t(`show.${id}`)} <span className="desk-count">{day[id].length}</span>
-                    </RippleButton>
-                  ))}
-                {chosenName && (
+            {isToday && !words && day.check.length > 0 && (
+              <RippleButton
+                className={`desk-ask${show === "check" ? " desk-ask-on" : ""}`}
+                aria-pressed={show === "check"}
+                onClick={() => go({ show: show === "check" ? null : "check", visit: null })}
+              >
+                <Clock size={20} />
+                <span>
+                  <b>{t("show.check")}</b>
+                  {t("ask", { count: day.check.length })}
+                </span>
+                <ChevronRight size={18} />
+              </RippleButton>
+            )}
+            {isToday && !words && (
+              <div className="desk-tabs" role="group" aria-label={t("filters")}>
+                {TABS.map((id) => (
                   <RippleButton
-                    className="desk-chip desk-chip-who"
-                    onClick={() => go({ clinician: null, visit: null })}
-                    aria-label={t("everyone", { name: chosenName })}
+                    key={id}
+                    className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
+                    aria-pressed={show === id}
+                    onClick={() => go({ show: id === "due" ? null : id, visit: null })}
                   >
-                    {chosenName}
-                    <Close size={14} />
+                    {t(`show.${id}`)} <span className="desk-count">{day[id].length}</span>
                   </RippleButton>
-                )}
+                ))}
               </div>
             )}
-            {rows.length > 0 ? (
+            {chosenName && !words && (
+              <RippleButton
+                className="desk-who"
+                onClick={() => go({ clinician: null, visit: null })}
+                aria-label={t("everyone", { name: chosenName })}
+              >
+                {chosenName}
+                <Close size={14} />
+              </RippleButton>
+            )}
+            {listed.length > 0 ? (
               <>
-                <ul className="desk-rows" aria-label={t("list")}>
+                <ul className="desk-cards" aria-label={t("list")}>
                   {pages.shown.map((visit) => (
-                    <Row
+                    <VisitCard
                       key={visit.appointmentId}
                       visit={visit}
                       name={named(visit)}
                       on={!phone && visit === selected}
+                      next={isToday && !words && visit === day.next}
+                      phone={phone}
                       onOpen={() =>
                         phone ? navigate(`/console/visits/${visit.appointmentId}?date=${date}`) : go({ visit: visit.appointmentId })
                       }
@@ -300,8 +338,6 @@ export function FrontDesk({ me }: { me: Me }) {
                   {t("noMatch.register")}
                 </Link>
               </EmptyState>
-            ) : lead ? (
-              <p className="desk-last">{t("lastOne")}</p>
             ) : (
               <NothingIn show={show} check={day.check.length} onCheck={() => go({ show: "check", visit: null })} />
             )}
@@ -323,13 +359,6 @@ export function FrontDesk({ me }: { me: Me }) {
         </div>
       )}
 
-      {/* An empty day offers booking itself. */}
-      {phone && day.all.length > 0 && (
-        <Link className="desk-fab" to="/console/book" aria-label={t("book")}>
-          <Plus size={22} />
-          <span>{t("book")}</span>
-        </Link>
-      )}
       <Snackbar message={said} onDone={() => setSaid(null)} />
     </div>
   );
@@ -357,42 +386,121 @@ function useStanding() {
   };
 }
 
-function Row({
+/** The days around the one shown, each its own tile. A phone swipes on through the weeks either side. */
+function Days({ date, lng, swipe, onPick }: { date: string; lng: string; swipe: boolean; onPick: (date: string) => void }) {
+  const { t } = useTranslation("desk");
+  const strip = useRef<HTMLUListElement>(null);
+  const monday = mondayOf(date);
+  const first = swipe ? -7 : 0;
+  const days = Array.from({ length: swipe ? 21 : 7 }, (_, i) => shiftDate(monday, first + i));
+  // The week shown starts in view; the ones before and after are a swipe away.
+  useEffect(() => {
+    const list = strip.current;
+    const start = list?.children[-first] as HTMLElement | undefined;
+    if (list && start) list.scrollLeft = start.offsetLeft - (list.children[0] as HTMLElement).offsetLeft;
+  }, [monday, first]);
+  return (
+    <nav className="desk-week-days" aria-label={t("day.week")}>
+      {!swipe && (
+        <RippleButton className="icon-button" aria-label={t("day.previousWeek")} onClick={() => onPick(shiftDate(date, -7))}>
+          <ChevronLeft size={20} />
+        </RippleButton>
+      )}
+      <ul className="desk-days" ref={strip}>
+        {days.map((day) => {
+          const [weekday] = dayShort(noonOf(day), lng).split(/[\s.]/);
+          return (
+            <li key={day}>
+              <RippleButton
+                className={`desk-date${day === date ? " desk-date-on" : ""}${day === today() ? " desk-date-today" : ""}`}
+                aria-label={dayLong(noonOf(day), lng)}
+                aria-current={day === date ? "date" : undefined}
+                onClick={() => onPick(day)}
+              >
+                <span>{weekday}</span>
+                <b>{Number(day.slice(8))}</b>
+              </RippleButton>
+            </li>
+          );
+        })}
+      </ul>
+      {!swipe && (
+        <RippleButton className="icon-button" aria-label={t("day.nextWeek")} onClick={() => onPick(shiftDate(date, 7))}>
+          <ChevronRight size={20} />
+        </RippleButton>
+      )}
+    </nav>
+  );
+}
+
+/**
+ * One visit on a card of its own. The card opens the visit; what the desk
+ * records about it is a button beside, not inside, so neither press is a miss
+ * for the other. On a phone the next to arrive is the blue one.
+ */
+function VisitCard({
   visit,
   name,
   on,
+  next,
+  phone,
   onOpen,
   busy,
   today: isToday,
   onRecord,
-}: { visit: Appointment; name: string; on: boolean; onOpen: () => void } & Acts) {
+}: { visit: Appointment; name: string; on: boolean; next: boolean; phone: boolean; onOpen: () => void } & Acts) {
   const { t } = useTranslation("desk");
   const { state: directory } = useStaffData();
   const { clinician, type } = joinDirectory(directory.status === "ready" ? directory.data : undefined, visit);
   const standing = useStanding()(visit, isToday);
   const group = groupOf(visit);
   const place = visit.sessionId ? t("place", { place: visit.position ?? "" }) : null;
+  const arrives = isToday && group === "due";
+  const look = [
+    on && "desk-card-on",
+    next && phone && "desk-card-next",
+    group === "done" && "desk-card-done",
+    arrives && "desk-card-arrives",
+  ];
+  const working = busy === visit.appointmentId || undefined;
   return (
-    <li className={`desk-row${on ? " desk-row-on" : ""}${group === "done" ? " desk-row-done" : ""}`}>
-      <RippleButton className="desk-row-open" aria-current={on || undefined} onClick={onOpen}>
-        <span className="desk-time">{clock.time(visit.startAt)}</span>
-        <span className="care-row-text">
-          <span className="care-row-name">{name}</span>
-          <span className="care-row-sub">{[place ?? (clinician && doctor(clinician)), type?.name].filter(Boolean).join(" · ")}</span>
+    <li className={["desk-card", ...look].filter(Boolean).join(" ")}>
+      <RippleButton className="desk-card-open" aria-current={on || undefined} onClick={onOpen}>
+        <span className="desk-card-when">
+          <b>{clock.time(visit.startAt)}</b>
+          <span>{t("minutes", { count: minutesOf(visit) })}</span>
         </span>
-        {standing && <span className={`desk-standing desk-standing-${standing.tone}`}>{standing.text}</span>}
+        {(standing || (next && phone)) && (
+          <span className={`desk-standing desk-standing-${standing?.tone ?? "next"}`}>{standing?.text ?? t("open.next")}</span>
+        )}
+        <span className="desk-card-name">{name}</span>
+        <span className="desk-card-what">
+          {(place ?? clinician) && <span>{place ?? doctor(clinician)}</span>}
+          {type && <span>{type.name}</span>}
+        </span>
       </RippleButton>
-      {isToday && group === "due" && (
+      {arrives && (
         <RippleButton
           className="desk-arrive"
           disabled={busy !== null}
-          aria-busy={busy === visit.appointmentId || undefined}
+          aria-busy={working}
           aria-label={t("arrivedNamed", { name })}
           onClick={() => onRecord(visit, "arrive")}
         >
-          <Check size={19} />
-          <span>{t("arrived")}</span>
+          <Check size={18} />
+          {t("arrived")}
         </RippleButton>
+      )}
+      {phone && group === "check" && (
+        <div className="desk-answers">
+          <RippleButton className="desk-answer desk-answer-yes" disabled={busy !== null} onClick={() => onRecord(visit, "arrive")}>
+            <Check size={18} />
+            {t("open.came")}
+          </RippleButton>
+          <RippleButton className="desk-answer" disabled={busy !== null} onClick={() => onRecord(visit, "no-show")}>
+            {t("open.missed")}
+          </RippleButton>
+        </div>
       )}
     </li>
   );
@@ -404,11 +512,10 @@ function Statement({
   name,
   next,
   date,
-  compact = false,
   busy,
   today: isToday,
   onRecord,
-}: { visit: Appointment; name: string; next: boolean; date: string; compact?: boolean } & Acts) {
+}: { visit: Appointment; name: string; next: boolean; date: string } & Acts) {
   const { t } = useTranslation("desk");
   const { state: directory } = useStaffData();
   const { clinician, type } = joinDirectory(directory.status === "ready" ? directory.data : undefined, visit);
@@ -418,7 +525,7 @@ function Statement({
   const tag = next ? (late ? t("open.nextLate", { count: late }) : t("open.next")) : (standing?.text ?? t("standing.due"));
   const waiting = busy !== null;
   return (
-    <section className={`care-next desk-next${compact ? " desk-next-compact" : ""}`} aria-label={t("open.label")}>
+    <section className={"care-next desk-next"} aria-label={t("open.label")}>
       <p className="care-eyebrow">{tag.toUpperCase()}</p>
       <h2>{name}</h2>
       <p className="care-who">{t("open.when", { time: clock.time(visit.startAt), count: minutesOf(visit) })}</p>

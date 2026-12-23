@@ -265,13 +265,13 @@ export function MultiUnitBarChart({ title, subtitle, units, onSelectUnit, classN
 
       <figcaption className="overview-legend m3-bars-legend">
         <span>
-          <i style={{ backgroundColor: "var(--tone-good-solid)" }} /> Attended
+          <i style={{ backgroundColor: "#10b981" }} /> Attended
         </span>
         <span>
-          <i style={{ backgroundColor: "var(--tone-stop-solid)" }} /> No-show
+          <i style={{ backgroundColor: "#f43f5e" }} /> No-show
         </span>
         <span>
-          <i style={{ backgroundColor: "var(--tone-ask-solid)" }} /> Cancelled
+          <i style={{ backgroundColor: "#f59e0b" }} /> Cancelled
         </span>
         {onSelectUnit && <span className="overview-legend-note">Click a unit to focus its report</span>}
       </figcaption>

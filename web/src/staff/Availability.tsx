@@ -51,8 +51,8 @@ interface Availability {
 
 const KIND: Record<TimeOff["kind"], { label: string; tone: string; hint: string }> = {
   BLOCK: { label: "Blocked", tone: "neutral", hint: "Free time taken out of booking. Refused where a visit is booked." },
-  LEAVE: { label: "Leave", tone: "neutral", hint: "Whole days. Visits inside are disrupted and each patient asked to choose again." },
-  UNAVAILABLE: { label: "Unavailable", tone: "neutral", hint: "Visits inside are disrupted and each patient asked to choose again." },
+  LEAVE: { label: "Leave", tone: "awaiting", hint: "Whole days. Visits inside are disrupted and each patient asked to choose again." },
+  UNAVAILABLE: { label: "Unavailable", tone: "cancelled", hint: "Visits inside are disrupted and each patient asked to choose again." },
 };
 
 const can = (role: string, permission: keyof typeof MATRIX) => (MATRIX[permission] as Record<string, string>)[role] !== "none";

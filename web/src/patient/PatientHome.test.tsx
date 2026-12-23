@@ -1,11 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
-import { PatientDataProvider } from "./data";
+import { clock, PatientDataProvider } from "./data";
 import en from "../i18n/locales/en/home.json";
 import fr from "../i18n/locales/fr/home.json";
 import pcm from "../i18n/locales/pcm/home.json";
@@ -58,6 +58,20 @@ function visit(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** A unit that runs the outpatient queue, answered with these sessions, or failing. */
+let queue: { sessions: unknown[] } | "failing" | undefined;
+const TODAY = clock.isoDate(new Date());
+const TOMORROW = clock.isoDate(new Date(Date.now() + 24 * 3600 * 1000));
+const session = (sessionDate: string, overrides: Record<string, unknown> = {}) => ({
+  sessionId: `se-${sessionDate}`,
+  sessionDate,
+  startTime: "00:00",
+  endTime: "24:00",
+  remaining: 12,
+  partOfDay: "MORNING",
+  ...overrides,
+});
+
 function respond(appointments: unknown[]) {
   api.mockImplementation(async (path: string) => {
     if (path.startsWith("/patients/me/appointments")) return { appointments };
@@ -65,10 +79,16 @@ function respond(appointments: unknown[]) {
     if (path === "/clinics") {
       return { clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Buea", phone: null, openingHours: null }] };
     }
+    if (path === "/clinics/c-akwa/sessions") {
+      if (!queue || queue === "failing") throw new Error("offline");
+      return queue;
+    }
     return {
       gridUnitMinutes: 10,
       appointmentTypes: [
+        ...(queue ? [{ appointmentTypeId: "at-gen", name: "General consultation", serviceLine: "GENERAL", bookableBy: "BOTH" }] : []),
         { appointmentTypeId: "at-1", name: "First specialist consultation", serviceLine: "SPECIALIST", bookableBy: "BOTH" },
+        { appointmentTypeId: "at-proc", name: "Minor procedure", serviceLine: "PROCEDURE", bookableBy: "STAFF" },
       ],
     };
   });
@@ -93,7 +113,10 @@ async function renderHome(lng: "en" | "fr" | "pcm" = "en") {
 }
 
 describe("PatientHome", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queue = undefined;
+  });
 
   it("greets the patient by name", async () => {
     respond([]);
@@ -152,5 +175,116 @@ describe("PatientHome", () => {
     expect(hero).toHaveTextContent("PROCHAINE VISITE · CONFIRMÉ");
     expect(hero).toHaveTextContent("DANS");
     expect(hero).toHaveTextContent("APT-4958");
+  });
+
+  describe("a visit whose time no longer works", () => {
+    it("comes first, with one action that opens it, and is not shown as going ahead", async () => {
+      respond([visit({ state: "DISRUPTED" }), visit({ appointmentId: "a-2", reference: "APT-2" })]);
+      await renderHome();
+      const card = await screen.findByRole("region", { name: "Your visit needs a new time" });
+      expect(card).toHaveTextContent(/Dr Esther Mbarga can no longer see you on .+ at \d\d:\d\d\. Please do not come at that time\./);
+      expect(within(card).getAllByRole("link")).toHaveLength(1);
+      expect(within(card).getByRole("link", { name: "Choose a new time" })).toHaveAttribute("href", "/visits/a-1");
+      const hero = screen.getByRole("region", { name: "Your next visit" });
+      expect(hero).toHaveTextContent("APT-2");
+      expect(card.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("promises no choice of time for a procedure, which the unit places", async () => {
+      respond([visit({ state: "DISRUPTED", appointmentTypeId: "at-proc" })]);
+      await renderHome();
+      const card = await screen.findByRole("region", { name: "Your visit needs a new time" });
+      expect(within(card).getByRole("link", { name: "See what to do" })).toHaveAttribute("href", "/visits/a-1");
+      expect(card).not.toHaveTextContent("Choose a new time");
+    });
+
+    it("does not also say nothing is booked when it is the only visit", async () => {
+      respond([visit({ state: "DISRUPTED" })]);
+      await renderHome();
+      await screen.findByRole("region", { name: "Your visit needs a new time" });
+      expect(screen.queryByRole("region", { name: "Your next visit" })).not.toBeInTheDocument();
+      expect(screen.queryByText("Reminder scheduled")).not.toBeInTheDocument();
+    });
+
+    it("still asks after the old time has gone by", async () => {
+      const gone = new Date(Date.now() - 60000).toISOString();
+      respond([visit({ state: "DISRUPTED", startAt: gone, endAt: gone })]);
+      await renderHome();
+      expect(await screen.findByRole("region", { name: "Your visit needs a new time" })).toBeInTheDocument();
+    });
+
+    it("lists several soonest first, each opening its own visit, and leaves the rest to My visits", async () => {
+      const on = (days: number) => new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
+      respond([9, 3, 6, 12].map((d) => visit({ appointmentId: `a-${d}`, state: "DISRUPTED", startAt: on(d), endAt: on(d) })));
+      await renderHome();
+      const card = await screen.findByRole("region", { name: "4 visits need a new time" });
+      const links = within(card).getAllByRole("link");
+      expect(links.map((a) => a.getAttribute("href"))).toEqual(["/visits/a-3", "/visits/a-6", "/visits/a-9", "/visits"]);
+    });
+  });
+
+  describe("seeing a doctor", () => {
+    const card = (name: RegExp) => screen.findByRole("link", { name });
+
+    it("offers today's session with the places left", async () => {
+      queue = { sessions: [session(TODAY)] };
+      respond([]);
+      await renderHome();
+      const link = await card(/^See a doctor today/);
+      expect(link).toHaveAttribute("href", "/find-care/queue");
+      expect(link).toHaveTextContent("Morning session, open until 24:00");
+      expect(link).toHaveTextContent("12 places left");
+    });
+
+    it("does not say today when today is full, and names the next session", async () => {
+      queue = { sessions: [session(TODAY, { remaining: 0 }), session(TOMORROW, { startTime: "07:30", endTime: "12:00" })] };
+      respond([]);
+      await renderHome();
+      const link = await card(/Today is full\. Next: .+, 07:30 to 12:00/);
+      expect(link).not.toHaveTextContent("See a doctor today");
+      expect(link).toHaveAttribute("href", "/find-care/queue");
+    });
+
+    it("says no session is left today when today has none", async () => {
+      queue = { sessions: [session(TOMORROW)] };
+      respond([]);
+      await renderHome();
+      expect(await card(/No sessions left today\. Next: /)).toHaveAttribute("href", "/find-care/queue");
+    });
+
+    it("still opens the queue when the sessions cannot be read", async () => {
+      queue = "failing";
+      respond([]);
+      await renderHome();
+      expect(await card(/We could not check today's sessions/)).toHaveAttribute("href", "/find-care/queue");
+    });
+
+    it("opens the ticket of a patient who already has a place today", async () => {
+      queue = { sessions: [session(TODAY)] };
+      const now = new Date().toISOString();
+      respond([visit({ appointmentId: "t-1", clinicianProfileId: null, sessionId: `se-${TODAY}`, position: 5, startAt: now, endAt: now })]);
+      await renderHome();
+      const link = await card(/^You have a place today/);
+      expect(link).toHaveAttribute("href", "/visits/t-1");
+      expect(link).toHaveTextContent("place 5");
+    });
+
+    it("is left out where no unit runs a queue", async () => {
+      respond([]);
+      await renderHome();
+      await screen.findByText("Find a time that suits you.");
+      expect(screen.queryByText(/See a doctor/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("NFR-L10N-01 has every string in all three languages", () => {
+    const keys = (node: object, at = ""): string[] =>
+      Object.entries(node).flatMap(([k, v]) => (typeof v === "object" ? keys(v as object, `${at}${k}.`) : [`${at}${k}`]));
+    expect(keys(fr).sort()).toEqual(keys(en).sort());
+    expect(
+      keys(pcm)
+        .filter((k) => k !== "_review")
+        .sort(),
+    ).toEqual(keys(en).sort());
   });
 });

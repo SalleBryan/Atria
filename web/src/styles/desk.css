@@ -192,6 +192,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .desk-list {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -530,6 +531,158 @@
   gap: 8px;
 }
 
+/* A narrow list, on a phone or beside a doctor's patient. */
+@container (max-width: 570px) {
+  /* The card: when and how it stands, who, then with whom beside the button. */
+  .desk-card-open,
+  .desk-card-arrives .desk-card-open {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    min-height: 0;
+    padding: 16px 18px 18px;
+  }
+  .desk-card-when {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .desk-standing {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .desk-card-name {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    padding-top: 8px;
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .desk-card-what {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    display: grid;
+    padding-top: 3px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .desk-card-arrives .desk-card-what {
+    min-height: 43px;
+    padding-right: 118px;
+  }
+  .desk-arrive {
+    top: auto;
+    right: 16px;
+    bottom: 16px;
+    margin: 0;
+  }
+  .desk-answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 16px 16px;
+  }
+  .desk-answer {
+    height: 46px;
+    padding: 0 10px;
+  }
+}
+
+/* ---------------------------------------------------------- the doctor */
+
+.desk-gap {
+  flex: 1;
+}
+/* The patient of the moment has the room; the others wait beside. */
+.doctor .desk-cols,
+.doctor .desk-cols:not(:has(> .desk-open)) {
+  grid-template-columns: minmax(0, 1fr) 430px;
+}
+.doctor-now {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: 32px;
+  scrollbar-width: none;
+}
+.doctor .desk-next {
+  min-height: calc(250px + 130px * var(--tall));
+  padding: 28px 32px 32px;
+}
+.doctor .desk-next h2 {
+  font-size: 50px;
+}
+.doctor .desk-facts {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+.doctor .desk-facts > div {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 62px;
+}
+.doctor .desk-facts dd {
+  text-align: left;
+}
+.doctor-answers {
+  border-radius: 20px;
+  background: #ffffff;
+}
+.doctor-answers-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px 10px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 19px;
+  text-align: left;
+  color: var(--ink-650);
+  background: none;
+  cursor: pointer;
+}
+.doctor-answers-head > svg {
+  flex: none;
+  color: var(--blue-700);
+}
+.doctor-answers-head > span:not(.ripple, .doctor-answers-do) {
+  flex: 1;
+}
+.doctor-answers-head > span {
+  text-wrap: balance;
+}
+.doctor-answers-head b {
+  display: block;
+  font-size: 15px;
+  color: var(--ink-primary);
+}
+.doctor-answers-do {
+  flex: none;
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue-700);
+  background: var(--care-tint);
+}
+.doctor-answers-body {
+  padding: 4px 20px 18px;
+  animation: fade-in var(--fade) both;
+}
+
 /* =============================================================== tablet */
 
 @media (min-width: 768px) and (max-width: 1199px) {
@@ -587,6 +740,28 @@
   }
   .desk-facts dd {
     text-align: left;
+  }
+}
+
+/* The same turn for a doctor: the patient first, the others under them. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .doctor .desk-cols,
+  .doctor .desk-cols:not(:has(> .desk-open)) {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 40%);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .doctor .desk-cols,
+  .doctor .desk-cols:not(:has(> .desk-open)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(240px, 1fr);
+  }
+  .doctor-now {
+    overflow: visible;
+  }
+  .doctor .desk-next {
+    min-height: 220px;
   }
 }
 
@@ -722,66 +897,11 @@
     display: block;
   }
 
-  /* The card: when and how it stands, who, then with whom beside the button. */
   .desk-cards {
     gap: 14px;
     margin: 0;
     padding: 0;
     overflow: visible;
-  }
-  .desk-card-open,
-  .desk-card-arrives .desk-card-open {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 10px;
-    min-height: 0;
-    padding: 16px 18px 18px;
-  }
-  .desk-card-when {
-    grid-column: 1;
-    grid-row: 1;
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-  .desk-standing {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .desk-card-name {
-    grid-column: 1 / 3;
-    grid-row: 2;
-    padding-top: 8px;
-    font-family: var(--font-display);
-    font-size: 20px;
-    letter-spacing: -0.02em;
-  }
-  .desk-card-what {
-    grid-column: 1 / 3;
-    grid-row: 3;
-    display: grid;
-    padding-top: 3px;
-    font-size: 14px;
-    line-height: 20px;
-  }
-  .desk-card-arrives .desk-card-what {
-    min-height: 43px;
-    padding-right: 118px;
-  }
-  .desk-arrive {
-    top: auto;
-    right: 16px;
-    bottom: 16px;
-    margin: 0;
-  }
-  .desk-answers {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding: 0 16px 16px;
-  }
-  .desk-answer {
-    height: 46px;
-    padding: 0 10px;
   }
 
   .desk-card-next {
@@ -801,5 +921,47 @@
   .desk-card-next .desk-arrive {
     color: var(--blue-800);
     background: #ffffff;
+  }
+}
+
+@media (max-width: 767px) {
+  .doctor .desk-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .doctor .desk-cols:not(:has(> .desk-open)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doctor-now {
+    overflow: visible;
+  }
+  .doctor .desk-next {
+    min-height: 0;
+    padding: 20px 20px 20px;
+    border-radius: 28px;
+  }
+  .doctor .desk-next h2 {
+    padding: 12px 0 6px;
+    font-size: 32px;
+  }
+  .doctor .desk-next .care-who {
+    font-size: 16px;
+  }
+  /* What happens next has the width; the visit's page is beside it where it fits. */
+  .doctor .desk-next .care-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    margin-top: 16px;
+  }
+  .doctor .desk-next .care-action {
+    flex: 1 0 auto;
+    width: auto;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .doctor .desk-next .care-action-main {
+    flex-grow: 3;
   }
 }

@@ -174,3 +174,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/schedule-separate-cards`, web only. The owner rejected the first version, above all on phones, because the list was one box. The state is in the handoff, section 8.
 - Checked: the full web set, and 12 sizes from 344 to 1440 wide with a full and an empty day, on synthetic data. Flutter untouched.
 - Branch `fix/empty-day-section`: on phones the schedule's empty sections are centred with one sentence and a full-width button (owner's note). Home and Account keep their grouped rows, by the owner's decision.
+
+## 2026-12-23 pain lane: the doctor's day
+
+- Branch `feat/doctor-day-redesign`, web only. The state is in the handoff, section 8. No permission or endpoint changed.
+- Dev preview: `as=clinician` and `as=surgeon` are given the day's visits as their own; `&day=busy|free|done|none` picks the moment. `as=gp&day=busy` has a patient called from the queue.
+- Checked: the full web set, and 12 sizes from 344 to 1440 wide with synthetic data. Not checked: a real doctor's calendar, and a screen reader. The French and Pidgin text needs a speaker's review. Flutter untouched.

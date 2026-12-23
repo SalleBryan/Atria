@@ -34,7 +34,7 @@ function respond(outlook: unknown | "fail") {
   api.mockImplementation(async (path: string) => {
     if (path.startsWith("/patients/me/appointments")) return { appointments: [TICKET] };
     if (path === "/clinicians") return { clinicians: [] };
-    if (path === "/clinics") return { clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Buea" }] };
+    if (path === "/clinics") return { clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Example Town" }] };
     if (path === "/sessions/s-1") {
       return { sessionId: "s-1", issuedTickets: 9, partOfDay: "MORNING", status: "OPEN", startTime: "08:00", endTime: "12:00" };
     }

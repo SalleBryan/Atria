@@ -147,3 +147,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/patient-home-first`, web only. The state is in the handoff, section 8.
 - Home reads the queue through `queueSessions.ts`, so it cannot offer a place the next screen does not have. It costs Home one more request.
 - Checked: the full web set and ten sizes from 344 to 1440 wide, with synthetic data. Flutter untouched.
+
+## 2026-12-23 pain lane: terms, privacy and the hospital's name
+
+- Branch `feat/terms-and-privacy-pages`. The state is in the handoff, section 8. Touches spec, infra (deploy role), tools, web, and in the app only the default name, a placeholder and the demo data.
+- Fixed on the way: `devkit.put_tenant`, used by the seed and four smoke scripts, reset the hospital's name on every run.
+- The site no longer shows the hospital's town, because no setting holds it.

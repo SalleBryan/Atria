@@ -199,7 +199,7 @@ class MockHospital {
           'patientProfileId': ids[i],
           ...patients[ids[i]]!,
           'phoneE164': '+1202555${1100 + i * 7}',
-          'patientNumber': 'RHB-${(120 + i * 13).toString().padLeft(6, '0')}',
+          'patientNumber': 'DEM-${(120 + i * 13).toString().padLeft(6, '0')}',
           'dateOfBirth':
               '${1958 + ((i * 7) % 60)}-${(1 + (i % 12)).toString().padLeft(2, '0')}-${(3 + i).toString().padLeft(2, '0')}',
           'email': i == 0 ? 'amina.ngo@example.com' : null,
@@ -1047,7 +1047,7 @@ class MockHospital {
         'givenName': b['givenName'],
         'familyName': b['familyName'],
         'phoneE164': phone,
-        'patientNumber': 'RHB-${_registerNext.toString().padLeft(6, '0')}',
+        'patientNumber': 'DEM-${_registerNext.toString().padLeft(6, '0')}',
         'dateOfBirth': b['dateOfBirth'],
         'email': null,
         'preferredLanguage': 'en',

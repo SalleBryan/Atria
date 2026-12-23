@@ -794,9 +794,7 @@ export function LandingMore() {
           </span>
           <span className="landing-wordmark">ATRIA</span>
         </span>
-        <span>
-          {TENANT.name} · {TENANT.place}
-        </span>
+        <span>{TENANT.name}</span>
         <span className="more-footer-links">
           <Globe size={14} /> English
         </span>

@@ -100,6 +100,25 @@ def main_table() -> Any:
     return boto3.resource("dynamodb", region_name=REGION).Table(f"{PREFIX}-main")
 
 
+def tenant_name(tenant_id: str = TENANT_ID) -> str:
+    """The hospital's name as its administrator set it (Settings), and nothing else of the record."""
+    item = (
+        main_table()
+        .get_item(
+            Key={"pk": f"TENANT#{tenant_id}", "sk": "META"},
+            ProjectionExpression="#name",
+            ExpressionAttributeNames={"#name": "name"},
+        )
+        .get("Item")
+    )
+    name = str((item or {}).get("name") or "").strip()
+    if not name:
+        raise SystemExit(
+            f"tenant {tenant_id} has no name; set it in Settings, or run tools/seed_dev.py"
+        )
+    return name
+
+
 # --------------------------------------------------------------------- HTTP
 def call(
     url: str,
@@ -345,7 +364,7 @@ def put_tenant(table: Any, tenant_id: str = TENANT_ID) -> dict[str, Any]:
     """The tenant with the agreed settings (atria_spec.hospital), keeping what use has set.
 
     A re-seed must not unlock the region pack: firstAppointmentAt, and any
-    setting an administrator has since changed, are kept.
+    setting an administrator has since changed, the name included, are kept.
     """
     existing = table.get_item(Key={"pk": f"TENANT#{tenant_id}", "sk": "META"}).get("Item") or {}
     item = {
@@ -357,7 +376,7 @@ def put_tenant(table: Any, tenant_id: str = TENANT_ID) -> dict[str, Any]:
         "regionPackCode": REGION_PACK_CODE,
         **hospital.TENANT_SETTINGS,
         "status": "ACTIVE",
-        **{k: v for k, v in existing.items() if k not in ("pk", "sk", "type", "tenantId", "name")},
+        **{k: v for k, v in existing.items() if k not in ("pk", "sk", "type", "tenantId")},
     }
     table.put_item(Item=item)
     return item
@@ -380,7 +399,7 @@ def put_clinic(
     clinic_id: str,
     *,
     name: str,
-    city: str = "Buea",
+    city: str = "Example Town",
     region: str = "Sud-Ouest",
     address: str | None = None,
     hours: dict | None = None,
@@ -404,8 +423,9 @@ def put_clinic(
         "clinicId": clinic_id,
         "tenantId": tenant_id,
         "name": name,
-        "address": address or f"{city}, {region}",
-        # Kept across re-seeds, so a unit's number does not change every run.
+        # The address and number are kept across re-seeds: the address may be an
+        # administrator's, and a unit's number should not change every run.
+        "address": existing.get("address") or address or f"{city}, {region}",
         "phone": existing.get("phone") or fictional_phone(),
         "openingHours": hours or weekday_hours(),
         **({"description": description} if description else {}),

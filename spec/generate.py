@@ -339,7 +339,7 @@ def hospital_ts() -> str:
         BANNER,
         const(
             "HOSPITAL",
-            {"name": HOSPITAL.NAME, "place": HOSPITAL.PLACE, "address": HOSPITAL.ADDRESS, "profile": HOSPITAL.PROFILE},
+            {"name": HOSPITAL.NAME, "address": HOSPITAL.ADDRESS},
         ),
         const("UNITS", HOSPITAL.UNITS),
         const("FEE_BANDS", HOSPITAL.FEE_BANDS),
@@ -364,9 +364,7 @@ def hospital_dart() -> str:
     document = {
         "hospital": {
             "name": HOSPITAL.NAME,
-            "place": HOSPITAL.PLACE,
             "address": HOSPITAL.ADDRESS,
-            "profile": HOSPITAL.PROFILE,
         },
         "units": HOSPITAL.UNITS,
         "feeBands": HOSPITAL.FEE_BANDS,

@@ -1,26 +1,12 @@
-"""The demonstration tenant: the Regional Hospital Buea, as the public record describes it.
+"""The demonstration tenant: an invented hospital, shaped like a real one on the public record.
 
-Phase 2 is accepted on synthetic data at a hypothetical deployment in the
-Regional Hospital Buea (decided 2026-09-26). The institution's shape here is
-taken from what is published about it; everything about the people is
-invented.
-
-From the public record:
-
-    A 120-bed regional referral hospital in Buea, South-West Region, with
-    about 200 staff, serving a population of about 90,000, and a teaching
-    hospital of the University of Buea's Faculty of Health Sciences. Its
-    units, each headed by a specialist: the medical unit (male and female),
-    the surgical unit, paediatrics, maternity, the HIV/AIDS unit, the
-    laboratory, X-ray, the haemodialysis centre, the tuberculosis centre, the
-    diabetes centre, the theatre and the outpatient department. Services:
-    medicine, paediatrics, obstetrics, gynaecology, surgery, dentistry, eye
-    care, radiology and haemodialysis.
-
-    Sources: Eno et al., "Driving hospital transformation with SLMTA in
-    a regional hospital in Cameroon", African Journal of Laboratory Medicine,
-    2014 (PMC5637806); all-about-cameroon-today.com, "The Buea Regional
-    Hospital".
+Phase 2 is accepted on synthetic data at a hypothetical deployment (decided
+2026-09-26). The shape is that of a regional referral hospital of about 120
+beds, as published accounts of one describe it: a medical, a surgical, a
+paediatric and a maternity unit, HIV/AIDS, tuberculosis, diabetes and
+haemodialysis centres, a laboratory, X-ray, a theatre and an outpatient
+department. The hospital, like the people, is invented, and no real one is
+named here or anywhere in the code.
 
 What Atria books is outpatient care, so the units below are the places a
 patient is seen by appointment or in the outpatient queue. The laboratory,
@@ -43,14 +29,12 @@ from __future__ import annotations
 
 from typing import Any
 
-NAME = "Regional Hospital Buea"
-PLACE = "Buea, South-West Region"
-ADDRESS = "Regional Hospital Buea, Buea, South-West Region"
+# No real hospital is named in code (owner's rule, 2026-12-23). A deployment's
+# own name is a setting on its tenant record; tools/web_env.py reads it when the
+# web client is published.
+NAME = "Demonstration Hospital"
+ADDRESS = "Demonstration Hospital, South-West Region"
 REGION = "Sud-Ouest"
-PROFILE = (
-    "A 120-bed regional referral hospital and a teaching hospital of the University of "
-    "Buea's Faculty of Health Sciences."
-)
 
 _WEEKDAYS = {str(day): {"start": "07:30", "end": "15:30"} for day in range(5)}
 _WEEKDAYS_AND_SATURDAY = {**_WEEKDAYS, "5": {"start": "08:00", "end": "12:00"}}
@@ -472,11 +456,11 @@ TENANT_SETTINGS: dict[str, Any] = {
     "qualityProgrammeEnabled": False,
     "ratingAffectsFee": False,
     "guardianConsent": "DESK_OR_GUARDIAN_ACCOUNT",
-    "smsSenderId": "RHBUEA",
+    "smsSenderId": "ATRIA",
     "smsDailyCapXaf": 5000,
     "smsAfterPushMinutes": 3,
-    "emailSenderName": "Regional Hospital Buea",
-    "patientNumberPrefix": "RHB",
+    "emailSenderName": NAME,
+    "patientNumberPrefix": "DEM",
 }
 
 

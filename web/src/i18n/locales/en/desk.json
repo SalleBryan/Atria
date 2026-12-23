@@ -86,10 +86,8 @@
     "today": "Today's visits will be listed here",
     "day": "Nobody is booked on {{day}}",
     "clinician": "Nobody is booked with {{name}} on this day",
-    "who": "Who is coming, when and to see whom",
-    "arrive": "One press when someone arrives",
-    "check": "A question about anyone who never came",
-    "everyone": "Show every clinician"
+    "everyone": "Show every clinician",
+    "body": "Each person booked appears here with their time, their doctor and a button to mark them as arrived."
   },
   "empty": {
     "due": "Nobody else is expected today",

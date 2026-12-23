@@ -86,10 +86,8 @@
     "today": "Les visites du jour seront listées ici",
     "day": "Aucune visite le {{day}}",
     "clinician": "Aucune visite avec {{name}} ce jour-là",
-    "who": "Qui vient, quand et pour voir qui",
-    "arrive": "Une seule pression à l'arrivée",
-    "check": "Une question sur les personnes jamais venues",
-    "everyone": "Afficher tous les cliniciens"
+    "everyone": "Afficher tous les cliniciens",
+    "body": "Chaque personne inscrite apparaît ici avec son heure, son médecin et un bouton pour noter son arrivée."
   },
   "empty": {
     "due": "Plus personne n'est attendu aujourd'hui",

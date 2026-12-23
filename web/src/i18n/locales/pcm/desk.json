@@ -87,10 +87,8 @@
     "today": "Today visit dem go show here",
     "day": "Nobody book for {{day}}",
     "clinician": "Nobody book with {{name}} dis day",
-    "who": "Who dey come, wey time and for see who",
-    "arrive": "One press wen person come",
-    "check": "Question about person wey no come",
-    "everyone": "Show all doctor dem"
+    "everyone": "Show all doctor dem",
+    "body": "Each person wey book go show here with dia time, dia doctor and button for mark say dem don come."
   },
   "empty": {
     "due": "Nobody else dey come today",

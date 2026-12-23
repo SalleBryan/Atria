@@ -187,3 +187,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - `DaySchedule.test.tsx` now signs in an administrator, the only role left on that page, and expects no cancel button: the role may not cancel.
 - Dev preview: `as=manager&day=busy` has a doctor on leave with patients booked, a visit without a time and failed messages; `&day=free` has nothing in trouble. A unit's day now includes its queue tickets, as the API does.
 - Checked: the full web set, and 12 sizes from 344 to 1440 wide with synthetic data. Not checked: a real unit's data, and a screen reader. The French and Pidgin text needs a speaker's review. Flutter untouched.
+
+## 2026-12-23 pain lane: one rule for status colours
+
+- Branch `fix/harmonised-status-colours`, web only, from the owner's note on mixed colours. The rule is in the handoff, section 8.
+- The older `--status-*` names carry the new tones once someone is signed in, so older screens follow without edits. `styles/tones.test.ts` holds the contrast.
+- Checked: the full web set, 16 screens by eye, and the landing, staff sign-in and terms pages, whose computed colours are unchanged. A colour-blindness simulation (red and green types) sets teal and amber about twice as far apart as the old green and amber. Not checked: every dialog. Flutter untouched.

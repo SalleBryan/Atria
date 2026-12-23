@@ -945,15 +945,9 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 .staff-hero > *:not(.hero-bloom) {
   position: relative;
 }
-.staff-hero-cancelled {
-  background: linear-gradient(140deg, #8b97ae, #63769a);
-  box-shadow: 0 12px 28px rgba(16, 42, 94, 0.2);
-}
+.staff-hero-cancelled,
 .staff-hero-neutral {
   background: linear-gradient(140deg, #5a8ce8, #3e6cc8);
-}
-.staff-hero-awaiting {
-  background: linear-gradient(140deg, #e3a04a, #b8761e);
 }
 .staff-hero .hero-avatar {
   width: 76px;
@@ -1326,19 +1320,19 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 }
 .week-dot.dot-teal,
 .block-teal {
-  background: linear-gradient(140deg, #3aa7c9, #1d7ea4);
+  background: linear-gradient(140deg, var(--tone-good-solid), #1d7ea4);
 }
 .week-dot.dot-amber,
 .block-amber {
-  background: linear-gradient(140deg, #f0a33c, #d5801f);
+  background: var(--tone-ask-solid);
 }
 .week-dot.dot-green,
 .block-green {
-  background: linear-gradient(140deg, #18b87c, #0b8f5e);
+  background: var(--tone-good-solid);
 }
 .week-dot.dot-rose,
 .block-rose {
-  background: linear-gradient(140deg, #ef7a93, #d6485a);
+  background: var(--tone-stop-solid);
 }
 .block-cancelled {
   color: var(--ink-650) !important;
@@ -1920,10 +1914,10 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
      glass's white edge and bright top, the words in the danger ink. */
   border: 1px solid rgba(255, 255, 255, 0.9);
   color: var(--status-cancelled-ink, #c0392b);
-  background: linear-gradient(150deg, rgba(255, 228, 228, 0.9), rgba(255, 205, 205, 0.62));
+  background: var(--tone-stop-container);
   backdrop-filter: blur(18px);
   box-shadow:
-    0 4px 14px rgba(214, 58, 58, 0.16),
+    0 4px 14px color-mix(in srgb, var(--tone-stop-solid) 16%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   cursor: pointer;
   transition:
@@ -1932,7 +1926,7 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
     background var(--fade-fast);
 }
 .selection-delete:hover {
-  background: linear-gradient(150deg, rgba(255, 218, 218, 0.95), rgba(255, 190, 190, 0.7));
+  background: var(--tone-stop-container);
 }
 .selection-delete:active {
   border-radius: 10px;
@@ -2277,7 +2271,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 .sheet-icon-done {
   background: var(--gradient-confirmed);
-  box-shadow: 0 10px 22px rgba(14, 156, 107, 0.3);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--status-confirmed) 30%, transparent);
 }
 .sheet-title {
   flex: 1;
@@ -2439,7 +2433,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 .allow-yes > span:first-child {
   color: var(--status-confirmed-ink);
-  background: rgba(14, 156, 107, 0.18);
+  background: color-mix(in srgb, var(--status-confirmed) 18%, transparent);
 }
 .allow-no > span:first-child {
   color: var(--ink-550);
@@ -2667,9 +2661,9 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px;
-  border: 1px solid rgba(214, 150, 40, 0.45);
+  border: 1px solid color-mix(in srgb, var(--tone-ask-solid) 45%, transparent);
   border-radius: 18px;
-  background: var(--status-awaiting-bg, #fff6e6);
+  background: var(--tone-ask-container);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -3088,11 +3082,11 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   justify-content: flex-end;
 }
 .account-row.settings-unit-row .square-button.danger {
-  color: var(--rose-600, #dc2626);
+  color: var(--tone-stop-ink);
 }
 .account-row.settings-unit-row .square-button.danger:hover {
-  background: rgba(220, 38, 38, 0.08);
-  border-color: rgba(220, 38, 38, 0.3);
+  background: color-mix(in srgb, var(--tone-stop-solid) 8%, transparent);
+  border-color: color-mix(in srgb, var(--tone-stop-solid) 30%, transparent);
 }
 .accounts-head.settings-types-head,
 .account-row.settings-type-row {
@@ -3639,7 +3633,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   transition: width var(--move-slow);
 }
 .roster-full {
-  background: linear-gradient(90deg, #f0a24a, #d98324);
+  background: var(--tone-ask-solid);
 }
 
 /* The week's changes (AuditLog.tsx, WeeklyChanges). */
@@ -4260,7 +4254,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   padding-left: 0;
 }
 .message-row-failed {
-  border-color: rgba(214, 69, 69, 0.28);
+  border-color: color-mix(in srgb, var(--tone-stop-solid) 28%, transparent);
   background: rgba(255, 244, 244, 0.9);
 }
 .message-kind {
@@ -4497,15 +4491,15 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 .overview-amber {
   color: var(--status-awaiting-strong);
-  background: rgba(217, 131, 36, 0.16);
+  background: color-mix(in srgb, var(--status-awaiting) 16%, transparent);
 }
 .overview-green {
   color: var(--status-confirmed-ink);
-  background: rgba(14, 156, 107, 0.14);
+  background: color-mix(in srgb, var(--status-confirmed) 14%, transparent);
 }
 .overview-red {
   color: var(--status-cancelled-ink);
-  background: rgba(214, 72, 90, 0.14);
+  background: color-mix(in srgb, var(--status-cancelled) 14%, transparent);
 }
 .overview-blue {
   color: var(--blue-600, #2f6be4);
@@ -4670,10 +4664,10 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   display: flex;
   gap: 12px;
   padding: 15px;
-  border: 1px solid rgba(214, 72, 90, 0.4);
+  border: 1px solid color-mix(in srgb, var(--status-cancelled) 40%, transparent);
   border-radius: 20px;
   color: var(--status-cancelled);
-  background: rgba(214, 72, 90, 0.08);
+  background: color-mix(in srgb, var(--status-cancelled) 8%, transparent);
 }
 .overview-alert svg {
   flex: none;
@@ -4683,7 +4677,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: #a63848;
+  color: var(--tone-stop-ink);
 }
 .overview-alert a {
   font-weight: 700;
@@ -4752,15 +4746,15 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   font-weight: 600;
 }
 .overview-m3-pill.attended {
-  background: rgba(14, 156, 107, 0.12);
+  background: color-mix(in srgb, var(--status-confirmed) 12%, transparent);
   color: var(--status-confirmed-ink, #0a6946);
 }
 .overview-m3-pill.noshow {
-  background: rgba(214, 72, 90, 0.12);
+  background: color-mix(in srgb, var(--status-cancelled) 12%, transparent);
   color: var(--status-cancelled-ink, #982234);
 }
 .overview-m3-pill.cancelled {
-  background: rgba(217, 131, 36, 0.12);
+  background: color-mix(in srgb, var(--status-awaiting) 12%, transparent);
   color: var(--status-awaiting-strong, #9a5509);
 }
 .overview-m3-meter {
@@ -4776,14 +4770,14 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   transition: width var(--move);
 }
 .overview-m3-meter-seg.attended {
-  background: linear-gradient(90deg, #10b981, #059669);
+  background: var(--tone-good-solid);
   border-radius: 9999px 0 0 9999px;
 }
 .overview-m3-meter-seg.noshow {
-  background: linear-gradient(90deg, #f43f5e, #e11d48);
+  background: var(--tone-stop-solid);
 }
 .overview-m3-meter-seg.cancelled {
-  background: linear-gradient(90deg, #f59e0b, #d97706);
+  background: var(--tone-ask-solid);
   border-radius: 0 9999px 9999px 0;
 }
 .overview-unit-rows {
@@ -5032,13 +5026,13 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   transition: height 250ms ease;
 }
 .m3-col-seg.attended {
-  background: linear-gradient(180deg, #10b981, #059669);
+  background: var(--tone-good-solid);
 }
 .m3-col-seg.noshow {
-  background: linear-gradient(180deg, #f43f5e, #e11d48);
+  background: var(--tone-stop-solid);
 }
 .m3-col-seg.cancelled {
-  background: linear-gradient(180deg, #f59e0b, #d97706);
+  background: var(--tone-ask-solid);
 }
 .m3-col-seg.empty {
   height: 4px;
@@ -5464,13 +5458,13 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 
 .stat-valid {
-  background: rgba(46, 125, 50, 0.12);
-  color: #2e7d32;
+  background: color-mix(in srgb, var(--tone-good-solid) 12%, transparent);
+  color: var(--tone-good-ink);
 }
 
 .stat-error {
-  background: rgba(211, 47, 47, 0.12);
-  color: #d32f2f;
+  background: color-mix(in srgb, var(--tone-stop-solid) 12%, transparent);
+  color: var(--tone-stop-ink);
 }
 
 .batch-file-name {
@@ -5521,8 +5515,8 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   border-radius: 12px;
   font-size: 11px;
   font-weight: 600;
-  background: rgba(46, 125, 50, 0.12);
-  color: #2e7d32;
+  background: color-mix(in srgb, var(--tone-good-solid) 12%, transparent);
+  color: var(--tone-good-ink);
 }
 
 .row-errors {
@@ -5533,7 +5527,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 
 .row-error-item {
   font-size: 11px;
-  color: #d32f2f;
+  color: var(--tone-stop-ink);
   line-height: 1.3;
 }
 

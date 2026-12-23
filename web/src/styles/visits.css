@@ -121,7 +121,7 @@
 }
 .visit-asks > .visit-item:not(.visit-item-on),
 .visit-asks.visit-card {
-  border-color: color-mix(in srgb, var(--status-awaiting) 45%, transparent);
+  border-color: rgba(217, 131, 36, 0.45);
 }
 /* Nothing booked: what will show here, and the two ways to book. */
 .visits-none {
@@ -219,9 +219,15 @@
 .visit-hero > *:not(.hero-bloom) {
   position: relative;
 }
-.visit-hero-cancelled,
+.visit-hero-cancelled {
+  background: linear-gradient(140deg, #8b97ae, #63769a);
+  box-shadow: 0 12px 28px rgba(16, 42, 94, 0.2);
+}
 .visit-hero-neutral {
   background: linear-gradient(140deg, #5a8ce8, #3e6cc8);
+}
+.visit-hero-awaiting {
+  background: linear-gradient(140deg, #e3a04a, #b8761e);
 }
 .visit-hero h2 {
   margin: 12px 0 0;
@@ -420,7 +426,7 @@
 }
 .dot-amber-tint {
   color: var(--status-awaiting);
-  background: color-mix(in srgb, var(--status-awaiting) 18%, transparent);
+  background: rgba(217, 131, 36, 0.18);
 }
 .dot-red {
   color: #ffffff;
@@ -552,7 +558,7 @@
   height: 48px;
   border-radius: 16px;
   color: #ffffff;
-  background: linear-gradient(140deg, var(--tone-stop-solid), var(--status-cancelled-strong));
+  background: linear-gradient(140deg, #e46272, var(--status-cancelled-strong));
   box-shadow: var(--shadow-danger);
   animation: pop-in var(--move-fast) both 120ms;
 }
@@ -635,8 +641,8 @@
   padding: 12px 14px;
   border: 1px solid var(--status-awaiting);
   border-radius: 16px;
-  color: var(--tone-ask-ink);
-  background: color-mix(in srgb, var(--status-awaiting) 14%, transparent);
+  color: #8a5a16;
+  background: rgba(217, 131, 36, 0.14);
 }
 .dialog-note > svg {
   flex: none;
@@ -657,7 +663,7 @@
 .dialog-note-late {
   border-color: var(--status-cancelled);
   color: var(--status-cancelled-ink);
-  background: color-mix(in srgb, var(--status-cancelled) 10%, transparent);
+  background: rgba(214, 72, 90, 0.1);
 }
 .dialog form > .notice {
   margin-top: 12px;
@@ -683,7 +689,7 @@
   font-size: 14px;
   font-weight: 600;
   color: #ffffff;
-  background: linear-gradient(140deg, var(--tone-stop-solid), var(--status-cancelled-strong));
+  background: linear-gradient(140deg, #e46272, var(--status-cancelled-strong));
   box-shadow: var(--shadow-danger);
   cursor: pointer;
   transition:
@@ -1001,7 +1007,7 @@
   font-weight: 600;
   line-height: 1.45;
   color: var(--status-awaiting-ink);
-  background: color-mix(in srgb, var(--status-awaiting) 12%, transparent);
+  background: rgba(217, 131, 36, 0.12);
 }
 .new-time-head svg {
   flex: none;
@@ -1169,13 +1175,13 @@
   margin: 0;
   padding: 8px 14px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--status-confirmed) 14%, transparent);
-  color: var(--tone-good-ink);
+  background: rgba(14, 156, 107, 0.14);
+  color: #0b7a53;
   font-weight: 600;
   font-size: 14px;
   text-align: center;
 }
 .fee-paid {
-  color: var(--tone-good-ink);
+  color: #0b7a53;
   font-weight: 600;
 }

@@ -46,9 +46,9 @@ export const ROSTER_STATUS: Record<RosterRow["status"], { label: string; tone: s
   ON_SHIFT: { label: "On shift", tone: "confirmed" },
   LATER: { label: "Starts later", tone: "booked" },
   SCHEDULED: { label: "Working", tone: "booked" },
-  UNAVAILABLE: { label: "Unavailable", tone: "neutral" },
+  UNAVAILABLE: { label: "Unavailable", tone: "cancelled" },
   FINISHED: { label: "Finished", tone: "neutral" },
-  LEAVE: { label: "On leave", tone: "neutral" },
+  LEAVE: { label: "On leave", tone: "awaiting" },
   OFF: { label: "Day off", tone: "neutral" },
 };
 

@@ -70,7 +70,7 @@ function renderAccount(signOut = vi.fn(), me: Me = ME) {
           {
             clinicId: "c-akwa",
             name: "Medical Outpatient Unit",
-            address: "Buea",
+            address: "Example Town",
             phone: null,
             openingHours: { "0": { start: "08:00", end: "17:00" } },
           },

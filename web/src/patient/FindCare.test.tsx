@@ -61,7 +61,9 @@ function respond(book: (body: unknown, init: RequestInit) => unknown, sessions: 
     if (path.startsWith("/patients/me/appointments")) return { appointments: [] };
     if (path === "/clinicians") return { clinicians: CLINICIANS };
     if (path === "/clinics")
-      return { clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Buea", phone: null, openingHours: null }] };
+      return {
+        clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Example Town", phone: null, openingHours: null }],
+      };
     if (path === "/appointment-types") {
       return {
         gridUnitMinutes: 10,

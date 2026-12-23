@@ -200,7 +200,7 @@ export function Patients() {
             type="text"
             enterKeyHint="search"
             aria-label="Search patients"
-            placeholder="Amina Ngo, 691 23 45 67 or RHB-000123"
+            placeholder="Amina Ngo, 691 23 45 67 or a patient number"
             value={query}
             autoFocus
             onChange={(event) => setQuery(event.target.value)}

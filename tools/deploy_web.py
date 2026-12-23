@@ -64,6 +64,10 @@ def upload(url: str, body: bytes, attempts: int = 3) -> None:
 
 
 def main() -> int:
+    env = WEB / ".env.local"
+    if not env.exists() or "VITE_HOSPITAL_NAME=" not in env.read_text(encoding="utf-8"):
+        print("web/.env.local does not name the hospital; run tools/web_env.py first")
+        return 1
     if "--no-build" not in sys.argv:
         subprocess.run("npm run build", cwd=WEB, shell=True, check=True)  # noqa: S602, S607  a fixed command
     if not (DIST / "index.html").exists():

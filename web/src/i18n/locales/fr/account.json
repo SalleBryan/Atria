@@ -2,14 +2,17 @@
   "title": "Compte",
   "back": "Retour à votre compte",
   "sectionsLabel": "Rubriques du compte",
-  "sections": { "details": "Informations personnelles", "notifications": "Notifications", "clinics": "Services" },
+  "sections": {
+    "details": "Informations personnelles",
+    "notifications": "Notifications",
+    "clinics": "Services"
+  },
   "yourAccount": "Votre compte",
   "noEmailOnRecord": "Aucun e-mail enregistré",
-  "patientTag": "COMPTE PATIENT",
-  "stats": { "upcoming": "À venir", "completed": "Terminés", "units": "Services" },
+  "patientTag": "Patient",
   "signOut": "Se déconnecter",
   "details": {
-    "lede": "Ce qu'Atria détient sur vous. Modifiez ici votre nom et votre date de naissance ; votre e-mail sert à vous connecter, et l'accueil de {{hospital}} peut vous aider pour cela.",
+    "lede": "Votre e-mail sert à vous connecter. L'accueil de {{hospital}} peut vous aider s'il change.",
     "name": "Nom",
     "email": "E-mail",
     "notGiven": "Non renseigné",
@@ -19,12 +22,11 @@
     "born": "Date de naissance",
     "privacy": "Qui peut voir votre dossier",
     "privacySub": "Seulement votre établissement de santé, et vous",
-    "language": "Langue",
-    "languageSub": "Utilisée dans l'application, vos rappels et vos e-mails",
     "change": "Modifier",
     "changeName": "Modifier votre nom",
     "changePhone": "Modifier votre mobile",
-    "changeBorn": "Modifier votre date de naissance"
+    "changeBorn": "Modifier votre date de naissance",
+    "privacyLink": "En savoir plus"
   },
   "delete": {
     "title": "Supprimer votre compte",
@@ -40,12 +42,12 @@
     "confirm": "Supprimer mon compte"
   },
   "units": {
-    "lede": "Les services de {{hospital}} où vous pouvez réserver : où se trouve chacun, ses horaires et le chemin pour y accéder.",
-    "loading": "Chargement des services"
+    "loading": "Chargement des services",
+    "empty": "Aucun service n'est encore affiché",
+    "emptyBody": "Les services de {{hospital}} seront ici, avec leurs horaires et le chemin vers chacun."
   },
   "notifications": {
-    "lede": "Comment Atria vous joint. Les confirmations vont toujours par e-mail, car elles gardent la trace de votre réservation. Le choix d'autres canaux et délais arrivera dans une prochaine version.",
-    "channels": "Canaux",
+    "lede": "Les reçus de réservation vont toujours à votre e-mail, car ils gardent la trace de la visite.",
     "sms": "Rappels par SMS",
     "smsSub": "Un SMS 24 heures avant chaque visite",
     "emailConfirm": "Confirmations par e-mail",
@@ -53,14 +55,12 @@
     "shortNotice": "Réservations de dernière minute",
     "shortNoticeSub": "Un SMS de confirmation immédiat à la place",
     "on": "Activé",
-    "timing": "Moment du rappel",
-    "lead48": "deux jours",
-    "lead24": "un jour",
-    "lead2": "le jour même",
-    "later": "Prochaine version",
-    "preview": "APERÇU DU SMS",
+    "preview": "Votre prochain SMS",
     "reminder": "Rappel Atria: RDV le {{date}} a {{time}}, {{clinic}}, {{clinician}}. Ref {{reference}}. Pour annuler: application Atria.",
-    "fallbackClinic": "la clinique"
+    "fallbackClinic": "la clinique",
+    "none": "Aucun rappel n'est prévu",
+    "noneBody": "Dès que vous réservez une visite, le SMS que vous recevrez s'affiche ici.",
+    "noneAction": "Trouver un soin"
   },
   "push": {
     "title": "Notifications sur cet appareil",
@@ -89,5 +89,30 @@
     "phoneHome": "Saisissez un numéro de mobile camerounais, par exemple 6 70 00 00 00.",
     "phoneAbroad": "Saisissez un numéro de mobile valable en {{country}}.",
     "bornInvalid": "Saisissez votre date de naissance en jour, mois et année, par exemple 02/04/1990."
+  },
+  "legal": "Conditions et confidentialité",
+  "about": {
+    "details": "Votre nom, votre mobile et votre date de naissance",
+    "notifications": "Rappels et reçus",
+    "clinics": "Où se trouve chacun, et ses horaires"
+  },
+  "staff": {
+    "role": "Rôle et service",
+    "roleAbout": "Ce que vous pouvez ouvrir, et où vous travaillez",
+    "email": "E-mail professionnel",
+    "noEmail": "Aucun, vous vous connectez avec votre mobile",
+    "mobile": "Mobile professionnel",
+    "detailsNote": "Votre e-mail professionnel sert à vous connecter. Un administrateur peut le changer.",
+    "loading": "Chargement de votre rôle et de votre service",
+    "access": "Rôle",
+    "unit": "Service",
+    "everyUnit": "Tous les services",
+    "specialty": "Spécialité",
+    "registered": "Inscrit depuis",
+    "qualifications": "Diplômes",
+    "consultsIn": "Consulte en",
+    "noUnit": "Vous n'avez pas encore de service",
+    "noUnitBody": "Un administrateur vous en attribue un. Le planning et les patients du service apparaissent ensuite.",
+    "roleNote": "Un administrateur définit votre rôle et votre service."
   }
 }

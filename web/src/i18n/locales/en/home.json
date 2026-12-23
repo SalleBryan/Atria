@@ -59,7 +59,10 @@
   },
   "upcoming": {
     "title": "Coming up",
-    "empty": "Nothing booked yet. Your visits will be listed here."
+    "empty": "Your visits will be listed here",
+    "emptyWho": "Who you are seeing, where and when",
+    "emptyReminder": "A text the day before each visit",
+    "emptyChange": "Move or cancel a visit from here"
   },
   "row": {
     "procedure": "Procedure request",

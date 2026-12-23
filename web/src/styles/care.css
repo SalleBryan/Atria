@@ -11,7 +11,7 @@
   --care-navy: #0b2462;
   --care-ground: #eef3fd;
   --care-tint: #dce8fd;
-  grid-template-columns: 244px minmax(0, 1fr);
+  grid-template-columns: 256px minmax(0, 1fr);
   background: linear-gradient(180deg, var(--care-tint) 0%, var(--care-ground) 34%);
 }
 
@@ -73,19 +73,47 @@
 .active .nav-face {
   background: var(--blue-700);
 }
-.care-app .side-me {
-  gap: 4px;
-  padding: 0 6px;
-  border: 0;
-  background: none;
+.side-base {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
 }
-.care-app .side-me .icon-button {
+.care-app .side-base .side-account {
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 12px;
+}
+.side-base .side-account.active {
+  background: #ffffff;
+  box-shadow: 0 10px 24px -12px rgba(16, 42, 94, 0.28);
+}
+.side-base .icon-button {
+  flex: none;
   width: 44px;
   height: 44px;
   border-radius: 22px;
+  color: var(--ink-650);
 }
-.care-app .side-me .icon-button:active {
+.side-base .icon-button:active {
   border-radius: 12px;
+}
+/* The console's menu holds more places, so they stand closer. */
+.staff-app .side-nav {
+  --item: 46px;
+}
+.care-app .side-product {
+  line-height: 14px;
+  color: var(--ink-650);
+}
+/* The administration keeps its own accent until its pages are redesigned. */
+.care-app.admin-app .side-item.active {
+  color: var(--admin-base);
+}
+.care-app.admin-app .active .nav-face {
+  background: var(--admin-base);
 }
 
 /* ----------------------------------------------------------------- Home */
@@ -412,14 +440,14 @@
   letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
-.care-coming ul,
+.care-coming > ul,
 .free-today ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 /* One surface, divided by space: a list to run an eye down. */
-.care-coming ul {
+.care-coming > ul {
   padding: 8px;
   border-radius: 32px;
   background: #ffffff;
@@ -492,11 +520,71 @@
   font-size: 13.5px;
   color: var(--ink-650);
 }
-.care-quiet {
+/* Faces to swipe through. */
+.free-today ul {
+  display: flex;
+  gap: 6px;
   margin: 0;
-  padding: 10px 6px;
-  font-size: 14px;
-  color: var(--ink-650);
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 2px;
+  scrollbar-width: none;
+}
+.free-today li {
+  flex: none;
+  scroll-snap-align: start;
+  animation: pop-in var(--move-fast) both calc(var(--i, 0) * 40ms);
+}
+.free-today a {
+  display: grid;
+  justify-items: center;
+  width: 78px;
+  color: var(--ink-primary);
+  text-decoration: none;
+  border-radius: 24px;
+}
+.free-face {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--care-ground);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--blue-800);
+  background: var(--care-tint);
+  box-shadow: 0 0 0 2px var(--blue-500);
+  transition: border-radius var(--move-fast);
+}
+.free-today a:active .free-face {
+  border-radius: 22px;
+}
+.free-name {
+  max-width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.free-time {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--blue-700);
+}
+/* Nothing booked: what will be listed, beside who is free today. */
+.care-home > .care-coming:has(+ .free-today) {
+  grid-column: 1;
+}
+.care-coming + .free-today {
+  align-self: start;
+}
+.care-home > .care-coming + .free-today {
+  grid-column: 2;
 }
 
 /* =============================================================== tablet */
@@ -531,6 +619,20 @@
     height: 56px;
     border-radius: 28px;
   }
+  /* The base as a rail has it: Account, then the language and signing out. */
+  .side-base {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .care-app .side-base .side-account {
+    flex: none;
+    padding: 0;
+  }
+  .side-base .icon-button {
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+  }
   .care-app .side .side-pill {
     margin-left: -28px;
   }
@@ -554,7 +656,8 @@
     padding: 0 6px 20px;
   }
   .care-home > .care-next,
-  .care-home > .care-services {
+  .care-home > .care-services,
+  .care-home > .care-coming + .free-today {
     grid-column: 1;
   }
   .care-next {
@@ -615,9 +718,6 @@
     background: var(--care-tint);
     box-shadow: none;
   }
-  .care-app:has(.care-home) .lang-float {
-    display: none;
-  }
   .care-app .patient-main:has(> .care-home) {
     padding: 0 16px 92px;
   }
@@ -629,7 +729,8 @@
     padding: 0;
   }
   .care-home > .care-next,
-  .care-home > .care-services {
+  .care-home > .care-services,
+  .care-home > .care-coming + .free-today {
     grid-column: 1;
   }
   .care-bar {
@@ -795,65 +896,15 @@
   .care-row .chip {
     display: none;
   }
-  .care-coming ul {
+  .care-coming > ul {
     border-radius: 28px;
   }
 
-  /* Faces to swipe through, edge to edge. */
+  /* Edge to edge under a thumb. */
   .free-today ul {
-    display: flex;
-    gap: 6px;
     margin: 0 -16px;
     padding: 2px 12px 6px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
     scroll-padding: 12px;
-    scrollbar-width: none;
-  }
-  .free-today li {
-    flex: none;
-    scroll-snap-align: start;
-    animation: pop-in var(--move-fast) both calc(var(--i, 0) * 40ms);
-  }
-  .free-today a {
-    display: grid;
-    justify-items: center;
-    width: 78px;
-    color: var(--ink-primary);
-    text-decoration: none;
-    border-radius: 24px;
-  }
-  .free-face {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border: 3px solid var(--care-ground);
-    border-radius: 50%;
-    font-family: var(--font-display);
-    font-size: 19px;
-    font-weight: 600;
-    color: var(--blue-800);
-    background: var(--care-tint);
-    box-shadow: 0 0 0 2px var(--blue-500);
-    transition: border-radius var(--move-fast);
-  }
-  .free-today a:active .free-face {
-    border-radius: 22px;
-  }
-  .free-name {
-    max-width: 100%;
-    margin-top: 8px;
-    overflow: hidden;
-    font-size: 12.5px;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .free-time {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--blue-700);
   }
 }
 

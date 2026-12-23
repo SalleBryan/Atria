@@ -59,7 +59,10 @@
   },
   "upcoming": {
     "title": "À venir",
-    "empty": "Rien de prévu pour l'instant. Vos visites apparaîtront ici."
+    "empty": "Vos visites seront affichées ici",
+    "emptyWho": "Qui vous voyez, où et quand",
+    "emptyReminder": "Un SMS la veille de chaque visite",
+    "emptyChange": "Déplacez ou annulez une visite d'ici"
   },
   "row": {
     "procedure": "Demande d'acte",

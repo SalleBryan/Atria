@@ -4,6 +4,7 @@ import { MemoryRouter, Routes, useLocation } from "react-router-dom";
 
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
+import { LanguageProvider } from "../i18n/LanguageProvider";
 import { mondayOf, shiftDate, today } from "./data";
 import { staffRoutes } from "./routes";
 
@@ -91,10 +92,12 @@ function renderWeek(me: Me, path = "/console/week") {
   const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   return render(
     <SessionContext.Provider value={session as never}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>{staffRoutes}</Routes>
-        <Where />
-      </MemoryRouter>
+      <LanguageProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>{staffRoutes}</Routes>
+          <Where />
+        </MemoryRouter>
+      </LanguageProvider>
     </SessionContext.Provider>,
   );
 }

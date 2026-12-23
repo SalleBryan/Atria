@@ -28,9 +28,15 @@ const ME = {
 
 const AHEAD = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 
-function renderAccount(signOut = vi.fn(), me: Me = ME) {
+/** The window a phone gives the page; jsdom starts as wide as a tablet. */
+function width(px: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+}
+
+function renderAccount(signOut = vi.fn(), me: Me = ME, booked = true) {
   api.mockImplementation(async (path: string) => {
     if (path.startsWith("/patients/me/appointments")) {
+      if (!booked) return { appointments: [] };
       return {
         appointments: [
           {
@@ -98,6 +104,7 @@ describe("Account", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     localStorage.clear();
+    width(1280);
   });
 
   it("shows what Atria holds, with the mobile masked and its verification", async () => {
@@ -114,7 +121,7 @@ describe("Account", () => {
 
   it("previews the reminder in the words the SMS really uses", async () => {
     renderAccount();
-    await userEvent.setup().click(await screen.findByRole("button", { name: /Notifications/ }));
+    await userEvent.setup().click(await screen.findByRole("link", { name: /Notifications/ }));
     expect(
       await screen.findByText(
         /^Atria reminder: appointment \d{2}\/\d{2}\/\d{4} at \d{2}:\d{2}, Medical Outpatient Unit, Esther Mbarga\. Ref APT-1\. To cancel: Atria app\.$/,
@@ -124,12 +131,13 @@ describe("Account", () => {
 
   it("lists the units with their hours", async () => {
     renderAccount();
-    await userEvent.setup().click(await screen.findByRole("button", { name: /Units/ }));
+    await userEvent.setup().click(await screen.findByRole("link", { name: /Units/ }));
     expect(await screen.findByText("08:00 to 17:00")).toBeInTheDocument();
     expect(screen.getAllByText("Closed").length).toBe(6);
   });
 
   it("signs out of this device", async () => {
+    width(390);
     const signOut = renderAccount();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Sign out" }));
@@ -138,6 +146,7 @@ describe("Account", () => {
   });
 
   it("signs out of every device (FR-ACC-12)", async () => {
+    width(390);
     const signOut = renderAccount();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Sign out" }));
@@ -178,14 +187,34 @@ describe("Account", () => {
     expect(screen.getByText(new RegExp(unverified))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: change })).toBeInTheDocument();
     expect(screen.getByText(born)).toBeInTheDocument();
-    await userEvent.setup().click(screen.getAllByRole("button", { name: /Notifications/ })[0] as HTMLElement);
+    await userEvent.setup().click(screen.getAllByRole("link", { name: /Notifications/ })[0] as HTMLElement);
     expect(await screen.findByText(sms)).toBeInTheDocument();
   });
 
-  it("offers the three languages (NFR-L10N-01)", async () => {
+  it("offers the three languages in a phone's list (NFR-L10N-01)", async () => {
+    width(390);
     renderAccount();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Language/ }));
-    for (const name of ["English", "Français", "Pidgin"]) expect(screen.getByRole("option", { name })).toBeInTheDocument();
+    for (const name of [/English/, /Français/, /Pidgin/]) expect(screen.getByRole("menuitemradio", { name })).toBeInTheDocument();
+  });
+
+  it("starts a phone from the list, and opens one section at a time", async () => {
+    width(390);
+    renderAccount();
+    const user = userEvent.setup();
+    expect(screen.queryByRole("heading", { name: "Personal details" })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("link", { name: /Personal details/ }));
+    expect(screen.getByRole("heading", { name: "Personal details" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Back to your account" }));
+    expect(screen.getByRole("link", { name: /Personal details/ })).toBeInTheDocument();
+  });
+
+  it("shows no made-up reminder to someone with nothing booked", async () => {
+    renderAccount(vi.fn(), ME, false);
+    await userEvent.setup().click(await screen.findByRole("link", { name: /Notifications/ }));
+    expect(await screen.findByText("No reminder is planned")).toBeInTheDocument();
+    expect(screen.queryByText(/Atria reminder/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Find care" })).toHaveAttribute("href", "/find-care");
   });
 });

@@ -120,10 +120,12 @@ describe("PatientHome", () => {
     queue = undefined;
   });
 
-  it("greets the patient by name", async () => {
-    respond([]);
+  it("greets nobody: the page is named, and the patient is not", async () => {
+    respond([visit()]);
     await renderHome();
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/, Amina$/);
+    await screen.findByRole("region", { name: "Your next visit" });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Home");
+    expect(document.body).not.toHaveTextContent(/good (morning|afternoon|evening)|welcome|Amina/i);
   });
 
   it("leads with the next visit, named from the directory", async () => {
@@ -131,39 +133,66 @@ describe("PatientHome", () => {
     await renderHome();
     const hero = await screen.findByRole("region", { name: "Your next visit" });
     expect(hero).toHaveTextContent("Dr Esther Mbarga");
-    expect(hero).toHaveTextContent("Paediatrics · Medical Outpatient Unit · First specialist consultation");
-    expect(hero).toHaveTextContent("APT-4958");
-    expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute("href", "/visits/a-1?cancel=1");
-    // Three days ahead is more than a day away, so a reminder is scheduled.
-    expect(screen.getByText("Reminder scheduled")).toBeInTheDocument();
+    expect(hero).toHaveTextContent("Paediatrics · Medical Outpatient Unit");
+    expect(within(hero).getByRole("link", { name: "View details" })).toHaveAttribute("href", "/visits/a-1");
+    // Three days ahead is more than a day away, so a reminder is on its way.
+    expect(hero).toHaveTextContent(/We will text you .+ at \d\d:\d\d/);
+    // Said once: the visit in the statement is not listed again under it.
+    expect(screen.queryByRole("region", { name: "Coming up" })).not.toBeInTheDocument();
+  });
+
+  it("promises no reminder once the day before has gone", async () => {
+    const soon = new Date(Date.now() + 3600 * 1000).toISOString();
+    respond([visit({ startAt: soon, endAt: soon })]);
+    await renderHome();
+    expect(await screen.findByRole("region", { name: "Your next visit" })).not.toHaveTextContent("We will text you");
+  });
+
+  it("lists the other visits, and labels only what is not as planned", async () => {
+    const on = (days: number) => new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
+    respond([
+      visit(),
+      visit({ appointmentId: "a-2", startAt: on(8), endAt: on(8) }),
+      visit({ appointmentId: "a-3", startAt: on(9), endAt: on(9), state: "CLINIC_CANCELLED" }),
+    ]);
+    await renderHome();
+    const list = await screen.findByRole("region", { name: "Coming up" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getByRole("link").getAttribute("href"))).toEqual(["/visits/a-2", "/visits/a-3"]);
+    expect(rows[0]).not.toHaveTextContent("Confirmed");
+    expect(rows[1]).toHaveTextContent("Cancelled by the hospital");
   });
 
   it("offers to find care when nothing is booked", async () => {
     respond([]);
     await renderHome();
     expect(await screen.findByText("Find a time that suits you.")).toBeInTheDocument();
-    expect(screen.getByText("Nothing booked yet. Your visits will be listed here.")).toBeInTheDocument();
+    const coming = screen.getByRole("region", { name: "Coming up" });
+    expect(coming).toHaveTextContent("Your visits will be listed here");
+    expect(coming).toHaveTextContent("Who you are seeing, where and when");
   });
 
   it("does not list a cancelled visit as upcoming", async () => {
     respond([visit({ state: "PATIENT_CANCELLED" })]);
     await renderHome();
     expect(await screen.findByText("Find a time that suits you.")).toBeInTheDocument();
-    expect(screen.getByText("Visit cancelled")).toBeInTheDocument();
+    const coming = screen.getByRole("region", { name: "Coming up" });
+    expect(coming).toHaveTextContent("Your visits will be listed here");
+    expect(within(coming).queryByRole("link")).not.toBeInTheDocument();
   });
 
   // NFR-L10N-01: every Home string is offered in English, French and Pidgin.
   it.each([
-    ["en", "Your next visit", "Cancel", "Reminder scheduled", "Find a time that suits you."],
-    ["fr", "Votre prochaine visite", "Annuler", "Rappel programmé", "Trouvez un créneau qui vous convient."],
-    ["pcm", "Yu next visit", "Cancel", "Reminder don set", "Find time wey fit yu."],
-  ] as const)("NFR-L10N-01 reads in %s", async (lng, heroLabel, cancel, reminder, empty) => {
+    ["en", "Your next visit", "View details", "We will text you", "Find a time that suits you."],
+    ["fr", "Votre prochaine visite", "Voir les détails", "Nous vous enverrons un SMS", "Trouvez un créneau qui vous convient."],
+    ["pcm", "Yu next visit", "Look details", "We go text yu", "Find time wey fit yu."],
+  ] as const)("NFR-L10N-01 reads in %s", async (lng, heroLabel, details, reminder, empty) => {
     respond([visit()]);
     const view = await renderHome(lng);
     const hero = await screen.findByRole("region", { name: heroLabel });
     expect(hero).toHaveTextContent("Dr Esther Mbarga");
-    expect(screen.getByRole("link", { name: cancel })).toHaveAttribute("href", "/visits/a-1?cancel=1");
-    expect(screen.getByText(reminder)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: details })).toHaveAttribute("href", "/visits/a-1");
+    expect(hero).toHaveTextContent(reminder);
     view.unmount();
     respond([]);
     await renderHome(lng);
@@ -175,8 +204,7 @@ describe("PatientHome", () => {
     await renderHome("fr");
     const hero = await screen.findByRole("region", { name: "Votre prochaine visite" });
     expect(hero).toHaveTextContent("PROCHAINE VISITE · CONFIRMÉ");
-    expect(hero).toHaveTextContent("DANS");
-    expect(hero).toHaveTextContent("APT-4958");
+    expect(hero).toHaveTextContent(/\d\d:\d\d/);
   });
 
   describe("a visit whose time no longer works", () => {
@@ -188,7 +216,7 @@ describe("PatientHome", () => {
       expect(within(card).getAllByRole("link")).toHaveLength(1);
       expect(within(card).getByRole("link", { name: "Choose a new time" })).toHaveAttribute("href", "/visits/a-1");
       const hero = screen.getByRole("region", { name: "Your next visit" });
-      expect(hero).toHaveTextContent("APT-2");
+      expect(within(hero).getByRole("link", { name: "View details" })).toHaveAttribute("href", "/visits/a-2");
       expect(card.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
@@ -205,7 +233,7 @@ describe("PatientHome", () => {
       await renderHome();
       await screen.findByRole("region", { name: "Your visit needs a new time" });
       expect(screen.queryByRole("region", { name: "Your next visit" })).not.toBeInTheDocument();
-      expect(screen.queryByText("Reminder scheduled")).not.toBeInTheDocument();
+      expect(screen.queryByText(/We will text you/)).not.toBeInTheDocument();
     });
 
     it("still asks after the old time has gone by", async () => {

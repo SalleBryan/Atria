@@ -38,6 +38,15 @@ describe("PayFee, the patient's side", () => {
     }
   });
 
+  it("says what is paid for and that the hospital takes it too", async () => {
+    api.mockResolvedValueOnce(NONE);
+    render(<PayFee appointmentId="a-1" service="General consultation" />);
+    const section = await screen.findByRole("region", { name: "Visit fee" });
+    expect(section).toHaveTextContent("General consultation1,500 XAF");
+    expect(section).toHaveTextContent("Not paid");
+    expect(section).toHaveTextContent("You can pay at the hospital on the day, or now with mobile money.");
+  });
+
   it("lets the payer start a new attempt after failure", async () => {
     api.mockResolvedValueOnce({ ...STARTED, status: "FAILED" });
     render(<PayFee appointmentId="a-1" />);
@@ -50,6 +59,17 @@ describe("PayFee, the patient's side", () => {
     const { container } = render(<PayFee appointmentId="a-1" />);
     await Promise.resolve();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows a small fee as paid, but offers no prompt the provider would refuse", async () => {
+    api.mockResolvedValueOnce({ ...NONE, amount: 50 });
+    const { container, unmount } = render(<PayFee appointmentId="a-1" />);
+    await Promise.resolve();
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+    api.mockResolvedValueOnce({ ...PAID, amount: 50 });
+    render(<PayFee appointmentId="a-1" />);
+    expect(await screen.findByText(/Fee paid, 50 XAF/)).toBeInTheDocument();
   });
 
   it("offers nothing for a visit with no fee", async () => {

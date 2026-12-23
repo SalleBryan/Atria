@@ -554,6 +554,34 @@ const appointments: Record<string, unknown>[] = [
   appointment("s-bello", "at-spec-first", local(4, 10, 20), "BOOKED", 1, { patient: "pp-kamga", ...desk }),
 ];
 
+/**
+ * The patient's own list for the states a seed cannot hold all at once:
+ *     &visits=none        an account that has never booked
+ *     &visits=today       a queue place for now, whatever the hour
+ *     &visits=procedure   a procedure the unit has placed, to be confirmed
+ */
+const visitsShown = new URLSearchParams(window.location.search).get("visits");
+if (visitsShown === "none") {
+  for (const mine of appointments.filter((a) => a.patientProfileId === "pp-preview")) appointments.splice(appointments.indexOf(mine), 1);
+}
+if (visitsShown === "today") {
+  const [mine] = todayQueue.filter((t) => t.position === 7);
+  if (mine) {
+    Object.assign(mine, { patientProfileId: "pp-preview", startAt: mine.arrivalWindowStart, endAt: mine.arrivalWindowEnd });
+    todayQueue.splice(todayQueue.indexOf(mine), 1);
+    appointments.push(mine);
+  }
+}
+if (visitsShown === "procedure") {
+  const surgeon = clinicians.find((c) => c.clinicId === "u-rhb-surgery");
+  if (surgeon) {
+    appointments.push({
+      ...appointment(surgeon.clinicianProfileId, "at-minor-proc", local(6, 10), "BOOKED", 4),
+      requestNote: "A cyst on my left wrist, getting bigger",
+    });
+  }
+}
+
 /** yyyy-mm-dd of an instant on the clinic's calendar. */
 const clinicDate = (instant: unknown) => new Date(new Date(String(instant)).getTime() + OFFSET_MS).toISOString().slice(0, 10);
 
@@ -963,7 +991,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       found.startAt = startAt;
       found.endAt = new Date(new Date(startAt).getTime() + length).toISOString().replace(".000Z", "Z");
     }
-    found.state = next[acted[2] as string] as string;
+    // A disrupted visit goes back to booked once a new time is taken (data/booking.reschedule).
+    found.state = acted[2] === "reschedule" && found.state === "DISRUPTED" ? "BOOKED" : (next[acted[2] as string] as string);
     found.version = Number(found.version) + 1;
     const kinds: Record<string, string> = {
       reschedule: "RESCHEDULED",
@@ -1044,26 +1073,33 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const mine = all.find((a) => a.appointmentId === ticketRoute[1]);
     if (!mine?.sessionId) return json(404, { code: "not_found", message: "this booking is not a place in a queue" });
     const same = all.filter((a) => a.sessionId === mine.sessionId);
-    const ahead = same.filter(
-      (t) =>
-        t.appointmentId !== mine.appointmentId &&
-        ["BOOKED", "CONFIRMED", "RESCHEDULED", "ARRIVED"].includes(String(t.state)) &&
-        Number(t.position) < Number(mine.position),
-    ).length;
-    const minutes = 15;
-    const start = Math.ceil((Date.now() + (ahead * minutes + minutes / 2) * 60000) / 300000) * 300000;
+    const session = opdSessions.find((s) => s.sessionId === mine.sessionId);
+    // As core/queue.outlook works it out. Only today's first session has its
+    // tickets written out; in any other, an earlier place with no ticket behind
+    // it was still issued to somebody, so it counts as waiting.
+    let ahead = 0;
+    for (let place = 1; place < Number(mine.position); place += 1) {
+      const ticket = same.find((t) => Number(t.position) === place);
+      if (!ticket || ["BOOKED", "CONFIRMED", "RESCHEDULED", "ARRIVED"].includes(String(ticket.state))) ahead += 1;
+    }
+    const lanes = Math.max(1, session?.rosteredClinicianCount ?? 1);
+    const busy = same.filter((t) => t.state === "IN_CONSULTATION").length;
+    const minutes = Math.round(600 / Number(session?.expectedThroughputPerHour ?? 4.5)) / 10;
+    const wait = (ahead / lanes) * minutes + (busy >= lanes ? minutes / 2 : 0);
+    // Nobody is seen before their arrival window opens.
+    const start = Math.ceil(Math.max(Date.now() + wait * 60000, ticketTime(mine, "arrivalWindowStart")) / 300000) * 300000;
     return json(
       200,
       {
         appointmentId: mine.appointmentId,
         state: mine.state,
         position: mine.position,
-        sessionStatus: "OPEN",
-        issuedTickets: same.length,
+        sessionStatus: session?.status ?? "OPEN",
+        issuedTickets: session?.issuedTickets ?? same.length,
         arrivalWindowStart: mine.arrivalWindowStart,
         arrivalWindowEnd: mine.arrivalWindowEnd,
         ahead,
-        inConsultation: same.filter((t) => t.state === "IN_CONSULTATION").length,
+        inConsultation: busy,
         consultationMinutes: minutes,
         expectedStartAt: new Date(start).toISOString().replace(/\.\d{3}Z$/, "Z"),
         next: ahead === 0 && mine.state === "ARRIVED",

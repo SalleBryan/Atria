@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { type Appointment, PatientDataProvider } from "./data";
-import { TicketDetail } from "./QueueVisit";
+import { TicketDetail, ticketDay } from "./QueueVisit";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("../api/client", () => ({ api, apiAll: (path: string) => api(path) }));
@@ -25,6 +25,10 @@ const TICKET = {
   arrivalWindowEnd: "2026-11-13T08:20:00Z",
   state: "CONFIRMED",
 } as unknown as Appointment;
+
+// The ticket's own day, so what is live shows. Only the clock is faked: timers and promises run as they are.
+beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-13T07:00:00Z") }));
+afterEach(() => vi.useRealTimers());
 
 function respond(outlook: unknown | "fail") {
   api.mockImplementation(async (path: string) => {
@@ -65,21 +69,39 @@ describe("TicketDetail, the live place", () => {
     respond({ ahead: 3, expectedStartAt: "2026-11-13T08:45:00Z", next: false });
     renderTicket();
     expect(await screen.findByText("3 patients")).toBeInTheDocument();
-    expect(screen.getByText(/Likely to be seen around/)).toBeInTheDocument();
-    expect(screen.getByText(/an estimate that updates here/)).toBeInTheDocument();
+    const hero = screen.getByText("ARRIVE FROM").closest("dl");
+    expect(hero).toHaveTextContent("AHEAD OF YOU3 patients");
+    expect(hero).toHaveTextContent("SEEN AROUND09:45");
+    expect(screen.getByText(/Estimated at 08:00/)).toBeInTheDocument();
+  });
+
+  it("before the day gives no number or time that would look live, and says they are coming", async () => {
+    vi.setSystemTime(new Date("2026-11-12T12:00:00Z"));
+    respond({ ahead: 3, expectedStartAt: "2026-11-13T08:45:00Z", next: false });
+    renderTicket();
+    expect(await screen.findByText(/this page shows how many are ahead of you/)).toBeInTheDocument();
+    await screen.findByText("4 of 9");
+    expect(screen.queryByText("AHEAD OF YOU")).not.toBeInTheDocument();
+    expect(screen.queryByText("09:45")).not.toBeInTheDocument();
+  });
+
+  it("knows the day on the hospital's calendar, an hour ahead of UTC", () => {
+    expect(ticketDay("2026-11-13T07:50:00Z", new Date("2026-11-12T22:59:00Z"))).toBe("before");
+    expect(ticketDay("2026-11-13T07:50:00Z", new Date("2026-11-12T23:01:00Z"))).toBe("today");
+    expect(ticketDay("2026-11-13T07:50:00Z", new Date("2026-11-14T07:00:00Z"))).toBe("after");
   });
 
   it("says so when the patient is next", async () => {
     respond({ ahead: 0, expectedStartAt: "2026-11-13T08:15:00Z", next: true });
     renderTicket({ ...TICKET, state: "ARRIVED" } as Appointment);
-    expect(await screen.findByText("No one, you are next")).toBeInTheDocument();
+    expect(await screen.findByText("You are next")).toBeInTheDocument();
   });
 
   it("keeps the static place when the live read fails", async () => {
     respond("fail");
     renderTicket();
     expect(await screen.findByText("4 of 9")).toBeInTheDocument();
-    expect(screen.queryByText("Ahead of you")).not.toBeInTheDocument();
+    expect(screen.queryByText("AHEAD OF YOU")).not.toBeInTheDocument();
   });
 
   it("does not read the live place of a ticket that is no longer waiting", async () => {

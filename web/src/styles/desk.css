@@ -683,6 +683,226 @@
   animation: fade-in var(--fade) both;
 }
 
+/* -------------------------------------------------- the unit's manager */
+
+.unit .desk-cols,
+.unit .desk-cols:not(:has(> .desk-open)) {
+  grid-template-columns: minmax(0, 1fr) 430px;
+}
+.unit-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+.unit .desk-next {
+  flex: none;
+  min-height: calc(150px + 90px * var(--tall));
+  padding: 24px 30px 26px;
+}
+.unit .desk-next h2 {
+  padding: 12px 0 8px;
+  font-size: 42px;
+}
+.unit-doctors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+  align-content: start;
+  min-height: 0;
+  margin: -4px -10px;
+  padding: 4px 10px 20px;
+  overflow-y: auto;
+  list-style: none;
+}
+.unit-doctor {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 18px 18px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--ink-650);
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    box-shadow var(--fade-fast);
+}
+.unit-doctor:hover {
+  box-shadow: 0 12px 26px -12px rgba(16, 42, 94, 0.34);
+}
+.unit-doctor:active {
+  border-radius: 16px;
+}
+.unit-doctor-on,
+.unit-doctor-on:hover {
+  box-shadow: 0 0 0 2px var(--blue-700);
+}
+.unit-face {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 16px;
+  font-weight: 700;
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.unit-doctor-off .unit-face {
+  color: var(--ink-650);
+  background: var(--care-ground);
+}
+.unit-doctor-name {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.unit-doctor-name b {
+  font-size: 15.5px;
+  line-height: 20px;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+.unit-doctor .desk-standing {
+  grid-column: 3;
+  grid-row: 1;
+}
+.desk-standing-booked {
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.unit-doctor-day {
+  grid-column: 1 / 4;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.unit-doctor-day b {
+  color: var(--ink-primary);
+}
+.unit-load {
+  grid-column: 1 / 4;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--care-ground);
+}
+.unit-load > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--blue-700);
+  transition: width var(--move);
+}
+.unit-load > .unit-load-full {
+  background: #b26a00;
+}
+.unit-needs {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-height: 0;
+  margin: -4px -10px;
+  padding: 4px 10px 20px;
+  overflow-y: auto;
+}
+.unit-need {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 2px 14px;
+  padding: 18px;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.unit-need-icon {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 16px;
+  color: #6b4100;
+  background: #ffedcf;
+}
+.unit-need h3 {
+  align-self: center;
+  margin: 0;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.unit-need p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-650);
+}
+.unit-need-do {
+  position: relative;
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  margin-top: 12px;
+  padding: 0 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--blue-700);
+  background: var(--care-tint);
+  cursor: pointer;
+  transition: border-radius var(--move-fast);
+}
+.unit-need-do:active {
+  border-radius: 12px;
+}
+.unit-week {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 18px 10px 20px;
+  border-radius: 24px;
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+  color: var(--ink-650);
+  background: #ffffff;
+}
+.unit-week > svg {
+  flex: none;
+  color: var(--blue-700);
+}
+.unit-week > span {
+  flex: 1;
+}
+.unit-week b {
+  display: block;
+  color: var(--ink-primary);
+}
+
 /* =============================================================== tablet */
 
 @media (min-width: 768px) and (max-width: 1199px) {
@@ -963,5 +1183,66 @@
   }
   .doctor .desk-next .care-action-main {
     flex-grow: 3;
+  }
+}
+
+/* A unit on an upright tablet: the doctors in a row of cards, the rest under them. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .unit .desk-cols,
+  .unit .desk-cols:not(:has(> .desk-open)) {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 40%);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .unit .desk-cols,
+  .unit .desk-cols:not(:has(> .desk-open)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(240px, 1fr);
+  }
+  .unit .desk-next {
+    min-height: 0;
+  }
+  .unit-doctors {
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    padding-bottom: 4px;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 767px) {
+  .unit .desk-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .unit .desk-cols:not(:has(> .desk-open)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .unit .desk-next {
+    min-height: 0;
+    padding: 18px 20px 20px;
+    border-radius: 28px;
+  }
+  .unit .desk-next h2 {
+    padding: 10px 0 6px;
+    font-size: 28px;
+  }
+  .unit .desk-next .care-who {
+    font-size: 15px;
+  }
+  .unit-main:empty {
+    display: none;
+  }
+  .unit-doctors,
+  .unit-needs {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .unit .desk-tab {
+    gap: 6px;
+    padding: 0 4px;
   }
 }

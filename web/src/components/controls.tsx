@@ -6,7 +6,17 @@
  * check mark that draws itself, and errors that arrive rather than appear.
  */
 
-import { type ComponentType, type InputHTMLAttributes, type PointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type ButtonHTMLAttributes,
+  type ComponentType,
+  type InputHTMLAttributes,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { Alert, CheckMark, Eye, EyeOff, Info } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
@@ -152,6 +162,17 @@ export function Button({ children, variant = "primary", type = "button", disable
       {layer}
       {busy ? <LoadingIndicator size={22} label="Working" /> : null}
       <span>{children}</span>
+    </button>
+  );
+}
+
+/** A button that keeps its own class and look, with the platform's state layer and ripple. */
+export function RippleButton({ children, className = "", type = "button", disabled, ...button }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { start, layer } = useRipples();
+  return (
+    <button {...button} type={type} className={`rippled ${className}`} disabled={disabled} onPointerDown={disabled ? undefined : start}>
+      {layer}
+      {children}
     </button>
   );
 }

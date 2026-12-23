@@ -1,0 +1,131 @@
+{
+  "add": "Add staff",
+  "addShort": "Staff",
+  "checking": "Checking the hospital",
+  "tab": {
+    "needs": "Needs you",
+    "units": "Units",
+    "changes": "Changes"
+  },
+  "week": {
+    "label": "This week",
+    "loading": "Reading the week",
+    "broken": "The week could not be read",
+    "none": "No visits booked yet",
+    "came_one": "{{attended}} of {{count}} patient came",
+    "came_other": "{{attended}} of {{count}} patients came",
+    "booked_one": "{{count}} visit booked",
+    "booked_other": "{{count}} visits booked",
+    "sent_one": "{{count}} message sent",
+    "sent_other": "{{count}} messages sent",
+    "failed_one": "{{count}} failed",
+    "failed_other": "{{count}} failed",
+    "noneFailed": "none failed",
+    "report": "Weekly report",
+    "fresh": "Start with your first unit",
+    "freshBody": "Then add its visit types, fees and doctors, and patients can book.",
+    "first": "Add a unit"
+  },
+  "units": {
+    "loading": "Loading the units",
+    "broken": "The units could not be loaded",
+    "none": "No units yet",
+    "noneBody": "Each unit you add appears here with its visits and how many patients came.",
+    "unready": "Not ready for booking",
+    "gap": "No doctor {{day}}",
+    "gaps_one": "No doctor on {{count}} day next week",
+    "gaps_other": "No doctor on {{count}} days next week",
+    "visits_one": "{{count}} visit",
+    "visits_other": "{{count}} visits",
+    "came_one": "{{attended}} of {{count}} came",
+    "came_other": "{{attended}} of {{count}} came",
+    "unknown": "Visits not read",
+    "share": "How many patients came to {{name}}",
+    "setup": "Set up a unit",
+    "setupBody": "See what each unit still needs"
+  },
+  "leave": {
+    "title": "{{name}} is away next week",
+    "body_one": "{{count}} patient is still booked with them, {{from}} to {{to}}. Move or cancel the visit.",
+    "body_other": "{{count}} patients are still booked with them, {{from}} to {{to}}. Move or cancel the visits.",
+    "bodyDay_one": "{{count}} patient is still booked with them on {{day}}. Move or cancel the visit.",
+    "bodyDay_other": "{{count}} patients are still booked with them on {{day}}. Move or cancel the visits.",
+    "do": "See their visits"
+  },
+  "cover": {
+    "title": "{{name}} has a day with no doctor",
+    "body": "The unit is open but none of its doctors work: {{days}}.",
+    "titleMany_one": "{{count}} unit has a day with no doctor",
+    "titleMany_other": "{{count}} units have a day with no doctor",
+    "bodyMany": "Open, but none of their doctors work: {{units}}.",
+    "do": "See the week"
+  },
+  "messages": {
+    "title_one": "{{count}} message failed today",
+    "title_other": "{{count}} messages failed today",
+    "body": "The patients may not know about their visit. The desk can phone them.",
+    "do": "See messages"
+  },
+  "setup": {
+    "title": "{{name}} is not ready for booking",
+    "body": "Still needed: {{lacks}}.",
+    "titleMany_one": "{{count}} unit is not ready for booking",
+    "titleMany_other": "{{count}} units are not ready for booking",
+    "bodyMany": "{{units}}.",
+    "do": "Finish setting up"
+  },
+  "lack": {
+    "details": "address, phone and hours",
+    "types": "visit types",
+    "fees": "fees",
+    "doctors": "doctors"
+  },
+  "accounts": {
+    "title_one": "{{count}} person has not signed in yet",
+    "title_other": "{{count}} people have not signed in yet",
+    "body": "Their accounts are ready, but they have not used the first password.",
+    "do": "See who"
+  },
+  "unread": {
+    "title": "Some checks could not be made",
+    "body": "Next week's cover, the messages or the accounts could not be read."
+  },
+  "calm": {
+    "title": "Nothing needs you now",
+    "body": "Doctors away with patients booked, days without a doctor, failed messages and unfinished units appear here.",
+    "new": "Once units are open, days without a doctor and failed messages appear here."
+  },
+  "changes": {
+    "loading": "Loading the changes",
+    "broken": "The changes could not be loaded",
+    "none": "No changes yet",
+    "noneBody_one": "What administrators change is listed here for {{count}} day.",
+    "noneBody_other": "What administrators change is listed here for {{count}} days.",
+    "all": "Audit log",
+    "allBody": "Everyone's actions, by day"
+  },
+  "action": {
+    "staff_create": "Created a staff account",
+    "staff_update_roles": "Changed a role",
+    "staff_suspend": "Suspended an account",
+    "staff_reset_password": "Issued a temporary password",
+    "staff_update_profile": "Corrected clinician details",
+    "staff_priority_allowance": "Changed a priority allowance",
+    "settings_tenant": "Changed hospital settings",
+    "settings_unit": "Changed a unit",
+    "settings_unit_create": "Added a unit",
+    "settings_unit_delete": "Removed a unit",
+    "settings_type_create": "Added a visit type",
+    "settings_type_change": "Changed a visit type",
+    "settings_form_create": "Added an intake form",
+    "settings_form_change": "Changed an intake form",
+    "settings_fee_band": "Changed a fee",
+    "availability_time_off": "Took time off",
+    "appointment_create": "Booked a visit",
+    "appointment_cancel": "Cancelled a visit",
+    "appointment_reschedule": "Moved a visit",
+    "appointment_arrive": "Recorded an arrival",
+    "patient_create": "Registered a patient",
+    "audit_export": "Exported the audit log"
+  }
+}

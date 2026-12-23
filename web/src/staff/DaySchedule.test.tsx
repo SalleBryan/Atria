@@ -37,7 +37,7 @@ const DESK: Me = {
   landing: [],
 };
 /** The unit manager keeps this page; the front desk has its own (FrontDesk.test.tsx). */
-const MANAGER: Me = { ...DESK, givenName: "Rodrigue", familyName: "Owona", roles: ["CLINIC_MANAGER"], staffId: "s-manager" };
+const ADMIN: Me = { ...DESK, givenName: "Sandrine", familyName: "Eyenga", roles: ["TENANT_ADMIN"], staffId: "s-admin" };
 
 function visit(id: string, hoursAhead: number, patient: string, state = "BOOKED", clinician = "s-mbarga") {
   return {
@@ -108,11 +108,15 @@ function renderConsole(me: Me, path = "/console", audience: "staff" | "patient" 
 }
 
 describe("Day schedule", () => {
-  beforeEach(() => vi.clearAllMocks());
+  // An administrator lands on the overview first; after that this is their schedule.
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.setItem("atria.overview", "1");
+  });
 
-  it("fr_stf_01: the unit manager reads the clinic's day, with every patient named", async () => {
+  it("fr_stf_01: an administrator reads the clinic's day, with every patient named", async () => {
     respond();
-    renderConsole(MANAGER);
+    renderConsole(ADMIN);
     const list = await screen.findByRole("list", { name: "Appointments" });
     expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${today()}`);
     const rows = within(list).getAllByRole("button");
@@ -123,7 +127,7 @@ describe("Day schedule", () => {
 
   it("counts the day on its tiles", async () => {
     respond();
-    renderConsole(MANAGER);
+    renderConsole(ADMIN);
     const figures = await screen.findByRole("region", { name: "The day in figures" });
     await within(list()).findAllByRole("button");
     expect(figures).toHaveTextContent("2Booked today");
@@ -131,28 +135,20 @@ describe("Day schedule", () => {
     expect(figures).toHaveTextContent("1Cancelled today");
   });
 
-  it("details the next visit still to come, and offers to cancel it", async () => {
+  it("details the next visit still to come, and leaves cancelling to the unit", async () => {
     respond();
-    renderConsole(MANAGER);
+    renderConsole(ADMIN);
     const panel = await screen.findByRole("region", { name: "Selected visit" });
     expect(await within(panel).findByText("Brice Tagne")).toBeInTheDocument();
     const brice = SCHEDULE.appointments[1]!;
     expect(panel).toHaveTextContent(`${clock.time(brice.startAt)} to ${clock.time(brice.endAt)}`);
     expect(within(panel).getByRole("link", { name: "Open visit" })).toHaveAttribute("href", expect.stringContaining("/console/visits/a"));
-    expect(within(panel).getByRole("button", { name: "Cancel this visit" })).toBeInTheDocument();
-  });
-
-  it("offers no cancel for a visit already cancelled", async () => {
-    respond();
-    renderConsole(MANAGER, "/console?visit=b");
-    const panel = await screen.findByRole("region", { name: "Selected visit" });
-    expect(await within(panel).findByText("Ama Darko")).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: "Cancel this visit" })).not.toBeInTheDocument();
   });
 
   it("moves a day at a time, and back to today", async () => {
     respond();
-    renderConsole(MANAGER);
+    renderConsole(ADMIN);
     await screen.findByRole("list", { name: "Appointments" });
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Next day" }));
@@ -163,7 +159,7 @@ describe("Day schedule", () => {
 
   it("says so when the day is empty", async () => {
     respond({ appointments: [], patients: {} });
-    renderConsole(MANAGER);
+    renderConsole(ADMIN);
     expect(await screen.findByText("Nothing booked on this day.")).toBeInTheDocument();
   });
 

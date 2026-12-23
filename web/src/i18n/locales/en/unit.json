@@ -1,0 +1,92 @@
+{
+  "tab": {
+    "needs": "Needs you",
+    "doctors": "Doctors",
+    "visits": "Visits"
+  },
+  "showAll": "{{name}}. Show every visit",
+  "now": {
+    "label": "The unit",
+    "none": "Nobody is booked",
+    "booked_one": "{{count}} visit booked",
+    "booked_other": "{{count}} visits booked",
+    "left_one": "{{count}} patient still to see",
+    "left_other": "{{count}} patients still to see",
+    "over": "No one else is expected",
+    "seen": "Everyone booked has been seen",
+    "onShift_one": "{{working}} of {{count}} doctor working now",
+    "onShift_other": "{{working}} of {{count}} doctors working now",
+    "working_one": "{{working}} of {{count}} doctor working",
+    "working_other": "{{working}} of {{count}} doctors working",
+    "split": "{{here}} here, {{coming}} to arrive"
+  },
+  "away": {
+    "title": "{{name}} is away",
+    "body_one": "{{count}} patient is still booked with them. Move or cancel the visit.",
+    "body_other": "{{count}} patients are still booked with them. Move or cancel the visits.",
+    "do": "See their visits",
+    "titlePart": "{{name}} is away for part of the day",
+    "bodyPart_one": "{{count}} patient is booked inside that time. Move or cancel the visit.",
+    "bodyPart_other": "{{count}} patients are booked inside that time. Move or cancel the visits."
+  },
+  "moves": {
+    "short": "New time needed",
+    "title_one": "{{count}} patient needs a new time",
+    "title_other": "{{count}} patients need a new time",
+    "body": "Their time was taken away. They can choose another, or you can do it for them.",
+    "do": "See who",
+    "none": "Nobody needs a new time",
+    "noneBody": "Patients whose time is taken away appear here until they have another."
+  },
+  "check": {
+    "title_one": "{{count}} visit has no arrival recorded",
+    "title_other": "{{count}} visits have no arrival recorded",
+    "body": "The time is over. Say whether they came.",
+    "do": "Check",
+    "none": "Nothing left to check",
+    "noneBody": "Visits that end with no arrival recorded are asked about here."
+  },
+  "messages": {
+    "title_one": "{{count}} message failed today",
+    "title_other": "{{count}} messages failed today",
+    "body": "The patients may not know about their visit. The desk can phone them.",
+    "do": "See messages"
+  },
+  "unread": {
+    "title": "Some checks could not be made",
+    "body": "The doctors' hours or today's messages could not be read."
+  },
+  "calm": {
+    "title": "Nothing needs you now",
+    "body": "Doctors away with patients booked, visits without a time and failed messages appear here."
+  },
+  "week": {
+    "title": "This week",
+    "came_one": "{{attended}} of {{count}} patient came",
+    "came_other": "{{attended}} of {{count}} patients came"
+  },
+  "empty": {
+    "doctor": "Visits booked with them on this day will be listed here."
+  },
+  "doctors": {
+    "loading": "Loading the doctors",
+    "broken": "The doctors could not be loaded",
+    "none": "No doctors in this unit yet",
+    "noneBody": "An administrator adds them in Staff accounts. Their hours and visits then appear here.",
+    "hours": "{{from}} to {{to}}",
+    "notWorking": "Not working",
+    "visits_one": "{{count}} visit",
+    "visits_other": "{{count}} visits",
+    "load": "How full {{name}}'s day is"
+  },
+  "status": {
+    "ON_SHIFT": "Working",
+    "LATER": "Starts later",
+    "SCHEDULED": "Working",
+    "UNAVAILABLE": "Unavailable",
+    "FINISHED": "Finished",
+    "LEAVE": "On leave",
+    "OFF": "Day off"
+  },
+  "checking": "Checking the unit"
+}

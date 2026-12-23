@@ -6,7 +6,7 @@ import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import type { Appointment } from "../patient/data";
-import { shiftDate, today } from "./data";
+import { mondayOf, shiftDate, today } from "./data";
 import { groupOf, minutesLate, sortDay } from "./deskView";
 import { staffRoutes } from "./routes";
 
@@ -149,7 +149,7 @@ describe("Front desk", () => {
 
   const names = async () => {
     const list = await screen.findByRole("list", { name: "Visits" });
-    return [...list.querySelectorAll(".care-row-name")].map((n) => n.textContent);
+    return [...list.querySelectorAll(".desk-card-name")].map((n) => n.textContent);
   };
   const open = () => screen.findByRole("complementary", { name: "Selected visit" });
 
@@ -178,7 +178,7 @@ describe("Front desk", () => {
     respond();
     renderConsole(DESK);
     await names();
-    await userEvent.click(screen.getByRole("button", { name: "Did they come? 1" }));
+    await userEvent.click(screen.getByRole("button", { name: /Did they come\?.*1 visit ended/ }));
     expect(await names()).toEqual(["Joel Essomba"]);
     await userEvent.click(within(await open()).getByRole("button", { name: "Did not come" }));
     expect(api).toHaveBeenCalledWith("/appointments/never/no-show", { method: "POST" });
@@ -249,15 +249,42 @@ describe("Front desk", () => {
     expect(await names()).toHaveLength(2);
   });
 
-  it("moves a day at a time and back, recording no arrival on another day", async () => {
+  it("moves to another week or day and back, recording no arrival there", async () => {
     respond();
     renderConsole(DESK);
     await names();
-    await userEvent.click(screen.getByRole("button", { name: "Next day" }));
-    await waitFor(() => expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${shiftDate(today(), 1)}`));
+    await userEvent.click(screen.getByRole("button", { name: "Next week" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${shiftDate(today(), 7)}`));
     await names();
     expect(screen.queryByRole("button", { name: /has arrived/ })).not.toBeInTheDocument();
+    const days = within(screen.getByRole("navigation", { name: "Days" })).getAllByRole("listitem");
+    expect(days).toHaveLength(7);
+    const monday = mondayOf(shiftDate(today(), 7));
+    await userEvent.click(within(days[0] as HTMLElement).getByRole("button"));
+    await waitFor(() => expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${monday}`));
     await userEvent.click(screen.getByRole("button", { name: "Today" }));
     expect(screen.getByTestId("where")).toHaveTextContent(/^\/console$/);
+  });
+
+  it("answers on the card itself on a phone, and keeps the search behind its button", async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    window.dispatchEvent(new Event("resize"));
+    try {
+      respond();
+      renderConsole(DESK);
+      await names();
+      expect(screen.queryByRole("complementary", { name: "Selected visit" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Search" }));
+      expect(screen.getByRole("combobox", { name: "Patient, clinician or reference" })).toHaveFocus();
+      await userEvent.click(screen.getByRole("button", { name: "Close the search" }));
+      await userEvent.click(screen.getByRole("button", { name: /Did they come/ }));
+      await userEvent.click(screen.getByRole("button", { name: "Did not come" }));
+      expect(api).toHaveBeenCalledWith("/appointments/never/no-show", { method: "POST" });
+    } finally {
+      window.innerWidth = width;
+      window.dispatchEvent(new Event("resize"));
+    }
   });
 });

@@ -1,0 +1,115 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "loading": "Di day dey load",
+  "tryAgain": "Try again",
+  "failed": "E no go through. Try again.",
+  "patient": "Patient",
+  "list": "Visit dem",
+  "filters": "Show",
+  "queue": "Open di line",
+  "book": "Book visit",
+  "week": "Week",
+  "arrived": "Don come",
+  "arrivedNamed": "{{name}} don come",
+  "place": "Place {{place}}",
+  "everyone": "{{name}}. Show all doctor dem",
+  "lastOne": "Nobody else dey come after dis visit.",
+  "search": {
+    "label": "Patient, doctor or reference",
+    "clinicians": "Doctor dem",
+    "theirDay": "Show only dia visit dem"
+  },
+  "day": {
+    "previous": "Day before",
+    "next": "Next day",
+    "today": "Today, {{day}}",
+    "back": "Today",
+    "pick": "Choose day"
+  },
+  "show": {
+    "due": "Never come",
+    "here": "Dey here",
+    "check": "Dem come?",
+    "all": "All"
+  },
+  "standing": {
+    "due": "We dey wait",
+    "late_one": "{{count}} min late",
+    "late_other": "{{count}} min late",
+    "check": "Dem come?",
+    "newTime": "E need new time"
+  },
+  "state": {
+    "ARRIVED": "Dey wait",
+    "IN_CONSULTATION": "Dey with doctor",
+    "COMPLETED": "Don see doctor",
+    "AWAITING_FEEDBACK": "Don see doctor",
+    "NO_SHOW": "No come",
+    "PATIENT_CANCELLED": "Patient cancel am",
+    "CLINIC_CANCELLED": "Hospital cancel am",
+    "DECLINED": "Dem no gree"
+  },
+  "open": {
+    "label": "Visit wey yu choose",
+    "next": "Next person",
+    "nextLate_one": "Next person, {{count}} min late",
+    "nextLate_other": "Next person, {{count}} min late",
+    "when_one": "{{time}}, {{count}} minute",
+    "when_other": "{{time}}, {{count}} minutes",
+    "ask": "Di visit don finish and nobody mark say dem come.",
+    "came": "Dem come",
+    "missed": "Dem no come",
+    "visit": "Open visit"
+  },
+  "facts": {
+    "reference": "Reference",
+    "booked": "Booked",
+    "reminder": "Text reminder",
+    "reminderAt": "E go go {{at}}",
+    "reminderDue": "E for don go {{at}}",
+    "noReminder": "No reminder, dem book am inside 24 hours"
+  },
+  "channel": {
+    "ONLINE": "Online",
+    "WEB": "Online",
+    "APP": "For di app",
+    "PHONE": "By phone",
+    "WALK_IN": "For desk",
+    "REFERRAL": "Dem send am"
+  },
+  "said": {
+    "arrived": "{{name}} don come.",
+    "missed": "We mark say {{name}} no come."
+  },
+  "none": {
+    "today": "Today visit dem go show here",
+    "day": "Nobody book for {{day}}",
+    "clinician": "Nobody book with {{name}} dis day",
+    "who": "Who dey come, wey time and for see who",
+    "arrive": "One press wen person come",
+    "check": "Question about person wey no come",
+    "everyone": "Show all doctor dem"
+  },
+  "empty": {
+    "due": "Nobody else dey come today",
+    "dueBody": "All man wey book don come, don see doctor or don cancel.",
+    "dueCheck_one": "One visit finish and nobody mark say dem come.",
+    "dueCheck_other": "{{count}} visit finish and nobody mark say dem come.",
+    "checkNow": "Check dem",
+    "here": "Nobody dey wait",
+    "hereBody": "People wey yu mark say dem don come go stay here till dem see doctor.",
+    "check": "Nothing remain for check",
+    "checkBody": "Visit wey finish without mark go show here.",
+    "all": "No visit",
+    "allBody": "Visit dem for dis day go show here."
+  },
+  "noMatch": {
+    "title": "No visit for dis day match “{{words}}”",
+    "body": "Maybe dem book for another day, or dem never dey for register.",
+    "register": "Look for register"
+  },
+  "broken": {
+    "title": "Di day no fit load",
+    "body": "Check yu connection and try again."
+  }
+}

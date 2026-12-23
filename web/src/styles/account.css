@@ -273,8 +273,8 @@
   transform: scale(0.96);
 }
 .account-change-danger {
-  color: var(--tone-stop-ink);
-  background: var(--tone-stop-container);
+  color: #a5231c;
+  background: #fdeae8;
 }
 .care-account :is(.account-change, .account-link, .account-legal, .icon-button):focus-visible {
   outline: 3px solid var(--blue-400);
@@ -498,11 +498,11 @@
     background: var(--care-ground);
   }
   .account-link-out .account-link-title {
-    color: var(--tone-stop-ink);
+    color: #a5231c;
   }
   .account-link-out .account-link-icon {
-    color: var(--tone-stop-ink);
-    background: var(--tone-stop-container);
+    color: #a5231c;
+    background: #fdeae8;
   }
   .account-open {
     gap: 14px;

@@ -236,19 +236,19 @@ export function AdminOverview() {
                       id: "attended",
                       label: "Attended",
                       value: report.found.attended,
-                      color: "var(--tone-good-solid)",
+                      color: "#10b981",
                     },
                     {
                       id: "noshow",
                       label: "No-show",
                       value: report.found.noShow,
-                      color: "var(--tone-stop-solid)",
+                      color: "#f43f5e",
                     },
                     {
                       id: "cancelled",
                       label: "Cancelled",
                       value: report.found.cancelled + report.found.lateCancelled,
-                      color: "var(--tone-ask-solid)",
+                      color: "#f59e0b",
                     },
                   ]}
                   // Attended of those due to come, as Reports shows it: dividing

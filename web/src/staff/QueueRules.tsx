@@ -4,20 +4,20 @@
  * many times someone who is here may be called ahead of a booked patient who has not arrived.
  *
  * The tenant sets defaults (Settings), a unit overrides them (its manager) and the desk adjusts
- * one session for the day. This dialog is the unit's and the session's: each rule either uses
- * what the level above says or is set here. The server says which level set each rule.
+ * one session for the day. This sheet is the unit's and the session's: each rule either uses
+ * what the level above says or is set here. The server says which level set each rule. Its
+ * words are the ones the hospital's settings use (settings.json, "queue").
  */
 
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
-import { Notice } from "../components/controls";
-import { Close, Users } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
+import { Notice, RippleButton } from "../components/controls";
+import { Sliders } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { SelectMenu } from "../components/Pickers";
-import { sentence } from "./labels";
+import { Go, reasonOf, Sheet } from "./people";
 
 export interface QueuePolicy {
   holdMinutes: number;
@@ -36,89 +36,37 @@ type Level = "unit" | "session";
 
 const INHERIT = "inherit";
 
-export const KNOBS: { name: NumberKnob; title: string; help: string; values: number[]; show: (n: number) => string }[] = [
-  {
-    name: "holdMinutes",
-    title: "Hold the doctor for a booked patient",
-    help: "After a booked patient who is not here has been passed over, the next free doctor waits this long for them while the desk phones.",
-    values: [0, 1, 2, 3, 5, 8, 10, 15, 20, 30],
-    show: (n) => (n === 0 ? "Do not hold" : `${n} min`),
-  },
-  {
-    name: "lateGraceMinutes",
-    title: "Late after the window ends",
-    help: "How long after a patient's arrival window ends they count as late and go behind everyone who is here.",
-    values: [0, 5, 10, 15, 20, 30, 45, 60],
-    show: (n) => `${n} min`,
-  },
-  {
-    name: "maxBypass",
-    title: "Times a booked patient may be passed over",
-    help: "How many times someone who is here may be called ahead of a booked patient whose window has opened and who has not arrived.",
-    values: [0, 1, 2, 3],
-    show: (n) => (n === 0 ? "Never, hold at once" : n === 1 ? "Once" : n === 2 ? "Twice" : "Three times"),
-  },
-  {
-    name: "inviteLeadMinutes",
-    title: "Invite early this long before a doctor is free",
-    help: "A booked patient who is not here is asked to come earlier when a doctor is free, or will be within this long, and nobody is waiting.",
-    values: [0, 3, 5, 10, 15, 20, 30],
-    show: (n) => (n === 0 ? "Only when free" : `${n} min`),
-  },
-  {
-    name: "inviteFanout",
-    title: "Invitations out at once",
-    help: "How many booked patients may be invited at the same time. None means no invitations are sent.",
-    values: [0, 1, 2, 3, 4, 5, 8, 10],
-    show: (n) => (n === 0 ? "None" : String(n)),
-  },
-  {
-    name: "inviteOpenMinutes",
-    title: "How long an invitation stays open",
-    help: "The time the patient is asked to arrive within. An answer after it is refused; nobody loses their place either way.",
-    values: [5, 10, 15, 20, 30, 45, 60, 90, 120],
-    show: (n) => `${n} min`,
-  },
+export const KNOBS: { name: NumberKnob; values: number[] }[] = [
+  { name: "holdMinutes", values: [0, 1, 2, 3, 5, 8, 10, 15, 20, 30] },
+  { name: "lateGraceMinutes", values: [0, 5, 10, 15, 20, 30, 45, 60] },
+  { name: "maxBypass", values: [0, 1, 2, 3] },
+  { name: "inviteLeadMinutes", values: [0, 3, 5, 10, 15, 20, 30] },
+  { name: "inviteFanout", values: [0, 1, 2, 3, 4, 5, 8, 10] },
+  { name: "inviteOpenMinutes", values: [5, 10, 15, 20, 30, 45, 60, 90, 120] },
 ];
+const MODES = ["desk", "auto"] as const;
 
-/** Who sends invitations: the one rule that is a choice and not a number. */
-export const INVITE_MODE = {
-  name: "earlyCallInvites" as const,
-  title: "Who sends invitations",
-  help: "The desk sends them with a button, or the system sends them by itself when its rules allow. Either way the doctor is never held and nobody is moved.",
-  options: [
-    { id: "desk", label: "The desk sends them" },
-    { id: "auto", label: "Automatically" },
-  ],
-};
-
-/** Every rule the dialog edits, numbers first and the invitation mode last, in one shape. */
-const RULES: { name: Knob; title: string; help: string; options: { id: string; label: string }[]; show: (v: number | string) => string }[] =
-  [
-    ...KNOBS.map((k) => ({
-      name: k.name as Knob,
-      title: k.title,
-      help: k.help,
-      options: k.values.map((n) => ({ id: String(n), label: k.show(n) })),
-      show: k.show as (v: number | string) => string,
-    })),
-    {
-      name: INVITE_MODE.name,
-      title: INVITE_MODE.title,
-      help: INVITE_MODE.help,
-      options: INVITE_MODE.options,
-      show: ((v: string) => INVITE_MODE.options.find((o) => o.id === v)?.label ?? v) as (v: number | string) => string,
-    },
-  ];
-const ALL = RULES.map((r) => r.name);
+/** Every rule the sheet edits, in two groups: who is called, then who is invited. */
+const GROUPS: { title: string; rules: Knob[] }[] = [
+  { title: "queue.order", rules: ["holdMinutes", "lateGraceMinutes", "maxBypass"] },
+  { title: "queue.invites", rules: ["earlyCallInvites", "inviteLeadMinutes", "inviteFanout", "inviteOpenMinutes"] },
+];
+const ALL = GROUPS.flatMap((g) => g.rules);
 const blank = () => Object.fromEntries(ALL.map((name) => [name, INHERIT])) as Record<Knob, string>;
 
-const LEVEL_NAMES: Record<string, string> = {
-  session: "this session",
-  unit: "this unit",
-  tenant: "the hospital's settings",
-  default: "the built-in default",
-};
+/** A rule's name, its explanation and its values, in the reader's language. */
+export function useRuleWords() {
+  const { t } = useTranslation("settings");
+  const { t: tq } = useTranslation("queue");
+  const shown = (name: Knob, value: number | string) =>
+    name === "earlyCallInvites"
+      ? t(`queue.mode.${value}`)
+      : t(`queue.${name}.at.${value}`, {
+          defaultValue: name === "inviteFanout" ? String(value) : tq("rules.minutes", { count: Number(value) }),
+        });
+  const key = (name: Knob) => (name === "earlyCallInvites" ? "queue.mode" : `queue.${name}`);
+  return { t, shown, title: (name: Knob) => t(`${key(name)}.title`), help: (name: Knob) => t(`${key(name)}.help`) };
+}
 
 export function QueueRulesDialog({
   level,
@@ -137,21 +85,24 @@ export function QueueRulesDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const { t } = useTranslation("queue");
+  const words = useRuleWords();
+  // Kept as it was when the sheet opened: the live queue is read again under it.
   const [policy, setPolicy] = useState<QueuePolicy | null>(initial ?? null);
   const [chosen, setChosen] = useState<Record<Knob, string>>(() => blank());
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (initial) return;
-    let live = true;
+  const read = useCallback(() => {
+    setFailure(null);
     api<QueuePolicy>(path)
-      .then((found) => live && setPolicy(found))
-      .catch(() => live && setFailure("The rules could not be loaded."));
-    return () => {
-      live = false;
-    };
-  }, [initial, path]);
+      .then(setPolicy)
+      .catch(() => setFailure(t("rules.broken")));
+  }, [path, t]);
+  const given = !!initial;
+  useEffect(() => {
+    if (!given) read();
+  }, [given, read]);
 
   // What each rule is set to at this level now: its own value, or inherited.
   const current = useMemo<Record<Knob, string>>(() => {
@@ -172,85 +123,75 @@ export function QueueRulesDialog({
         body[name] = value === INHERIT ? null : name === "earlyCallInvites" ? value : Number(value);
       }
       await api(path, { method: "PATCH", json: body });
-      onDone(level === "session" ? "The rules for this session are saved." : "The unit's queue rules are saved.");
+      onDone(t(level === "session" ? "said.sessionRules" : "said.unitRules"));
     } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : "That did not go through")} Nothing was changed.`);
+      setFailure(`${reasonOf(caught, t("failed"))} ${t("rules.nothing")}`);
       setBusy(false);
     }
   }
 
-  return createPortal(
-    <div className="scrim" onClick={() => !busy && onClose()}>
-      <div
-        className="dialog staff-dialog move-dialog settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rules-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="move-scroll">
-          <button type="button" className="icon-button dialog-close" aria-label="Close" onClick={onClose} disabled={busy}>
-            <Close size={16} />
-          </button>
-          <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
-            <Users size={22} />
-          </span>
-          <h2 id="rules-title">{title}</h2>
-          <p className="dialog-lede">
-            {level === "session"
-              ? "These apply to this session only. Anything you leave on the default follows the unit and the hospital."
-              : "These apply to every session in this unit unless the desk adjusts one. Anything you leave on the default follows the hospital's settings."}
-          </p>
-          {!policy ? (
-            <LoadingPane label="Loading the rules" />
-          ) : (
-            <div className="settings-dialog-form">
-              {RULES.map((k, index) => {
-                const inherited = chosen[k.name] === INHERIT;
-                const above = policy.source[k.name] === level ? "the level above" : LEVEL_NAMES[policy.source[k.name] ?? "default"];
-                return (
-                  <Fragment key={k.name}>
-                    {index === KNOBS.findIndex((x) => x.name === "inviteLeadMinutes") && (
-                      <p className="settings-label queue-rules-group">Early-call invitations</p>
-                    )}
-                    <div className="off-field">
-                      <span>{k.title}</span>
-                      <SelectMenu
-                        label={k.title}
-                        value={chosen[k.name]}
-                        width={260}
-                        options={[{ id: INHERIT, label: "Use the default" }, ...k.options]}
-                        onChange={(id) => setChosen((c) => ({ ...c, [k.name]: id }))}
-                      />
-                      <small className="queue-rule-help">
-                        {k.help} {inherited ? `Now ${k.show(policy[k.name])}, set by ${above}.` : ""}
-                      </small>
-                    </div>
-                  </Fragment>
-                );
-              })}
-              {failure && <Notice tone="error">{failure}</Notice>}
-            </div>
-          )}
-          {!policy && failure && <Notice tone="error">{failure}</Notice>}
-        </div>
-        <div className="dialog-actions move-actions">
-          <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="staff-primary"
-            disabled={!policy || changed.length === 0 || busy}
-            aria-busy={busy || undefined}
+  const values = (name: Knob) => (name === "earlyCallInvites" ? [...MODES] : (KNOBS.find((k) => k.name === name)?.values ?? []));
+  return (
+    <Sheet
+      title={title}
+      lede={t(level === "session" ? "rules.sessionLede" : "rules.unitLede")}
+      icon={Sliders}
+      onClose={onClose}
+      held={busy}
+      foot={
+        <>
+          <RippleButton className="people-pill" disabled={busy} onClick={onClose}>
+            {t("cancel")}
+          </RippleButton>
+          <Go
+            text={t("rules.save")}
+            busyText={t("rules.saving")}
+            busy={busy}
+            disabled={!policy || changed.length === 0}
             onClick={() => void save()}
-          >
-            {busy ? <LoadingIndicator size={20} label="Saving" /> : null}
-            {busy ? "Saving" : "Save the rules"}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+          />
+        </>
+      }
+    >
+      {failure && <Notice tone="error">{failure}</Notice>}
+      {!policy ? (
+        failure ? (
+          <RippleButton className="people-pill" onClick={read}>
+            {t("tryAgain")}
+          </RippleButton>
+        ) : (
+          <LoadingPane label={t("loading")} />
+        )
+      ) : (
+        GROUPS.map((group) => (
+          <section key={group.title} className="qd-rule-group">
+            <h3>{words.t(group.title)}</h3>
+            {group.rules.map((name) => (
+              <div key={name} className="qd-rule">
+                <b>{words.title(name)}</b>
+                <SelectMenu
+                  label={words.title(name)}
+                  value={chosen[name]}
+                  width={260}
+                  options={[
+                    { id: INHERIT, label: t("rules.inherit") },
+                    ...values(name).map((v) => ({ id: String(v), label: words.shown(name, v) })),
+                  ]}
+                  onChange={(id) => setChosen((c) => ({ ...c, [name]: id }))}
+                />
+                <small>
+                  {words.help(name)}{" "}
+                  {chosen[name] === INHERIT &&
+                    t("rules.now", {
+                      value: words.shown(name, policy[name]),
+                      by: t(`rules.by.${policy.source[name] === level ? "above" : (policy.source[name] ?? "default")}`),
+                    })}
+                </small>
+              </div>
+            ))}
+          </section>
+        ))
+      )}
+    </Sheet>
   );
 }

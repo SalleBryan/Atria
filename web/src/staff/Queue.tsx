@@ -1,155 +1,76 @@
 /**
- * The outpatient queue, for the desk, the doctors and the unit manager (FR-BKG-10, FR-BKG-13).
+ * The outpatient queue, for the desk, the doctors and the unit manager
+ * (FR-BKG-10, FR-BKG-13, ADR 0022; redesigned 2026-12-24).
  *
- * Two tabs. The live queue: today's session in position order, online and
- * walk-in tickets together, each with its arrival window and state; the desk
- * records arrivals and adds walk-ins, and a doctor calls the next patient who
- * has arrived, which is when a doctor is assigned. Planned against actual pace
- * sits on top. Sessions: what is published for the fortnight, and for a unit
- * manager, publishing one (a date, a window and the doctors rostered; the
- * capacity is worked out, never typed) and closing it at the end of the day.
+ * One card says what to do next: call this patient, wait for that one, or
+ * invite someone. What a call costs is on it before the press. Under or beside
+ * it, everyone still to be called is a card each, in the order their places
+ * were taken, online and walk-in together. On a phone the call leads and the
+ * session's own figures and rules are a tab; on a wide screen they stay open.
  *
- * Built from the console's parts: Staff accounts' rows, the segmented tabs,
- * the platform's pickers, and the dialogs of Availability.
+ * The fortnight's sessions are the last tab of the head (QueueSessions.tsx),
+ * and the forms are sheets (QueueSheets.tsx).
  */
 
-import { type CSSProperties, type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import { Link, Navigate } from "react-router-dom";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
-import { api } from "../api/client";
+import { api, type Me } from "../api/client";
 import { startPolling } from "../api/network";
 import { useSession } from "../auth/session";
-import { Notice } from "../components/controls";
-import { Close, Plus, Users } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
-import { LoadingPane, LoadingRow } from "../components/LoadingPane";
+import { Notice, RippleButton } from "../components/controls";
+import { EmptyState } from "../components/EmptyState";
+import { Bell, Calendar, Check, Phone, Search, Users } from "../components/icons";
+import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
-import { DatePicker, SelectMenu } from "../components/Pickers";
-import { timeOptions } from "../components/WeekHours";
+import { SelectMenu } from "../components/Pickers";
+import { rank } from "../components/SearchSuggest";
 import { MATRIX } from "../generated/permissions";
-import { type Appointment, clock, feeText, initials, offeredAt } from "../patient/data";
-import { doctor, roleOf, useStaffData } from "./data";
-import { sentence, staffState } from "./labels";
-import { fullName, type RegisterEntry, useRegisterSearch } from "./Patients";
-import { type QueuePolicy, QueueRulesDialog } from "./QueueRules";
+import { useTier } from "../layout/fit";
+import { clock, feeText, offeredAt } from "../patient/data";
+import { doctor, fullName, patientName, roleOf, useStaffData } from "./data";
+import { Broken, PeopleHead, PeopleSearch, reasonOf } from "./people";
+import { QueueRulesDialog, useRuleWords } from "./QueueRules";
+import { QueueSessions } from "./QueueSessions";
+import { AskSheet, PublishSheet, WalkInSheet } from "./QueueSheets";
+import {
+  type DeskFee,
+  groupOf,
+  type LiveQueue,
+  marksOf,
+  minutesLeft,
+  type Next,
+  nextOf,
+  perHour,
+  progressOf,
+  type Session,
+  sortQueue,
+  type Ticket,
+} from "./queueView";
 import { Snackbar } from "./Snackbar";
 
-export interface Session {
-  sessionId: string;
-  clinicId: string;
-  sessionDate: string;
-  startTime: string;
-  endTime: string;
-  rosteredClinicianCount: number;
-  expectedThroughputPerHour: string;
-  actualThroughputPerHour: string | null;
-  capacity: number;
-  issuedTickets: number;
-  remaining: number;
-  partOfDay: "MORNING" | "AFTERNOON" | "EVENING";
-  status: "OPEN" | "RUNNING" | "CLOSED";
-}
+/** How often the queue is read again while it is on screen: more than one person works it. */
+const REFRESH_MS = 30_000;
+/** How often the time left of a hold is worked out again. */
+const TICK_MS = 15_000;
 
-/** The fee a place will be asked for at the hospital, in whole currency units. Null when the visit has no fee band. */
-interface DeskFee {
-  amountMinor: number;
-  currency: string;
-}
+type Show = "line" | "here" | "with" | "done" | "session";
+const SHOWS: readonly Show[] = ["line", "here", "with", "done", "session"];
 
-/** "Fee 5,000 XAF", "Free", or nothing when the visit's type has no fee band. Nothing is collected in Atria. */
-export function deskFee(fee: DeskFee | null | undefined): string | null {
-  if (!fee) return null;
-  if (fee.amountMinor === 0) return "Free";
-  return `Fee ${feeText({ feeAmountMinor: fee.amountMinor, feeCurrency: fee.currency })}`;
-}
-
-/** What the desk needs to see about a ticket beside its state (ADR 0022). */
-interface TicketFlags {
-  fee?: DeskFee | null;
-  due?: boolean;
-  late?: boolean;
-  bypassCount?: number;
-  urgent?: boolean;
-  invite?: EarlyCallInvite | null;
-}
-
-/** An early-call invitation on a ticket (ADR 0022 R4). Replying moves nobody. */
-export interface EarlyCallInvite {
-  status: "open" | "accepted" | "declined" | "expired";
-  sentAt: string;
-  expiresAt: string;
-  answer: "YES" | "NO" | null;
-  eta: string | null;
-}
-
-/** What the desk may do about invitations now. */
-interface InviteOutlook {
-  mode: "desk" | "auto";
-  fanout: number;
-  openMinutes: number;
-  open: number;
-  eligible: string[];
-}
-
-/** What calling the next patient would do now, so the desk sees the cost first. */
-interface CallPreview {
-  candidate: string | null;
-  bypassed: { appointmentId: string; position: number; windowEnd: string | null }[];
-  hold: { appointmentId: string; position: number; until: string } | null;
-  expectedConsultMinutes: number;
-  wouldBreachWindow: boolean;
-}
-
-type Asking = { kind: "urgent"; appointmentId: string; name: string } | { kind: "override" } | { kind: "confirm" };
-
-interface LiveQueue extends Session {
-  appointments: (Appointment & TicketFlags)[];
-  callPreview?: CallPreview;
-  /** The fee a walk-in will be asked for, from the unit's general consultation. */
-  walkInFee?: DeskFee | null;
-  policy?: QueuePolicy;
-  invites?: InviteOutlook;
-  patients: Record<string, { givenName: string | null; familyName: string | null }>;
-  waiting: number;
-  arrived: number;
-  inConsultation: number;
-  seen: number;
-  plannedPerHour: number;
-  actualPerHour: number | null;
-}
-
-const INVITE_CHIP: Record<EarlyCallInvite["status"], { label: string; tone: string }> = {
-  open: { label: "Invited", tone: "booked" },
-  accepted: { label: "Coming", tone: "confirmed" },
-  declined: { label: "Said no", tone: "neutral" },
-  expired: { label: "Invite ended", tone: "neutral" },
-};
-
-const PART = { MORNING: "Morning", AFTERNOON: "Afternoon", EVENING: "Evening" } as const;
-const STATUS: Record<Session["status"], { label: string; tone: string }> = {
-  OPEN: { label: "Open", tone: "booked" },
-  RUNNING: { label: "Running", tone: "confirmed" },
-  CLOSED: { label: "Closed", tone: "neutral" },
-};
+type Asking =
+  | { kind: "urgent"; appointmentId: string; name: string }
+  | { kind: "override" }
+  | { kind: "confirm" }
+  | { kind: "walk-in" }
+  | { kind: "publish" }
+  | { kind: "session-rules" }
+  | { kind: "unit-rules" };
 
 const can = (role: string, permission: keyof typeof MATRIX) => (MATRIX[permission] as Record<string, string>)[role] !== "none";
 
 export function QueuePage() {
   const { state } = useSession();
-  const { state: directory } = useStaffData();
-  const me = state.status === "signed-in" ? state.me : undefined;
-  const role = me ? roleOf(me) : "RECEPTIONIST";
-  const clinicId = me?.clinicId ?? null;
-  const today = clock.isoDate(new Date());
-  const [tab, setTab] = useState<"live" | "sessions">("live");
-  const [sessions, setSessions] = useState<Session[] | null>(null);
-  const [fresh, setFresh] = useState(0);
-  const [said, setSaid] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [publishing, setPublishing] = useState(false);
-  const [unitRules, setUnitRules] = useState(false);
-
   // Seen once this session, "/console" is the schedule again (StaffShell).
   useEffect(() => {
     try {
@@ -158,106 +79,163 @@ export function QueuePage() {
       // Without storage StaffShell keeps the schedule as the landing.
     }
   }, []);
+  if (state.status !== "signed-in") return null;
+  if (!state.me.clinicId) return <Navigate to="/console" replace />;
+  return <Queue me={state.me} clinicId={state.me.clinicId} />;
+}
+
+function Queue({ me, clinicId }: { me: Me; clinicId: string }) {
+  const { t } = useTranslation("queue");
+  const role = roleOf(me);
+  const phone = useTier() === "mobile";
+  const { state: directory } = useStaffData();
+  const [params, setParams] = useSearchParams();
+  const [sessions, setSessions] = useState<Session[] | null>(null);
+  const [broken, setBroken] = useState(false);
+  const [fresh, setFresh] = useState(0);
+  const [said, setSaid] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
-    if (!clinicId) return;
     let live = true;
     api<{ sessions: Session[] }>(`/clinics/${encodeURIComponent(clinicId)}/sessions`)
-      .then((found) => live && setSessions(found.sessions))
-      .catch(() => live && setFailure("The sessions could not be loaded. Check your connection and try again."));
+      .then((found) => {
+        if (!live) return;
+        setSessions(found.sessions);
+        setBroken(false);
+      })
+      .catch(() => live && setBroken(true));
     return () => {
       live = false;
     };
   }, [clinicId, fresh]);
 
-  if (state.status !== "signed-in") return null;
-  if (!clinicId) return <Navigate to="/console" replace />;
+  function go(next: Record<string, string | null>) {
+    const merged = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(next)) {
+      if (value === null) merged.delete(key);
+      else merged.set(key, value);
+    }
+    setParams(merged, { replace: true });
+  }
+  const reload = useCallback(() => setFresh((n) => n + 1), []);
+  const done = useCallback(
+    (message: string) => {
+      setSaid(message);
+      setAsking(null);
+      navigator.vibrate?.(12);
+      reload();
+    },
+    [reload],
+  );
 
-  const unit = directory.status === "ready" ? directory.data.clinics.find((c) => c.clinicId === clinicId) : undefined;
+  const today = clock.isoDate(new Date());
   const todays = (sessions ?? []).filter((s) => s.sessionDate === today);
+  const session =
+    todays.find((s) => s.sessionId === params.get("session")) ?? todays.find((s) => s.status !== "CLOSED") ?? todays[0] ?? undefined;
+  const planning = params.get("view") === "sessions";
   const publishes = can(role, "session.publish");
-  const done = (message: string) => {
-    setSaid(message);
-    setFresh((n) => n + 1);
-  };
+  const unit = directory.status === "ready" ? directory.data.clinics.find((c) => c.clinicId === clinicId) : undefined;
+  const publish = { text: t("publish.open"), short: t("publish.short"), run: () => setAsking({ kind: "publish" }) };
+  const adds = !planning && !!session && session.status !== "CLOSED" && can(role, "queue.add_walk_in");
+
+  const search = !planning && session && <PeopleSearch value={query} onChange={setQuery} label={t("search")} />;
+  const views = (
+    <div className="desk-tabs qd-views" role="group" aria-label={t("views")}>
+      {(todays.length ? todays : [null]).map((s) => {
+        const on = !planning && s?.sessionId === session?.sessionId;
+        return (
+          <RippleButton
+            key={s?.sessionId ?? "today"}
+            className={`desk-tab${on ? " desk-tab-on" : ""}`}
+            aria-pressed={on}
+            onClick={() => go({ view: null, session: s?.sessionId ?? null, show: null })}
+          >
+            {s ? t(`part.${s.partOfDay}`) : t("today")}
+          </RippleButton>
+        );
+      })}
+      <RippleButton
+        className={`desk-tab${planning ? " desk-tab-on" : ""}`}
+        aria-pressed={planning}
+        onClick={() => go({ view: "sessions", show: null })}
+      >
+        {t("sessions.tab")}
+      </RippleButton>
+    </div>
+  );
 
   return (
-    <div className="accounts-page queue-console">
-      <header className="accounts-top">
-        <div>
-          <h1>Queue</h1>
-          <p>{unit?.name ?? "Your unit"} · general consultations in the order places were taken</p>
-        </div>
-        <span className="queue-header-actions">
-          {clinicId && can(role, "queue.configure") && (
-            <button type="button" className="outline-button" onClick={() => setUnitRules(true)}>
-              Queue rules
-            </button>
-          )}
-          {tab === "sessions" && publishes && (
-            <button type="button" className="staff-primary accounts-new" onClick={() => setPublishing(true)}>
-              <Plus size={16} />
-              Publish a session
-            </button>
-          )}
-        </span>
-      </header>
-      {unitRules && clinicId && (
+    <div className="desk people qd">
+      <PeopleHead
+        title={t("title")}
+        phone={phone}
+        add={
+          planning
+            ? publishes
+              ? publish
+              : undefined
+            : adds
+              ? { text: t("walkIn.open"), short: t("walkIn.short"), run: () => setAsking({ kind: "walk-in" }) }
+              : undefined
+        }
+        search={phone ? views : search || <span className="desk-gap" />}
+      >
+        {views}
+      </PeopleHead>
+
+      {broken && !sessions ? (
+        <Broken icon={Calendar} title={t("broken.sessions")} again={reload} />
+      ) : !sessions ? (
+        <LoadingPane label={t("loading")} />
+      ) : planning ? (
+        <QueueSessions
+          sessions={sessions}
+          closes={publishes}
+          onDone={done}
+          onPublish={publishes ? publish.run : undefined}
+          onRules={can(role, "queue.configure") ? () => setAsking({ kind: "unit-rules" }) : undefined}
+        />
+      ) : session ? (
+        <Live
+          key={session.sessionId}
+          me={me}
+          session={session}
+          fresh={fresh}
+          asking={asking}
+          ask={setAsking}
+          onDone={done}
+          show={(params.get("show") as Show | null) ?? "line"}
+          onShow={(show) => go({ show: show === "line" ? null : show })}
+          words={query.trim()}
+          search={phone ? search : null}
+        />
+      ) : (
+        <EmptyState icon={Calendar} title={t("none.title")} body={t(publishes ? "none.publish" : "none.wait")}>
+          <span className="desk-empty-acts">
+            {publishes && (
+              <button type="button" className="account-change" onClick={publish.run}>
+                {publish.text}
+              </button>
+            )}
+            {sessions.length > 0 && (
+              <button type="button" className="account-change" onClick={() => go({ view: "sessions" })}>
+                {t("none.coming")}
+              </button>
+            )}
+          </span>
+        </EmptyState>
+      )}
+
+      {asking?.kind === "publish" && <PublishSheet clinicId={clinicId} onClose={() => setAsking(null)} onDone={done} />}
+      {asking?.kind === "unit-rules" && (
         <QueueRulesDialog
           level="unit"
           path={`/clinics/${encodeURIComponent(clinicId)}/queue-policy`}
-          title={`Queue rules for ${unit?.name ?? "this unit"}`}
-          onClose={() => setUnitRules(false)}
-          onDone={(message) => {
-            setUnitRules(false);
-            done(message);
-          }}
-        />
-      )}
-      <div className="segmented settings-tabs" role="tablist" aria-label="Queue">
-        {(
-          [
-            ["live", "Today's queue"],
-            ["sessions", "Sessions"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={`segment${tab === id ? " segment-on" : ""}`}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {failure && <Notice tone="error">{failure}</Notice>}
-      {tab === "live" ? (
-        sessions === null ? (
-          <LoadingPane label="Loading" />
-        ) : todays.length ? (
-          <LiveQueueCard key={`${todays[0]!.sessionId}-${fresh}`} sessions={todays} onDone={done} />
-        ) : (
-          <section className="glass accounts-card">
-            <p className="today-empty patients-empty">
-              <Users size={20} />
-              No session is published for today. {publishes ? "Publish one in Sessions." : "The unit manager publishes sessions."}
-            </p>
-          </section>
-        )
-      ) : (
-        <SessionsCard sessions={sessions} canClose={publishes} onDone={done} />
-      )}
-      {publishing && clinicId && (
-        <PublishDialog
-          clinicId={clinicId}
-          onClose={() => setPublishing(false)}
-          onDone={(message) => {
-            setPublishing(false);
-            done(message);
-          }}
+          title={t("rules.unitTitle", { unit: unit?.name ?? t("rules.thisUnit") })}
+          onClose={() => setAsking(null)}
+          onDone={done}
         />
       )}
       <Snackbar message={said} onDone={() => setSaid(null)} />
@@ -265,797 +243,627 @@ export function QueuePage() {
   );
 }
 
-function LiveQueueCard({ sessions, onDone }: { sessions: Session[]; onDone: (message: string) => void }) {
-  const { state } = useSession();
+/** One session as it runs. */
+function Live({
+  me,
+  session,
+  fresh,
+  asking,
+  ask,
+  onDone,
+  show: asked,
+  onShow,
+  words,
+  search,
+}: {
+  me: Me;
+  session: Session;
+  /** Counts what was done on the page, so the queue is read again after each. */
+  fresh: number;
+  asking: Asking | null;
+  ask: (asking: Asking | null) => void;
+  onDone: (message: string) => void;
+  show: Show;
+  onShow: (show: Show) => void;
+  words: string;
+  search: ReactNode;
+}) {
+  const { t } = useTranslation("queue");
+  const role = roleOf(me);
+  const wide = useTier() === "desktop";
+  const navigate = useNavigate();
   const { state: directory } = useStaffData();
-  const me = state.status === "signed-in" ? state.me : undefined;
-  const role = me ? roleOf(me) : "RECEPTIONIST";
-  const [sessionId, setSessionId] = useState(sessions.find((s) => s.status !== "CLOSED")?.sessionId ?? sessions[0]!.sessionId);
-  const [found, setFound] = useState<LiveQueue | null>(null);
-  const [fresh, setFresh] = useState(0);
-  const [busy, setBusy] = useState<string | null>(null);
+  const { sessionId } = session;
+  const [queue, setQueue] = useState<LiveQueue | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [rules, setRules] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const [again, setAgain] = useState(0);
+  const [busy, setBusy] = useState<string | null>(null);
   const [doctorId, setDoctorId] = useState<string | null>(null);
-  // A dialog that asks for a reason, or a confirm, before a call or an urgent mark.
-  const [asking, setAsking] = useState<Asking | null>(null);
   const [now, setNow] = useState(() => Date.now());
+
   useEffect(() => {
-    const every = window.setInterval(() => setNow(Date.now()), 15000);
+    const every = window.setInterval(() => setNow(Date.now()), TICK_MS);
     return () => window.clearInterval(every);
   }, []);
-
-  const load = useCallback(() => setFresh((n) => n + 1), []);
-  const pages = usePages(found?.appointments ?? [], PAGE_ROWS, sessionId);
   useEffect(() => {
     let live = true;
-    api<LiveQueue>(`/sessions/${encodeURIComponent(sessionId)}/queue`)
-      .then((data) => {
+    const read = () =>
+      api<LiveQueue>(`/sessions/${encodeURIComponent(sessionId)}/queue`).then((data) => {
         if (!live) return;
-        setFound(data);
-        setFailure(null);
-      })
-      .catch((error: unknown) => live && setFailure(error instanceof Error ? sentence(error.message) : "The queue could not be loaded."));
+        setQueue(data);
+        setNow(Date.now());
+        setBroken(false);
+      });
+    read().catch(() => live && setBroken(true));
     // The queue moves while the desk watches it. Paused offline or in a hidden tab (audit F16).
-    const stopPolling = startPolling(load, 30000);
+    const stop = startPolling(read, REFRESH_MS);
     return () => {
       live = false;
-      stopPolling();
+      stop();
     };
-  }, [sessionId, fresh, load]);
+  }, [sessionId, fresh, again]);
 
   const doctors = useMemo(
-    () => (directory.status === "ready" ? directory.data.clinicians.filter((c) => c.clinicId === me?.clinicId) : []),
-    [directory, me?.clinicId],
+    () => (directory.status === "ready" ? directory.data.clinicians.filter((c) => c.clinicId === me.clinicId) : []),
+    [directory, me.clinicId],
   );
+  const places = useMemo(() => sortQueue(queue?.appointments ?? []), [queue]);
   const iAmDoctor = role === "CLINICIAN";
-  const needsDoctor = !iAmDoctor && !doctors.some((d) => d.clinicianProfileId === doctorId);
-  const calls = can(role, "queue.assign_next");
+  const closes = iAmDoctor || role === "CLINIC_MANAGER";
+  const chosen = doctors.some((d) => d.clinicianProfileId === doctorId) ? doctorId : null;
+  const named = (ticket: Ticket) => fullName(patientName(queue?.patients ?? {}, ticket), t("patient"));
+  const nameOf = (appointmentId: string) => {
+    const ticket = places.all.find((a) => a.appointmentId === appointmentId);
+    return ticket ? named(ticket) : t("aPatient");
+  };
+  const doctorOf = (ticket: Ticket) => {
+    const found = doctors.find((d) => d.clinicianProfileId === ticket.clinicianProfileId);
+    return found ? doctor(found) : null;
+  };
 
   async function step(path: string, message: string, body?: unknown, settle?: (queue: LiveQueue) => LiveQueue) {
     setBusy(path);
     setFailure(null);
     try {
       await api(path, { method: "POST", ...(body ? { json: body } : {}) });
-      // Shown at once, so "Call next" is ready without waiting for the
-      // queue to be read again (audit 2026-10-05); the read then confirms it.
-      if (settle) setFound((shown) => (shown ? settle(shown) : shown));
+      // Shown at once, so the next call is ready without waiting for the queue
+      // to be read again (audit 2026-10-05); the read then confirms it.
+      if (settle) setQueue((shown) => (shown ? settle(shown) : shown));
       onDone(message);
-      load();
     } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : "That did not go through")}`);
+      ask(null);
+      setFailure(reasonOf(caught, t("failed")));
     } finally {
       setBusy(null);
     }
   }
+  const call = (extra?: { overrideHold: true; reason: string }) =>
+    step(`/sessions/${sessionId}/next`, t("said.called"), iAmDoctor ? extra : { clinicianProfileId: chosen, ...extra });
+  const settled = (ticket: Ticket, state: string) => (shown: LiveQueue) => ({
+    ...shown,
+    appointments: shown.appointments.map((a) => (a.appointmentId === ticket.appointmentId ? { ...a, state } : a)),
+  });
 
-  const preview = found?.callPreview;
-  const hold = preview?.hold ?? null;
-  const holdMinutes = hold ? Math.max(0, Math.ceil((Date.parse(hold.until) - now) / 60000)) : 0;
+  const show: Show = !SHOWS.includes(asked) || (wide && asked === "session") ? "line" : asked;
+  const listed = words
+    ? places.all.filter((a) => rank(`${named(a)} ${a.reference} ${a.position ?? ""}`, words) > 0)
+    : show === "session"
+      ? []
+      : places[show];
+  const pages = usePages(listed, PAGE_ROWS, `${show}|${words}`);
+
+  if (!queue)
+    return broken ? (
+      <Broken icon={Users} title={t("broken.queue")} again={() => setAgain((n) => n + 1)} />
+    ) : (
+      <LoadingPane label={t("loading")} />
+    );
+
+  const next = nextOf(queue);
+  const mine = iAmDoctor ? places.with.filter((a) => a.clinicianProfileId === me.staffId) : [];
   const marksUrgent = can(role, "queue.mark_urgent");
-  const nameOf = (appointmentId: string) => {
-    const ticket = found?.appointments.find((a) => a.appointmentId === appointmentId);
-    const who = ticket ? found?.patients[ticket.patientProfileId] : undefined;
-    return [who?.givenName, who?.familyName].filter(Boolean).join(" ") || "A booked patient";
-  };
-  const passed = preview?.bypassed ?? [];
-  const callBody = (extra?: { overrideHold: true; reason: string }) => (iAmDoctor ? extra : { clinicianProfileId: doctorId, ...extra });
-  const callNext = (extra?: { overrideHold: true; reason: string }) =>
-    step(`/sessions/${sessionId}/next`, "The next patient is called in.", callBody(extra));
+  const tunes = can(role, "queue.tune_session") && session.status !== "CLOSED" && !!queue.policy;
+  const panels = (
+    <>
+      <Progress queue={queue} />
+      {tunes && <RulesNow queue={queue} onChange={() => ask({ kind: "session-rules" })} />}
+    </>
+  );
+  const open = (ticket: Ticket) => navigate(`/console/visits/${ticket.appointmentId}?date=${session.sessionDate}`);
+  const finish = (ticket: Ticket) =>
+    void step(
+      `/appointments/${ticket.appointmentId}/complete`,
+      t("said.finished", { name: named(ticket) }),
+      undefined,
+      settled(ticket, "COMPLETED"),
+    );
 
-  const session = found ?? sessions.find((s) => s.sessionId === sessionId);
   return (
-    <section className="glass accounts-card queue-live" aria-label="Today's queue" aria-busy={!found || undefined}>
-      <div className="settings-card-top queue-live-top">
-        {sessions.length > 1 ? (
-          <div className="segmented" role="radiogroup" aria-label="Session">
-            {sessions.map((s) => (
-              <button
-                key={s.sessionId}
-                type="button"
-                role="radio"
-                aria-checked={s.sessionId === sessionId}
-                className={`segment${s.sessionId === sessionId ? " segment-on" : ""}`}
-                onClick={() => setSessionId(s.sessionId)}
-              >
-                {PART[s.partOfDay]}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <span className="queue-live-title">
-            {session ? `${PART[session.partOfDay]}, ${session.startTime} to ${session.endTime}` : ""}
-          </span>
-        )}
-        {found && (
-          <dl className="queue-stats">
-            <div>
-              <dt>Waiting</dt>
-              <dd>{found.waiting}</dd>
-            </div>
-            <div>
-              <dt>Here</dt>
-              <dd>{found.arrived}</dd>
-            </div>
-            <div>
-              <dt>With a doctor</dt>
-              <dd>{found.inConsultation}</dd>
-            </div>
-            <div>
-              <dt>Seen</dt>
-              <dd>{found.seen}</dd>
-            </div>
-            <div>
-              <dt>Pace</dt>
-              <dd>
-                {found.actualPerHour == null ? "–" : perHour(found.actualPerHour)} of {perHour(found.plannedPerHour)} an hour
-              </dd>
-            </div>
-          </dl>
-        )}
-      </div>
+    <>
       {failure && <Notice tone="error">{failure}</Notice>}
-      <div className="queue-actions">
-        <button type="button" className="tonal-button" onClick={() => setAdding(true)}>
-          <Plus size={15} />
-          Add a walk-in
-        </button>
-        {can(role, "queue.tune_session") && found && session?.status !== "CLOSED" && (
-          <button type="button" className="outline-button" onClick={() => setRules(true)}>
-            Rules for today
-          </button>
-        )}
-        {can(role, "queue.invite") && found?.invites && session?.status !== "CLOSED" && (
-          <button
-            type="button"
-            className="outline-button"
-            disabled={busy !== null || found.invites.eligible.length === 0}
-            title={
-              found.invites.eligible.length === 0
-                ? "Nobody can be invited now: someone is here, every doctor is busy, or the invitations are already out."
-                : undefined
-            }
-            onClick={() =>
-              void step(
-                `/sessions/${sessionId}/invites`,
-                `${found.invites?.eligible.length === 1 ? "1 patient is" : `${found.invites?.eligible.length} patients are`} invited to come earlier.`,
-                {},
-              )
-            }
-          >
-            Invite to come earlier
-          </button>
-        )}
-        {calls && (
-          <div className="queue-call">
-            {!iAmDoctor && (
-              <SelectMenu
-                label="Doctor"
-                placeholder={doctors.length ? "Choose a doctor" : "No doctors available"}
-                disabled={doctors.length === 0}
-                value={doctorId}
-                width={260}
-                options={doctors.map((d) => ({ id: d.clinicianProfileId, label: doctor(d) }))}
-                onChange={setDoctorId}
-              />
+      {next.kind === "nobody" ? (
+        <EmptyState icon={Users} title={t("nobody.title")} body={t(session.status === "CLOSED" ? "nobody.closed" : "nobody.body")}>
+          {session.status !== "CLOSED" && (
+            <span className="desk-empty-acts">
+              {can(role, "queue.add_walk_in") && (
+                <button type="button" className="account-change" onClick={() => ask({ kind: "walk-in" })}>
+                  {t("walkIn.open")}
+                </button>
+              )}
+              {tunes && (
+                <button type="button" className="account-change" onClick={() => ask({ kind: "session-rules" })}>
+                  {t("rules.today")}
+                </button>
+              )}
+            </span>
+          )}
+        </EmptyState>
+      ) : (
+        <div className="desk-cols">
+          <section className="desk-list" aria-label={t("list")}>
+            {search}
+            {!words && (
+              <div className="desk-tabs" role="group" aria-label={t("filters")}>
+                {SHOWS.filter((id) => !(wide && id === "session")).map((id) => (
+                  <RippleButton
+                    key={id}
+                    className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
+                    aria-pressed={show === id}
+                    onClick={() => onShow(id)}
+                  >
+                    {t(`show.${id}`)} {id !== "session" && <span className="desk-count">{places[id].length}</span>}
+                  </RippleButton>
+                ))}
+              </div>
             )}
-            {!hold && (
-              <button
-                type="button"
-                className="staff-primary"
-                disabled={!found?.arrived || busy !== null || needsDoctor}
-                onClick={() => (preview?.wouldBreachWindow ? setAsking({ kind: "confirm" }) : void callNext())}
-              >
-                {iAmDoctor ? "Call my next patient" : "Call next patient"}
-              </button>
+            {show === "session" && !words ? (
+              <div className="qd-panels">{panels}</div>
+            ) : listed.length ? (
+              <>
+                <ul className="desk-cards" aria-label={t("list")}>
+                  {pages.shown.map((ticket) => (
+                    <Place
+                      key={ticket.appointmentId}
+                      ticket={ticket}
+                      name={named(ticket)}
+                      doctor={doctorOf(ticket)}
+                      next={next.kind === "call" && next.ticket === ticket}
+                      busy={busy}
+                      onOpen={() => open(ticket)}
+                      onArrive={
+                        ["BOOKED", "CONFIRMED"].includes(ticket.state)
+                          ? () =>
+                              void step(
+                                `/appointments/${ticket.appointmentId}/arrive`,
+                                t("said.arrived", { name: named(ticket) }),
+                                undefined,
+                                settled(ticket, "ARRIVED"),
+                              )
+                          : undefined
+                      }
+                      onUrgent={
+                        marksUrgent && ["BOOKED", "CONFIRMED", "ARRIVED"].includes(ticket.state)
+                          ? () =>
+                              ticket.urgent
+                                ? void step(`/appointments/${ticket.appointmentId}/urgent`, t("said.cleared", { name: named(ticket) }), {
+                                    urgent: false,
+                                  })
+                                : ask({ kind: "urgent", appointmentId: ticket.appointmentId, name: named(ticket) })
+                          : undefined
+                      }
+                      onFinish={closes && ticket.state === "IN_CONSULTATION" ? () => finish(ticket) : undefined}
+                    />
+                  ))}
+                </ul>
+                {pages.pages > 1 && (
+                  <Pager
+                    first={pages.first}
+                    last={pages.last}
+                    total={pages.total}
+                    page={pages.page}
+                    pages={pages.pages}
+                    onPrevious={pages.previous}
+                    onNext={pages.next}
+                  />
+                )}
+              </>
+            ) : words ? (
+              <EmptyState icon={Search} title={t("noMatch.title", { words })} body={t("noMatch.body")}>
+                {session.status !== "CLOSED" && can(role, "queue.add_walk_in") && (
+                  <button type="button" className="account-change" onClick={() => ask({ kind: "walk-in" })}>
+                    {t("walkIn.open")}
+                  </button>
+                )}
+              </EmptyState>
+            ) : (
+              <EmptyState icon={show === "done" ? Check : Users} title={t(`empty.${show}.title`)} body={t(`empty.${show}.body`)} />
             )}
-          </div>
-        )}
-      </div>
-      {calls && hold && (
-        <Notice tone="info" className="queue-hold">
-          <div className="queue-hold-copy">
-            <strong>
-              The doctor is held for {nameOf(hold.appointmentId)} (place {hold.position}).
-            </strong>
-            <p>
-              {holdMinutes > 0 ? `${holdMinutes} min left.` : "The hold is ending."} This patient has not arrived. Phone them before calling
-              the next patient.{needsDoctor ? " Choose a doctor above to continue." : ""}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="outline-button queue-hold-action"
-            disabled={!found?.arrived || busy !== null || needsDoctor}
-            onClick={() => setAsking({ kind: "override" })}
-          >
-            Call anyway
-          </button>
-        </Notice>
-      )}
-      {calls && !hold && passed.length > 0 && (
-        <Notice tone="info">
-          Calling the next patient passes over{" "}
-          {passed
-            .map((p) => `${nameOf(p.appointmentId)} (place ${p.position}${p.windowEnd ? `, window ends ${clock.time(p.windowEnd)}` : ""})`)
-            .join(", ")}
-          . A consultation here takes about {preview?.expectedConsultMinutes} min.
-          {preview?.wouldBreachWindow ? " That runs past their window, so you will be asked to confirm." : ""} They are called next when
-          they arrive.
-        </Notice>
-      )}
-      <ul className="accounts-rows queue-rows">
-        {!found ? (
-          <LoadingRow label="Loading the queue" />
-        ) : found.appointments.length ? (
-          pages.shown.map((t, index) => {
-            const name = found.patients[t.patientProfileId] ?? { givenName: null, familyName: null };
-            const shown = staffState(t.state);
-            const gone = ["COMPLETED", "NO_SHOW", "PATIENT_CANCELLED", "CLINIC_CANCELLED", "AWAITING_FEEDBACK"].includes(t.state);
-            const assigned = doctors.find((d) => d.clinicianProfileId === t.clinicianProfileId);
-            return (
-              <li
-                key={t.appointmentId}
-                className={`account-row queue-row${gone ? " account-row-off" : ""}`}
-                style={{ "--i": index } as CSSProperties}
-              >
-                <span className="queue-position">{t.position}</span>
-                <span className="account-who">
-                  <span className="account-avatar" aria-hidden="true">
-                    {initials(name.givenName, name.familyName) || "?"}
-                  </span>
-                  <span className="account-text">
-                    <Link className="account-name" to={`/console/visits/${t.appointmentId}`}>
-                      {[name.givenName, name.familyName].filter(Boolean).join(" ") || "Patient"}
-                    </Link>
-                    <span className="account-sub">
-                      {t.channel === "WALK_IN" ? "Walk-in" : t.channel === "PHONE" ? "By phone" : "Online"} · {t.reference}
-                    </span>
-                    {deskFee(t.fee) && <span className="account-sub">{deskFee(t.fee)}</span>}
-                  </span>
+          </section>
+
+          <aside className="desk-open" aria-label={t("now.label")}>
+            {mine.map((ticket) => (
+              <section key={ticket.appointmentId} className="qd-mine" aria-label={t("mine.label")}>
+                <span>
+                  {t("mine.label")}
+                  <b>{named(ticket)}</b>
+                  <Link to={`/console/visits/${ticket.appointmentId}?date=${session.sessionDate}`}>{t("openVisit")}</Link>
                 </span>
-                <span className="account-role">
-                  <span>
-                    {clock.time(t.arrivalWindowStart ?? t.startAt)} to {clock.time(t.arrivalWindowEnd ?? t.endAt)}
-                  </span>
-                  <span>{assigned ? doctor(assigned) : "No doctor yet"}</span>
-                </span>
-                <span className="queue-marks">
-                  <span className={`chip chip-${shown.tone}`}>
-                    {t.state === "BOOKED" || t.state === "CONFIRMED" ? "Waiting" : shown.label}
-                  </span>
-                  {t.urgent && <span className="chip chip-cancelled">Urgent</span>}
-                  {t.late && <span className="chip chip-awaiting">Late</span>}
-                  {t.due && !t.late && ["BOOKED", "CONFIRMED"].includes(t.state) && (
-                    <span className="chip chip-awaiting">Not here yet</span>
+                <RippleButton className="people-pill people-pill-main" disabled={busy !== null} onClick={() => finish(ticket)}>
+                  <Check size={18} />
+                  {t("finish")}
+                </RippleButton>
+              </section>
+            ))}
+            <Now
+              next={next}
+              queue={queue}
+              now={now}
+              nameOf={nameOf}
+              openVisit={(id) => `/console/visits/${id}?date=${session.sessionDate}`}
+              invites={
+                can(role, "queue.invite") && session.status !== "CLOSED" && queue.invites ? (
+                  <Invite
+                    outlook={queue.invites}
+                    busy={busy !== null}
+                    onSend={(count) => void step(`/sessions/${sessionId}/invites`, t("said.invited", { count }), {})}
+                  />
+                ) : null
+              }
+            >
+              {(next.kind === "call" || next.kind === "held") && can(role, "queue.assign_next") && (
+                <>
+                  {!iAmDoctor && (
+                    <SelectMenu
+                      className="qd-doctor"
+                      label={t("doctor.label")}
+                      placeholder={doctors.length ? t("doctor.choose") : t("doctor.none")}
+                      disabled={doctors.length === 0}
+                      value={chosen}
+                      width={300}
+                      options={doctors.map((d) => {
+                        const seeing = places.with.find((a) => a.clinicianProfileId === d.clinicianProfileId);
+                        return {
+                          id: d.clinicianProfileId,
+                          label: doctor(d),
+                          hint: seeing ? t("doctor.with", { name: named(seeing) }) : t("doctor.free"),
+                        };
+                      })}
+                      onChange={setDoctorId}
+                    />
                   )}
-                  {!!t.bypassCount && <span className="chip chip-neutral">Passed over</span>}
-                  {t.invite && ["BOOKED", "CONFIRMED", "RESCHEDULED"].includes(t.state) && (
-                    <span className={`chip chip-${INVITE_CHIP[t.invite.status].tone}`}>
-                      {t.invite.status === "accepted" && t.invite.eta
-                        ? `Coming by ${clock.time(t.invite.eta)}`
-                        : INVITE_CHIP[t.invite.status].label}
-                    </span>
-                  )}
-                </span>
-                <span className="account-actions">
-                  {["BOOKED", "CONFIRMED"].includes(t.state) && (
-                    <button
-                      type="button"
-                      className="outline-button queue-arrive"
-                      disabled={busy !== null}
-                      onClick={() =>
-                        void step(`/appointments/${t.appointmentId}/arrive`, "Arrival recorded.", undefined, (queue) => ({
-                          ...queue,
-                          waiting: Math.max(0, queue.waiting - 1),
-                          arrived: queue.arrived + 1,
-                          appointments: queue.appointments.map((a) =>
-                            a.appointmentId === t.appointmentId ? { ...a, state: "ARRIVED" } : a,
-                          ),
-                        }))
-                      }
+                  {next.kind === "call" ? (
+                    <RippleButton
+                      className="care-action care-action-main"
+                      disabled={busy !== null || (!iAmDoctor && !chosen)}
+                      aria-busy={busy === `/sessions/${sessionId}/next` || undefined}
+                      onClick={() => (next.breach ? ask({ kind: "confirm" }) : void call())}
                     >
-                      Arrived
-                    </button>
+                      <Bell size={19} />
+                      <b>{t(iAmDoctor ? "call.mine" : "call.next")}</b>
+                    </RippleButton>
+                  ) : (
+                    next.canCall && (
+                      <RippleButton
+                        className="care-action"
+                        disabled={busy !== null || (!iAmDoctor && !chosen)}
+                        onClick={() => ask({ kind: "override" })}
+                      >
+                        <b>{t("call.anyway")}</b>
+                      </RippleButton>
+                    )
                   )}
-                  {marksUrgent && ["BOOKED", "CONFIRMED", "ARRIVED"].includes(t.state) && (
-                    <button
-                      type="button"
-                      className="outline-button queue-arrive"
-                      disabled={busy !== null}
-                      onClick={() =>
-                        t.urgent
-                          ? void step(`/appointments/${t.appointmentId}/urgent`, "Urgent mark cleared.", { urgent: false })
-                          : setAsking({
-                              kind: "urgent",
-                              appointmentId: t.appointmentId,
-                              name: [name.givenName, name.familyName].filter(Boolean).join(" ") || "this patient",
-                            })
-                      }
-                    >
-                      {t.urgent ? "Clear urgent" : "Urgent"}
-                    </button>
-                  )}
-                  {t.state === "IN_CONSULTATION" && (iAmDoctor || role === "CLINIC_MANAGER") && (
-                    <button
-                      type="button"
-                      className="outline-button queue-arrive"
-                      disabled={busy !== null}
-                      onClick={() => void step(`/appointments/${t.appointmentId}/complete`, "Consultation closed.")}
-                    >
-                      Done
-                    </button>
-                  )}
-                </span>
-              </li>
-            );
-          })
-        ) : (
-          <li className="today-empty">Nobody has a place in this session yet.</li>
-        )}
-      </ul>
-      {found && found.appointments.length > 0 && (
-        <Pager
-          noun="places"
-          first={pages.first}
-          last={pages.last}
-          total={pages.total}
-          page={pages.page}
-          pages={pages.pages}
-          onPrevious={pages.previous}
-          onNext={pages.next}
-        />
+                </>
+              )}
+            </Now>
+            {wide && panels}
+          </aside>
+        </div>
       )}
+
       {asking?.kind === "urgent" && (
-        <ReasonDialog
-          title={`Mark ${asking.name} urgent`}
-          lede="An urgent place is called before anyone else who is here. Say why; it is kept with your name and the time."
-          confirm="Mark urgent"
-          onClose={() => setAsking(null)}
-          onSubmit={async (reason) => {
-            await step(`/appointments/${asking.appointmentId}/urgent`, `${asking.name} is marked urgent.`, { reason });
-            setAsking(null);
-          }}
+        <AskSheet
+          title={t("urgent.title", { name: asking.name })}
+          lede={t("urgent.lede")}
+          go={t("urgent.go")}
+          onClose={() => ask(null)}
+          onGo={(reason) => step(`/appointments/${asking.appointmentId}/urgent`, t("said.urgent", { name: asking.name }), { reason })}
         />
       )}
       {asking?.kind === "override" && (
-        <ReasonDialog
-          title="Call the next patient anyway"
-          lede="The doctor is held for a booked patient who has not arrived. Say why the doctor is not waiting; it is kept on the consultation."
-          confirm="Call anyway"
-          onClose={() => setAsking(null)}
-          onSubmit={async (reason) => {
-            await callNext({ overrideHold: true, reason });
-            setAsking(null);
-          }}
+        <AskSheet
+          title={t("override.title")}
+          lede={t("override.lede")}
+          go={t("call.anyway")}
+          onClose={() => ask(null)}
+          onGo={(reason) => call({ overrideHold: true, reason })}
         />
       )}
-      {asking?.kind === "confirm" && (
-        <ReasonDialog
-          title="This call runs past a booked patient's window"
-          lede={`The next consultation takes about ${preview?.expectedConsultMinutes} minutes and the patient passed over is due sooner. They will be called next when they arrive. Call the next patient now?`}
-          confirm="Call now"
+      {asking?.kind === "confirm" && next.kind === "call" && (
+        <AskSheet
+          title={t("breach.title")}
+          lede={t("breach.lede", { count: next.minutes ?? 0 })}
+          go={t("breach.go")}
           reason={false}
-          onClose={() => setAsking(null)}
-          onSubmit={async () => {
-            await callNext();
-            setAsking(null);
-          }}
+          onClose={() => ask(null)}
+          onGo={() => call()}
         />
       )}
-      {rules && found?.policy && (
+      {asking?.kind === "session-rules" && queue.policy && (
         <QueueRulesDialog
           level="session"
           path={`/sessions/${encodeURIComponent(sessionId)}/policy`}
-          title="Queue rules for this session"
-          initial={found.policy}
-          onClose={() => setRules(false)}
-          onDone={(message) => {
-            setRules(false);
-            onDone(message);
-            load();
-          }}
+          title={t("rules.sessionTitle")}
+          initial={queue.policy}
+          onClose={() => ask(null)}
+          onDone={onDone}
         />
       )}
-      {adding && (
-        <WalkInDialog
+      {asking?.kind === "walk-in" && (
+        <WalkInSheet
           sessionId={sessionId}
-          fee={deskFee(found?.walkInFee)}
-          onClose={() => setAdding(false)}
-          onDone={(message) => {
-            setAdding(false);
-            onDone(message);
-            load();
-          }}
+          fee={queue.walkInFee ? (feeOf(queue.walkInFee) ?? t("fee.free")) : null}
+          onClose={() => ask(null)}
+          onDone={onDone}
         />
       )}
-    </section>
+    </>
   );
 }
 
-/** Asks the desk for a reason (or only a confirm) before an act that others will see on the record. */
-function ReasonDialog({
-  title,
-  lede,
-  confirm,
-  reason: needsReason = true,
-  onClose,
-  onSubmit,
+/** The amount in words, or nothing when it is free. Nothing is collected in Atria. */
+const feeOf = (fee: DeskFee) => (fee.amountMinor === 0 ? null : feeText({ feeAmountMinor: fee.amountMinor, feeCurrency: fee.currency }));
+
+const span = (ticket: Ticket) => ({
+  from: clock.time(ticket.arrivalWindowStart ?? ticket.startAt),
+  to: clock.time(ticket.arrivalWindowEnd ?? ticket.endAt),
+});
+
+/** What to do next, and what it costs whom, before anything is pressed. */
+function Now({
+  next,
+  queue,
+  now,
+  nameOf,
+  openVisit,
+  invites,
+  children,
 }: {
-  title: string;
-  lede: string;
-  confirm: string;
-  reason?: boolean;
-  onClose: () => void;
-  onSubmit: (reason: string) => Promise<void>;
+  next: Next;
+  queue: LiveQueue;
+  now: number;
+  nameOf: (appointmentId: string) => string;
+  openVisit: (appointmentId: string) => string;
+  /** Asking someone to come earlier, for those who may. */
+  invites: ReactNode;
+  /** The call itself. */
+  children: ReactNode;
 }) {
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const ready = !needsReason || reason.trim().length > 0;
-  async function go() {
-    if (!ready) return;
-    setBusy(true);
-    await onSubmit(reason.trim());
-    setBusy(false);
+  const { t } = useTranslation("queue");
+  if (next.kind === "finished" || next.kind === "nobody")
+    return (
+      <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
+        <p className="care-eyebrow">{t("now.finished").toUpperCase()}</p>
+        <h2>{t("now.finishedTitle")}</h2>
+        <p className="care-where">{t(queue.status === "CLOSED" ? "now.finishedClosed" : "now.finishedBody")}</p>
+      </section>
+    );
+  if (next.kind === "held") {
+    const left = minutesLeft(next.until, now);
+    return (
+      <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
+        <p className="care-eyebrow">{(left > 0 ? t("now.held", { count: left }) : t("now.heldEnding")).toUpperCase()}</p>
+        <h2>{nameOf(next.appointmentId)}</h2>
+        <p className="care-who">{t("now.heldFor", { place: next.position })}</p>
+        <p className="care-reminder">
+          <Phone size={17} />
+          {t("now.phone")}
+        </p>
+        <div className="care-actions">
+          {children}
+          <Link className="care-action" to={openVisit(next.appointmentId)}>
+            <b>{t("openVisit")}</b>
+          </Link>
+        </div>
+      </section>
+    );
   }
-  return createPortal(
-    <div className="scrim" onClick={() => !busy && onClose()}>
-      <div
-        className="dialog staff-dialog move-dialog settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reason-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="move-scroll">
-          <button type="button" className="icon-button dialog-close" aria-label="Close" onClick={onClose} disabled={busy}>
-            <Close size={16} />
-          </button>
-          <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
-            <Users size={22} />
-          </span>
-          <h2 id="reason-title">{title}</h2>
-          <p className="dialog-lede">{lede}</p>
-          {needsReason && (
-            <div className="settings-dialog-form">
-              <label className="settings-label" htmlFor="queue-reason">
-                Reason
-              </label>
-              <textarea
-                id="queue-reason"
-                className="dialog-text"
-                maxLength={200}
-                autoFocus
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </div>
-          )}
-        </div>
-        <div className="dialog-actions move-actions">
-          <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="button" className="staff-primary" disabled={!ready || busy} aria-busy={busy || undefined} onClick={() => void go()}>
-            {busy ? <LoadingIndicator size={20} label="Working" /> : null}
-            {busy ? "Working" : confirm}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-function WalkInDialog({
-  sessionId,
-  fee,
-  onClose,
-  onDone,
-}: {
-  sessionId: string;
-  fee: string | null;
-  onClose: () => void;
-  onDone: (message: string) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const { results } = useRegisterSearch(query);
-  const [patient, setPatient] = useState<RegisterEntry | null>(null);
-  const [channel, setChannel] = useState<"WALK_IN" | "PHONE">("WALK_IN");
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!patient) return;
-    setBusy(true);
-    setFailure(null);
-    try {
-      const made = await api<{ position: number }>(`/sessions/${sessionId}/tickets`, {
-        method: "POST",
-        json: { patientProfileId: patient.patientProfileId, channel },
-      });
-      onDone(`${fullName(patient)} is number ${made.position} in the queue.`);
-    } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : "That did not go through")} No place was taken.`);
-      setBusy(false);
-    }
-  }
-
-  return createPortal(
-    <div className="scrim" onClick={() => !busy && onClose()}>
-      <div
-        className="dialog staff-dialog move-dialog settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="walk-in-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="move-scroll">
-          <button type="button" className="icon-button dialog-close" aria-label="Close" onClick={onClose} disabled={busy}>
-            <Close size={16} />
-          </button>
-          <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
-            <Users size={22} />
-          </span>
-          <h2 id="walk-in-title">Add to the queue</h2>
-          <p className="dialog-lede">
-            They join the same queue as online places, at the next number. A patient not yet registered is added in Patients first.
-          </p>
-          {fee && <p className="dialog-lede">{fee === "Free" ? "This visit is free." : `${fee}, asked for at the hospital.`}</p>}
-          <form id="walk-in-form" className="settings-dialog-form" onSubmit={submit}>
-            {patient ? (
-              <div className="book-patient">
-                <span className="account-text">
-                  <span className="account-name">{fullName(patient)}</span>
-                  <span className="account-sub">{patient.patientNumber}</span>
-                </span>
-                <button type="button" className="square-button" aria-label="Choose another patient" onClick={() => setPatient(null)}>
-                  <Close size={15} />
-                </button>
-              </div>
-            ) : (
-              <>
-                <label className="find-search">
-                  <input
-                    type="text"
-                    aria-label="Find the patient"
-                    placeholder="Name, mobile or patient number"
-                    value={query}
-                    autoFocus
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                </label>
-                <ul className="book-results">
-                  {(results ?? []).slice(0, 5).map((p) => (
-                    <li key={p.patientProfileId}>
-                      <button type="button" className="suggest-item" onClick={() => setPatient(p)}>
-                        <span className="suggest-text">
-                          <span className="suggest-main">{fullName(p)}</span>
-                          <span className="suggest-hint">{p.patientNumber}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <div className="segmented" role="radiogroup" aria-label="How they reached you">
-              {(["WALK_IN", "PHONE"] as const).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={channel === c}
-                  className={`segment${channel === c ? " segment-on" : ""}`}
-                  onClick={() => setChannel(c)}
-                >
-                  {c === "WALK_IN" ? "At the desk" : "By phone"}
-                </button>
-              ))}
-            </div>
-            {failure && <Notice tone="error">{failure}</Notice>}
-          </form>
-        </div>
-        <div className="dialog-actions move-actions">
-          <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="submit" form="walk-in-form" className="staff-primary" disabled={!patient || busy} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label="Adding" /> : null}
-            {busy ? "Adding" : "Give them a place"}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-function SessionsCard({
-  sessions,
-  canClose,
-  onDone,
-}: {
-  sessions: Session[] | null;
-  canClose: boolean;
-  onDone: (message: string) => void;
-}) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const pages = usePages(sessions ?? [], PAGE_ROWS, "sessions");
-  async function close(session: Session) {
-    setBusy(session.sessionId);
-    try {
-      await api(`/sessions/${session.sessionId}/close`, { method: "POST" });
-      onDone("Session closed. Its pace now informs the next sessions' capacity.");
-    } catch (caught) {
-      setFailure(sentence(caught instanceof Error ? caught.message : "That did not go through"));
-    } finally {
-      setBusy(null);
-    }
-  }
+  const { ticket } = next;
+  const times = span(ticket);
   return (
-    <section className="glass accounts-card" aria-label="Sessions">
-      {failure && <Notice tone="error">{failure}</Notice>}
-      <div className="accounts-head sessions-head" aria-hidden="true">
-        <span>DAY</span>
-        <span>DOCTORS</span>
-        <span>PLACES</span>
-        <span>PACE</span>
-      </div>
-      <ul className="accounts-rows">
-        {!sessions ? (
-          <LoadingRow label="Loading sessions" />
-        ) : sessions.length ? (
-          pages.shown.map((s, index) => {
-            const status = STATUS[s.status];
-            return (
-              <li key={s.sessionId} className="account-row session-row" style={{ "--i": index } as CSSProperties}>
-                <span className="account-text">
-                  <span className="account-name">
-                    {clock.day(`${s.sessionDate}T12:00:00Z`)}, {PART[s.partOfDay].toLowerCase()}
-                  </span>
-                  <span className="account-sub">
-                    {s.startTime} to {s.endTime}
-                  </span>
-                </span>
-                <span className="account-role">
-                  <span>{s.rosteredClinicianCount} rostered</span>
-                </span>
-                <span className="account-role">
-                  <span>
-                    {s.issuedTickets} of {s.capacity} taken
-                  </span>
-                  <span className={`chip chip-${status.tone}`}>{status.label}</span>
-                </span>
-                <span className="account-role">
-                  <span>{s.expectedThroughputPerHour} an hour per doctor, planned</span>
-                  <span>{s.actualThroughputPerHour ? `${s.actualThroughputPerHour} an hour per doctor, achieved` : "Not closed yet"}</span>
-                </span>
-                <span className="account-actions">
-                  {canClose && s.status !== "CLOSED" && (
-                    <button type="button" className="outline-button queue-arrive" disabled={busy !== null} onClick={() => void close(s)}>
-                      Close
-                    </button>
-                  )}
-                </span>
-              </li>
-            );
-          })
-        ) : (
-          <li className="today-empty">No sessions in the next two weeks.</li>
-        )}
-      </ul>
-      {sessions && sessions.length > 0 && (
-        <Pager
-          noun="sessions"
-          first={pages.first}
-          last={pages.last}
-          total={pages.total}
-          page={pages.page}
-          pages={pages.pages}
-          onPrevious={pages.previous}
-          onNext={pages.next}
-        />
+    <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
+      <p className="care-eyebrow">{t(next.kind === "absent" ? "now.absent" : ticket.urgent ? "now.urgent" : "now.call").toUpperCase()}</p>
+      <h2>{nameOf(ticket.appointmentId)}</h2>
+      <p className="care-who">
+        {next.kind === "absent"
+          ? t("now.expected", { place: ticket.position, ...times })
+          : t("now.here", { place: ticket.position, channel: t(`channel.${ticket.channel ?? "ONLINE"}`) })}
+      </p>
+      {next.kind === "call" && next.passes.length > 0 && (
+        <p className="care-reminder">
+          <span>
+            {t(next.passes.length > 1 ? "now.passesMany" : "now.passes", {
+              names: next.passes
+                .map((p) =>
+                  t(p.windowEnd ? "now.passed" : "now.passedPlain", {
+                    name: nameOf(p.appointmentId),
+                    place: p.position,
+                    at: p.windowEnd ? clock.time(p.windowEnd) : "",
+                  }),
+                )
+                .join(", "),
+            })}{" "}
+            {next.breach && t("now.breach", { count: next.minutes ?? 0 })}
+          </span>
+        </p>
       )}
+      {next.kind === "absent" ? invites : <div className="care-actions">{children}</div>}
     </section>
   );
 }
 
-function PublishDialog({ clinicId, onClose, onDone }: { clinicId: string; onClose: () => void; onDone: (message: string) => void }) {
-  const today = clock.isoDate(new Date());
-  const [date, setDate] = useState(today);
-  const [start, setStart] = useState("07:30");
-  const [end, setEnd] = useState("12:00");
-  const [rostered, setRostered] = useState("2");
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setFailure(null);
-    try {
-      const made = await api<Session>(`/clinics/${encodeURIComponent(clinicId)}/sessions`, {
-        method: "POST",
-        json: { date, startTime: start, endTime: end, rosteredClinicianCount: Number(rostered) },
-      });
-      onDone(`Session published with ${made.capacity} places.`);
-    } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : "The session could not be published")} Nothing was published.`);
-      setBusy(false);
-    }
-  }
-
-  return createPortal(
-    <div className="scrim" onClick={() => !busy && onClose()}>
-      <div
-        className="dialog staff-dialog move-dialog settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="publish-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="move-scroll">
-          <button type="button" className="icon-button dialog-close" aria-label="Close" onClick={onClose} disabled={busy}>
-            <Close size={16} />
-          </button>
-          <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
-            <Users size={22} />
-          </span>
-          <h2 id="publish-title">Publish a session</h2>
-          <p className="dialog-lede">
-            The number of places is worked out from the doctors rostered and the pace the unit's recent sessions kept. It is never typed.
-          </p>
-          <form id="publish-form" className="settings-dialog-form" onSubmit={submit}>
-            <div className="off-fields">
-              <div className="off-field">
-                <span>Day</span>
-                <DatePicker label="Day" value={date} min={today} onChange={setDate} />
-              </div>
-              <div className="off-field">
-                <span>Doctors rostered</span>
-                <SelectMenu
-                  label="Doctors rostered"
-                  value={rostered}
-                  width={200}
-                  options={[1, 2, 3, 4, 5, 6].map((n) => ({ id: String(n), label: n === 1 ? "1 doctor" : `${n} doctors` }))}
-                  onChange={setRostered}
-                />
-              </div>
-            </div>
-            <div className="off-fields">
-              <div className="off-field">
-                <span>From</span>
-                <SelectMenu label="From" value={start} width={160} options={timeOptions(start)} onChange={setStart} />
-              </div>
-              <div className="off-field">
-                <span>Until</span>
-                <SelectMenu label="Until" value={end} width={160} options={timeOptions(end)} onChange={setEnd} />
-              </div>
-            </div>
-            {failure && <Notice tone="error">{failure}</Notice>}
-          </form>
-        </div>
-        <div className="dialog-actions move-actions">
-          <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="submit" form="publish-form" className="staff-primary" disabled={busy || end <= start} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label="Publishing" /> : null}
-            {busy ? "Publishing" : "Publish"}
-          </button>
-        </div>
+/** Nobody is here: those expected can be asked to come sooner. Nobody loses a place by it. */
+function Invite({ outlook, busy, onSend }: { outlook: NonNullable<LiveQueue["invites"]>; busy: boolean; onSend: (count: number) => void }) {
+  const { t } = useTranslation("queue");
+  const count = outlook.eligible.length;
+  return (
+    <>
+      <p className="care-reminder">
+        {count > 0
+          ? t("invite.can", { count, minutes: outlook.openMinutes })
+          : outlook.open > 0
+            ? t("invite.out", { count: outlook.open })
+            : t("invite.cannot")}
+      </p>
+      <div className="care-actions">
+        <RippleButton className="care-action care-action-main" disabled={busy || count === 0} onClick={() => onSend(count)}>
+          <Bell size={19} />
+          <b>{t("invite.go")}</b>
+        </RippleButton>
       </div>
-    </div>,
-    document.body,
+    </>
   );
 }
 
-/** Patients an hour, to one decimal: the API keeps two. */
-const perHour = (value: number) => String(Math.round(value * 10) / 10);
+/** One place in the queue. The card opens the visit; what is recorded about it is a button beside. */
+function Place({
+  ticket,
+  name,
+  doctor: seenBy,
+  next,
+  busy,
+  onOpen,
+  onArrive,
+  onUrgent,
+  onFinish,
+}: {
+  ticket: Ticket;
+  name: string;
+  doctor: string | null;
+  next: boolean;
+  busy: string | null;
+  onOpen: () => void;
+  onArrive?: () => void;
+  onUrgent?: () => void;
+  onFinish?: () => void;
+}) {
+  const { t } = useTranslation("queue");
+  const group = groupOf(ticket);
+  const fee = ticket.fee ? (feeOf(ticket.fee) ? t("fee.amount", { amount: feeOf(ticket.fee) }) : t("fee.free")) : null;
+  return (
+    <li className={`desk-card qd-card${next ? " desk-card-on" : ""}${group === "done" ? " desk-card-done" : ""}`}>
+      <RippleButton className="qd-open" onClick={onOpen}>
+        <span className="qd-place">
+          <span className="visually-hidden">{t("place")} </span>
+          {ticket.position}
+        </span>
+        <span className="qd-who">
+          <b>{name}</b>
+          <span>
+            {group === "waiting" || group === "here"
+              ? t("window", span(ticket))
+              : seenBy
+                ? t(group === "with" ? "withDoctor" : "sawDoctor", { name: seenBy })
+                : t("window", span(ticket))}
+          </span>
+          <span>{[t(`channel.${ticket.channel ?? "ONLINE"}`), ticket.reference, fee].filter(Boolean).join(" · ")}</span>
+        </span>
+        <span className="qd-marks">
+          {next && <span className="desk-standing desk-standing-booked">{t("mark.next")}</span>}
+          {group === "here" && <span className="desk-standing desk-standing-confirmed">{t("mark.here")}</span>}
+          {group === "done" && (
+            <span className="desk-standing desk-standing-neutral">
+              {t(`state.${ticket.state}`, { defaultValue: t("state.COMPLETED") })}
+            </span>
+          )}
+          {marksOf(ticket).map(({ key, tone }) => (
+            <span key={key} className={`desk-standing desk-standing-${tone}`}>
+              {key === "accepted" && ticket.invite?.eta ? t("mark.coming", { at: clock.time(ticket.invite.eta) }) : t(`mark.${key}`)}
+            </span>
+          ))}
+        </span>
+      </RippleButton>
+      {(onArrive || onUrgent || onFinish) && (
+        <span className="qd-acts">
+          {onUrgent && (
+            <RippleButton
+              className="desk-answer qd-quiet"
+              disabled={busy !== null}
+              aria-label={t(ticket.urgent ? "act.clearNamed" : "act.urgentNamed", { name })}
+              onClick={onUrgent}
+            >
+              {t(ticket.urgent ? "act.clear" : "act.urgent")}
+            </RippleButton>
+          )}
+          {onArrive && (
+            <RippleButton className="desk-answer" disabled={busy !== null} aria-label={t("act.arrivedNamed", { name })} onClick={onArrive}>
+              <Check size={18} />
+              {t("act.arrived")}
+            </RippleButton>
+          )}
+          {onFinish && (
+            <RippleButton className="desk-answer" disabled={busy !== null} aria-label={t("act.finishNamed", { name })} onClick={onFinish}>
+              <Check size={18} />
+              {t("finish")}
+            </RippleButton>
+          )}
+        </span>
+      )}
+    </li>
+  );
+}
+
+const PARTS = ["seen", "with", "here", "waiting"] as const;
+
+/** How far the session is, everyone in it one bar, and its pace beside the plan. */
+function Progress({ queue }: { queue: LiveQueue }) {
+  const { t } = useTranslation("queue");
+  const parts = progressOf(queue.appointments);
+  return (
+    <section className="qd-panel" aria-label={t("progress.label")}>
+      <h2>{t("progress.seen", { seen: parts.seen, count: parts.total })}</h2>
+      <span className="qd-bar" aria-hidden="true">
+        {PARTS.filter((id) => parts[id] > 0).map((id) => (
+          <span key={id} className={`qd-${id}`} style={{ flexGrow: parts[id] }} />
+        ))}
+      </span>
+      <dl className="qd-key">
+        {PARTS.map((id) => (
+          <div key={id} className={`qd-${id}`}>
+            <dt>{t(`progress.${id}`)}</dt>
+            <dd>{parts[id]}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        {queue.actualPerHour == null
+          ? t("progress.early", { plan: perHour(queue.plannedPerHour) })
+          : t("progress.pace", { pace: perHour(queue.actualPerHour), plan: perHour(queue.plannedPerHour) })}
+      </p>
+    </section>
+  );
+}
+
+/** The three rules that decide who is called, as they stand for this session. */
+function RulesNow({ queue, onChange }: { queue: LiveQueue; onChange: () => void }) {
+  const { t } = useTranslation("queue");
+  const { shown } = useRuleWords();
+  return (
+    <section className="qd-panel" aria-label={t("rules.today")}>
+      <dl className="qd-rules">
+        {(["holdMinutes", "lateGraceMinutes", "maxBypass"] as const).map((name) => (
+          <div key={name}>
+            <dt>{t(`rules.short.${name}`)}</dt>
+            <dd>{queue.policy && shown(name, queue.policy[name])}</dd>
+          </div>
+        ))}
+      </dl>
+      <RippleButton className="people-pill people-wide" onClick={onChange}>
+        {t("rules.today")}
+      </RippleButton>
+    </section>
+  );
+}
 
 /** Whether a unit runs a queue: it offers a general consultation (the outpatient department). */
 export function runsQueue(types: { serviceLine: string; clinicIds?: string[] | null }[], clinicId: string | null | undefined): boolean {

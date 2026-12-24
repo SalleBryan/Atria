@@ -1,0 +1,622 @@
+/*
+ * The outpatient queue (staff/Queue.tsx, QueueSessions.tsx, QueueSheets.tsx).
+ * The head, tabs, cards and the blue statement are desk.css's and people.css's;
+ * here is what a queue adds: a place number, the session's bar, its rules.
+ */
+
+.qd.desk:has(> .notice) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.qd > .notice {
+  margin: 0;
+}
+.qd .desk-list {
+  gap: 12px;
+}
+/* The part of the day is the page's; the groups under it are the list's. */
+.qd-views .desk-tab-on {
+  background: var(--care-navy);
+}
+
+/* ------------------------------------------------------------- a place */
+
+.qd-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 16px;
+}
+.qd-open {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 12px 0 12px 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-primary);
+  background: none;
+  cursor: pointer;
+}
+.qd-place {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.desk-card-on .qd-place {
+  border-radius: 26px;
+  color: #ffffff;
+  background: var(--blue-700);
+}
+.desk-card-done .qd-place {
+  color: var(--ink-650);
+  background: var(--care-ground);
+}
+.qd-who {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-650);
+}
+.qd-who b {
+  font-size: 16px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+  color: var(--ink-primary);
+}
+.desk-card-done .qd-who b {
+  color: var(--ink-650);
+}
+.qd-marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 190px;
+}
+.qd .qd-marks .desk-standing {
+  padding: 5px 11px;
+}
+.qd-acts {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.qd-quiet {
+  padding: 0 16px;
+  color: var(--ink-650);
+  background: var(--care-ground);
+}
+@container (max-width: 640px) {
+  .qd-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+  .qd-open {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 10px 14px;
+    min-height: 0;
+    padding: 16px 18px;
+  }
+  .qd-place {
+    align-self: start;
+  }
+  .qd-marks {
+    grid-column: 2;
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .qd-marks:empty {
+    display: none;
+  }
+  .qd-acts {
+    padding: 0 18px 16px;
+  }
+  .qd-acts .desk-answer {
+    flex: 1;
+    height: 46px;
+  }
+}
+
+/* -------------------------------------------------------- what to do next */
+
+.qd-now {
+  min-height: calc(230px + 60px * var(--tall));
+}
+.qd-now h2 {
+  font-size: 34px;
+}
+.qd-now .care-reminder {
+  line-height: 20px;
+}
+.qd-now .care-actions {
+  align-self: stretch;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.qd-now .care-action {
+  flex: 1 1 auto;
+  width: auto;
+  padding: 0 20px;
+  min-width: max-content;
+  white-space: nowrap;
+}
+.qd-now .care-action:disabled {
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.14);
+  cursor: default;
+}
+.qd-now .qd-doctor {
+  flex: 1 0 100%;
+  height: 52px;
+  padding: 0 16px 0 20px;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: 18px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.qd-now .qd-doctor :is(.picker-value, .picker-empty, .picker-chevron) {
+  color: #ffffff;
+}
+.qd-now .qd-doctor:focus-visible {
+  outline-color: #ffffff;
+}
+.qd-mine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 16px 20px;
+  border-radius: 24px;
+  background: #ffffff;
+}
+.qd-mine > span {
+  display: grid;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--ink-650);
+}
+.qd-mine b {
+  font-size: 17px;
+  line-height: 23px;
+  overflow-wrap: anywhere;
+  color: var(--ink-primary);
+}
+.qd-mine a {
+  justify-self: start;
+  margin-bottom: -10px;
+  padding: 12px 0;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--blue-700);
+}
+
+/* -------------------------------------------------- the session's figures */
+
+.qd-panels {
+  display: grid;
+  gap: 12px;
+}
+.qd-panel {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px 22px;
+  border-radius: 28px;
+  background: #ffffff;
+}
+.qd-panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 27px;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+.qd-panel p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-650);
+}
+.qd-bar {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+}
+.qd-bar > span {
+  flex: 1 1 0;
+  min-width: 8px;
+  border-radius: 7px;
+  background: var(--qd-part);
+  transition: flex-grow var(--move);
+}
+.qd-seen {
+  --qd-part: var(--blue-700);
+}
+.qd-with {
+  --qd-part: #6fa0f7;
+}
+.qd-here {
+  --qd-part: #1f9d68;
+}
+.qd-waiting {
+  --qd-part: #c6d3ea;
+}
+.qd-key,
+.qd-rules {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.qd-key {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 22px;
+}
+:is(.qd-key, .qd-rules) > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.qd-key > div::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--qd-part);
+}
+:is(.qd-key, .qd-rules) dt {
+  flex: 1;
+  color: var(--ink-650);
+}
+:is(.qd-key, .qd-rules) dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+
+/* ------------------------------------------------- the fortnight's sessions */
+
+.qd-sessions {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-height: 0;
+  margin: -4px -10px;
+  padding: 4px 10px 20px;
+  overflow-y: auto;
+}
+.qd-sessions h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.qd-sessions ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qd-session {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+}
+.qd-session .unit-load {
+  grid-column: auto;
+}
+.qd-session-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  font-size: 13.5px;
+  color: var(--ink-650);
+}
+.qd-session-head b {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+.qd-session-head .desk-standing {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: start;
+}
+.qd-session-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 20px;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-650);
+}
+.qd-session-line b {
+  color: var(--ink-primary);
+}
+.qd-rules-open {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 68px;
+  padding: 12px 18px 12px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 19px;
+  text-align: left;
+  color: var(--ink-650);
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-radius var(--move-fast);
+}
+.qd-rules-open:active {
+  border-radius: 14px;
+}
+.qd-rules-open > svg {
+  flex: none;
+  color: var(--blue-700);
+}
+.qd-rules-open > span:not(.ripple) {
+  flex: 1;
+}
+.qd-rules-open b {
+  display: block;
+  font-size: 15.5px;
+  color: var(--ink-primary);
+}
+
+/* ------------------------------------------------------------- the sheets */
+
+.qd-reason {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 104px;
+  padding: 16px 18px;
+  border: 1px solid #8a94a8;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 23px;
+  color: var(--ink-primary);
+  background: #ffffff;
+  resize: vertical;
+}
+.qd-reason:focus {
+  border-color: var(--blue-700);
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--blue-700);
+}
+.qd-walk-in .people-search {
+  margin: 0;
+}
+.qd-walk-in .top-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  background: var(--care-ground);
+}
+.qd-walk-in .empty-state {
+  box-shadow: none;
+  background: var(--care-ground);
+}
+.qd-walk-in .empty-state .people-pill {
+  margin-top: 12px;
+}
+.qd-found {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qd-walk-in .person {
+  min-height: 72px;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  background: var(--care-ground);
+  box-shadow: none;
+}
+.qd-walk-in .qd-chosen {
+  background: var(--care-tint);
+}
+.qd-chosen .people-pill {
+  background: #ffffff;
+}
+.qd-choice {
+  display: flex;
+  gap: 8px;
+}
+.qd-choice .desk-tab {
+  flex: 1;
+  height: 48px;
+}
+.qd-choice .desk-tab:not(.desk-tab-on) {
+  background: var(--care-ground);
+}
+.qd-walk-in .people-note {
+  margin: 0;
+}
+.qd-day .picker-field {
+  width: 100%;
+  height: 56px;
+  padding: 0 18px;
+  border-color: #8a94a8;
+  border-radius: 18px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.qd-rule-group {
+  display: grid;
+  gap: 10px;
+}
+.qd-rule-group + .qd-rule-group {
+  margin-top: 12px;
+}
+.qd-rule-group h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--blue-800);
+}
+.qd-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 20px;
+  background: var(--care-ground);
+}
+.qd-rule b {
+  font-size: 15px;
+  line-height: 20px;
+}
+.qd-rule .picker-field {
+  width: 100%;
+  height: 46px;
+  border-radius: 16px;
+}
+.qd-rule small {
+  grid-column: 1 / 3;
+  font-size: 13px;
+  line-height: 19px;
+  text-wrap: pretty;
+  color: var(--ink-650);
+}
+
+/* =============================================================== tablet */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  /* The search takes a line of its own; the parts of the day stay beside the name. */
+  .qd .desk-bar > .people-search {
+    order: 9;
+    flex: 1 0 100%;
+  }
+  .qd-now {
+    min-height: 0;
+  }
+  .qd .desk-tabs:not(.qd-views) {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+@media (min-width: 1101px) and (max-width: 1199px) {
+  .qd .desk-cols:has(> .desk-open) {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  /* The statement keeps its height and the list takes the rest. */
+  .qd .desk-cols:has(> .desk-open) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .qd-now .qd-doctor {
+    flex: 1 1 260px;
+  }
+  .qd-now .care-action {
+    flex: 0 1 auto;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  .qd .desk-cols {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .qd .desk-open {
+    order: -1;
+    overflow: visible;
+  }
+  .qd-now {
+    min-height: 0;
+    padding: 20px 20px 20px;
+    border-radius: 28px;
+  }
+  .qd-now h2 {
+    padding: 12px 0 6px;
+    font-size: 30px;
+  }
+  .qd-now .care-who {
+    font-size: 15px;
+  }
+  .qd-now .care-action > span:not(.ripple) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .qd .desk-tabs {
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .qd .desk-tab {
+    flex: 0 0 auto;
+    padding: 0 16px;
+  }
+  .qd-views .desk-tab {
+    flex: 1 0 auto;
+  }
+  .qd .people-search {
+    flex: none;
+  }
+  .qd-choice .desk-tab {
+    flex: 1;
+  }
+  .qd-sessions {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .qd-rule {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qd-rule small {
+    grid-column: 1;
+  }
+}

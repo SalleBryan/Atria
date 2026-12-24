@@ -1,5 +1,12 @@
 {
   "language": "Langue",
   "close": "Fermer",
-  "languages": { "en": "English", "fr": "Français", "pcm": "Pidgin" }
+  "languages": { "en": "English", "fr": "Français", "pcm": "Pidgin" },
+  "pager": {
+    "page": "Page {{page}} sur {{pages}}",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "range": "{{first}} à {{last}} sur {{total}}"
+  },
+  "filters": { "close": "Fermer les filtres", "clear": "Tout effacer" }
 }

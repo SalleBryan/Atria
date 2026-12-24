@@ -793,12 +793,6 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const quiet = { attempted: 0, delivered: 0, failed: 0, bounced: 0 };
     const sent = fresh ? quiet : { attempted: 24, delivered: 24, failed: 0, bounced: 0 };
     if (path === "/capacity") return json(200, { cliniciansOnShift: 0, leave: [], uncovered: [], covered: [] }, 300);
-    if (path === "/admin/staff")
-      return json(
-        200,
-        { count: 1, total: 1, accounts: [], nextCursor: null, facets: { roles: {}, clinics: {}, status: { active: 1 } } },
-        300,
-      );
     if (path === "/messages/delivery") {
       const share = sent.attempted ? 1 : null;
       const email = { ...sent, complained: 0, deliveryRate: share, bounceRate: share && 0, complaintRate: share && 0 };
@@ -1926,7 +1920,9 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const sort = url.searchParams.get("sort") ?? "date_desc";
     let list: typeof register;
     if (!q) {
-      list = [...register];
+      // A new hospital has registered nobody but those added since.
+      const fresh = callerRole === "TENANT_ADMIN" && dayShown === "none";
+      list = register.filter((p) => !fresh || p.patientProfileId.startsWith("pp-desk-"));
     } else {
       const digits = q.replace(/[\s().-]/g, "");
       list = register.filter((p) =>
@@ -2265,7 +2261,11 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   }
   if (method === "GET" && path === "/admin/staff") {
     // Searched, filtered and paged as the API does it (atria.services.identity.staff.list_accounts).
-    const sorted = [...staffAccounts].sort((a, b) => `${a.givenName} ${a.familyName}`.localeCompare(`${b.givenName} ${b.familyName}`));
+    // On the administrator's own days only their account is there, and any made since.
+    const own = callerRole === "TENANT_ADMIN" && (dayShown === "none" || dayShown === "free");
+    const sorted = staffAccounts
+      .filter((a) => !own || a.staffId === "s-admin" || !SEEDED_STAFF.has(a.staffId))
+      .sort((a, b) => `${a.givenName} ${a.familyName}`.localeCompare(`${b.givenName} ${b.familyName}`));
     const statusOf = (a: Record<string, unknown>) =>
       a.status === "DELETION_PENDING" ? "deleted" : a.status === "SUSPENDED" ? "suspended" : a.mustSetPassword ? "awaiting" : "active";
     const count = (keyOf: (a: Record<string, unknown>) => string[]) =>
@@ -2563,6 +2563,7 @@ const AUDIT_ACTORS = [
   { personId: "p-manager", name: "Rodrigue Owona", role: "CLINIC_MANAGER", clinicId: "u-rhb-medicine" },
   { personId: "p-admin", name: "Sandrine Eyenga", role: "TENANT_ADMIN", clinicId: null },
 ];
+const SEEDED_STAFF = new Set(staffAccounts.map((a) => a.staffId));
 const AUDIT_KINDS: [string, "READ" | "WRITE", string, number, string | null][] = [
   ["schedule.day", "READ", "CLINIC", 9, null],
   ["appointment.read", "READ", "APPOINTMENT", 1, null],

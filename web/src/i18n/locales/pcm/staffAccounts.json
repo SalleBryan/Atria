@@ -1,0 +1,257 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Staff account dem",
+  "add": "Create staff account",
+  "addShort": "Account",
+  "search": "Name, email, mobile or role",
+  "loading": "Dey load di account dem",
+  "list": "Staff account dem",
+  "you": "Yu",
+  "everyUnit": "All unit",
+  "otherUnit": "Another unit",
+  "noSignIn": "No sign-in name",
+  "priority": "{{used}} for {{quota}} priority place don use",
+  "shown_one": "{{count}} account",
+  "shown_other": "{{count}} accounts",
+  "of": "{{count}} for {{total}} accounts",
+  "actionsFor": "Actions for {{name}}",
+  "role": {
+    "RECEPTIONIST": "Receptionist",
+    "CLINICIAN": "Doctor",
+    "CLINIC_MANAGER": "Unit manager",
+    "TENANT_ADMIN": "Administrator"
+  },
+  "about": {
+    "RECEPTIONIST": "Dey book visit, check patient in and run di day.",
+    "CLINICIAN": "Dey see dia own patient and dia own line.",
+    "CLINIC_MANAGER": "Dey do reception work, plus rota and report.",
+    "TENANT_ADMIN": "Dey manage account, settings and price."
+  },
+  "status": {
+    "awaiting": "Never sign in",
+    "active": "Active",
+    "suspended": "Suspended",
+    "deleted": "Deleted"
+  },
+  "filter": {
+    "show": "Show",
+    "all": "All",
+    "open": "Filters",
+    "title": "Filter account dem",
+    "role": "Role",
+    "unit": "Unit",
+    "anyRole": "Any role",
+    "anyUnit": "Any unit",
+    "results_one": "Show {{count}} account",
+    "results_other": "Show {{count}} accounts",
+    "remove": "{{name}}. Remove dis filter"
+  },
+  "suggest": {
+    "people": "People",
+    "roles": "Roles",
+    "units": "Unit dem",
+    "status": "Status"
+  },
+  "now": {
+    "label": "Who fit sign in",
+    "count_one": "{{count}} person fit sign in",
+    "count_other": "{{count}} people fit sign in",
+    "awaiting_one": "{{count}} never sign in",
+    "awaiting_other": "{{count}} never sign in",
+    "awaitingBody": "Dia first password dey last 7 days. Give new one if e don expire.",
+    "everyone": "Everybody don sign in",
+    "see": "See who"
+  },
+  "roles": {
+    "title": "Account by role",
+    "body": "Choose role to see di account dem."
+  },
+  "none": {
+    "title": "Yua colleague dem go show here",
+    "body": "Create account for anybody wey dey work for di console."
+  },
+  "noMatch": {
+    "title": "No account match",
+    "words": "No account match “{{words}}”",
+    "body": "Check di spelling, or show all account.",
+    "do": "Show all account"
+  },
+  "empty": {
+    "awaiting": "Everybody don sign in",
+    "awaitingBody": "New account go stay here till dem sign in di first time.",
+    "active": "No account dey active",
+    "activeBody": "Account dey active from di first sign-in.",
+    "suspended": "Nobody dey suspended",
+    "suspendedBody": "Suspended account no fit sign in and go stay here.",
+    "deleted": "No account dey delete",
+    "deletedBody": "Account wey yu delete go wait here for 30 days, and yu fit bring am back."
+  },
+  "broken": "We no fit load di account dem",
+  "act": {
+    "priority": "Priority place",
+    "password": "New small-time password",
+    "passwords": "New passwords",
+    "details": "Change doctor details",
+    "role": "Change role",
+    "suspend": "Suspend",
+    "delete": "Delete"
+  },
+  "why": {
+    "suspended": "Di account dey suspended",
+    "already": "E don suspend already",
+    "self": "No be for yua own account",
+    "admin": "No be for administrator"
+  },
+  "said": {
+    "created": "Account don create for {{name}}.",
+    "role": "{{name}} go be {{role}} when dem sign in again.",
+    "suspended": "{{name}} don suspend and don sign out everywhere.",
+    "allowance_one": "{{name}} get {{count}} priority place for one month.",
+    "allowance_other": "{{name}} get {{count}} priority places for one month.",
+    "noAllowance": "{{name}} no get priority place.",
+    "password": "{{name}} get new small-time password.",
+    "passwords_one": "{{count}} account get new small-time password.",
+    "passwords_other": "{{count}} accounts get new small-time password.",
+    "corrected": "{{name}} details don correct.",
+    "deleted_one": "{{count}} account don delete. Yu fit bring am back for 30 days.",
+    "deleted_other": "{{count}} accounts don delete. Yu fit bring dem back for 30 days.",
+    "deletedSome": "{{done}} don delete, {{failed}} no work. Yu fit bring dem back for 30 days.",
+    "restored_one": "{{count}} account don come back. Dem fit sign in again.",
+    "restored_other": "{{count}} accounts don come back. Dem fit sign in again.",
+    "restoredSome": "{{done}} don come back, {{failed}} no work.",
+    "imported_one": "{{count}} staff account don create.",
+    "imported_other": "{{count}} staff accounts don create."
+  },
+  "deletion": {
+    "title": "Delete {{name}}?",
+    "titleMany_one": "Delete {{count}} account?",
+    "titleMany_other": "Delete {{count}} accounts?",
+    "lede": "Dem go sign out everywhere and no fit sign in to di console.",
+    "ledeMany": "Each one go sign out everywhere and no fit sign in to di console.",
+    "roles": "Dia role go stop one time, and doctor go comot for di list.",
+    "restore": "Yu fit bring am back from dis list for 30 days.",
+    "erase": "After 30 days di sign-in and dia details go clean.",
+    "do": "Delete account",
+    "doMany_one": "Delete {{count}} account",
+    "doMany_other": "Delete {{count}} accounts"
+  },
+  "change": {
+    "title": "Change {{name}} role",
+    "lede": "Di new role go start when dem sign in again, and di change go dey for yua name.",
+    "new": "New role",
+    "keep": "Keep di role wey dey",
+    "cannot": "Doctor need dia work details, and administrator need email and no unit. Create new account for di new role, then suspend dis one."
+  },
+  "suspend": {
+    "title": "Suspend {{name}}?",
+    "lede": "Dem go sign out now and no fit sign in again. Old booking go stay, and di account go stay for dis list.",
+    "keep": "Keep di account",
+    "busy": "Dey suspend"
+  },
+  "allowance": {
+    "title": "Priority for {{name}}",
+    "lede": "Fixed number of priority place for one month, for dia own visit or dia pikin. Any one wey dem use dey for di audit log.",
+    "month": "Place for one month",
+    "used": "Don use dis month",
+    "usedOf": "{{used}} for {{quota}}",
+    "none": "None",
+    "places_one": "{{count}} place",
+    "places_other": "{{count}} places",
+    "save": "Save place"
+  },
+  "create": {
+    "title": "Create staff account",
+    "step": "Step {{step}} for {{steps}}",
+    "access": "Wetin dem go do?",
+    "person": "Who dem be?",
+    "work": "Which side dem go work?",
+    "level": "Role",
+    "can": "Wetin dis role fit do",
+    "yes": "yes",
+    "no": "no",
+    "given": "First name",
+    "family": "Family name",
+    "phone": "Mobile",
+    "email": "Work email",
+    "emailOptional": "Work email (if e dey)",
+    "emailHint": "Dem go sign in with am if yu put am, if not na mobile. Yu no fit change am later.",
+    "employee": "Employee number (if e dey)",
+    "unit": "Unit",
+    "chooseUnit": "Choose unit",
+    "noUnits": "Add unit for Settings first. Everybody apart from administrator dey work for one.",
+    "toSettings": "Open Settings",
+    "specialty": "Specialty",
+    "year": "Year wey dem join di Order",
+    "ordre": "Ordre number",
+    "languages": "Language wey dem dey use",
+    "do": "Create account",
+    "busy": "Dey create",
+    "logged": "Say yu create account dey for yua name.",
+    "failed": "{{reason}} Nothing create. Check di details and try again."
+  },
+  "created": {
+    "title": "Account don create for {{name}}",
+    "lede": "Give dem hand to hand. Na only now di password go show.",
+    "note": "Di small-time password go last 7 days. For di first sign-in dem go choose dia own."
+  },
+  "wrong": {
+    "givenName": "Put dia first name.",
+    "familyName": "Put dia family name.",
+    "phone": "Put dia mobile with country code, like {{dial}} 6 70 00 00 00.",
+    "emailNeeded": "Administrator dey sign in with email. Put dia own.",
+    "email": "Dat one no be email. Check am.",
+    "clinicId": "Choose di unit wey dem dey work.",
+    "specialty": "Put dia specialty.",
+    "registrationYear": "Put di year wey dem join di Order, like 2012.",
+    "ordreNumber": "Put dia Ordre number.",
+    "languages": "Choose one language at least."
+  },
+  "allow": {
+    "calendarOwn": "See dia own calendar",
+    "calendarAll": "See all unit schedule",
+    "calendarUnit": "See and manage di unit schedule",
+    "book": "Book, move and cancel for patient",
+    "checkIn": "Check patient in and mark who no come",
+    "context": "Read wetin patient write before visit",
+    "accounts": "Create and manage staff account"
+  },
+  "issue": {
+    "title": "New small-time password for {{name}}",
+    "titleMany_one": "New small-time password for {{count}} account",
+    "titleMany_other": "New small-time password for {{count}} accounts",
+    "lede": "Di password wey dey now go stop and any open session go close. For di next sign-in dem go choose dia own.",
+    "shown": "E go show one time only. Give each one hand to hand or safe way.",
+    "do": "Give password",
+    "doMany": "Give passwords",
+    "busy": "Dey give",
+    "missed_one": "{{count}} account no get new password. Try am again from di list.",
+    "missed_other": "{{count}} accounts no get new password. Try dem again from di list.",
+    "none": "No new password go out. {{reason}}"
+  },
+  "details": {
+    "title": "{{name}} work details",
+    "lede": "Patient go see di change one time, and e go dey for yua name.",
+    "loading": "Dey load di details",
+    "broken": "We no fit load di details",
+    "save": "Save details"
+  },
+  "import": {
+    "title": "Import staff account dem",
+    "lede": "Create plenty account one time from Excel.",
+    "templateBody": "E get example row for each role, and di list of yua unit.",
+    "check": "Check di account dem",
+    "do_one": "Create {{count}} account",
+    "do_other": "Create {{count}} accounts",
+    "running": "Dey create staff account dem",
+    "finished_one": "{{count}} account don create",
+    "finished_other": "{{count}} accounts don create",
+    "finishedBody": "Give dem hand to hand. Na only now di password dem go show.",
+    "failed_one": "{{count}} account no fit create",
+    "failed_other": "{{count}} accounts no fit create"
+  },
+  "language": {
+    "fr": "French",
+    "en": "English",
+    "pcm": "Pidgin"
+  }
+}

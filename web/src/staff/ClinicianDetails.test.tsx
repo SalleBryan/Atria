@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import "../i18n";
 import { ClinicianDetails } from "./ClinicianDetails";
 
 const api = vi.hoisted(() => vi.fn());

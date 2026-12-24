@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -135,11 +135,10 @@ describe("The staff console", () => {
   it("finds a patient in the register (FR-STF-06)", async () => {
     const user = userEvent.setup();
     renderAt("/console/patients");
-    await user.type(screen.getByRole("textbox", { name: "Search patients" }), "ngo");
-    const list = screen.getByRole("region", { name: "Patients found" });
-    expect(await within(list).findByText("Amina Ngo")).toBeInTheDocument();
-    expect(within(list).getByText("+237 6 91 00 00 01")).toBeInTheDocument();
-    expect(within(list).getByText("RHB-000001")).toBeInTheDocument();
+    await user.type(await screen.findByRole("combobox", { name: "Name, mobile or patient number" }), "ngo");
+    const card = await screen.findByRole("link", { name: /Amina Ngo/ });
+    expect(card).toHaveTextContent("+237 6 91 00 00 01");
+    expect(card).toHaveTextContent("RHB-000001");
   });
 
   it("shows the record with contact and verification (FR-STF-07)", async () => {

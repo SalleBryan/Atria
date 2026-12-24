@@ -5,7 +5,8 @@
   "tab": {
     "needs": "À régler",
     "units": "Unités",
-    "changes": "Activité"
+    "changes": "Activité",
+    "charts": "Graphiques"
   },
   "week": {
     "label": "Cette semaine",
@@ -127,5 +128,48 @@
     "appointment_arrive": "Arrivée enregistrée",
     "patient_create": "Patient enregistré",
     "audit_export": "Journal d'audit exporté"
+  },
+  "charts": {
+    "loading": "Lecture des chiffres",
+    "start": "Les graphiques commencent avec vos premières visites",
+    "startBody": "Dès que des patients réservent, cette page affiche :",
+    "ending": {
+      "attended": "Venus",
+      "cancelled": "Annulées",
+      "noShow": "Non venus",
+      "open": "En cours"
+    },
+    "visits": {
+      "title": "Issue des visites",
+      "note_one": "{{count}} visite réservée cette semaine",
+      "note_other": "{{count}} visites réservées cette semaine",
+      "came": "Venus",
+      "booked": "Réservées",
+      "none": "Aucune visite cette semaine",
+      "noneBody": "Leur issue s'affiche ici : venus, annulées ou non venus.",
+      "broken": "Les visites n'ont pas pu être lues"
+    },
+    "messages": {
+      "title": "Messages, 7 derniers jours",
+      "delivered_one": "{{count}} remis",
+      "delivered_other": "{{count}} remis",
+      "failed_one": "{{count}} échec",
+      "failed_other": "{{count}} échecs",
+      "waiting_one": "{{count}} non confirmé",
+      "waiting_other": "{{count}} non confirmés",
+      "ok": "Remis",
+      "bad": "Échecs",
+      "sent": "Envoyés, non confirmés",
+      "none": "Aucun message en 7 jours",
+      "noneBody": "Les confirmations et rappels sont comptés ici, jour par jour.",
+      "broken": "Les messages n'ont pas pu être lus"
+    },
+    "units": {
+      "title": "Visites par unité",
+      "note": "Réservées cette semaine. Choisissez une unité pour ouvrir sa journée.",
+      "none": "Aucune unité n'a de visite cette semaine",
+      "noneBody": "Les unités réservées sont comparées ici, la plus chargée en premier.",
+      "broken": "Les visites des unités n'ont pas pu être lues"
+    }
   }
 }

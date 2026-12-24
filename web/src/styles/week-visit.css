@@ -451,7 +451,7 @@
   overflow-y: auto;
 }
 .vp .vp-now {
-  min-height: calc(230px + 90px * var(--tall));
+  min-height: 0;
   padding: 26px 30px 28px;
 }
 .vp .vp-now h2 {

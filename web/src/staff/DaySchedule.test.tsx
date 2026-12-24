@@ -5,8 +5,9 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
-import { clock } from "../patient/data";
-import { shiftDate, today } from "./data";
+import type { Appointment, Clinic } from "../patient/data";
+import { noonOf, shiftDate, today } from "./data";
+import { unitsOfDay } from "./hospitalView";
 import { staffRoutes } from "./routes";
 
 const api = vi.hoisted(() => vi.fn());
@@ -36,14 +37,14 @@ const DESK: Me = {
   permissions: {},
   landing: [],
 };
-/** The unit manager keeps this page; the front desk has its own (FrontDesk.test.tsx). */
-const ADMIN: Me = { ...DESK, givenName: "Sandrine", familyName: "Eyenga", roles: ["TENANT_ADMIN"], staffId: "s-admin" };
+/** An administrator reads every unit; the other roles' pages have their own tests. */
+const ADMIN: Me = { ...DESK, givenName: "Sandrine", familyName: "Eyenga", roles: ["TENANT_ADMIN"], staffId: "s-admin", clinicId: null };
 
-function visit(id: string, hoursAhead: number, patient: string, state = "BOOKED", clinician = "s-mbarga") {
+function visit(id: string, hoursAhead: number, patient: string, state = "BOOKED", clinicId = "c-med", clinician = "s-mbarga") {
   return {
     appointmentId: id,
     reference: `APT-${id}`,
-    clinicId: "c-akwa",
+    clinicId,
     patientProfileId: patient,
     appointmentTypeId: "at-follow",
     clinicianProfileId: clinician,
@@ -56,31 +57,55 @@ function visit(id: string, hoursAhead: number, patient: string, state = "BOOKED"
     version: 1,
   };
 }
+const EVERY_DAY = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [String(i), { start: "07:30", end: "15:30" }]));
+const unit = (clinicId: string, name: string, openingHours: object | null = EVERY_DAY) => ({
+  clinicId,
+  name,
+  address: null,
+  phone: null,
+  openingHours,
+});
+const UNITS = [unit("c-closed", "Closed Unit", {}), unit("c-eye", "Eye Unit"), unit("c-med", "Medical Unit")];
 
-// Mid-day ahead, so every visit falls on today's clinic date whatever the hour of the run.
-const SCHEDULE = {
-  appointments: [visit("b", 0.2, "pp-ama", "PATIENT_CANCELLED", "s-nkoulou"), visit("a", 0.1, "pp-brice"), visit("c", 0.3, "pp-unnamed")],
-  patients: {
-    "pp-ama": { givenName: "Ama", familyName: "Darko" },
-    "pp-brice": { givenName: "Brice", familyName: "Tagne" },
-    "pp-unnamed": { givenName: null, familyName: null },
-  },
+const PATIENTS = {
+  "pp-ama": { givenName: "Ama", familyName: "Darko" },
+  "pp-brice": { givenName: "Brice", familyName: "Tagne" },
+  "pp-carine": { givenName: "Carine", familyName: "Ndi" },
+  "pp-didier": { givenName: "Didier", familyName: "Foka" },
 };
+const VISITS = [
+  visit("a", 0.1, "pp-brice"),
+  visit("b", 0.2, "pp-ama", "PATIENT_CANCELLED"),
+  visit("c", -1, "pp-carine", "COMPLETED"),
+  visit("d", 0, "pp-didier", "ARRIVED", "c-eye", "s-fonkou"),
+];
+const DOCTORS = [
+  { clinicianProfileId: "s-mbarga", clinicId: "c-med", givenName: "Esther", familyName: "Mbarga", specialty: "Paediatrics" },
+  { clinicianProfileId: "s-fonkou", clinicId: "c-eye", givenName: "Grace", familyName: "Fonkou", specialty: "Ophthalmology" },
+];
 
-function respond(schedule: { appointments: unknown[]; patients: Record<string, unknown> } = SCHEDULE) {
+function respond({ visits = VISITS, clinics = UNITS, down = false } = {}) {
   api.mockImplementation(async (path: string) => {
-    if (path === "/clinicians") {
-      return {
-        clinicians: [
-          { clinicianProfileId: "s-mbarga", clinicId: "c-akwa", givenName: "Esther", familyName: "Mbarga", specialty: "Paediatrics" },
-          { clinicianProfileId: "s-nkoulou", clinicId: "c-akwa", givenName: "Jean-Paul", familyName: "Nkoulou", specialty: "Cardiology" },
-        ],
-      };
-    }
-    if (path === "/clinics")
-      return { clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: null, phone: null, openingHours: null }] };
+    if (path === "/clinicians") return { clinicians: clinics.length ? DOCTORS : [] };
+    if (path === "/clinics") return { clinics };
     if (path === "/appointment-types") return { appointmentTypes: [{ appointmentTypeId: "at-follow", name: "Follow-up consultation" }] };
-    if (path.startsWith("/clinics/c-akwa/day") || path.startsWith("/clinicians/s-mbarga/calendar")) return schedule;
+    const [, of, what] = /^\/clinics\/([^/]+)\/(day|roster)\?date=/.exec(path) ?? [];
+    if (what === "day") {
+      if (down) throw new Error("down");
+      return { appointments: visits.filter((v) => of === "all" || v.clinicId === of), patients: PATIENTS };
+    }
+    if (what === "roster")
+      return {
+        clinicians: DOCTORS.filter((d) => d.clinicId === of).map((d) => ({
+          ...d,
+          status: "ON_SHIFT",
+          startsAt: "07:30",
+          endsAt: "15:30",
+          timeOff: [],
+          visits: 1,
+          load: 0.1,
+        })),
+      };
     throw new Error(`unexpected ${path}`);
   });
 }
@@ -107,60 +132,154 @@ function renderConsole(me: Me, path = "/console", audience: "staff" | "patient" 
   );
 }
 
-describe("Day schedule", () => {
-  // An administrator lands on the overview first; after that this is their schedule.
-  beforeEach(() => {
-    vi.clearAllMocks();
-    sessionStorage.setItem("atria.overview", "1");
+const WIDTH = window.innerWidth;
+afterAll(() => vi.stubGlobal("innerWidth", WIDTH));
+// An administrator lands on the overview first; after that this is their schedule.
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("innerWidth", 1440);
+  sessionStorage.setItem("atria.overview", "1");
+});
+
+describe("every unit on one day", () => {
+  const day = today();
+  const rows = (visits: object[], clinics: object[] = UNITS) =>
+    unitsOfDay(visits as unknown as Appointment[], clinics as unknown as Clinic[], day);
+
+  it("puts the busiest first and the closed last, and counts no cancelled visit", () => {
+    const found = rows(VISITS);
+    expect(found.map((r) => r.unit.name)).toEqual(["Medical Unit", "Eye Unit", "Closed Unit"]);
+    expect(found[0]).toMatchObject({ booked: 2, seen: 1, here: 0, hours: { start: "07:30", end: "15:30" } });
+    expect(found[1]).toMatchObject({ booked: 1, seen: 0, here: 1 });
+    expect(found[2]).toMatchObject({ booked: 0, hours: null });
   });
 
-  it("fr_stf_01: an administrator reads the clinic's day, with every patient named", async () => {
-    respond();
-    renderConsole(ADMIN);
-    const list = await screen.findByRole("list", { name: "Appointments" });
-    expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${today()}`);
-    const rows = within(list).getAllByRole("button");
-    expect(rows.map((row) => row.querySelector(".day-name")?.textContent)).toEqual(["Brice Tagne", "Ama Darko", "Patient"]);
-    expect(rows[0]).toHaveTextContent("Follow-up consultation · Dr Esther Mbarga");
-    expect(rows[1]).toHaveTextContent("Cancelled by patient");
+  it("flags what a unit has not recorded, and who has lost their time", () => {
+    const [med] = rows([visit("a", -5, "pp-ama"), visit("b", 1, "pp-brice", "DISRUPTED")]);
+    expect(med).toMatchObject({ check: 1, moves: 1 });
   });
 
-  it("counts the day on its tiles", async () => {
+  it("reads the opening hours of that weekday, the week starting on Monday", () => {
+    const weekday = String((noonOf(day).getUTCDay() + 6) % 7);
+    const [only] = rows([], [unit("c-one", "One", { [weekday]: { start: "08:00", end: "12:00" } })]);
+    expect(only?.hours).toEqual({ start: "08:00", end: "12:00" });
+  });
+});
+
+describe("the administrator's schedule", () => {
+  it("fr_stf_01: reads the whole hospital's day, with every unit and patient named", async () => {
     respond();
     renderConsole(ADMIN);
-    const figures = await screen.findByRole("region", { name: "The day in figures" });
-    await within(list()).findAllByRole("button");
-    expect(figures).toHaveTextContent("2Booked today");
-    expect(figures).toHaveTextContent("2Still to come");
-    expect(figures).toHaveTextContent("1Cancelled today");
+    expect(await screen.findByRole("heading", { name: "2 patients still to see" })).toBeInTheDocument();
+    expect(api).toHaveBeenCalledWith(`/clinics/all/day?date=${today()}`);
+    expect(screen.getByText("2 of 3 units open")).toBeInTheDocument();
+    const units = within(screen.getByRole("list", { name: "Units" })).getAllByRole("button");
+    expect(units[0]).toHaveTextContent(/Medical Unit.*2 visits.*1 seen/);
+    expect(units[1]).toHaveTextContent(/Eye Unit.*1 here/);
+    expect(units[2]).toHaveTextContent(/Closed Unit.*Closed/);
+    const visits = within(screen.getByRole("list", { name: "Visits" })).getAllByRole("button");
+    expect(visits[0]).toHaveTextContent(/Didier Foka.*Eye Unit.*Dr Grace Fonkou/);
   });
 
-  it("details the next visit still to come, and leaves cancelling to the unit", async () => {
-    respond();
+  it("offers nothing an administrator may not do", async () => {
+    respond({ visits: [...VISITS, visit("e", -5, "pp-ama")] });
     renderConsole(ADMIN);
-    const panel = await screen.findByRole("region", { name: "Selected visit" });
-    expect(await within(panel).findByText("Brice Tagne")).toBeInTheDocument();
-    const brice = SCHEDULE.appointments[1]!;
-    expect(panel).toHaveTextContent(`${clock.time(brice.startAt)} to ${clock.time(brice.endAt)}`);
-    expect(within(panel).getByRole("link", { name: "Open visit" })).toHaveAttribute("href", expect.stringContaining("/console/visits/a"));
-    expect(within(panel).queryByRole("button", { name: "Cancel this visit" })).not.toBeInTheDocument();
+    await screen.findByRole("list", { name: "Visits" });
+    expect(screen.getByText("No arrival recorded")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Book/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /arrived|came|not come/i })).not.toBeInTheDocument();
   });
 
-  it("moves a day at a time, and back to today", async () => {
+  it("opens one unit with its doctors, one doctor's visits, and every unit again", async () => {
     respond();
     renderConsole(ADMIN);
-    await screen.findByRole("list", { name: "Appointments" });
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Next day" }));
-    expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${shiftDate(today(), 1)}`);
-    await user.click(screen.getByRole("button", { name: "Today" }));
+    await user.click(await screen.findByRole("button", { name: /^Medical Unit/ }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/console?clinic=c-med");
+    const doctors = await screen.findByRole("list", { name: "Doctors" });
+    await user.click(within(doctors).getByRole("button", { name: /Dr Esther Mbarga/ }));
+    expect(screen.getByTestId("where")).toHaveTextContent("clinician=s-mbarga");
+    expect(screen.getByRole("link", { name: "Week" })).toHaveAttribute(
+      "href",
+      `/console/week?date=${today()}&clinic=c-med&clinician=s-mbarga`,
+    );
+    await user.click(screen.getByRole("button", { name: "Unit: Medical Unit" }));
+    await user.click(await screen.findByRole("option", { name: "All units" }));
     expect(screen.getByTestId("where")).toHaveTextContent(/^\/console$/);
   });
 
-  it("says so when the day is empty", async () => {
-    respond({ appointments: [], patients: {} });
+  it("opens a linked unit even as the first page of the session", async () => {
+    sessionStorage.clear();
+    respond();
+    renderConsole(ADMIN, "/console?clinic=c-eye");
+    expect(await screen.findByRole("region", { name: "Eye Unit" })).toBeInTheDocument();
+  });
+
+  it("shows every unit when the address names one that is not there", async () => {
+    respond();
+    renderConsole(ADMIN, "/console?clinic=c-gone");
+    expect(await screen.findByRole("list", { name: "Units" })).toBeInTheDocument();
+  });
+
+  it("finds a visit by its unit, and says so when nothing matches", async () => {
+    respond();
     renderConsole(ADMIN);
-    expect(await screen.findByText("Nothing booked on this day.")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await screen.findByRole("list", { name: "Visits" });
+    const box = screen.getByRole("combobox", { name: "Patient, clinician or reference" });
+    await user.type(box, "Eye");
+    expect(within(screen.getByRole("list", { name: "Visits" })).getAllByRole("button")).toHaveLength(1);
+    await user.clear(box);
+    await user.type(box, "zzz");
+    expect(await screen.findByText(/No visit on this day matches/)).toBeInTheDocument();
+  });
+
+  it("moves to another day, and back to today", async () => {
+    respond();
+    renderConsole(ADMIN);
+    const user = userEvent.setup();
+    await screen.findByRole("list", { name: "Visits" });
+    await user.click(screen.getByRole("button", { name: "Next week" }));
+    expect(api).toHaveBeenCalledWith(`/clinics/all/day?date=${shiftDate(today(), 7)}`);
+    await user.click(await screen.findByRole("button", { name: "Today" }));
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/console$/);
+  });
+
+  it("says what will appear on an empty day, in a hospital with no unit, and in a unit with no doctor", async () => {
+    respond({ visits: [] });
+    const first = renderConsole(ADMIN);
+    expect(await screen.findByText("Today's visits will be listed here")).toBeInTheDocument();
+    first.unmount();
+    respond({ visits: [], clinics: [] });
+    const second = renderConsole(ADMIN);
+    expect(await screen.findByText("No units yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add a unit" })).toHaveAttribute("href", "/console/settings");
+    second.unmount();
+    respond({ visits: [] });
+    renderConsole(ADMIN, "/console?clinic=c-closed");
+    expect(await screen.findByText("No doctors in this unit yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add staff" })).toHaveAttribute("href", "/console/staff?create=1");
+  });
+
+  it("offers to read the day again when it could not be read", async () => {
+    respond({ down: true });
+    renderConsole(ADMIN);
+    await screen.findByText("The day could not be loaded");
+    respond();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("list", { name: "Visits" })).toBeInTheDocument();
+  });
+
+  it("shows the units first on a phone, and the visits a tab away", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    respond();
+    renderConsole(ADMIN);
+    const user = userEvent.setup();
+    expect(await screen.findByRole("list", { name: "Units" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Visits" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Visits/ }));
+    expect(screen.getByRole("list", { name: "Visits" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Units" })).not.toBeInTheDocument();
   });
 
   it("sends a patient to their own app", async () => {
@@ -169,7 +288,3 @@ describe("Day schedule", () => {
     expect(await screen.findByText("patient home")).toBeInTheDocument();
   });
 });
-
-function list() {
-  return screen.getByRole("list", { name: "Appointments" });
-}

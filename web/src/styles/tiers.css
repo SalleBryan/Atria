@@ -603,81 +603,6 @@
     font-size: 17px;
   }
 
-  /* The console's day (Mobile · Staff today, 174:2): who and where, the date
-     between its arrows, the tiles two by two, the switch full width, then the
-     day's rows on the page itself. */
-  .staff-day {
-    gap: 16px;
-  }
-  .staff-day .staff-top {
-    display: grid;
-    grid-template-columns: 38px minmax(0, 1fr) 38px;
-    align-items: center;
-    gap: 8px;
-    min-height: 76px;
-    padding: 12px 14px;
-  }
-  .staff-day .staff-nav {
-    display: contents;
-  }
-  .staff-day .staff-nav > [aria-label="Previous day"] {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .staff-day .staff-nav > [aria-label="Next day"] {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .staff-day .today-button {
-    display: none;
-  }
-  .staff-day .staff-title {
-    grid-column: 2;
-    grid-row: 1;
-    order: 0;
-    flex-basis: auto;
-    margin: 0;
-    text-align: center;
-  }
-  .staff-day .staff-title h1 {
-    font-size: 16px;
-    line-height: 22px;
-  }
-  .staff-day .staff-title p {
-    font-size: 11.5px;
-  }
-  .staff-day .clinic-picker {
-    grid-column: 1 / -1;
-  }
-  .staff-day .staff-card {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-  .staff-day .staff-card-head {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 16px;
-  }
-  .staff-day .staff-card-head .segmented {
-    border-radius: 18px;
-  }
-  .staff-day .staff-card-head .segment {
-    flex: 1;
-    height: 42px;
-  }
-  .staff-day .staff-card-head .segment-on {
-    color: #ffffff;
-    background: var(--gradient-primary);
-    box-shadow: 0 6px 14px rgba(36, 97, 219, 0.3);
-  }
-  .staff-day .day-rows {
-    margin: 12px 0 0;
-    padding: 0 0 20px;
-  }
-
   /* The console's week (Mobile · Staff week, 178:2). The desktop side panel
      gives way to the hero, which says the same for the chosen day. */
   .staff-week .week-side {
@@ -1298,32 +1223,6 @@
      opening today. The desktop columns give way to that list. */
   .home {
     gap: 18px;
-  }
-  .phone-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding-top: 6px;
-  }
-  .phone-avatar {
-    width: 46px;
-    height: 46px;
-    border-radius: 16px;
-    font-size: 15px;
-    box-shadow: 0 8px 16px rgba(33, 89, 210, 0.28);
-  }
-  .phone-hello {
-    display: block;
-    font-size: 13px;
-    color: var(--ink-muted);
-  }
-  .phone-name {
-    display: block;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 20px;
-    letter-spacing: -0.02em;
-    color: var(--ink-primary);
   }
   .home > .top-bar {
     min-height: 0;

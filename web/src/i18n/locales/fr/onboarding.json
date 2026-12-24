@@ -1,0 +1,63 @@
+{
+  "title": "Préparer une unité",
+  "unit": "Unité",
+  "units": "Unités",
+  "loading": "Chargement des unités",
+  "progress": "{{done}} sur {{all}}",
+  "done_one": "{{done}} étape sur {{count}} terminée",
+  "done_other": "{{done}} étapes sur {{count}} terminées",
+  "ready": "Tout est prêt",
+  "share": "Étapes terminées",
+  "notYet": "Pas encore prête pour les réservations",
+  "open": "Les patients peuvent y réserver",
+  "steps": "Étapes",
+  "state": {
+    "done": "Fait",
+    "todo": "À faire",
+    "checking": "Vérification",
+    "unread": "Non vérifié"
+  },
+  "broken": {
+    "title": "Les unités n'ont pas pu être chargées",
+    "body": "Vérifiez votre connexion et réessayez.",
+    "again": "Réessayer"
+  },
+  "none": {
+    "title": "Aucune unité",
+    "body": "Dès qu'une unité est ajoutée, ce qui lui manque s'affiche ici.",
+    "do": "Ajouter la première unité"
+  },
+  "details": {
+    "title": "Informations de l'unité",
+    "about": "Adresse, téléphone et horaires, tels que les patients les lisent.",
+    "do": "Compléter les informations"
+  },
+  "types": {
+    "title": "Types de visite",
+    "offered_one": "{{count}} proposé dans cette unité.",
+    "offered_other": "{{count}} proposés dans cette unité.",
+    "none": "Rien ne peut être réservé ici sans type de visite.",
+    "do": "Ajouter un type de visite"
+  },
+  "fees": {
+    "title": "Tarifs affichés avant la réservation",
+    "first": "Proposez d'abord un type de visite.",
+    "missing_one": "{{count}} type de visite sur {{all}} n'a pas de tarif.",
+    "missing_other": "{{count}} types de visite sur {{all}} n'ont pas de tarif.",
+    "all": "Chaque type de visite affiche son tarif.",
+    "do": "Choisir le tarif"
+  },
+  "doctors": {
+    "title": "Médecins",
+    "here_one": "{{count}} médecin dans cette unité.",
+    "here_other": "{{count}} médecins dans cette unité.",
+    "none": "Créez les comptes un par un, ou importez un classeur du personnel.",
+    "do": "Ouvrir Comptes du personnel"
+  },
+  "patients": {
+    "title": "Patients",
+    "about": "Le registre de l'hôpital. Importez un classeur, ou laissez les patients créer leur compte.",
+    "unread": "Le registre n'a pas pu être lu. Ouvrez Patients pour le voir.",
+    "do": "Ouvrir Patients"
+  }
+}

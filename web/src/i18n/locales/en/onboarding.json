@@ -1,0 +1,63 @@
+{
+  "title": "Set up a unit",
+  "unit": "Unit",
+  "units": "Units",
+  "loading": "Loading the units",
+  "progress": "{{done}} of {{all}} done",
+  "done_one": "{{done}} of {{count}} step done",
+  "done_other": "{{done}} of {{count}} steps done",
+  "ready": "Everything is set up",
+  "share": "Steps done",
+  "notYet": "Not ready for bookings yet",
+  "open": "Patients can book here",
+  "steps": "Steps",
+  "state": {
+    "done": "Done",
+    "todo": "To do",
+    "checking": "Checking",
+    "unread": "Not checked"
+  },
+  "broken": {
+    "title": "The units could not be loaded",
+    "body": "Check your connection and try again.",
+    "again": "Try again"
+  },
+  "none": {
+    "title": "No units yet",
+    "body": "Once a unit is added, what it still needs is listed here.",
+    "do": "Add the first unit"
+  },
+  "details": {
+    "title": "Unit details",
+    "about": "Address, phone and opening hours, as patients read them.",
+    "do": "Complete the details"
+  },
+  "types": {
+    "title": "Visit types",
+    "offered_one": "{{count}} offered at this unit.",
+    "offered_other": "{{count}} offered at this unit.",
+    "none": "Nothing can be booked here until a visit type is offered.",
+    "do": "Add a visit type"
+  },
+  "fees": {
+    "title": "Fees shown before booking",
+    "first": "Offer a visit type first.",
+    "missing_one": "{{count}} of {{all}} visit types has no fee.",
+    "missing_other": "{{count}} of {{all}} visit types have no fee.",
+    "all": "Every offered visit type shows its fee.",
+    "do": "Choose the fee"
+  },
+  "doctors": {
+    "title": "Clinicians",
+    "here_one": "{{count}} can be booked at this unit.",
+    "here_other": "{{count}} can be booked at this unit.",
+    "none": "Create accounts one by one, or import a staff workbook.",
+    "do": "Open Staff accounts"
+  },
+  "patients": {
+    "title": "Patients",
+    "about": "The hospital's register. Import a workbook, or let patients create their own accounts.",
+    "unread": "The register could not be read. Open Patients to see it.",
+    "do": "Open Patients"
+  }
+}

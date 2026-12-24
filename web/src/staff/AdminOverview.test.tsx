@@ -7,7 +7,7 @@ import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import type { AppointmentType, Clinic, Clinician } from "../patient/data";
 import { mondayOf, today } from "./data";
-import { type Capacity, hospitalNeeds, lacksOf, messagesSince } from "./hospitalView";
+import { type Capacity, endingsOf, hospitalNeeds, lacksOf, messageDays, messagesSince, tickOf } from "./hospitalView";
 import { staffRoutes } from "./routes";
 
 const api = vi.hoisted(() => vi.fn());
@@ -75,9 +75,11 @@ function respond({
     booked: 100,
     attended: 60,
     noShow: 10,
+    cancelled: 4,
+    lateCancelled: 1,
     units: [
-      { clinicId: "c-eye", booked: 20, attended: 0, noShow: 0 },
-      { clinicId: "c-med", booked: 80, attended: 60, noShow: 10 },
+      { clinicId: "c-eye", booked: 20, attended: 0, noShow: 0, cancelled: 0, lateCancelled: 0 },
+      { clinicId: "c-med", booked: 80, attended: 60, noShow: 10, cancelled: 4, lateCancelled: 1 },
     ],
   },
   entries = [change("au-1", "TENANT_ADMIN", "settings.fee_band"), change("au-2", "RECEPTIONIST", "appointment.cancel")],
@@ -169,6 +171,24 @@ describe("what the hospital asks of its administrator", () => {
     expect(messagesSince({ days }, "2026-12-21")).toEqual({ sent: 30, failed: 6 });
     expect(messagesSince(null, mondayOf(today()))).toEqual({ sent: 0, failed: 0 });
   });
+
+  it("splits a week's visits by how they ended, with nothing lost and nothing below zero", () => {
+    const ends = endingsOf({ booked: 100, attended: 60, noShow: 10, cancelled: 4, lateCancelled: 1 });
+    expect(ends).toEqual({ attended: 60, cancelled: 5, noShow: 10, open: 25 });
+    expect(endingsOf({ booked: 1, attended: 2, noShow: 0, cancelled: 0, lateCancelled: 0 }).open).toBe(0);
+  });
+
+  it("adds both channels for each day, and keeps what no carrier confirmed apart", () => {
+    const email = { attempted: 10, delivered: 9, failed: 1, bounced: 1 };
+    const sms = { attempted: 20, delivered: 12, failed: 2 };
+    expect(messageDays({ days: [{ day: "2026-12-22", email, sms }] })).toEqual([
+      { day: "2026-12-22", sent: 30, delivered: 21, failed: 3, waiting: 6 },
+    ]);
+  });
+
+  it("tops the axis with a round number that has a whole half", () => {
+    expect([0, 1, 3, 10, 11, 17, 101, 1300].map(tickOf)).toEqual([2, 2, 4, 10, 12, 20, 120, 1600]);
+  });
 });
 
 describe("the administrator's page", () => {
@@ -176,6 +196,7 @@ describe("the administrator's page", () => {
     respond();
     show();
     expect(await screen.findByRole("heading", { name: "60 of 70 patients came" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Units" }));
     const units = await screen.findByRole("list", { name: "Units" });
     const links = within(units).getAllByRole("link");
     expect(links[0]).toHaveTextContent(/Medical Unit.*80 visits.*60 of 70 came/);
@@ -208,6 +229,44 @@ describe("the administrator's page", () => {
     expect(screen.getByRole("link", { name: "Finish setting up" })).toHaveAttribute("href", "/console/onboarding?unit=c-new");
   });
 
+  it("draws how visits ended, each day's messages and every unit, and says each in words", async () => {
+    respond();
+    show();
+    const visits = await screen.findByRole("region", { name: "How visits ended" });
+    expect(
+      await within(visits).findByRole("img", { name: "Came: 60, Cancelled: 5, Did not come: 10, Still open: 25" }),
+    ).toBeInTheDocument();
+    const messages = screen.getByRole("region", { name: "Messages, last 7 days" });
+    expect(await within(messages).findByRole("button", { name: /28 delivered, 2 failed/ })).toBeInTheDocument();
+    const units = screen.getByRole("region", { name: "Visits by unit" });
+    const bars = await within(units).findAllByRole("link");
+    expect(bars.map((bar) => bar.getAttribute("aria-label"))).toEqual([
+      "Medical Unit: Came 60, Cancelled 5, Did not come 10, Still open 5",
+      "Eye Unit: Still open 20",
+    ]);
+    expect(bars[0]).toHaveAttribute("href", "/console?clinic=c-med");
+    await userEvent.hover(bars[1] as HTMLElement);
+    expect(within(units).getByText("Eye Unit: Still open 20")).toBeInTheDocument();
+  });
+
+  it("keeps the other charts when one cannot be read, and tries that one again", async () => {
+    respond({ down: ["/messages"] });
+    show();
+    expect(await screen.findByText("The messages could not be read")).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: /^Came: 60/ })).toBeInTheDocument();
+    respond();
+    const card = screen.getByRole("region", { name: "Messages, last 7 days" });
+    await userEvent.click(within(card).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: /28 delivered, 2 failed/ })).toBeInTheDocument();
+  });
+
+  it("says what each chart will show in a week with no visits and no messages", async () => {
+    respond({ report: { booked: 0, attended: 0, noShow: 0, cancelled: 0, lateCancelled: 0, units: [] } });
+    show();
+    expect(await screen.findByText("No visits this week")).toBeInTheDocument();
+    expect(screen.getByText("No unit has visits this week")).toBeInTheDocument();
+  });
+
   it("shows only administrators' changes", async () => {
     respond();
     show();
@@ -224,11 +283,13 @@ describe("the administrator's page", () => {
       failed: 1,
       awaiting: 0,
       entries: [],
-      report: { booked: 0, attended: 0, noShow: 0, units: [] },
+      report: { booked: 0, attended: 0, noShow: 0, cancelled: 0, lateCancelled: 0, units: [] },
     });
     show();
     expect(await screen.findByRole("heading", { name: "Start with your first unit" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add a unit" })).toHaveAttribute("href", "/console/settings");
+    expect(screen.getByText("Charts begin with your first visits")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Units" }));
     expect(screen.getByText("No units yet")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Changes" }));
     expect(await screen.findByText("No changes yet")).toBeInTheDocument();
@@ -240,7 +301,8 @@ describe("the administrator's page", () => {
     expect(await screen.findByText("Some checks could not be made")).toBeInTheDocument();
     expect(screen.queryByText("Nothing needs you now")).not.toBeInTheDocument();
     respond({ capacity: QUIET, failed: 1, awaiting: 0 });
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const needs = screen.getByRole("region", { name: "Needs you" });
+    await userEvent.click(within(needs).getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("1 message failed today")).toBeInTheDocument();
   });
 

@@ -1359,3 +1359,357 @@
     padding-bottom: 20px;
   }
 }
+
+/* ------------------------------------------------------- the hospital's charts */
+
+.charts {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.charts > section {
+  display: grid;
+  min-width: 0;
+}
+.chart-wide {
+  grid-column: 1 / -1;
+}
+.charts > .chart-card {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.chart-card h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.chart-said {
+  min-height: 20px;
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-650);
+}
+.chart-dim {
+  opacity: 0.45;
+}
+
+/* The ring, over its legend. */
+.chart-card .m3-expressive-chart-wrap {
+  flex: 1;
+}
+.chart-card .m3-donut-layout {
+  flex-flow: column nowrap;
+  gap: 14px;
+  padding: 14px 0 0;
+}
+.chart-card .m3-donut-legend {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 6px 24px;
+  width: 100%;
+  min-width: 0;
+}
+.chart-card .m3-legend-card,
+.chart-card .m3-legend-card.hovered {
+  padding: 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  cursor: default;
+}
+.m3-donut-slice {
+  transition:
+    opacity var(--fade-fast),
+    stroke-width var(--move-fast);
+}
+.chart-card .m3-donut-svg {
+  animation: chart-turn var(--move-slow) both;
+}
+@keyframes chart-turn {
+  from {
+    transform: rotate(-90deg) scale(0.86);
+  }
+}
+
+/* The week's columns. */
+.chart-plot {
+  position: relative;
+  flex: 1;
+  min-height: 170px;
+  margin: 18px 0 30px 34px;
+}
+.chart-tick {
+  position: absolute;
+  inset: auto 0 auto 0;
+  height: 1px;
+  background: var(--line-hairline);
+}
+.chart-tick > span {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: -8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-650);
+}
+.chart-columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chart-columns > li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.chart-column {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+  transition: opacity var(--fade-fast);
+}
+.chart-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(24px, 62%);
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+  transform-origin: bottom;
+  animation: chart-up var(--move) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.chart-stack > span {
+  flex-basis: 0;
+  min-height: 3px;
+}
+@keyframes chart-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+.chart-day {
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-650);
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+.chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.chart-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* The units, to one scale. */
+.chart-bars {
+  display: grid;
+  gap: 2px;
+  margin: 12px -10px 0;
+  padding: 0;
+  list-style: none;
+}
+.chart-bars a {
+  display: grid;
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 14px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 18px;
+  text-decoration: none;
+  color: var(--ink-650);
+  transition:
+    opacity var(--fade-fast),
+    background var(--fade-fast);
+}
+.chart-bars a:hover {
+  background: var(--care-ground);
+}
+.chart-bars a:active {
+  border-radius: 8px;
+}
+.chart-bars b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink-primary);
+}
+.chart-unit {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.chart-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 0 7px 7px 0;
+  transform-origin: left;
+  animation: chart-along var(--move) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.chart-bar > span {
+  flex-basis: 0;
+}
+@keyframes chart-along {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Material's wavy progress, on the statement. */
+.wavy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(480px, 100%);
+  height: 16px;
+  margin: 2px 0 12px;
+}
+.wavy-done {
+  flex: none;
+  height: 16px;
+  overflow: hidden;
+  animation: wavy-in var(--move-slow) both;
+}
+.wavy-done path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: wavy-on 1.6s linear infinite;
+}
+.wavy-rest {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.32);
+}
+@keyframes wavy-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wavy-on {
+  to {
+    transform: translateX(-24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wavy-done,
+  .wavy-done path,
+  .chart-bar,
+  .chart-stack,
+  .chart-card .m3-donut-svg {
+    animation: none;
+  }
+}
+
+/* On a wide screen the week, the charts and the units scroll as one. */
+@media (min-width: 1200px) {
+  .hospital .unit-main {
+    display: block;
+    margin: 0 -10px;
+    padding: 0 10px 20px;
+    overflow-y: auto;
+  }
+  .hospital .unit-main > * + * {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 1199px) {
+  .chart-bars a {
+    min-height: 44px;
+  }
+  .hospital .desk-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .hospital .charts {
+    align-content: start;
+    min-height: 0;
+    margin: -4px -10px;
+    padding: 4px 10px 20px;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 767px) {
+  .charts > .chart-card {
+    padding: 18px;
+  }
+  /* The name over its bar, so neither is squeezed. */
+  .chart-bars a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    min-height: 48px;
+  }
+  .chart-track {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+  .hospital .desk-tabs {
+    gap: 6px;
+  }
+  .hospital .desk-tab {
+    flex: 1 0 auto;
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+}
+@media (max-width: 359px) {
+  .hospital .desk-tab {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+}

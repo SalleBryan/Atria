@@ -31,11 +31,10 @@ export interface UnitFigures {
   booked: number;
   attended: number;
   noShow: number;
+  cancelled: number;
+  lateCancelled: number;
 }
-export interface HospitalReport {
-  booked: number;
-  attended: number;
-  noShow: number;
+export interface HospitalReport extends Omit<UnitFigures, "clinicId"> {
   units?: UnitFigures[];
 }
 export interface HospitalDirectory {
@@ -100,4 +99,28 @@ export function messagesSince(delivery: Delivery | null, from: string): { sent: 
       }),
       { sent: 0, failed: 0 },
     );
+}
+
+/** How the visits booked in a period ended; what is left is still to come, or was never closed. */
+export function endingsOf(f: Omit<UnitFigures, "clinicId">) {
+  const cancelled = f.cancelled + f.lateCancelled;
+  return { attended: f.attended, cancelled, noShow: f.noShow, open: Math.max(0, f.booked - f.attended - f.noShow - cancelled) };
+}
+
+/** Each day's messages, both channels together. Some carriers never confirm: those are only sent. */
+export function messageDays(delivery: Delivery) {
+  return delivery.days.map(({ day, email, sms }) => {
+    const sent = email.attempted + sms.attempted;
+    const delivered = email.delivered + sms.delivered;
+    const failed = email.failed + sms.failed;
+    return { day, sent, delivered, failed, waiting: Math.max(0, sent - delivered - failed) };
+  });
+}
+
+/** The top of an axis: the first round number with a round half (2, 4... 10, 12, 16, 20...) that holds the highest value. */
+export function tickOf(highest: number): number {
+  for (let unit = 1; ; unit *= 10) {
+    const found = [2, 4, 6, 8, 10, 12, 16].map((step) => step * unit).find((tick) => tick >= highest);
+    if (found) return found;
+  }
 }

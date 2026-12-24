@@ -1,0 +1,95 @@
+{
+  "title": "Roster",
+  "list": "Doctors",
+  "noun": "doctors",
+  "search": "Name or specialty",
+  "loading": "Loading the roster",
+  "broken": "The roster could not be loaded",
+  "time": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h",
+    "both": "{{h}} h {{m}}"
+  },
+  "show": {
+    "all": "Everyone",
+    "working": "Working",
+    "away": "Away"
+  },
+  "status": {
+    "ON_SHIFT": "Working now",
+    "LATER": "Starts later",
+    "SCHEDULED": "Working",
+    "WORKED": "Worked",
+    "UNAVAILABLE": "Unavailable",
+    "FINISHED": "Finished",
+    "LEAVE": "On leave",
+    "OFF": "Day off"
+  },
+  "off": {
+    "part": "{{kind}} {{from}} to {{to}}",
+    "day": "{{kind}} all day",
+    "kind": {
+      "BLOCK": "Blocked",
+      "LEAVE": "Leave",
+      "UNAVAILABLE": "Unavailable"
+    }
+  },
+  "sum": {
+    "now_one": "{{count}} of {{of}} doctors is working now",
+    "now_other": "{{count}} of {{of}} doctors are working now",
+    "next": "Nobody has started yet. {{name}} is first, at {{at}}.",
+    "pause": "Nobody is working just now",
+    "over": "Everyone has finished for today",
+    "day_one": "{{count}} of {{of}} doctors works this day",
+    "day_other": "{{count}} of {{of}} doctors work this day",
+    "past_one": "{{count}} of {{of}} doctors worked this day",
+    "past_other": "{{count}} of {{of}} doctors worked this day"
+  },
+  "card": {
+    "hours": "{{from}} to {{to}}",
+    "notWorking": "Not working",
+    "visits_one": "{{count}} visit",
+    "visits_other": "{{count}} visits",
+    "full": "{{share}}% full",
+    "load": "How full {{name}}'s day is"
+  },
+  "facts": {
+    "status": "Status",
+    "hours": "Hours",
+    "off": "Time off",
+    "visits": "Visits",
+    "booked": "Booked",
+    "of": "{{booked}} of {{all}}",
+    "free": "Not booked",
+    "noFree": "None left"
+  },
+  "do": {
+    "book": "Book a visit",
+    "day": "See their visits"
+  },
+  "none": {
+    "title": "No doctors in this unit yet",
+    "body": "An administrator adds them in Staff accounts. Their hours and visits then appear here."
+  },
+  "nobody": {
+    "title": "Nobody works on {{day}}",
+    "past": "Nobody worked on {{day}}",
+    "body_one": "The unit's doctor is off or on leave.",
+    "body_other": "All {{count}} doctors are off or on leave.",
+    "next": "See {{day}}",
+    "who": "See who is away"
+  },
+  "noMatch": {
+    "title": "No doctor matches \"{{words}}\"",
+    "body": "Check the spelling, or search by specialty.",
+    "all": "Show every doctor"
+  },
+  "empty": {
+    "all": "No doctors to show",
+    "allBody": "The unit's doctors appear here with their hours.",
+    "working": "Nobody works this day",
+    "workingBody": "Doctors with hours on this day appear here.",
+    "away": "Nobody is away",
+    "awayBody": "Doctors who are off or on leave this day appear here."
+  }
+}

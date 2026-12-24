@@ -12,11 +12,9 @@
 import { type CSSProperties, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useCalendarWords } from "./calendarWords";
 import { useMenu } from "./FilterMenu";
 import { Calendar, ChevronLeft, ChevronRight } from "./icons";
-
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WEEK_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /** Digits as DD/MM/YYYY, the slashes placed as each part completes. */
 export function maskBirthDate(raw: string): string {
@@ -53,6 +51,7 @@ export function BirthDateField({
   error?: string;
   hint?: string;
 }) {
+  const { t, months, monthsShort, letters } = useCalendarWords();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -121,7 +120,7 @@ export function BirthDateField({
           className="input-reveal birth-pick"
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label="Choose the date on a calendar"
+          aria-label={t("calendar.open")}
           onClick={openPicker}
         >
           <Calendar size={17} />
@@ -145,7 +144,7 @@ export function BirthDateField({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={view === "years" ? "Earlier years" : "Previous month"}
+                  aria-label={t(`calendar.${view === "years" ? "earlier" : "previousMonth"}`)}
                   onClick={() => (view === "years" ? setShown((s) => ({ ...s, year: s.year - 20 })) : shift(-1))}
                 >
                   <ChevronLeft size={16} />
@@ -156,7 +155,7 @@ export function BirthDateField({
                     className={`birth-switch${view === "months" ? " birth-switch-on" : ""}`}
                     onClick={() => setView(view === "months" ? "days" : "months")}
                   >
-                    {MONTHS[shown.month]}
+                    {months[shown.month]}
                   </button>
                   <button
                     type="button"
@@ -169,7 +168,7 @@ export function BirthDateField({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={view === "years" ? "Later years" : "Next month"}
+                  aria-label={t(`calendar.${view === "years" ? "later" : "nextMonth"}`)}
                   disabled={view === "years" ? shown.year + 20 > thisYear : future(shown.year, shown.month + 1)}
                   onClick={() => (view === "years" ? setShown((s) => ({ ...s, year: Math.min(thisYear, s.year + 20) })) : shift(1))}
                 >
@@ -177,7 +176,7 @@ export function BirthDateField({
                 </button>
               </div>
               {view === "years" && (
-                <div className="birth-grid" role="listbox" aria-label="Year">
+                <div className="birth-grid" role="listbox" aria-label={t("calendar.year")}>
                   {Array.from({ length: 20 }, (_, n) => shown.year - 15 + n)
                     .filter((y) => y <= thisYear && y >= 1900)
                     .map((y, i) => (
@@ -199,8 +198,8 @@ export function BirthDateField({
                 </div>
               )}
               {view === "months" && (
-                <div className="birth-grid" role="listbox" aria-label="Month">
-                  {MONTHS.map((name, m) => (
+                <div className="birth-grid" role="listbox" aria-label={t("calendar.month")}>
+                  {monthsShort.map((name, m) => (
                     <button
                       key={name}
                       type="button"
@@ -213,14 +212,14 @@ export function BirthDateField({
                         setView("days");
                       }}
                     >
-                      {name.slice(0, 3)}
+                      {name}
                     </button>
                   ))}
                 </div>
               )}
               {view === "days" && (
                 <div className="date-picker-grid" role="grid">
-                  {WEEK_LETTERS.map((letter, i) => (
+                  {letters.map((letter, i) => (
                     <span key={`h-${i}`} className="date-picker-weekday" aria-hidden="true">
                       {letter}
                     </span>

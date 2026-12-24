@@ -12,12 +12,9 @@
 import { type CSSProperties, useCallback, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useCalendarWords } from "./calendarWords";
 import { useMenu } from "./FilterMenu";
 import { Calendar, ChevronLeft, ChevronRight } from "./icons";
-
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-const WEEK_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -45,7 +42,7 @@ export interface DatePickerMenuProps {
 export function DatePickerMenu({
   value,
   onChange,
-  label = "Choose date",
+  label: given,
   minDate,
   maxDate,
   align = "start",
@@ -53,6 +50,8 @@ export function DatePickerMenu({
   compact = true,
   buttonLabel,
 }: DatePickerMenuProps) {
+  const { t, months, monthsShort, letters } = useCalendarWords();
+  const label = given ?? t("calendar.day");
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -137,7 +136,7 @@ export function DatePickerMenu({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={view === "years" ? "Earlier 20 years" : view === "months" ? "Previous year" : "Previous month"}
+                  aria-label={t(`calendar.${view === "years" ? "earlier" : view === "months" ? "previousYear" : "previousMonth"}`)}
                   onClick={() => {
                     if (view === "years") shiftYears(-20);
                     else if (view === "months") shiftYears(-1);
@@ -153,7 +152,7 @@ export function DatePickerMenu({
                     className={`birth-switch${view === "months" ? " birth-switch-on" : ""}`}
                     onClick={() => setView(view === "months" ? "days" : "months")}
                   >
-                    {MONTHS[shown.month]}
+                    {months[shown.month]}
                   </button>
                   <button
                     type="button"
@@ -167,7 +166,7 @@ export function DatePickerMenu({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={view === "years" ? "Later 20 years" : view === "months" ? "Next year" : "Next month"}
+                  aria-label={t(`calendar.${view === "years" ? "later" : view === "months" ? "nextYear" : "nextMonth"}`)}
                   onClick={() => {
                     if (view === "years") shiftYears(20);
                     else if (view === "months") shiftYears(1);
@@ -179,7 +178,7 @@ export function DatePickerMenu({
               </div>
 
               {view === "years" && (
-                <div className="birth-grid" role="listbox" aria-label="Choose Year">
+                <div className="birth-grid" role="listbox" aria-label={t("calendar.year")}>
                   {Array.from({ length: 20 }, (_, n) => shown.year - 10 + n).map((y, i) => {
                     const isSelected = y === (Number(selectedIso.slice(0, 4)) || today.getUTCFullYear());
                     return (
@@ -203,8 +202,8 @@ export function DatePickerMenu({
               )}
 
               {view === "months" && (
-                <div className="birth-grid" role="listbox" aria-label="Choose Month">
-                  {MONTHS.map((name, m) => {
+                <div className="birth-grid" role="listbox" aria-label={t("calendar.month")}>
+                  {monthsShort.map((name, m) => {
                     const isSelected =
                       shown.year === (Number(selectedIso.slice(0, 4)) || today.getUTCFullYear()) &&
                       m === (Number(selectedIso.slice(5, 7)) || 1) - 1;
@@ -220,7 +219,7 @@ export function DatePickerMenu({
                           setView("days");
                         }}
                       >
-                        {name.slice(0, 3)}
+                        {name}
                       </button>
                     );
                   })}
@@ -230,7 +229,7 @@ export function DatePickerMenu({
               {view === "days" && (
                 <>
                   <div className="date-picker-grid" role="grid">
-                    {WEEK_LETTERS.map((letter, i) => (
+                    {letters.map((letter, i) => (
                       <span key={`h-${i}`} className="date-picker-weekday" aria-hidden="true">
                         {letter}
                       </span>
@@ -278,7 +277,7 @@ export function DatePickerMenu({
                         close();
                       }}
                     >
-                      Today
+                      {t("calendar.today")}
                     </button>
                     <button
                       type="button"
@@ -286,7 +285,7 @@ export function DatePickerMenu({
                       style={{ fontSize: 12, padding: "2px 10px", color: "var(--ink-muted)" }}
                       onClick={close}
                     >
-                      Close
+                      {t("calendar.close")}
                     </button>
                   </div>
                 </>

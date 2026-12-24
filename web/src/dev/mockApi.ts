@@ -1051,12 +1051,17 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   const avail = path.match(/^\/clinicians\/([^/]+)\/(availability|hours|time-off)(?:\/([^/]+))?$/);
   if (avail) {
     const id = avail[1] as string;
-    const held = (availability[id] ??= { hours: {}, timeOff: [] });
+    // Its other states: ?hours=none | full | visits | broken.
+    const hoursShown = new URLSearchParams(window.location.search).get("hours");
+    if (hoursShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);
+    const held = (availability[id] ??= hoursShown === "full" ? fullAvailability() : { hours: {}, timeOff: [] });
     if (method === "GET" && avail[2] === "availability") {
       // The unit's own opening hours, the ones free times are cut from: a
       // fixed 08:00 to 16:00 here disagreed with the 07:30 booking offered.
       const unit = clinics.find((c) => c.clinicId === clinicians.find((c) => c.clinicianProfileId === id)?.clinicId);
-      const unitHours = { ...((unit?.openingHours ?? {}) as Record<string, { start: string; end: string }>) };
+      const unitHours = {
+        ...((hoursShown === "none" ? {} : (unit?.openingHours ?? {})) as Record<string, { start: string; end: string }>),
+      };
       return json(200, {
         clinicianProfileId: id,
         usesUnitHours: !Object.keys(held.hours).length,
@@ -1083,6 +1088,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         endTime?: string;
         reason: string;
       };
+      if (hoursShown === "visits" && request.kind === "BLOCK")
+        return json(409, { code: "conflict", message: "that time holds visits; move or cancel them first so each patient is told" }, 500);
       const item = {
         groupId: `x-${Date.now()}`,
         kind: request.kind,
@@ -1093,7 +1100,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         reason: request.reason,
       };
       held.timeOff.push(item);
-      return json(201, { ...item, disrupted: [] }, 500);
+      return json(201, { ...item, disrupted: hoursShown === "visits" ? [{}, {}] : [] }, 500);
     }
     if (method === "DELETE" && avail[2] === "time-off") {
       held.timeOff = held.timeOff.filter((t) => t.groupId !== avail[3]);
@@ -2558,6 +2565,29 @@ let caller: { clinicId: string | null; staffId: string | null } = { clinicId: nu
 export function setPreviewCaller(me: { roles: readonly string[]; clinicId?: string | null; staffId?: string | null }): void {
   callerRole = me.roles.find((r) => r !== "PATIENT") ?? "PATIENT";
   caller = { clinicId: me.clinicId ?? null, staffId: me.staffId ?? null };
+}
+/** A clinician with a week of their own, away just now, and with time off ahead. */
+function fullAvailability() {
+  const day = (ahead: number) => new Date(Date.now() + OFFSET_MS + ahead * 86_400_000).toISOString().slice(0, 10);
+  const hour = Math.min(20, Number(new Date(Date.now() + OFFSET_MS).toISOString().slice(11, 13)));
+  const at = (h: number) => `${String(h).padStart(2, "0")}:00`;
+  const long = { start: "08:00", end: "16:30" };
+  return {
+    hours: { "0": long, "1": long, "2": { start: "08:00", end: "12:00" }, "3": long, "4": long, "5": { start: "09:00", end: "13:00" } },
+    timeOff: [
+      {
+        groupId: "x-now",
+        kind: "UNAVAILABLE",
+        from: day(0),
+        to: day(0),
+        startTime: at(hour),
+        endTime: at(hour + 2),
+        reason: "Called to an emergency",
+      },
+      { groupId: "x-block", kind: "BLOCK", from: day(4), to: day(4), startTime: "10:00", endTime: "11:30", reason: "Staff meeting" },
+      { groupId: "x-leave", kind: "LEAVE", from: day(12), to: day(21), startTime: null, endTime: null, reason: "Annual leave" },
+    ],
+  };
 }
 const availability: Record<string, { hours: Record<string, { start: string; end: string }>; timeOff: { groupId: string }[] }> = {};
 // A second account with the same number is refused, as the pool refuses it.

@@ -30,7 +30,7 @@ import { CANCELLED_STATES, doctor, joinDirectory, noonOf, useStaffData } from ".
 import { DayHead, useDay, useStanding, VisitCard } from "./dayParts";
 import { groupOf, sortDay } from "./deskView";
 import { type UnitDay, unitsOfDay } from "./hospitalView";
-import type { Roster } from "./Roster";
+import type { Roster } from "./rosterView";
 import { Doctors, UnitToday } from "./UnitBoard";
 import { openFirst } from "./unitView";
 import { useLive } from "./useLive";

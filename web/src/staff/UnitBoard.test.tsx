@@ -6,7 +6,7 @@ import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { today } from "./data";
-import type { RosterRow } from "./Roster";
+import type { RosterRow } from "./rosterView";
 import { staffRoutes } from "./routes";
 import { needsOf, openFirst } from "./unitView";
 

@@ -27,15 +27,13 @@ import { DayHead, DeskCard, NeedCard, useDay } from "./dayParts";
 import { doctor, joinDirectory, mondayOf, noonOf, today, useStaffData } from "./data";
 import { groupOf, sortDay } from "./deskView";
 import { runsQueue } from "./Queue";
-import { type Roster, type RosterRow, ROSTER_STATUS } from "./Roster";
+import { NEARLY_FULL, type Roster, type RosterRow, STATUS_TONE } from "./rosterView";
 import { Snackbar } from "./Snackbar";
 import { type Need, needsOf, openFirst } from "./unitView";
 import { type Live, useLive } from "./useLive";
 
 type Show = "needs" | "doctors" | "visits" | "moves" | "check";
 const SHOWS: readonly Show[] = ["needs", "doctors", "visits", "moves", "check"];
-/** The day is nearly full from here: the bar changes colour, as on the roster. */
-const NEARLY_FULL = 0.85;
 
 export function UnitBoard({ me }: { me: Me }) {
   const { t, i18n } = useTranslation(["unit", "desk"]);
@@ -385,7 +383,7 @@ export function Doctors({
                 <b>{doctor(row)}</b>
                 <span>{row.specialty}</span>
               </span>
-              <span className={`desk-standing desk-standing-${ROSTER_STATUS[row.status].tone}`}>{t(`status.${row.status}`)}</span>
+              <span className={`desk-standing desk-standing-${STATUS_TONE[row.status]}`}>{t(`status.${row.status}`)}</span>
               <span className="unit-doctor-day">
                 <span>{!off && row.startsAt ? t("doctors.hours", { from: row.startsAt, to: row.endsAt }) : t("doctors.notWorking")}</span>
                 <b>{t("doctors.visits", { count: row.visits })}</b>

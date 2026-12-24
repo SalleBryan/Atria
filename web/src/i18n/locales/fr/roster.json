@@ -1,0 +1,95 @@
+{
+  "title": "Équipe du jour",
+  "list": "Médecins",
+  "noun": "médecins",
+  "search": "Nom ou spécialité",
+  "loading": "Chargement de l'équipe",
+  "broken": "L'équipe n'a pas pu être chargée",
+  "time": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h",
+    "both": "{{h}} h {{m}}"
+  },
+  "show": {
+    "all": "Tous",
+    "working": "Au travail",
+    "away": "Absents"
+  },
+  "status": {
+    "ON_SHIFT": "En service",
+    "LATER": "Plus tard",
+    "SCHEDULED": "Travaille",
+    "WORKED": "A travaillé",
+    "UNAVAILABLE": "Indisponible",
+    "FINISHED": "Terminé",
+    "LEAVE": "En congé",
+    "OFF": "Repos"
+  },
+  "off": {
+    "part": "{{kind}} de {{from}} à {{to}}",
+    "day": "{{kind}} toute la journée",
+    "kind": {
+      "BLOCK": "Bloqué",
+      "LEAVE": "Congé",
+      "UNAVAILABLE": "Indisponible"
+    }
+  },
+  "sum": {
+    "now_one": "{{count}} médecin sur {{of}} est en service",
+    "now_other": "{{count}} médecins sur {{of}} sont en service",
+    "next": "Personne n'a commencé. {{name}} arrive en premier, à {{at}}.",
+    "pause": "Personne n'est en service en ce moment",
+    "over": "Tout le monde a terminé pour aujourd'hui",
+    "day_one": "{{count}} médecin sur {{of}} travaille ce jour",
+    "day_other": "{{count}} médecins sur {{of}} travaillent ce jour",
+    "past_one": "{{count}} médecin sur {{of}} a travaillé ce jour",
+    "past_other": "{{count}} médecins sur {{of}} ont travaillé ce jour"
+  },
+  "card": {
+    "hours": "{{from}} à {{to}}",
+    "notWorking": "Ne travaille pas",
+    "visits_one": "{{count}} visite",
+    "visits_other": "{{count}} visites",
+    "full": "{{share}} %",
+    "load": "Remplissage de la journée de {{name}}"
+  },
+  "facts": {
+    "status": "Statut",
+    "hours": "Horaires",
+    "off": "Absence",
+    "visits": "Visites",
+    "booked": "Réservé",
+    "of": "{{booked}} sur {{all}}",
+    "free": "Non réservé",
+    "noFree": "Plus rien"
+  },
+  "do": {
+    "book": "Réserver",
+    "day": "Voir ses visites"
+  },
+  "none": {
+    "title": "Pas encore de médecin dans ce service",
+    "body": "Un administrateur les ajoute dans Comptes du personnel. Leurs horaires et visites s'affichent ensuite ici."
+  },
+  "nobody": {
+    "title": "Personne ne travaille le {{day}}",
+    "past": "Personne n'a travaillé le {{day}}",
+    "body_one": "Le médecin du service est au repos ou en congé.",
+    "body_other": "Les {{count}} médecins sont au repos ou en congé.",
+    "next": "Voir {{day}}",
+    "who": "Voir les absents"
+  },
+  "noMatch": {
+    "title": "Aucun médecin pour « {{words}} »",
+    "body": "Vérifiez l'orthographe ou cherchez par spécialité.",
+    "all": "Voir tous les médecins"
+  },
+  "empty": {
+    "all": "Aucun médecin à afficher",
+    "allBody": "Les médecins du service s'affichent ici avec leurs horaires.",
+    "working": "Personne ne travaille ce jour",
+    "workingBody": "Les médecins qui ont des horaires ce jour s'affichent ici.",
+    "away": "Personne n'est absent",
+    "awayBody": "Les médecins au repos ou en congé ce jour s'affichent ici."
+  }
+}

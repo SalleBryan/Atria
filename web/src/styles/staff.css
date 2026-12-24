@@ -503,14 +503,6 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 .account-row:hover {
   box-shadow: 0 6px 16px rgba(16, 42, 94, 0.1);
 }
-.account-row-off {
-  background: rgba(255, 255, 255, 0.55);
-}
-.account-row-off .account-name,
-.account-row-off .account-sub,
-.account-row-off .account-role {
-  opacity: 0.55;
-}
 .account-who {
   display: flex;
   align-items: center;
@@ -1216,87 +1208,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
    reset here: no browser border, fill or centred text. */
 
 /* The roster (Roster.tsx). */
-.accounts-head.roster-head,
-.account-row.roster-row {
-  grid-template-columns: minmax(0, 1fr) 150px 220px 200px;
-}
-.roster-row .account-role {
-  display: block;
-}
-.roster-row .account-role span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.roster-load {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.roster-load-text {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-800);
-}
-.roster-load-text span {
-  font-weight: 500;
-  color: var(--ink-muted);
-}
-.roster-bar {
-  position: relative;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: var(--surface-field);
-}
-.roster-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: var(--gradient-primary);
-  transition: width var(--move-slow);
-}
-.roster-full {
-  background: linear-gradient(90deg, #f0a24a, #d98324);
-}
-
-@media (max-width: 1199px) {
-  .accounts-head.roster-head,
-  .account-row.roster-row {
-    grid-template-columns: minmax(0, 1fr) 140px 170px;
-  }
-  .accounts-head.roster-head > :nth-child(3),
-  .roster-row > :nth-child(3) {
-    display: none;
-  }
-}
-@media (max-width: 767px) {
-  .roster-page {
-    height: auto;
-  }
-  /* The clinician, then whether they are on shift and their hours, then the
-     day's load: a phone showed only the load (audit 2026-10-05). */
-  .account-row.roster-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 10px;
-  }
-  .account-row.roster-row > :nth-child(2) {
-    display: block;
-    grid-column: 1;
-    grid-row: 2;
-    align-self: center;
-  }
-  .account-row.roster-row > .account-role {
-    display: block;
-    grid-column: 2;
-    grid-row: 2;
-    text-align: right;
-  }
-  .account-row.roster-row > .roster-load {
-    grid-column: 1 / -1;
-    grid-row: 3;
-  }
-}
 
 /* The queue and requests (Queue.tsx, Requests.tsx). */
 .queue-live-title {

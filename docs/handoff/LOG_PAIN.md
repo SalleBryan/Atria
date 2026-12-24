@@ -234,3 +234,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/desk-booking`, web only. The page is redesigned and speaks French and Pidgin; no route, rule or permission changed. `WeekSlots` takes an optional `none`, which this page uses to say why a week is empty and turn to the next; the Move dialog and Requests look as before.
 - A booking whose answer was lost used to say "Nothing was booked", which was not known. It now says so and can be sent again safely.
 - Checked: the full web set, 12 sizes, French on 3, Pidgin on 1, and the empty and failed states. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.
+
+## 2026-12-24 (the roster)
+- Branch `feat/roster`, web only. `/console/roster` in the new design: day tiles, a card for each doctor with their hours, time off and visits drawn to one scale, and what can be done from there. English, French and Pidgin. It reads the roster again every minute.
+- Rules moved to `staff/rosterView.ts` with tests; `UnitBoard.tsx` and `HospitalDay.tsx` import from there now. No server change.
+- Next: availability, then requests, each on its own after the owner's notes.

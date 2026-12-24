@@ -1,0 +1,301 @@
+/*
+ * The roster (staff/Roster.tsx). The head, day tiles, tabs, blue card and
+ * facts are desk.css's; here is a doctor's card with their day drawn on it.
+ */
+
+.rs {
+  --rs-who: 250px;
+  --rs-load: 130px;
+}
+.rs .desk-cols {
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+.rs .desk-next h2 {
+  text-wrap: wrap;
+}
+.rs .desk-next .care-actions {
+  align-self: stretch;
+}
+.rs .desk-next .care-action {
+  flex: 1 0 auto;
+}
+.rs-line {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+.rs .desk-bar .people-search {
+  flex: 0 1 320px;
+  margin: 0;
+}
+.rs-cards {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 12px;
+  align-content: start;
+  min-height: 0;
+  margin: -4px -10px;
+  padding: 4px 10px 20px;
+  overflow-y: auto;
+  list-style: none;
+}
+.rs-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px calc(var(--rs-who) - 56px) minmax(0, 1fr) var(--rs-load);
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 92px;
+  padding: 14px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 19px;
+  text-align: left;
+  color: var(--ink-650);
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    box-shadow var(--fade-fast);
+}
+.rs-card:hover {
+  box-shadow: 0 12px 26px -12px rgba(16, 42, 94, 0.34);
+}
+.rs-card:active {
+  border-radius: 16px;
+}
+.rs-card-on,
+.rs-card-on:hover {
+  box-shadow: 0 0 0 2px var(--blue-700);
+}
+.rs-card b {
+  color: var(--ink-primary);
+}
+.rs-card .unit-face {
+  grid-row: 1 / 3;
+}
+.rs-card-away .unit-face {
+  color: var(--ink-650);
+  background: var(--care-ground);
+}
+.rs-who {
+  display: grid;
+  align-self: end;
+  min-width: 0;
+}
+.rs-who b {
+  font-size: 15.5px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.rs-card .desk-standing {
+  grid-row: 2;
+  grid-column: 2;
+  justify-self: start;
+  align-self: start;
+  padding: 3px 10px;
+}
+.rs-day {
+  display: grid;
+  grid-row: 1 / 3;
+  grid-column: 3;
+  gap: 8px;
+  min-width: 0;
+}
+.rs-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rs-load {
+  display: grid;
+  grid-row: 1 / 3;
+  grid-column: 4;
+  gap: 8px;
+  padding-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.rs-load-words {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+.rs-load .unit-load {
+  grid-column: 1;
+  height: 14px;
+  border-radius: 7px;
+}
+.rs-load .unit-load > span {
+  border-radius: 7px;
+}
+.rs-go {
+  display: none;
+}
+
+/* A day, drawn to the hours every doctor's day shares. */
+.rs-lane {
+  position: relative;
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--care-ground);
+}
+.rs-lane > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.rs-works {
+  border-radius: 7px;
+  background: #8db4f8;
+}
+.rs-card-on .rs-works {
+  background: var(--blue-700);
+}
+/* Time taken out of the day is a gap in it, not another colour to learn. */
+.rs-off {
+  border: solid #ffffff;
+  border-width: 0 3px;
+  background: repeating-linear-gradient(135deg, #c9d3e6 0 3px, #ffffff 3px 7px);
+}
+.rs-lane > .rs-at {
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--care-navy);
+}
+.rs-hours {
+  flex: none;
+  padding: 0 calc(20px + var(--rs-load) + 12px) 0 calc(20px + var(--rs-who) + 12px);
+  margin-bottom: -6px;
+}
+.rs-lane-room {
+  position: relative;
+  display: block;
+  height: 18px;
+}
+.rs-lane-room > span {
+  position: absolute;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-650);
+}
+.rs .account-change.rs-quiet {
+  color: var(--ink-650);
+  background: var(--care-ground);
+}
+
+/* A narrower list: the status leaves the name's column for the card's corner. */
+@container (max-width: 700px) {
+  .rs-hours {
+    display: none;
+  }
+  .rs-card {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 14px 12px;
+    padding: 16px 18px 18px;
+  }
+  .rs-card .unit-face {
+    grid-row: 1;
+  }
+  .rs-who {
+    align-self: center;
+  }
+  .rs-card .desk-standing {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: center;
+    padding: 6px 12px;
+  }
+  .rs-day,
+  .rs-load {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  .rs-load:empty {
+    display: none;
+  }
+  .rs-load .unit-load,
+  .rs-lane {
+    height: 10px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .rs .desk-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 34%);
+  }
+}
+/* An upright tablet: the doctor chosen over the list, whose rows keep their size. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .rs .desk-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .rs {
+    --rs-who: 220px;
+  }
+  .rs .desk-next {
+    min-height: 0;
+    padding: 22px 26px 24px;
+  }
+  .rs .desk-bar .people-search {
+    flex-basis: 240px;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  .rs-now {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 18px 20px;
+    border-radius: 24px;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 25px;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    background: linear-gradient(150deg, #123a8c 0%, #2c63de 58%, #4a83f0 100%);
+  }
+  .rs-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .rs-dot-on {
+    background: #6ee7a8;
+  }
+  .rs .people-search {
+    margin: 0;
+  }
+  .rs-cards {
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .people-sheet .desk-facts > div {
+    background: var(--care-ground);
+  }
+}

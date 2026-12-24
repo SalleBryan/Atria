@@ -86,13 +86,13 @@ Backend: `ruff check spec backend`, `ruff format --check spec backend`, `cd back
 
 Gotchas (Windows, Git Bash, OneDrive):
 - Quote every path with spaces. Use the repo `.venv`; put `.venv/Scripts` first on PATH before `cdk synth` or it uses the wrong Python.
-- CI uses npm (`package-lock.json`). `package.json` may show a local `packageManager` reorder from a pnpm tool: do not commit it.
+- The web client has one lock file, `web/pnpm-lock.yaml`, and CI and the deployment install from it: in `web/`, `pnpm install --frozen-lockfile`. Never run `npm install` there. `exceljs` is held to a safe `unzipper` and `uuid` under `pnpm.overrides` in `package.json`.
 - Vite on OneDrive can serve stale files after multi-step edits: touch the files and reload.
 - Preview without credentials: `http://localhost:5173/__preview?as=patient|receptionist|clinician|manager|admin` (mock API in `web/src/dev/mockApi.ts`, state resets on reload). The mock unit has no queue.
 - Prefer DOM measurements over screenshots; screenshots catch animations mid-flight. Use real pointer clicks to test overlays.
 - Set `MSYS_NO_PATHCONV=1` for `/aws/lambda/...` log commands.
 
-## 8. Current state (updated 2026-12-24, pain lane, requests)
+## 8. Current state (updated 2026-12-24, pain lane, security updates)
 
 - **Patient console and every user's menu (branch `feat/patient-home-redesign`; ADR 0025).** The owner asked for a calmer design with the landing page as the reference: no greeting on any screen, patterns people know from phone apps, and clearly different phone and web layouts. Pages are redesigned one at a time and wait for the owner's notes. Done: patient Home, the menus of all users, Account for all users. Next: the receptionist's dashboard.
   - Account, language and Sign out sit at the base of the menu (`components/MenuBase.tsx`). On phones the bar shows up to four places and Account; the rest is under More; language and Sign out are inside Account.

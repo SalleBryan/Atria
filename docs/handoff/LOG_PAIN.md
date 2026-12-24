@@ -260,3 +260,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Fixed for every blue card, the booking page's included: an error on it was red on blue and could not be read.
 - `useLive` also gives `refresh`, which reads again without emptying the page.
 - Checked: the full web set, 12 sizes, French on 3, Pidgin on 1, every empty and failed state. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.
+
+## 2026-12-24 (security alerts)
+- Branch `fix/security-alerts`. vite 8.3.7, unzipper 0.12.5, dompurify 3.5.0, fast-xml-parser 5.12.1, ws 8.23.0, parse5 8.1.1: each the first fixed version. `pnpm audit` finds nothing.
+- `exceljs` asks for an older unzipper, so it is overridden. The app never unzips with it: it only writes workbooks, and reads imports with SheetJS.
+- One lock file: `web/package-lock.json` is gone, and CI and the deployment install with pnpm, so Dependabot's web pull requests can pass on their own.

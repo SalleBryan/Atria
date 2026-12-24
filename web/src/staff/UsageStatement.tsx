@@ -1,134 +1,136 @@
 /**
  * The month's message usage (ADR 0031): how many messages went out, by unit,
- * kind, channel and what became of them. Counts only. No price, and nothing
- * here claims what messaging saved (FR-MSR-04).
+ * kind, channel and what became of them, and the same as a file. Counts only.
+ * No price, and nothing here claims what messaging saved (FR-MSR-04).
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
-import { api } from "../api/client";
-import { Notice } from "../components/controls";
+import { RippleButton } from "../components/controls";
+import { EmptyState } from "../components/EmptyState";
+import { Building, Chart, Download, Mail } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { SelectMenu } from "../components/Pickers";
-import { useStaffData } from "./data";
-import { sentence } from "./labels";
+import { useTier } from "../layout/fit";
+import { dayShort } from "../patient/homeText";
+import { TENANT } from "../tenant";
+import { saveCsv } from "../utils/export/csv";
+import { fileName } from "../utils/export/tokens";
+import { noonOf, today, useStaffData } from "./data";
+import { Bars, Broken, PageHead, Said, useAddress } from "./logParts";
+import { Outcomes, useParts } from "./messageCharts";
+import { type Usage, usageBy } from "./messageView";
+import { useLive } from "./useLive";
 
-interface Usage {
-  month: string;
-  from: string;
-  to: string;
-  messages: number;
-  lines: { clinicId: string; kind: string; channel: string; state: string; count: number }[];
-  byKind: Record<string, number>;
-  byChannel: Record<string, number>;
-  byState: Record<string, number>;
-}
+/** This month and the ones before it that are offered. */
+const MONTHS = 3;
+const SLOW = { every: 5 * 60_000 };
+/** What the log says for a message that belongs to no unit. */
+const NO_UNIT = "-";
 
-const KIND: Record<string, string> = {
-  BOOKING_CONFIRMATION: "Booking confirmed",
-  BOOKING_CANCELLATION: "Visit cancelled",
-  APPOINTMENT_REMINDER: "Reminder",
-  BOOKING_RESCHEDULED: "Visit moved",
-  BOOKING_DISRUPTED: "Visit disrupted",
-  QUEUE_MOVED: "Queue moved",
-  BOOKING_DECLINED: "Request declined",
-  TICKET_CONFIRMATION: "Queue ticket",
-  EARLY_CALL_INVITE: "Early call invitation",
-};
-const CHANNEL: Record<string, string> = { SMS: "Text message", EMAIL: "Email", VOICE: "Voice call" };
-const STATE: Record<string, string> = { SENT: "Sent", DELIVERED: "Delivered", FAILED: "Failed", CANCELLED: "Cancelled" };
-
-/** This month and the two before it, newest first, as YYYY-MM. */
-function recentMonths(): { id: string; label: string }[] {
-  const now = new Date();
-  return [0, 1, 2].map((back) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
-    return {
-      id: d.toISOString().slice(0, 7),
-      label: new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(d),
-    };
+function monthsBack(lng: string): { id: string; label: string }[] {
+  const [year, month] = today().split("-").map(Number) as [number, number];
+  const named = new Intl.DateTimeFormat(lng === "fr" ? "fr-FR" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return Array.from({ length: MONTHS }, (_, back) => {
+    const first = new Date(Date.UTC(year, month - 1 - back, 1));
+    return { id: first.toISOString().slice(0, 7), label: named.format(first) };
   });
 }
 
-export function UsageStatement() {
-  const months = useMemo(recentMonths, []);
+export function UsageStatement({ views }: { views: ReactNode }) {
+  const { t, i18n } = useTranslation("messages");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const phone = useTier() === "mobile";
   const { state: directory } = useStaffData();
-  const [month, setMonth] = useState(months[0]?.id ?? "");
-  const [found, setFound] = useState<Usage | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const { params, go } = useAddress();
+  const months = useMemo(() => monthsBack(lng), [lng]);
+  const month = months.find((m) => m.id === params.get("month")) ?? months[0]!;
+  const { live, again } = useLive<Usage>(`/messages/usage?month=${month.id}`, SLOW);
+  const found = live.status === "ready" ? live.data : null;
+  const parts = useParts();
 
-  useEffect(() => {
-    let live = true;
-    setFound(null);
-    api<Usage>(`/messages/usage?month=${month}`)
-      .then((data) => {
-        if (!live) return;
-        setFound(data);
-        setFailure(null);
-      })
-      .catch(
-        (error: unknown) => live && setFailure(error instanceof Error ? sentence(error.message) : "The statement could not be loaded."),
-      );
-    return () => {
-      live = false;
-    };
-  }, [month]);
+  const clinics = directory.status === "ready" ? directory.data.clinics : [];
+  const unitName = (id: string) => clinics.find((c) => c.clinicId === id)?.name ?? (id === NO_UNIT ? t("usage.noUnit") : id);
+  const kindName = (id: string) => t(`kind.${id}`, { defaultValue: id });
+  const channelName = (id: string) => t(`channel.${id}`, { defaultValue: id });
+  const rows = (key: "clinicId" | "kind" | "channel", label: (id: string) => string) =>
+    usageBy(found?.lines ?? [], key).map((row) => ({ id: row.id, label: label(row.id), parts: parts(row.counts) }));
+  const counts = { DELIVERED: 0, SENT: 0, FAILED: 0, CANCELLED: 0 };
+  for (const { counts: some } of usageBy(found?.lines ?? [], "channel"))
+    for (const id of Object.keys(counts) as (keyof typeof counts)[]) counts[id] += some[id];
 
-  const names = Object.fromEntries((directory.status === "ready" ? directory.data.clinics : []).map((c) => [c.clinicId, c.name]));
-  const perUnit: Record<string, number> = {};
-  for (const line of found?.lines ?? []) perUnit[line.clinicId] = (perUnit[line.clinicId] ?? 0) + line.count;
+  const save = () => {
+    if (!found) return;
+    saveCsv(
+      (["unit", "kind", "channel", "state", "count"] as const).map((id) => t(`usage.file.${id}`)),
+      found.lines.map((l) => [
+        unitName(l.clinicId),
+        kindName(l.kind),
+        channelName(l.channel),
+        t(`state.${l.state}`, { defaultValue: l.state }),
+        l.count,
+      ]),
+      fileName([TENANT.name, t("usage.file.name"), month.label], "csv"),
+    );
+  };
 
   return (
     <>
-      <SelectMenu label="Month" value={month} width={220} options={months} onChange={setMonth} />
-      {failure && <Notice tone="error">{failure}</Notice>}
-      {!found && !failure && <LoadingPane label="Loading the statement" />}
-      {found && (
-        <>
-          <section className="reports-tiles" aria-label="Usage in numbers">
-            <div className="glass reports-tile reports-tile-accent">
-              <span className="reports-tile-label">Messages</span>
-              <span className="reports-tile-value">{found.messages}</span>
-            </div>
-            {Object.entries(found.byState).map(([state, n]) => (
-              <div key={state} className="glass reports-tile">
-                <span className="reports-tile-label">{STATE[state] ?? state}</span>
-                <span className="reports-tile-value">{n}</span>
-              </div>
-            ))}
+      <PageHead
+        title={t("title")}
+        views={views}
+        step={
+          <SelectMenu
+            className="log-pick"
+            label={t("month")}
+            value={month.id}
+            width={220}
+            options={months}
+            onChange={(id) => go({ month: id === months[0]?.id ? null : id })}
+          />
+        }
+        corner={
+          Boolean(found?.messages) && (
+            <RippleButton className="desk-book" aria-label={t("usage.save")} onClick={save}>
+              <Download size={18} />
+              {t(phone ? "usage.saveShort" : "usage.save")}
+            </RippleButton>
+          )
+        }
+      />
+      {live.status === "loading" ? (
+        <LoadingPane label={t("usage.loading")} />
+      ) : !found ? (
+        <Broken icon={Chart} title={t("usage.broken")} again={again} />
+      ) : !found.messages ? (
+        <EmptyState
+          icon={Chart}
+          title={t("usage.none", { month: month.label })}
+          body={t("usage.noneBody")}
+          points={[
+            { icon: Building, text: t("usage.byUnit") },
+            { icon: Mail, text: t("usage.byKind") },
+          ]}
+        />
+      ) : (
+        <div className="log-cols">
+          <aside className="log-aside" aria-label={t("summary")}>
+            <Said over={month.label} title={t("usage.total", { count: found.messages })}>
+              <p className="care-who">
+                {t("usage.range", { from: dayShort(noonOf(found.from), lng), to: dayShort(noonOf(found.to), lng) })}
+              </p>
+              <p className="care-where">{t("usage.basis")}</p>
+            </Said>
+            <Outcomes counts={counts} title={t("chart.outcomes")} />
+          </aside>
+          <section className="log-main log-scroll" aria-label={t("view.usage")}>
+            <Bars title={t("usage.byUnit")} note={t("chart.kindsNote")} rows={rows("clinicId", unitName)} />
+            <Bars title={t("usage.byKind")} note={t("chart.kindsNote")} rows={rows("kind", kindName)} />
+            <Bars title={t("usage.byChannel")} note={t("chart.kindsNote")} rows={rows("channel", channelName)} />
           </section>
-          <div className="reports-cols">
-            <Breakdown title="By kind" rows={found.byKind} labels={KIND} />
-            <Breakdown title="By channel" rows={found.byChannel} labels={CHANNEL} />
-            <Breakdown title="By unit" rows={perUnit} labels={names} />
-          </div>
-          <p className="availability-note">
-            Counted from {found.from} to {found.to}, once each, in the state they ended in. Messages still waiting to go are not counted
-            yet. These are counts, not charges.
-          </p>
-        </>
+        </div>
       )}
     </>
-  );
-}
-
-function Breakdown({ title, rows, labels }: { title: string; rows: Record<string, number>; labels: Record<string, string> }) {
-  const entries = Object.entries(rows);
-  return (
-    <section className="glass availability-card" aria-label={title}>
-      <h2>{title}</h2>
-      {entries.length ? (
-        <dl className="reports-list">
-          {entries.map(([id, n]) => (
-            <div key={id}>
-              <dt>{labels[id] ?? (id === "-" ? "No unit" : id)}</dt>
-              <dd>{n}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="today-empty">No messages in this month.</p>
-      )}
-    </section>
   );
 }

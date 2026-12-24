@@ -1,55 +1,45 @@
 /**
  * The audit log (FR-ADM-04, FR-ADM-05): every time staff opened or changed a
- * patient's record, and every other privileged change, newest first. A tenant
- * administrator sees every unit; a unit manager sees their own. The API
- * decides that too (audit.read).
+ * patient's record, and every other privileged change. A tenant administrator
+ * reads every unit's; a unit manager their own. The API decides that too
+ * (audit.read).
  *
- * Built from Staff accounts' parts: the same header, card, column heads,
- * rows, chip row and filter menu, so it reads as the same console. The chip
- * row picks the period; who acted, what they did and whether it was a read
- * or a change sit in the menu under "More".
+ * Two views. The log is every action, newest first, under the day it happened,
+ * each on its own card as a sentence: who did what, to what, when. The week's
+ * changes are the visits staff moved or cancelled, by person (FR-STF-13); a
+ * unit manager opens on those.
  *
- * A row says how many patients an action touched, never who they were: the
+ * A card says how many patients an action touched, never who they were: the
  * console shows aggregates by default (FR-ADM-05). The export names each
  * patient record, and exporting is itself recorded.
  */
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
 
-import { api, apiFile } from "../api/client";
+import { apiFile } from "../api/client";
 import { useSession } from "../auth/session";
-import { Notice } from "../components/controls";
-import { LoadingRow } from "../components/LoadingPane";
+import { RippleButton } from "../components/controls";
+import { EmptyState } from "../components/EmptyState";
+import { Alert, Calendar, Download, Eye, Pencil, Search, Shield } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
-import { ChipRow, FilterMenu, type FilterOption } from "../components/FilterMenu";
-import { ChevronLeft, ChevronRight, Download, Shield } from "../components/icons";
+import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
-import { initials } from "../patient/data";
-import { roleOf, useStaffData } from "./data";
+import { SelectMenu } from "../components/Pickers";
+import { useTier } from "../layout/fit";
+import { clock, initials } from "../patient/data";
+import { dayShort } from "../patient/homeText";
+import { actionKey, type AuditEntry, byDay, subjectName } from "./auditView";
+import { mondayOf, noonOf, isDate, roleOf, shiftDate, today, useStaffData } from "./data";
 import { sentence } from "./labels";
+import { Bars, Broken, PageHead, Said, Stepper, useAddress, Views } from "./logParts";
 import { Snackbar } from "./Snackbar";
+import { useLive } from "./useLive";
 
-export interface AuditEntry {
-  auditEntryId: string;
-  occurredAt: string;
-  actorPersonId: string;
-  actorName: string;
-  actorRole: string | null;
-  action: string;
-  kind: "READ" | "WRITE";
-  subjectType: string;
-  subjectId: string;
-  clinicId: string | null;
-  patientCount: number;
-  reason: string | null;
-  flags: string[];
-  source: { ip: string };
-}
+export type { AuditEntry } from "./auditView";
 
 interface Page {
-  from: string;
-  to: string;
   count: number;
   nextCursor: string | null;
   entries: AuditEntry[];
@@ -57,7 +47,7 @@ interface Page {
   actions: string[];
 }
 
-/** What each recorded action is called here. An action not listed shows its own name. */
+/** Each recorded action in English, for the overview when its own words lack one. */
 export const ACTION_LABEL: Record<string, string> = {
   "appointment.read": "Opened a visit",
   "appointment.create": "Booked a visit",
@@ -104,120 +94,105 @@ export const ACTION_LABEL: Record<string, string> = {
   "audit.export": "Exported the audit log",
 };
 
-const SUBJECT_LABEL: Record<string, string> = {
-  APPOINTMENT: "Visit",
-  CLINIC: "Unit day list",
-  CLINICIAN: "Clinician",
-  STAFF: "Staff account",
-  AUDIT_LOG: "Audit log",
-  PATIENT: "Patient record",
-  REGISTER: "Patient register",
-  SESSION: "Queue session",
-  TENANT: "Hospital settings",
-  APPOINTMENT_TYPE: "Visit type",
-  FEE_BAND: "Fee",
-  INTAKE_FORM: "Intake form",
-};
+const VIEWS = ["log", "changes"] as const;
+type View = (typeof VIEWS)[number];
+/** The periods offered, in days; the service reads 31 at most (data/audit.MAX_DAYS). */
+const PERIODS = ["1", "7", "31"];
+const PERIOD = "7";
+const KINDS = ["all", "READ", "WRITE"] as const;
+const ANY = "all";
+const SLOW = { every: 5 * 60_000 };
 
-const ROLE_NAME: Record<string, string> = {
-  RECEPTIONIST: "Receptionist",
-  CLINICIAN: "Clinician",
-  CLINIC_MANAGER: "Unit manager",
-  TENANT_ADMIN: "Administrator",
-};
-
-const FLAG_LABEL: Record<string, string> = {
-  POTENTIAL_SELF_BENEFIT: "Near their own visit",
-};
-
-/** Today is the row's first chip, the one a chip row calls "all". */
-const PERIODS: FilterOption[] = [
-  { id: "7", label: "Last 7 days" },
-  { id: "31", label: "Last 31 days" },
-];
-
-const KINDS: FilterOption[] = [
-  { id: "READ", label: "Patient data opened" },
-  { id: "WRITE", label: "Changes" },
-];
-
-function day(offset: number) {
-  const date = new Date(Date.now());
-  date.setUTCDate(date.getUTCDate() - offset);
+/** The service counts an audit day in UTC. */
+function utcDay(back: number) {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - back);
   return date.toISOString().slice(0, 10);
 }
 
-const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-
-function patients(count: number) {
-  if (!count) return "No patient data";
-  return count === 1 ? "1 patient" : `${count} patients`;
-}
+const faceOf = (name: string) => {
+  const [given, ...rest] = name.split(" ");
+  return initials(given, rest.join(" ")) || "?";
+};
 
 export function AuditLog() {
+  const { t } = useTranslation("audit");
   const { state } = useSession();
-  const { state: directory } = useStaffData();
-  const role = state.status === "signed-in" ? roleOf(state.me) : null;
-  const allowed = role === "TENANT_ADMIN" || role === "CLINIC_MANAGER";
+  const { params, go } = useAddress();
+  if (state.status !== "signed-in") return null;
+  const role = roleOf(state.me);
+  if (role !== "TENANT_ADMIN" && role !== "CLINIC_MANAGER") return <Navigate to="/console" replace />;
+  const admin = role === "TENANT_ADMIN";
+  const first: View = admin ? "log" : "changes";
+  const view = VIEWS.find((id) => id === params.get("view")) ?? first;
+  const views = (
+    <Views
+      label={t("views")}
+      options={VIEWS.map((id) => ({ id, label: t(`view.${id}`) }))}
+      value={view}
+      onChange={(id) => go({ view: id === first ? null : id })}
+    />
+  );
+  return (
+    <div className={`desk unit log${admin ? " hospital" : ""}`}>
+      {view === "changes" ? <WeekChanges views={views} /> : <FullLog admin={admin} own={state.me.clinicId ?? null} views={views} />}
+    </div>
+  );
+}
 
-  const [period, setPeriod] = useState<string | null>("7");
-  const [actor, setActor] = useState<string | null>(null);
-  const [action, setAction] = useState<string | null>(null);
-  const [kind, setKind] = useState<string | null>(null);
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const [page, setPage] = useState<(Page & { at: number }) | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
-  // A unit manager opens on the week's changes (FR-STF-13); an administrator on the log.
-  const [view, setView] = useState<"changes" | "log">(role === "CLINIC_MANAGER" ? "changes" : "log");
-  const more = useRef<HTMLButtonElement>(null);
+/** An action in words, with the unit, clinician or visit type it touched where that is known. */
+function useDid() {
+  const { t } = useTranslation("audit");
+  const { state } = useStaffData();
+  const places = state.status === "ready" ? state.data : undefined;
+  const did = (action: string, subject?: Pick<AuditEntry, "subjectType" | "subjectId">) => {
+    const name = subject && subjectName(subject, places);
+    return t(`did.${actionKey(action)}`, { name, context: name ? "named" : undefined, defaultValue: action });
+  };
+  return { t, places, did };
+}
 
-  const ask = new URLSearchParams({ from: day(Number(period ?? "1") - 1), to: day(0) });
+function FullLog({ admin, own, views }: { admin: boolean; own: string | null; views: ReactNode }) {
+  const { t, places, did } = useDid();
+  const { i18n } = useTranslation();
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const tier = useTier();
+  const phone = tier === "mobile";
+  const wide = tier === "desktop";
+  const { params, go } = useAddress();
+
+  const period = PERIODS.find((id) => id === params.get("days")) ?? PERIOD;
+  const kind = KINDS.find((id) => id === params.get("kind")) ?? ANY;
+  const actor = params.get("who");
+  const action = params.get("did");
+  const ask = new URLSearchParams({ from: utcDay(Number(period) - 1), to: utcDay(0) });
   if (actor) ask.set("actor", actor);
   if (action) ask.set("action", action);
-  if (kind) ask.set("kind", kind);
+  if (kind !== ANY) ask.set("kind", kind);
   const filters = ask.toString();
 
-  useEffect(() => setCursors([null]), [filters]);
-
+  // Each page's cursor, so a page can be gone back to. Another filter starts again.
+  const [walk, setWalk] = useState<{ filters: string; cursors: string[] }>({ filters, cursors: [] });
+  const cursors = walk.filters === filters ? walk.cursors : [];
+  const cursor = cursors.at(-1);
+  const { live, again } = useLive<Page>(
+    `/audit?${filters}&limit=${PAGE_ROWS}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    SLOW,
+  );
+  const page = live.status === "ready" ? live.data : null;
+  // The names and actions to choose from stay while the next page is read.
+  const [known, setKnown] = useState<Pick<Page, "actors" | "actions">>({ actors: [], actions: [] });
   useEffect(() => {
-    if (!allowed) return;
-    let live = true;
-    const paged = new URLSearchParams(filters);
-    paged.set("limit", String(PAGE_ROWS));
-    const cursor = cursors[cursors.length - 1];
-    if (cursor) paged.set("cursor", cursor);
-    setLoading(true);
-    api<Page>(`/audit?${paged}`)
-      .then((found) => {
-        if (!live) return;
-        setPage({ ...found, at: cursors.length - 1 });
-        setFailure(null);
-      })
-      .catch((error: unknown) => live && setFailure(error instanceof Error ? sentence(error.message) : "The log could not be loaded."))
-      .finally(() => live && setLoading(false));
-    return () => {
-      live = false;
-    };
-  }, [allowed, filters, cursors]);
+    if (page) setKnown({ actors: page.actors, actions: page.actions });
+  }, [page]);
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (cursors.length) top.current?.scrollIntoView?.({ block: "start" });
+  }, [cursors.length]);
 
-  if (state.status !== "signed-in") return null;
-  if (!allowed) return <Navigate to="/console" replace />;
-
-  const clinics = directory.status === "ready" ? directory.data.clinics : [];
-  const clinicName = (id: string | null) => clinics.find((c) => c.clinicId === id)?.name;
-  const entries = page?.entries ?? [];
-  const first = (page?.at ?? 0) * PAGE_ROWS + 1;
-  const pages = page ? Math.max(1, Math.ceil(page.count / PAGE_ROWS)) : 1;
-  const actorOptions: FilterOption[] = (page?.actors ?? []).map((a) => ({ id: a.personId, label: a.name }));
-  const actionOptions: FilterOption[] = (page?.actions ?? []).map((id) => ({ id, label: ACTION_LABEL[id] ?? id }));
-  const menuFilters = [actor, action, kind].filter(Boolean).length;
-  const flagged = entries.filter((e) => e.flags.length).length;
-
-  const download = async () => {
+  const [exporting, setExporting] = useState(false);
+  const [told, setTold] = useState<string | null>(null);
+  const save = async () => {
     setExporting(true);
     try {
       const file = await apiFile(`/audit/export?${filters}`);
@@ -226,182 +201,193 @@ export function AuditLog() {
       link.download = file.name ?? "Atria Audit log.csv";
       link.click();
       URL.revokeObjectURL(link.href);
-      setSaid("Export downloaded. The export is recorded in the log.");
+      setTold(t("export.done"));
     } catch (error) {
-      setSaid(error instanceof Error ? sentence(error.message) : "The export could not be made.");
+      setTold(error instanceof Error ? sentence(error.message) : t("export.failed"));
     } finally {
       setExporting(false);
     }
   };
 
-  const tabs = (
-    <div className="segmented settings-tabs" role="tablist" aria-label="Audit">
-      {(
-        [
-          ["changes", "This week's changes"],
-          ["log", "Full log"],
-        ] as const
-      ).map(([id, label]) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={view === id}
-          className={`segment${view === id ? " segment-on" : ""}`}
-          onClick={() => setView(id)}
-        >
-          {label}
-        </button>
+  const narrowed = Boolean(actor || action || kind !== ANY);
+  const at = cursors.length;
+  const unitName = (id: string | null) => places?.clinics.find((c) => c.clinicId === id)?.name;
+  const flagged = (page?.entries ?? []).filter((e) => e.flags.length).length;
+  const dayName = (day: string) =>
+    day === today()
+      ? t("today")
+      : day === shiftDate(today(), -1)
+        ? t("yesterday", { day: dayShort(noonOf(day), lng) })
+        : dayShort(noonOf(day), lng);
+  const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+  const over = [admin ? t("every") : (unitName(own) ?? t("yours")), t("period.days", { count: Number(period) })].join(", ");
+  const rules = (
+    <ul className="log-rules" aria-label={t("rules.title")}>
+      {(["kept", "counted", "exported"] as const).map((id) => (
+        <li key={id}>
+          <Shield size={18} />
+          {t(`rules.${id}`)}
+        </li>
       ))}
-    </div>
+    </ul>
   );
-  const heading = (
-    <header className="accounts-top">
-      <div>
-        <h1>Audit log</h1>
-        <p>
-          {role === "TENANT_ADMIN" ? "Every unit" : (clinicName(state.me.clinicId) ?? "Your unit")} · who opened or changed what, and when
-        </p>
-      </div>
-      {view === "log" && (
-        <button type="button" className="tonal-button audit-export" onClick={() => void download()} disabled={exporting || !page?.count}>
-          <Download size={16} />
-          {exporting ? <LoadingIndicator size={20} label="Exporting" /> : null}
-          {exporting ? "Exporting" : "Export CSV"}
-        </button>
-      )}
-    </header>
-  );
-
-  if (view === "changes") {
-    return (
-      <div className="accounts-page audit-page">
-        {heading}
-        {tabs}
-        <WeeklyChanges />
-      </div>
-    );
-  }
 
   return (
-    <div className="accounts-page audit-page">
-      {heading}
-      {tabs}
-
-      <p className="accounts-banner">
-        <Shield size={18} />
-        Entries cannot be edited or deleted. Rows count the patients an action touched; the export names their records and is itself
-        recorded.
-      </p>
-
-      <div className="accounts-filters">
-        <ChipRow
-          variant="week"
-          label="Period"
-          options={PERIODS}
-          value={period}
-          onChange={setPeriod}
-          allLabel="Today"
-          onMore={() => setMenuOpen(true)}
-          moreActive={menuFilters}
-          moreRef={more}
-          moreAlways
-        />
-        <span className="accounts-count" aria-live="polite">
-          {page ? (page.count === 1 ? "1 entry" : `${page.count} entries`) : ""}
-        </span>
-      </div>
-      <FilterMenu
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        anchor={more}
-        title="Filter the log"
-        sections={[
-          { id: "kind", label: "Kind", options: KINDS, value: kind, onChange: setKind, allLabel: "Everything" },
-          { id: "actor", label: "Who", options: actorOptions, value: actor, onChange: setActor, allLabel: "Anyone" },
-          { id: "action", label: "Action", options: actionOptions, value: action, onChange: setAction, allLabel: "Any action" },
-        ]}
-        // While a new filter is being counted, no number: the last one was for the old filter.
-        results={page && !loading ? (page.count === 1 ? "Show 1 entry" : `Show ${page.count} entries`) : "Show entries"}
-        onClear={() => {
-          setKind(null);
-          setActor(null);
-          setAction(null);
-        }}
+    <>
+      <PageHead
+        title={t("title")}
+        views={views}
+        step={
+          <SelectMenu
+            className="log-pick"
+            label={t("period.label")}
+            value={period}
+            width={220}
+            options={PERIODS.map((id) => ({ id, label: t("period.days", { count: Number(id) }) }))}
+            onChange={(id) => go({ days: id === PERIOD ? null : id })}
+          />
+        }
+        corner={
+          Boolean(page?.count) && (
+            <RippleButton className="desk-book" aria-label={t("export.do")} disabled={exporting} onClick={() => void save()}>
+              {exporting ? <LoadingIndicator size={20} label={t("export.busy")} /> : <Download size={18} />}
+              {t(phone ? "export.short" : "export.do")}
+            </RippleButton>
+          )
+        }
       />
-
-      <section className="glass accounts-card" aria-label="Audit entries" aria-busy={!page || undefined}>
-        {failure && <Notice tone="error">{failure} Check your connection and try again.</Notice>}
-        <div className="accounts-head audit-head" aria-hidden="true">
-          <span>WHO</span>
-          <span>ACTION</span>
-          <span>RECORD</span>
-          <span>WHEN</span>
-        </div>
-        <ul className={`accounts-rows${loading && page ? " accounts-rows-loading" : ""}`}>
-          {!page
-            ? [<LoadingRow key="loading" />]
-            : entries.map((entry, index) => {
-                const [given, ...rest] = entry.actorName.split(" ");
-                return (
-                  <li key={entry.auditEntryId} className="account-row audit-row" style={{ "--i": index } as CSSProperties}>
-                    <span className="account-who">
-                      <span
-                        className={`account-avatar${entry.actorRole === "TENANT_ADMIN" ? " account-avatar-admin" : ""}`}
-                        aria-hidden="true"
-                      >
-                        {initials(given, rest.join(" ")) || "?"}
-                      </span>
-                      <span className="account-text">
-                        <span className="account-name">{entry.actorName}</span>
-                        <span className="account-sub">{ROLE_NAME[entry.actorRole ?? ""] ?? "Staff"}</span>
-                      </span>
-                    </span>
-                    <span className="audit-action">
-                      <span className="account-name">
-                        {ACTION_LABEL[entry.action] ?? entry.action}
-                        {entry.flags.map((flag) => (
-                          <span key={flag} className="chip chip-awaiting audit-flag">
-                            {FLAG_LABEL[flag] ?? flag}
+      <div className="log-cols">
+        <aside className="log-aside" aria-label={t("summary")}>
+          {page && page.count > 0 && (
+            <Said over={over} title={t("count", { count: page.count })}>
+              <p className="care-who">{flagged ? t("flaggedHere", { count: flagged }) : t("noneFlagged")}</p>
+              <p className="care-where">{t("said")}</p>
+            </Said>
+          )}
+          {wide && rules}
+        </aside>
+        <section className="log-main" aria-label={t("list")}>
+          <div className="desk-tabs log-tabs" role="group" aria-label={t("filters")} ref={top}>
+            {KINDS.map((id) => (
+              <RippleButton
+                key={id}
+                className={`desk-tab${kind === id ? " desk-tab-on" : ""}`}
+                aria-pressed={kind === id}
+                onClick={() => go({ kind: id === ANY ? null : id })}
+              >
+                {t(`kinds.${id}`)}
+              </RippleButton>
+            ))}
+            <SelectMenu
+              className="log-pick"
+              label={t("who.label")}
+              value={actor ?? ANY}
+              width={260}
+              options={[{ id: ANY, label: t("who.any") }, ...known.actors.map((a) => ({ id: a.personId, label: a.name }))]}
+              onChange={(id) => go({ who: id === ANY ? null : id })}
+            />
+            <SelectMenu
+              className="log-pick"
+              label={t("what.label")}
+              value={action ?? ANY}
+              width={300}
+              options={[{ id: ANY, label: t("what.any") }, ...known.actions.map((id) => ({ id, label: capital(did(id)) }))]}
+              onChange={(id) => go({ did: id === ANY ? null : id })}
+            />
+          </div>
+          {live.status === "loading" ? (
+            <LoadingPane label={t("loading")} />
+          ) : !page ? (
+            <Broken icon={Shield} title={t("broken")} again={again} />
+          ) : !page.entries.length ? (
+            narrowed ? (
+              <EmptyState icon={Search} title={t("noMatch.title")} body={t("noMatch.body")}>
+                <button type="button" className="account-change" onClick={() => go({ kind: null, who: null, did: null })}>
+                  {t("noMatch.do")}
+                </button>
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={Shield}
+                title={t("none.title")}
+                body={t("none.body")}
+                points={[
+                  { icon: Eye, text: t("none.read") },
+                  { icon: Pencil, text: t("none.write") },
+                ]}
+              >
+                {period !== PERIODS.at(-1) && (
+                  <button type="button" className="account-change" onClick={() => go({ days: PERIODS.at(-1)! })}>
+                    {t("none.do", { count: Number(PERIODS.at(-1)) })}
+                  </button>
+                )}
+              </EmptyState>
+            )
+          ) : (
+            <>
+              <div className="log-scroll">
+                {byDay(page.entries).map(({ day, entries }) => (
+                  <section key={day} aria-label={dayName(day)}>
+                    <h2 className="log-day">{dayName(day)}</h2>
+                    <ul className="log-entries">
+                      {entries.map((e) => (
+                        <li key={e.auditEntryId} className="log-entry">
+                          <span className="unit-face" aria-hidden="true">
+                            {faceOf(e.actorName)}
                           </span>
-                        ))}
-                      </span>
-                      <span className="account-sub">
-                        {entry.reason ? `“${entry.reason}”` : entry.kind === "READ" ? "Read only" : "Change"}
-                      </span>
-                    </span>
-                    <span className="account-role audit-record">
-                      <span>{SUBJECT_LABEL[entry.subjectType] ?? entry.subjectType}</span>
-                      <span>{patients(entry.patientCount)}</span>
-                    </span>
-                    <span className="account-role audit-when">
-                      <span>{when.format(new Date(entry.occurredAt))}</span>
-                      <span>{entry.source.ip || "Unknown address"}</span>
-                    </span>
-                  </li>
-                );
-              })}
-          {page && !entries.length && <li className="today-empty">Nothing recorded for this period.</li>}
-        </ul>
-        <Pager
-          noun="entries"
-          first={first}
-          last={first + entries.length - 1}
-          total={page?.count ?? 0}
-          page={page?.at ?? 0}
-          pages={pages}
-          busy={loading}
-          hasNext={Boolean(page?.nextCursor)}
-          note={flagged ? `${flagged === 1 ? "1 entry" : `${flagged} entries`} on this page flagged for review` : undefined}
-          onPrevious={() => setCursors((c) => c.slice(0, -1))}
-          onNext={() => {
-            const next = page?.nextCursor;
-            if (next) setCursors((c) => [...c, next]);
-          }}
-        />
-      </section>
-      <Snackbar message={said} onDone={() => setSaid(null)} />
-    </div>
+                          <p className="log-sentence">
+                            <b>{e.actorName}</b> {t("sentence", { what: did(e.action, e), time: clock.time(e.occurredAt) })}
+                          </p>
+                          <span className={`desk-standing desk-standing-${e.kind === "READ" ? "neutral" : "booked"}`}>
+                            {t(`kind.${e.kind}`)}
+                          </span>
+                          {e.reason && <p className="log-reason">{t("reason", { reason: e.reason })}</p>}
+                          <p className="log-more">
+                            <span>{t(`role.${e.actorRole}`, { defaultValue: t("role.other") })}</span>
+                            {admin && unitName(e.clinicId) && <span>{unitName(e.clinicId)}</span>}
+                            <span>{e.patientCount ? t("patients", { count: e.patientCount }) : t("noPatients")}</span>
+                            <span>{e.source.ip ? t("from", { ip: e.source.ip }) : t("fromUnknown")}</span>
+                          </p>
+                          <Flags flags={e.flags} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+              {(at > 0 || page.nextCursor) && (
+                <Pager
+                  first={at * PAGE_ROWS + 1}
+                  last={at * PAGE_ROWS + page.entries.length}
+                  total={page.count}
+                  page={at}
+                  pages={Math.max(1, Math.ceil(page.count / PAGE_ROWS))}
+                  hasNext={Boolean(page.nextCursor)}
+                  onPrevious={() => setWalk({ filters, cursors: cursors.slice(0, -1) })}
+                  onNext={() => page.nextCursor && setWalk({ filters, cursors: [...cursors, page.nextCursor] })}
+                />
+              )}
+            </>
+          )}
+          {!wide && rules}
+        </section>
+      </div>
+      <Snackbar message={told} onDone={() => setTold(null)} />
+    </>
+  );
+}
+
+function Flags({ flags }: { flags: string[] }) {
+  const { t } = useTranslation("audit");
+  if (!flags.length) return null;
+  return (
+    <p className="hospital-flags">
+      {flags.map((flag) => (
+        <span key={flag} className="hospital-flag">
+          {t(`flag.${flag}`, { defaultValue: flag })}
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -415,124 +401,134 @@ interface ChangeGroup {
   changes: { auditEntryId: string; occurredAt: string; action: string; appointmentId: string; reason: string | null; flags: string[] }[];
 }
 
-interface Week {
-  week: string;
-  to: string;
-  actors: ChangeGroup[];
-  total: number;
-  flagged: number;
-}
-
-function monday(date: Date): string {
-  const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
-  return day.toISOString().slice(0, 10);
-}
-
 /**
- * Every reschedule and cancellation made by staff in a week, grouped by who
- * made them, flagged ones first (FR-STF-13). Read-only, from the audit trail.
+ * Every visit staff moved or cancelled in a week, by who did it, the flagged
+ * first (FR-STF-13). Read-only, from the audit trail.
  */
-function WeeklyChanges() {
-  const thisWeek = monday(new Date());
-  const [week, setWeek] = useState(thisWeek);
-  const [found, setFound] = useState<Week | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+function WeekChanges({ views }: { views: ReactNode }) {
+  const { t, did } = useDid();
+  const { i18n } = useTranslation();
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const { params, go } = useAddress();
+  const thisWeek = mondayOf(today());
+  const asked = params.get("week");
+  const week = isDate(asked) && asked < thisWeek ? mondayOf(asked) : thisWeek;
+  const toWeek = (day: string) => go({ week: mondayOf(day) >= thisWeek ? null : mondayOf(day) });
+  const { live, again } = useLive<{ actors: ChangeGroup[]; total: number; flagged: number }>(`/audit/changes?week=${week}`, SLOW);
+  const found = live.status === "ready" ? live.data : null;
   const pages = usePages(found?.actors ?? [], PAGE_ROWS, week);
-
-  useEffect(() => {
-    let live = true;
-    setFound(null);
-    api<Week>(`/audit/changes?week=${week}`)
-      .then((data) => live && setFound(data))
-      .catch((error: unknown) => live && setFailure(error instanceof Error ? sentence(error.message) : "The week could not be loaded."));
-    return () => {
-      live = false;
-    };
-  }, [week]);
-
-  const step = (days: number) => setWeek(new Date(Date.parse(`${week}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10));
-  const range = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  const range = t("week.range", { from: dayShort(noonOf(week), lng), to: dayShort(noonOf(shiftDate(week, 6)), lng) });
+  const text = week === thisWeek ? t("week.this") : dayShort(noonOf(week), lng);
 
   return (
-    <section className="glass accounts-card changes-card" aria-label="This week's changes">
-      <div className="settings-card-top">
-        <div className="changes-week">
-          <button type="button" className="square-button" aria-label="Previous week" onClick={() => step(-7)}>
-            <ChevronLeft size={16} />
+    <>
+      <PageHead
+        title={t("title")}
+        views={views}
+        step={
+          <Stepper
+            value={week}
+            last={thisWeek}
+            text={text}
+            words={{ back: t("week.back"), next: t("week.next"), pick: t("week.pick") }}
+            onBack={() => toWeek(shiftDate(week, -7))}
+            onNext={() => toWeek(shiftDate(week, 7))}
+            onPick={toWeek}
+          />
+        }
+      />
+      {live.status === "loading" ? (
+        <LoadingPane label={t("week.loading")} />
+      ) : !found ? (
+        <Broken icon={Calendar} title={t("week.broken")} again={again} />
+      ) : !found.actors.length ? (
+        <EmptyState icon={Calendar} title={t(week === thisWeek ? "week.none" : "week.noneThen")} body={t("week.noneBody")}>
+          <button type="button" className="account-change" onClick={() => toWeek(week === thisWeek ? shiftDate(week, -7) : thisWeek)}>
+            {t(week === thisWeek ? "week.before" : "week.now")}
           </button>
-          <span>
-            {range.format(new Date(`${week}T12:00:00Z`))} to {range.format(new Date(Date.parse(`${week}T12:00:00Z`) + 6 * 86400000))}
-          </span>
-          <button type="button" className="square-button" aria-label="Next week" disabled={week >= thisWeek} onClick={() => step(7)}>
-            <ChevronRight size={16} />
-          </button>
-        </div>
-        <p>
-          {found
-            ? `${found.total} ${found.total === 1 ? "change" : "changes"}${found.flagged ? `, ${found.flagged} flagged for review` : ""}`
-            : "Loading"}
-        </p>
-      </div>
-      {failure && <Notice tone="error">{failure}</Notice>}
-      <ul className="accounts-rows changes-list">
-        {!found ? (
-          <LoadingRow />
-        ) : found.actors.length ? (
-          pages.shown.map((group, index) => {
-            const [given, ...rest] = group.actorName.split(" ");
-            return (
-              <li key={group.actorPersonId} className="changes-group" style={{ "--i": index } as CSSProperties}>
-                <div className="account-who">
-                  <span className="account-avatar" aria-hidden="true">
-                    {initials(given, rest.join(" ")) || "?"}
-                  </span>
-                  <span className="account-text">
-                    <span className="account-name">{group.actorName}</span>
-                    <span className="account-sub">
-                      {ROLE_NAME[group.actorRole ?? ""] ?? "Staff"} · {group.reschedules} moved, {group.cancellations} cancelled
+        </EmptyState>
+      ) : (
+        <div className="log-cols">
+          <aside className="log-aside" aria-label={t("summary")}>
+            <Said over={range} title={t("week.total", { count: found.total })}>
+              <p className="care-who">{found.flagged ? t("week.flagged", { count: found.flagged }) : t("noneFlagged")}</p>
+              <p className="care-where">{t("week.said")}</p>
+            </Said>
+            {found.flagged > 0 && (
+              <p className="log-note">
+                <Alert size={18} />
+                {t("week.why")}
+              </p>
+            )}
+            <Bars
+              late
+              title={t("week.chart")}
+              note={t("week.chartNote")}
+              rows={found.actors.map((a) => ({
+                id: a.actorPersonId,
+                label: a.actorName,
+                parts: [
+                  { label: t("week.moved"), color: "var(--blue-700)", value: a.reschedules },
+                  { label: t("week.cancelled"), color: "#f59e0b", value: a.cancellations },
+                ],
+              }))}
+            />
+          </aside>
+          <section className="log-main" aria-label={t("view.changes")}>
+            <div className="log-scroll">
+              {pages.shown.map((group) => (
+                <section key={group.actorPersonId} aria-label={group.actorName}>
+                  <div className="log-person">
+                    <span className="unit-face" aria-hidden="true">
+                      {faceOf(group.actorName)}
                     </span>
-                  </span>
-                  {group.flagged > 0 && <span className="chip chip-awaiting">{group.flagged} flagged</span>}
-                </div>
-                <ol className="changes-rows">
-                  {group.changes.map((change) => (
-                    <li key={change.auditEntryId}>
-                      <span className="changes-when">{when.format(new Date(change.occurredAt))}</span>
-                      <span className="changes-what">
-                        {ACTION_LABEL[change.action] ?? change.action}
-                        {change.flags.map((flag) => (
-                          <span key={flag} className="chip chip-awaiting audit-flag">
-                            {FLAG_LABEL[flag] ?? flag}
-                          </span>
-                        ))}
-                      </span>
-                      <span className="changes-why">{change.reason ? `“${change.reason}”` : "No reason recorded"}</span>
-                      <Link className="link" to={`/console/visits/${change.appointmentId}`}>
-                        Open visit
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            );
-          })
-        ) : (
-          <li className="today-empty">No reschedules or cancellations by staff this week.</li>
-        )}
-      </ul>
-      {found && found.actors.length > 0 && (
-        <Pager
-          noun="people"
-          first={pages.first}
-          last={pages.last}
-          total={pages.total}
-          page={pages.page}
-          pages={pages.pages}
-          onPrevious={pages.previous}
-          onNext={pages.next}
-        />
+                    <span>
+                      <h2>{group.actorName}</h2>
+                      {[
+                        t(`role.${group.actorRole}`, { defaultValue: t("role.other") }),
+                        group.reschedules > 0 && t("week.movedCount", { count: group.reschedules }),
+                        group.cancellations > 0 && t("week.cancelledCount", { count: group.cancellations }),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </div>
+                  <ul className="log-entries">
+                    {group.changes.map((change) => (
+                      <li key={change.auditEntryId} className="log-entry log-change">
+                        <p className="log-sentence">
+                          <b>{group.actorName}</b>{" "}
+                          {t("sentenceDay", {
+                            what: did(change.action),
+                            day: dayShort(change.occurredAt, lng),
+                            time: clock.time(change.occurredAt),
+                          })}
+                        </p>
+                        <p className="log-reason">{change.reason ? t("reason", { reason: change.reason }) : t("noReason")}</p>
+                        <Flags flags={change.flags} />
+                        <Link className="log-act" to={`/console/visits/${encodeURIComponent(change.appointmentId)}`}>
+                          {t("openVisit")}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            {pages.pages > 1 && (
+              <Pager
+                first={pages.first}
+                last={pages.last}
+                total={pages.total}
+                page={pages.page}
+                pages={pages.pages}
+                onPrevious={pages.previous}
+                onNext={pages.next}
+              />
+            )}
+          </section>
+        </div>
       )}
-    </section>
+    </>
   );
 }

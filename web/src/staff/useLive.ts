@@ -16,7 +16,7 @@ const REFRESH_MS = 60_000;
 export function useLive<T>(
   key: string | null,
   { every = REFRESH_MS, read = api as (path: string) => Promise<T> }: { every?: number; read?: (key: string) => Promise<T> } = {},
-): { live: Live<T>; again: () => void } {
+): { live: Live<T>; again: () => void; refresh: () => void } {
   const [held, setHeld] = useState<{ key: string | null; live: Live<T> }>({ key, live: { status: "loading" } });
   const [turn, setTurn] = useState(0);
   useEffect(() => {
@@ -42,5 +42,7 @@ export function useLive<T>(
     setHeld({ key, live: { status: "loading" } });
     setTurn((n) => n + 1);
   }, [key]);
-  return { live: held.key === key ? held.live : { status: "loading" }, again };
+  /** Reads again while what is on screen stays. */
+  const refresh = useCallback(() => setTurn((n) => n + 1), []);
+  return { live: held.key === key ? held.live : { status: "loading" }, again, refresh };
 }

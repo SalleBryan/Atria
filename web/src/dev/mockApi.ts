@@ -594,6 +594,7 @@ if (visitsShown === "procedure") {
 }
 
 const dayShown = new URLSearchParams(window.location.search).get("day");
+const brokenShown = new URLSearchParams(window.location.search).get("broken");
 if (dayShown) {
   const midnight = Date.parse(`${new Date(Date.now() + OFFSET_MS).toISOString().slice(0, 10)}T00:00:00Z`) - OFFSET_MS;
   const todays = appointments.filter((a) => {
@@ -780,6 +781,8 @@ function json(status: number, body: unknown, delay = 420): Promise<Response> {
 
 function answer(method: string, url: URL, body: unknown): Promise<Response> {
   const path = url.pathname.replace(/^\/api/, "");
+  // &broken=audit (or messages): readings with that in their address fail, to show what a page then says.
+  if (brokenShown && method === "GET" && path.includes(brokenShown)) return json(500, { message: "Preview: this reading fails." }, 300);
   // &day=broken: the visits cannot be read, so a page shows how it says so.
   if (method === "GET" && dayShown === "broken" && /^\/(clinics|clinicians|appointments)\/[^/]+(\/day|\/calendar)?$/.test(path))
     return json(500, { code: "internal", message: "something went wrong" }, 200);
@@ -789,7 +792,15 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const quiet = { attempted: 0, delivered: 0, failed: 0, bounced: 0 };
     const sent = fresh ? quiet : { attempted: 24, delivered: 24, failed: 0, bounced: 0 };
     if (path === "/capacity") return json(200, { cliniciansOnShift: 0, leave: [], uncovered: [], covered: [] }, 300);
-    if (path === "/messages/delivery") return json(200, { days: [{ day: clinicDate(new Date()), email: sent, sms: sent }] }, 300);
+    if (path === "/messages/delivery") {
+      const share = sent.attempted ? 1 : null;
+      const email = { ...sent, complained: 0, deliveryRate: share, bounceRate: share && 0, complaintRate: share && 0 };
+      const sms = { ...sent, deliveryRate: share, spendUsd: fresh ? "0.0000" : "0.7728" };
+      const days = [{ day: clinicDate(new Date()), email, sms }];
+      return json(200, { senders: [], sms: { sandbox: true }, totals: { email, sms }, days }, 300);
+    }
+    if (fresh && path === "/messages/usage") return json(200, { messages: 0, lines: [] }, 300);
+    if (path === "/audit/changes") return json(200, { actors: [], total: 0, flagged: 0 }, 300);
     if (fresh && path === "/reports") return json(200, { booked: 0, attended: 0, noShow: 0, units: [] }, 300);
     if (fresh && path === "/audit") return json(200, { entries: [], actors: [], actions: [] }, 300);
     if (fresh && path === "/clinics") return json(200, { clinics: [], count: 0 });
@@ -1460,7 +1471,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const kinds = ["APPOINTMENT_REMINDER", "BOOKING_CONFIRMATION", "APPOINTMENT_REMINDER", "BOOKING_RESCHEDULED", "BOOKING_CANCELLATION"];
     const seed = Number(day.slice(-2));
     const rows = appointments
-      .filter((a) => !only || a.clinicId === only)
+      .filter((a) => dayShown !== "none" && (!only || a.clinicId === only))
       .slice(0, only ? 14 : 30)
       .map((a, i) => {
         const channel = i % 3 === 1 ? "EMAIL" : "SMS";
@@ -1532,16 +1543,19 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     return json(200, {
       month,
       from: `${month}-01`,
-      to: `${month}-28`,
-      messages: 120,
+      to: month === clinicDate(new Date()).slice(0, 7) ? clinicDate(new Date()) : `${month}-28`,
+      messages: 1284,
       lines: [
-        { clinicId: "u-rhb-opd", kind: "APPOINTMENT_REMINDER", channel: "SMS", state: "SENT", count: 70 },
-        { clinicId: "u-rhb-opd", kind: "QUEUE_MOVED", channel: "SMS", state: "SENT", count: 20 },
-        { clinicId: "u-rhb-paeds", kind: "BOOKING_CONFIRMATION", channel: "EMAIL", state: "DELIVERED", count: 30 },
+        { clinicId: "u-rhb-opd", kind: "TICKET_CONFIRMATION", channel: "SMS", state: "DELIVERED", count: 412 },
+        { clinicId: "u-rhb-opd", kind: "QUEUE_MOVED", channel: "SMS", state: "SENT", count: 96 },
+        { clinicId: "u-rhb-medicine", kind: "APPOINTMENT_REMINDER", channel: "SMS", state: "DELIVERED", count: 268 },
+        { clinicId: "u-rhb-medicine", kind: "APPOINTMENT_REMINDER", channel: "SMS", state: "FAILED", count: 21 },
+        { clinicId: "u-rhb-paediatrics", kind: "BOOKING_CONFIRMATION", channel: "EMAIL", state: "DELIVERED", count: 187 },
+        { clinicId: "u-rhb-paediatrics", kind: "BOOKING_CONFIRMATION", channel: "EMAIL", state: "FAILED", count: 9 },
+        { clinicId: "u-rhb-eye", kind: "APPOINTMENT_REMINDER", channel: "SMS", state: "DELIVERED", count: 164 },
+        { clinicId: "u-rhb-surgery", kind: "BOOKING_RESCHEDULED", channel: "SMS", state: "DELIVERED", count: 88 },
+        { clinicId: "u-rhb-surgery", kind: "APPOINTMENT_REMINDER", channel: "SMS", state: "CANCELLED", count: 39 },
       ],
-      byKind: { APPOINTMENT_REMINDER: 70, BOOKING_CONFIRMATION: 30, QUEUE_MOVED: 20 },
-      byChannel: { EMAIL: 30, SMS: 90 },
-      byState: { DELIVERED: 30, SENT: 90 },
     });
   }
   if (method === "GET" && path === "/messages/delivery") {
@@ -2554,7 +2568,7 @@ const auditEntries = Array.from({ length: 64 }, (_, i) => {
     action,
     kind,
     subjectType,
-    subjectId: `${subjectType.toLowerCase()}-${i}`,
+    subjectId: subjectType === "CLINIC" ? "u-rhb-medicine" : subjectType === "CLINICIAN" ? "s-tabi" : `${subjectType.toLowerCase()}-${i}`,
     clinicId: actor.clinicId ?? "u-rhb-opd",
     patientCount,
     reason,

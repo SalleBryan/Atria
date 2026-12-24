@@ -248,3 +248,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Shared: the date pickers and the Snackbar follow the language on every page that uses them. The unused `WeekHours` editor and 188 lines of old styles are gone.
 - Checked: the full web set, 12 sizes, French on 3, Pidgin on 1, every empty and failed state. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.
 - Next: requests, after the owner's notes.
+
+## 2026-12-24 (requests)
+- Branch `feat/requests`, web only. `/console/requests` in the new design, in English, French and Pidgin; no route, rule or permission changed. It was the last console page in the old design; 257 lines of old styles are gone.
+- A lost answer no longer reads "Nothing was placed", which was not known. A refused decline keeps the reason that was typed.
+- Fixed for every blue card, the booking page's included: an error on it was red on blue and could not be read.
+- `useLive` also gives `refresh`, which reads again without emptying the page.
+- Checked: the full web set, 12 sizes, French on 3, Pidgin on 1, every empty and failed state. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.

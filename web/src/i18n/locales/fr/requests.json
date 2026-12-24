@@ -1,0 +1,51 @@
+{
+  "title": "Demandes",
+  "one": "Répondre à une demande",
+  "back": "Retour aux demandes",
+  "loading": "Chargement des demandes",
+  "broken": "Les demandes n'ont pas pu être chargées",
+  "patient": "Patient",
+  "procedure": "Intervention",
+  "doctor": "Médecin",
+  "place": "Planifier",
+  "placing": "Planification",
+  "decline": "Refuser",
+  "failed": "L'opération n'a pas abouti.",
+  "nothingPlaced": "Rien n'a été planifié.",
+  "nothingChanged": "Rien n'a été modifié.",
+  "askedToday": "Demandé aujourd'hui",
+  "askedAgo_one": "Demandé {{day}}, il y a {{count}} jour",
+  "askedAgo_other": "Demandé {{day}}, il y a {{count}} jours",
+  "noNote": "Aucune précision.",
+  "dock": {
+    "label": "Cette demande",
+    "choose": "Choisissez un jour et une heure",
+    "time": "{{day}}, de {{from}} à {{to}}"
+  },
+  "declineAsk": {
+    "title": "Refuser cette demande ?",
+    "lede": "{{name}} lira ce motif dans ses visites. Restez simple et bienveillant."
+  },
+  "said": {
+    "placed": "Planifié {{day}} à {{time}}. Une confirmation est demandée à {{name}}.",
+    "declined": "Demande refusée. Le motif est transmis à {{name}}."
+  },
+  "taken": "Cette heure vient d'être prise, ou quelqu'un d'autre a répondu à cette demande. La liste et les heures sont de nouveau à jour.",
+  "gone": "Quelqu'un d'autre a déjà répondu à cette demande. La liste est de nouveau à jour.",
+  "unsure": {
+    "placed": "La réponse n'est pas arrivée : la demande est peut-être planifiée. Si elle est encore dans la liste, elle ne l'est pas et vous pouvez recommencer.",
+    "declined": "La réponse n'est pas arrivée : la demande est peut-être refusée. Si elle est encore dans la liste, elle ne l'est pas et vous pouvez recommencer."
+  },
+  "none": {
+    "title": "Aucune demande en attente",
+    "body": "Chaque intervention demandée a reçu une réponse. Les nouvelles sont réservées à l'accueil.",
+    "books": "Chaque intervention demandée a reçu une réponse. Les nouvelles sont réservées pour le patient.",
+    "do": "Réserver pour un patient"
+  },
+  "noDoctor": {
+    "title": "Pas encore de médecin dans cette unité",
+    "body": "Un administrateur les ajoute dans Comptes du personnel. Une demande peut ensuite être planifiée.",
+    "own": "Pas de planning sur ce compte",
+    "ownBody": "Un administrateur relie votre compte à votre unité. Vous pourrez ensuite planifier une demande."
+  }
+}

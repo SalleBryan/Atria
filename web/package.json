@@ -13,10 +13,10 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "aws-amplify": "^6.22.2",
+    "aws-amplify": "^6.22.3",
     "country-flag-icons": "^1.6.20",
     "exceljs": "^4.4.0",
-    "i18next": "26.5.11",
+    "i18next": "27.2.16",
     "jspdf": "^4.2.1",
     "libphonenumber-js": "^1.13.15",
     "qrcode": "^1.5.4",
@@ -40,7 +40,7 @@
     "puppeteer-core": "^25.16.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.6",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "exceljs": {

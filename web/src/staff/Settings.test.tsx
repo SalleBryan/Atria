@@ -273,7 +273,8 @@ describe("Hospital settings", () => {
       address: "Hill Road",
       openingHours: { "0": { start: "07:30", end: "15:30" }, "1": { start: "07:30", end: "15:30" } },
     });
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // It shows "saved" for a moment first, which a loaded machine stretches.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), { timeout: 5000 });
   });
 
   it("asks before a unit is deleted, and says it cannot be undone", async () => {

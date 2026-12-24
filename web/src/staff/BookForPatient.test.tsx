@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ApiError, type Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
+import { clock } from "../patient/data";
 import { missingOf } from "./BookParts";
 import { staffRoutes } from "./routes";
 
@@ -88,7 +89,7 @@ beforeEach(() => {
     if (path === "/patients/pp-gone") throw new ApiError(404, "no such patient");
     if (path.includes("/slots")) {
       const from = new URL(path, "http://x").searchParams.get("from") ?? "";
-      const first = from === new Date().toISOString().slice(0, 10);
+      const first = from === clock.isoDate(new Date());
       if (slots === "broken") throw new Error("offline");
       if (slots === "none" || (slots === "later" && first)) return { days: {} };
       return { days: { [from]: [{ startAt: `${from}T09:00:00Z`, endAt: `${from}T09:30:00Z` }] } };

@@ -152,7 +152,7 @@ describe("The staff console", () => {
   it("books by phone with the callback number (FR-BKG-07, FR-STF-14)", async () => {
     const user = userEvent.setup();
     renderAt("/console/book?patient=pp-1&clinician=s-tabi");
-    expect(await screen.findByText("Amina Ngo")).toBeInTheDocument();
+    expect(await screen.findAllByText("Amina Ngo")).not.toHaveLength(0);
     await user.click(await screen.findByRole("radio", { name: "10:00" }));
     await user.click(screen.getByRole("button", { name: /Book visit/ }));
     const booked = sent.find((s) => s.path === "/appointments");
@@ -168,12 +168,19 @@ describe("The staff console", () => {
   it("asks where a referral came from before it books (FR-STF-14)", async () => {
     const user = userEvent.setup();
     renderAt("/console/book?patient=pp-1&clinician=s-tabi");
-    await screen.findByText("Amina Ngo");
+    await screen.findAllByText("Amina Ngo");
     await user.click(screen.getByRole("radio", { name: "Referral" }));
     await user.click(await screen.findByRole("radio", { name: "10:00" }));
-    expect(screen.getByRole("button", { name: /Book visit/ })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /Book visit/ }));
+    expect(sent.some((s) => s.path === "/appointments")).toBe(false);
+    expect(screen.getByText("Enter the facility that sent them.")).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "Referring facility" }), "Muea Health Centre");
-    expect(screen.getByRole("button", { name: /Book visit/ })).toBeEnabled();
+    expect(screen.queryByText("Enter the facility that sent them.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Book visit/ }));
+    expect(sent.find((s) => s.path === "/appointments")?.init?.json).toMatchObject({
+      channel: "REFERRAL",
+      referringFacility: "Muea Health Centre",
+    });
   });
 
   it("shows who is on shift and how full their day is (FR-STF-08)", async () => {

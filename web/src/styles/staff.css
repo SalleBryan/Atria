@@ -400,169 +400,10 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 }
 
 /* ------------------------------ staff accounts (94:2) and creating one (103:2) */
-
-.accounts-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  height: 100%;
-  min-height: 0;
-}
-.accounts-page > * {
-  animation:
-    rise var(--move-slow) both,
-    fade-in var(--fade-slow) both;
-}
-.accounts-page > :nth-child(2) {
-  animation-delay: 60ms, 60ms;
-}
-.accounts-page > :nth-child(3) {
-  animation-delay: 100ms, 100ms;
-}
-.accounts-page > :nth-child(4) {
-  animation-delay: 140ms, 140ms;
-}
-.accounts-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 4px 0 0;
-}
-.accounts-top h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 26px;
-  letter-spacing: -0.022em;
-  color: var(--ink-primary);
-}
-.accounts-top p {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--ink-muted);
-}
-.accounts-card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  padding: 18px 16px;
-  border-radius: 30px;
-}
-.accounts-head,
-.account-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 140px 200px 190px 132px;
-  align-items: center;
-  column-gap: 14px;
-}
-.accounts-head {
-  padding: 4px 14px 14px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-}
-.accounts-head > :first-child {
-  padding-left: 54px;
-}
 /* The rows take what the card has left; a page holds as many as fit (StaffAccounts). */
-.accounts-rows {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  transition: opacity var(--fade);
-}
-.account-row {
-  min-height: 68px;
-  padding: 10px 14px;
-  border: 1.5px solid #ffffff;
-  border-radius: 18px;
-  background: #ffffff;
-  box-shadow: 0 1px 6px rgba(16, 42, 94, 0.05);
-  animation:
-    rise var(--move) both,
-    fade-in var(--fade) both;
-  animation-delay: calc(var(--i, 0) * 35ms + 150ms);
-  transition: box-shadow var(--fade);
-}
-.account-row:hover {
-  box-shadow: 0 6px 16px rgba(16, 42, 94, 0.1);
-}
-.account-who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.account-avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 13.5px;
-  color: #ffffff;
-  background: linear-gradient(140deg, #4a83f0, #2461db);
-}
-.account-text {
-  min-width: 0;
-}
-.account-name,
-.account-sub {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.account-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-primary);
-}
-.account-sub {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--ink-muted);
-}
 .chip-admin {
   color: var(--admin-base);
   background: rgba(139, 92, 240, 0.16);
-}
-.account-role span {
-  display: block;
-}
-.account-role span:first-child {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-primary);
-}
-.account-role span:last-child {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.account-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.account-actions .square-button {
-  color: var(--blue-600);
-}
-.account-actions .square-button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
 }
 .accounts-dialog-icon {
   background: linear-gradient(140deg, var(--admin-light), var(--admin-base)) !important;
@@ -622,17 +463,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 .menu-admin .suggest-icon,
 .menu-admin .suggest-item-on {
   background: rgba(139, 92, 240, 0.12);
-}
-
-@media (max-width: 1199px) {
-  .accounts-head,
-  .account-row {
-    grid-template-columns: minmax(0, 1fr) 110px 170px 132px;
-  }
-  .accounts-head > :nth-child(4),
-  .account-role {
-    display: none;
-  }
 }
 
 .sheet {
@@ -1028,54 +858,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   font-size: 16px;
   font-weight: 700;
   color: var(--ink-primary);
-}
-.request-row .account-role {
-  display: block;
-}
-.queue-arrive {
-  height: 36px;
-  padding: 0 14px;
-  font-size: 12.5px;
-}
-.accounts-head.requests-head > :first-child {
-  padding-left: 0;
-}
-.accounts-head.requests-head {
-  padding-left: 68px;
-}
-.accounts-head.requests-head,
-.account-row.request-row {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 130px 190px;
-}
-.request-row .account-role span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.request-actions {
-  align-items: center;
-}
-.request-actions .staff-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  height: 36px;
-  margin: 0;
-  padding: 0 16px;
-  font-size: 12.5px;
-}
-@media (max-width: 767px) {
-  .requests-page {
-    height: auto;
-  }
-  .account-row.request-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 8px;
-  }
-  .request-row > .account-role {
-    grid-column: 1;
-  }
 }
 .settings-hint {
   margin: -4px 0 0;

@@ -57,7 +57,8 @@ export function missingOf(has: {
 }
 
 /** One question. On a phone the step already names it, so its heading is for screen readers only. */
-function Card({
+/** One question of a booking, in a card of its own. */
+export function Card({
   name,
   title,
   parts,

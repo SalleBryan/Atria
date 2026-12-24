@@ -1,0 +1,140 @@
+{
+  "title": "Availability",
+  "who": "Doctor",
+  "them": "This doctor",
+  "views": "Show",
+  "loading": "Loading hours and time off",
+  "broken": "The hours could not be loaded",
+  "failed": "That did not go through.",
+  "nothingChanged": "Nothing was changed.",
+  "cancel": "Cancel",
+  "save": "Save",
+  "saving": "Saving",
+  "undo": "Undo",
+  "unsaved_one": "{{count}} day changed",
+  "unsaved_other": "{{count}} days changed",
+  "view": {
+    "week": "Week",
+    "off": "Time off"
+  },
+  "time": {
+    "hours": "{{h}} h",
+    "both": "{{h}} h {{m}}"
+  },
+  "now": {
+    "label": "In short",
+    "own": "Own hours",
+    "unit": "The unit's opening hours",
+    "total_one": "{{count}} day, {{hours}} a week",
+    "total_other": "{{count}} days, {{hours}} a week",
+    "none": "No working days yet",
+    "works": "Today {{from}} to {{to}}",
+    "off": "Not working today",
+    "away": "Away today",
+    "awayUntil": "Away until {{to}}"
+  },
+  "week": {
+    "title": "Working week",
+    "hours": "{{from}} to {{to}}",
+    "off": "Day off",
+    "works": "Works on {{day}}",
+    "start": "{{day}}, starts",
+    "end": "{{day}}, ends",
+    "change": "{{day}}, {{hours}}. Change the hours"
+  },
+  "day": {
+    "lede": "Hours patients can book",
+    "from": "Starts",
+    "until": "Ends",
+    "everywhere": "Same hours on every working day",
+    "go": "Use these hours"
+  },
+  "wrong": {
+    "none": "Keep at least one working day. To be away, take time off instead.",
+    "backwards": "{{day}} ends before it starts."
+  },
+  "noHours": {
+    "title": "No working hours yet",
+    "body": "Patients can book once there are hours. Start from Monday to Friday and change what you need.",
+    "reader": "The doctor or the unit manager sets them. They then appear here day by day.",
+    "do": "Set the hours"
+  },
+  "follow": {
+    "open": "Use the unit's hours",
+    "title": "Use the unit's hours?",
+    "lede": "These hours are replaced by the unit's opening hours, now and whenever they change.",
+    "go": "Use them"
+  },
+  "kind": {
+    "BLOCK": "Blocked",
+    "LEAVE": "Leave",
+    "UNAVAILABLE": "Unavailable"
+  },
+  "choice": {
+    "BLOCK": "Block time",
+    "LEAVE": "Take leave",
+    "UNAVAILABLE": "Mark unavailable"
+  },
+  "hint": {
+    "BLOCK": "Free time only. Refused if a visit is booked inside.",
+    "LEAVE": "Whole days. Patients booked inside are asked to choose a new time.",
+    "UNAVAILABLE": "Short notice. Patients booked inside are asked to choose a new time."
+  },
+  "off": {
+    "title": "Time off",
+    "today": "Today",
+    "range": "{{from}} to {{to}}",
+    "part": "{{from}} to {{to}}",
+    "allDay": "All day",
+    "now": "now",
+    "none": "No time off ahead",
+    "noneOwn": "Leave and blocked hours will be listed here, soonest first.",
+    "noneBody": "Leave and blocked hours of {{name}} will be listed here, soonest first."
+  },
+  "take": {
+    "open": "Take time off",
+    "unavailable": "Mark unavailable",
+    "lede": "Patients cannot book this time.",
+    "kind": "Kind of time off",
+    "day": "Day",
+    "first": "First day",
+    "last": "Last day",
+    "whole": "The whole day",
+    "from": "From",
+    "until": "Until",
+    "backwards": "It ends before it starts.",
+    "tooLong": "Leave is {{count}} days at most. Record the rest after.",
+    "reason": "Reason",
+    "reasonHint": "Kept in the audit log. Patients are told in general terms.",
+    "reasonMissing": "Say why.",
+    "go": "Take the time",
+    "holds": "Visits are booked in that time. Move or cancel them first, so each patient is told.",
+    "look": "See that day"
+  },
+  "give": {
+    "open": "Give back",
+    "title": "Give this time back?",
+    "go": "Give back",
+    "block": "Patients can book it again at once.",
+    "leave": "Patients can book it again at once. Those already asked to choose a new time keep their new choice."
+  },
+  "said": {
+    "hours": "Hours saved. Visits already booked stay as they are.",
+    "follow": "The unit's hours apply from now.",
+    "taken": "Time off recorded. No visits were affected.",
+    "disrupted_one": "Time off recorded. {{count}} patient is asked to choose a new time.",
+    "disrupted_other": "Time off recorded. {{count}} patients are asked to choose a new time.",
+    "given": "Time given back. It can be booked again."
+  },
+  "unsure": {
+    "hours": "The answer did not arrive, so the hours may have been saved. Saving again is safe.",
+    "off": "The answer did not arrive, so it may have been recorded. Close this and look under Time off before trying again.",
+    "give": "The answer did not arrive, so it may have been given back. Close this and look under Time off."
+  },
+  "nobody": {
+    "title": "No doctors in this unit yet",
+    "body": "An administrator adds them in Staff accounts. Their hours and time off then appear here.",
+    "own": "No schedule on this account",
+    "ownBody": "An administrator links your account to your unit. Your hours and time off then appear here."
+  }
+}

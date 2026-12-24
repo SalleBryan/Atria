@@ -242,3 +242,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 
 ## 2026-12-24 (the audit log's card)
 - Branch `fix/audit-card`, web only, from the owner's note. On a narrow card the person, their role and the kind of action are now the head, the action has the full width under them, and the facts are one line. The unit is no longer said twice.
+
+## 2026-12-24 (availability)
+- Branch `feat/availability`, web only. `/console/availability` in the new design, in English, French and Pidgin; no route, rule or permission changed. New on it: undo, going back to the unit's hours, one day's hours for every working day on a phone, and a question before time is given back.
+- Shared: the date pickers and the Snackbar follow the language on every page that uses them. The unused `WeekHours` editor and 188 lines of old styles are gone.
+- Checked: the full web set, 12 sizes, French on 3, Pidgin on 1, every empty and failed state. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.
+- Next: requests, after the owner's notes.

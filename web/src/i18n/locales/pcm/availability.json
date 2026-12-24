@@ -1,0 +1,141 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Availability",
+  "who": "Doctor",
+  "them": "Dis doctor",
+  "views": "Show",
+  "loading": "We di load hours and time off",
+  "broken": "Hours no fit load",
+  "failed": "E no work.",
+  "nothingChanged": "Nothing change.",
+  "cancel": "Cancel",
+  "save": "Save",
+  "saving": "We di save",
+  "undo": "Undo",
+  "unsaved_one": "{{count}} day don change",
+  "unsaved_other": "{{count}} day don change",
+  "view": {
+    "week": "Week",
+    "off": "Time off"
+  },
+  "time": {
+    "hours": "{{h}} h",
+    "both": "{{h}} h {{m}}"
+  },
+  "now": {
+    "label": "In short",
+    "own": "Their own hours",
+    "unit": "Unit opening hours",
+    "total_one": "{{count}} day, {{hours}} for week",
+    "total_other": "{{count}} day, {{hours}} for week",
+    "none": "No working day yet",
+    "works": "Today {{from}} to {{to}}",
+    "off": "No di work today",
+    "away": "No dey today",
+    "awayUntil": "No dey till {{to}}"
+  },
+  "week": {
+    "title": "Working week",
+    "hours": "{{from}} to {{to}}",
+    "off": "Day off",
+    "works": "Di work for {{day}}",
+    "start": "{{day}}, starts",
+    "end": "{{day}}, ends",
+    "change": "{{day}}, {{hours}}. Change di hours"
+  },
+  "day": {
+    "lede": "Hours wey patient fit book",
+    "from": "Starts",
+    "until": "Ends",
+    "everywhere": "Same hours for all working day",
+    "go": "Use dis hours"
+  },
+  "wrong": {
+    "none": "Keep one working day at least. If person no go dey, take time off.",
+    "backwards": "{{day}} di end before e start."
+  },
+  "noHours": {
+    "title": "No working hours yet",
+    "body": "Patient fit book when hours dey. Start with Monday to Friday, then change wetin you need.",
+    "reader": "Doctor or unit manager di set dem. Dem go show for here day by day.",
+    "do": "Set di hours"
+  },
+  "follow": {
+    "open": "Use unit hours",
+    "title": "Use unit hours?",
+    "lede": "Unit opening hours go replace dis one, now and any time dem change.",
+    "go": "Use dem"
+  },
+  "kind": {
+    "BLOCK": "Block",
+    "LEAVE": "Leave",
+    "UNAVAILABLE": "No dey"
+  },
+  "choice": {
+    "BLOCK": "Block time",
+    "LEAVE": "Take leave",
+    "UNAVAILABLE": "Mark say e no dey"
+  },
+  "hint": {
+    "BLOCK": "Free time only. E no go work if visit dey inside.",
+    "LEAVE": "Whole day. Patient wey book inside go choose new time.",
+    "UNAVAILABLE": "Short notice. Patient wey book inside go choose new time."
+  },
+  "off": {
+    "title": "Time off",
+    "today": "Today",
+    "range": "{{from}} to {{to}}",
+    "part": "{{from}} to {{to}}",
+    "allDay": "All day",
+    "now": "now",
+    "none": "No time off dey front",
+    "noneOwn": "Leave and block hours go show for here, di nearest first.",
+    "noneBody": "Leave and block hours for {{name}} go show for here, di nearest first."
+  },
+  "take": {
+    "open": "Take time off",
+    "unavailable": "Mark say e no dey",
+    "lede": "Patient no fit book dis time.",
+    "kind": "Kind of time off",
+    "day": "Day",
+    "first": "First day",
+    "last": "Last day",
+    "whole": "The whole day",
+    "from": "From",
+    "until": "Until",
+    "backwards": "E di end before e start.",
+    "tooLong": "Leave na {{count}} day at most. Record di rest after.",
+    "reason": "Reason",
+    "reasonHint": "E dey for audit log. We go tell patient small only.",
+    "reasonMissing": "Talk why.",
+    "go": "Take the time",
+    "holds": "Visit dey inside dat time. Move or cancel dem first, so each patient go know.",
+    "look": "See dat day"
+  },
+  "give": {
+    "open": "Give back",
+    "title": "Give dis time back?",
+    "go": "Give back",
+    "block": "Patient fit book am again now now.",
+    "leave": "Patient fit book am again now now. Those wey don choose new time go keep am."
+  },
+  "said": {
+    "hours": "Hours don save. Visit wey dem don book no change.",
+    "follow": "Unit hours di work from now.",
+    "taken": "Time off don record. No visit get problem.",
+    "disrupted_one": "Time off don record. {{count}} patient go choose new time.",
+    "disrupted_other": "Time off don record. {{count}} patient go choose new time.",
+    "given": "Time don go back. Patient fit book am again."
+  },
+  "unsure": {
+    "hours": "Answer no come, so di hours fit don save. You fit save again, no problem.",
+    "off": "Answer no come, so e fit don record. Close dis one and look Time off before you try again.",
+    "give": "Answer no come, so e fit don go back. Close dis one and look Time off."
+  },
+  "nobody": {
+    "title": "No doctor dey for dis unit yet",
+    "body": "Administrator di add dem for Staff accounts. Their hours and time off go show for here.",
+    "own": "No schedule for dis account",
+    "ownBody": "Administrator go join your account with your unit. Your hours and time off go show for here."
+  }
+}

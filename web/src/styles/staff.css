@@ -283,10 +283,11 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 }
 .snackbar button {
   flex: none;
-  height: 34px;
+  height: 44px;
+  margin: -6px 0;
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   font: inherit;
   font-size: 12.5px;
   font-weight: 700;
@@ -380,14 +381,6 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 }
 .week-dot.dot-amber {
   background: linear-gradient(140deg, #f0a33c, #d5801f);
-}
-.week-day {
-  position: relative;
-  height: calc(var(--hours) * 56px);
-  border-radius: 16px;
-  background: repeating-linear-gradient(180deg, transparent 0 55px, var(--line-hairline) 55px 56px), rgba(255, 255, 255, 0.75);
-  animation: fade-in var(--fade-slow) both;
-  animation-delay: calc(var(--i, 0) * 40ms + 160ms);
 }
 .glance {
   display: flex;
@@ -901,29 +894,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 
 /* Availability (staff/Availability.tsx): the week and time off, as two cards. */
-.availability-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  height: 100%;
-  min-height: 0;
-}
-.availability-page > * {
-  animation:
-    rise var(--move-slow) both,
-    fade-in var(--fade-slow) both;
-}
-.availability-who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-.availability-picker {
-  width: 260px;
-}
 .picker-avatar {
   display: grid;
   flex: none;
@@ -937,160 +907,14 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   color: #ffffff;
   background: var(--gradient-primary);
 }
-.availability-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
-  flex: 1;
-  min-height: 0;
-}
 /* A general practitioner's booking screen holds only the way to the queue. */
-.availability-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  padding: calc(16px + 6px * var(--tall)) 22px;
-  overflow-y: auto;
-  border-radius: 30px;
-}
-.availability-card h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--ink-primary);
-}
-.availability-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.availability-add {
-  display: inline-flex;
-  gap: 8px;
-  padding: 0 18px;
-  height: 42px;
-}
-.availability-note {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--ink-muted);
-}
-.week-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.week-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.week-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  min-height: 48px;
-  padding: 5px 12px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 16px;
-  background: #ffffff;
-}
-.week-row-off {
-  background: transparent;
-}
-.week-day {
-  gap: 11px;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
 .checkbox-off {
   cursor: default;
 }
 .checkbox-off .checkbox-box {
   opacity: 0.6;
 }
-.week-times {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
 /* Where the times do not fit beside the day, they take their own line, full width. */
-@media (max-width: 767px) {
-  .week-times {
-    flex: 1 1 100%;
-  }
-  .week-times .picker-field {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-  }
-}
-.week-times .picker-field {
-  width: 104px;
-  height: 38px;
-  border-radius: 12px;
-}
-.week-off {
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
-.time-off-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.time-off-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 18px;
-  background: #ffffff;
-  animation:
-    rise var(--move) both,
-    fade-in var(--fade) both;
-}
-.time-off-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.time-off-when {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink-800);
-}
-.time-off-why {
-  overflow: hidden;
-  font-size: 12px;
-  color: var(--ink-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.time-off-back {
-  height: 36px;
-  padding: 0 14px;
-  font-size: 12.5px;
-}
 .off-fields {
   display: flex;
   gap: 12px;
@@ -1111,17 +935,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   width: 100%;
   text-transform: none;
   letter-spacing: normal;
-}
-@media (max-width: 767px) {
-  .availability-page {
-    height: auto;
-  }
-  .availability-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .availability-card {
-    overflow: visible;
-  }
 }
 
 /* Hospital settings (Settings.tsx): Staff accounts' page, Availability's cards and dialogs. */

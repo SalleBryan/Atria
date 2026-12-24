@@ -1,12 +1,34 @@
 {
   "language": "Langue",
   "close": "Fermer",
-  "languages": { "en": "English", "fr": "Français", "pcm": "Pidgin" },
+  "languages": {
+    "en": "English",
+    "fr": "Français",
+    "pcm": "Pidgin"
+  },
   "pager": {
     "page": "Page {{page}} sur {{pages}}",
     "previous": "Page précédente",
     "next": "Page suivante",
     "range": "{{first}} à {{last}} sur {{total}}"
   },
-  "filters": { "close": "Fermer les filtres", "clear": "Tout effacer" }
+  "filters": {
+    "close": "Fermer les filtres",
+    "clear": "Tout effacer"
+  },
+  "dismiss": "Fermer",
+  "calendar": {
+    "day": "Choisir une date",
+    "open": "Choisir la date sur un calendrier",
+    "year": "Choisir une année",
+    "month": "Choisir un mois",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "previousYear": "Année précédente",
+    "nextYear": "Année suivante",
+    "earlier": "Années précédentes",
+    "later": "Années suivantes",
+    "today": "Aujourd'hui",
+    "close": "Fermer"
+  }
 }

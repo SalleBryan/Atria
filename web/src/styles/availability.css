@@ -1,0 +1,334 @@
+/*
+ * Availability (staff/Availability.tsx). The head, the blue card and the tabs
+ * are desk.css's, the day's bar the roster's, the bar that saves the settings',
+ * the sheets people.css's; here are a day's card and a piece of time off.
+ */
+
+.av.desk {
+  position: relative;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.av .desk-list {
+  order: 0;
+  overflow-y: auto;
+  margin: 0 -10px;
+  padding: 0 10px 20px;
+}
+.av .desk-open {
+  order: 1;
+}
+.av-waiting .desk-list {
+  padding-bottom: 96px;
+}
+.av .av-who {
+  width: 290px;
+  height: 50px;
+  border: 0;
+  border-radius: 25px;
+  background: #ffffff;
+}
+.av-title {
+  margin: 4px 0 0 4px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--ink-650);
+}
+.av .desk-next {
+  min-height: 0;
+}
+.av .desk-next h2 {
+  text-wrap: balance;
+}
+.av .desk-next .care-actions {
+  align-self: stretch;
+}
+.av .desk-next .care-action {
+  flex: 1;
+}
+
+/* ------------------------------------------------------------- the week */
+
+.av-days {
+  display: grid;
+  flex: none;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.av-day {
+  display: grid;
+  grid-template-columns: 60px 104px minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 66px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  font-size: 14px;
+  color: var(--ink-650);
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  transition: box-shadow var(--fade-fast);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.av-day:not(:has(> .set-switch)) {
+  grid-template-columns: 110px minmax(60px, 1fr) auto;
+  padding: 8px 22px;
+}
+.av-day > b {
+  font-size: 15.5px;
+  color: var(--ink-primary);
+}
+.av-day > .rs-lane {
+  grid-row: 1;
+  grid-column: -3;
+}
+.av-day-off > b {
+  color: var(--ink-650);
+}
+.av-day-off > .rs-lane {
+  visibility: hidden;
+}
+.av-day-changed {
+  box-shadow: 0 0 0 2px var(--blue-700);
+}
+.av-day-wrong {
+  box-shadow: 0 0 0 2px #c0322a;
+}
+.av-times {
+  display: flex;
+  gap: 8px;
+}
+.av-times .picker-field {
+  width: 108px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--care-ground);
+}
+.av-text {
+  padding-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.av-day:not(.av-day-off) > .av-text {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.av-edit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 10px 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+  background: var(--care-ground);
+  cursor: pointer;
+  transition: border-radius var(--move-fast);
+}
+.av-edit:active {
+  border-radius: 12px;
+}
+.av .av-follow {
+  flex: none;
+  align-self: flex-start;
+}
+
+/* ------------------------------------------------------------- time off */
+
+.av-offs {
+  display: grid;
+  gap: 10px;
+}
+.av-off-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.av-off {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 16px 20px;
+  border-radius: 24px;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-650);
+  background: #ffffff;
+}
+.av-off > b {
+  font-size: 15.5px;
+  line-height: 21px;
+  color: var(--ink-primary);
+}
+.av-off > .desk-standing {
+  grid-row: auto;
+  grid-column: 2;
+}
+.av-off > span:not(.desk-standing) {
+  grid-column: 1 / 3;
+}
+.av-off > .av-why {
+  overflow-wrap: anywhere;
+}
+.av-off > .people-pill {
+  grid-column: 1 / 3;
+  justify-self: start;
+  height: 44px;
+  margin-top: 10px;
+}
+.av-kinds {
+  display: grid;
+  gap: 10px;
+}
+.av-kinds .people-choice {
+  padding: 13px 16px;
+}
+.people-sheet .av-pair {
+  grid-template-columns: 1fr 1fr;
+}
+.people-form .qd-day .field-error {
+  grid-column: 1 / -1;
+}
+/* Clears the sheet's foot when it is brought into view. */
+.av-wrong {
+  scroll-margin-bottom: 24px;
+}
+.av-wrong:empty {
+  display: none;
+}
+.av-say {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-primary);
+}
+.people-form .notice a {
+  font-weight: 700;
+  color: inherit;
+}
+/* The word that something is done stands above a week still waiting. */
+.av-waiting .snackbar-slot {
+  bottom: 104px;
+}
+/* The bar that saves sits under the week, not under the page. */
+.av > .set-save {
+  left: 0;
+  right: 422px;
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .av .desk-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 36%);
+  }
+  .av > .set-save {
+    right: 0;
+  }
+}
+/* An upright tablet: whose week it is first, then the week beside the time off below it. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .av .desk-cols {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .av .desk-open {
+    display: contents;
+  }
+  .av .desk-next {
+    order: 0;
+    flex: none;
+  }
+  .av .desk-list {
+    order: 1;
+    flex: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .av .av-offs {
+    order: 2;
+    padding-bottom: 20px;
+  }
+  .av-waiting .av-offs {
+    padding-bottom: 96px;
+  }
+  .av .desk-next .care-action {
+    flex: 0 1 auto;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  .av .av-who {
+    width: 100%;
+  }
+  .av .desk-list {
+    overflow: visible;
+    margin: 14px 0 0;
+    padding: 0;
+  }
+  .av .desk-open {
+    overflow: visible;
+    border-radius: 0;
+    gap: 14px;
+  }
+  .av .desk-open .desk-tabs {
+    margin: 0;
+  }
+  .av-waiting .desk-cols {
+    padding-bottom: 84px;
+  }
+  .av-offs > .av-title {
+    display: none;
+  }
+  .av-days {
+    gap: 12px;
+  }
+  .av-day {
+    grid-template-columns: 60px minmax(0, 1fr) auto;
+    min-height: 62px;
+    padding: 7px 12px 7px 8px;
+    gap: 0 8px;
+  }
+  .av-day:not(:has(> .set-switch)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 8px 20px;
+  }
+  .av-day > .rs-lane {
+    display: none;
+  }
+  .av .av-follow {
+    align-self: stretch;
+  }
+  .av-off > .people-pill {
+    justify-self: stretch;
+  }
+  .av-pair .qd-day .picker-field {
+    padding: 0 12px;
+  }
+  .av-pair .qd-day .picker-field > svg:first-child {
+    display: none;
+  }
+  .av-waiting .snackbar-slot {
+    bottom: calc(166px + env(safe-area-inset-bottom));
+  }
+  .av > .set-save {
+    right: 12px;
+    left: 12px;
+  }
+}

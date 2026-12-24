@@ -567,6 +567,7 @@ const appointments: Record<string, unknown>[] = [
  * A doctor is given the day's visits as their own, and has two more:
  *     &day=free           nobody with them, the next patient here
  *     &day=done           everyone seen
+ * Any of them has &day=broken, where the visits cannot be read.
  * An administrator has &day=none, a hospital with no unit yet, and &day=free,
  * one where nothing needs them.
  */
@@ -779,6 +780,9 @@ function json(status: number, body: unknown, delay = 420): Promise<Response> {
 
 function answer(method: string, url: URL, body: unknown): Promise<Response> {
   const path = url.pathname.replace(/^\/api/, "");
+  // &day=broken: the visits cannot be read, so a page shows how it says so.
+  if (method === "GET" && dayShown === "broken" && /^\/(clinics|clinicians|appointments)\/[^/]+(\/day|\/calendar)?$/.test(path))
+    return json(500, { code: "internal", message: "something went wrong" }, 200);
   // The administrator's own days: a hospital with no unit yet, and one where nothing is wrong.
   if (method === "GET" && callerRole === "TENANT_ADMIN" && (dayShown === "none" || dayShown === "free")) {
     const fresh = dayShown === "none";
@@ -819,7 +823,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const from = url.searchParams.get("from") as string;
     const to = url.searchParams.get("to") ?? from;
     const isAll = day[1] === "all";
-    const found = appointments
+    const found = [...appointments, ...todayQueue]
       .filter((a) => (isAll || a.clinicId === day[1]) && clinicDate(a.startAt) >= from && clinicDate(a.startAt) <= to)
       .sort(byStart);
     return json(

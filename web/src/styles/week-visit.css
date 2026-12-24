@@ -1,0 +1,699 @@
+/*
+ * The week (staff/WeekView.tsx, wk-) and one visit (staff/VisitPage.tsx, vp-),
+ * built on the day pages' pieces in desk.css: the head, the statement, the
+ * cards. An administrator's purple comes from .hospital, as it does there.
+ */
+
+/* ============================================================= the week */
+
+.wk.desk {
+  grid-template-rows: auto minmax(0, 1fr);
+  max-width: 1400px;
+}
+.wk-turn {
+  display: flex;
+}
+.wk .desk-bar h1 {
+  margin-right: 0;
+}
+.wk-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 20px;
+  min-height: 0;
+}
+.wk-cols-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wk-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.wk-side {
+  min-height: 0;
+  margin: 0 -10px;
+  padding: 0 10px 20px;
+  overflow-y: auto;
+}
+.wk .wk-now {
+  min-height: 0;
+  padding: 22px 24px 24px;
+  border-radius: 28px;
+}
+.wk .wk-now h2 {
+  padding: 16px 0 6px;
+  font-size: 32px;
+}
+.wk-now .care-eyebrow {
+  line-height: 17px;
+  letter-spacing: 0.1em;
+}
+.wk-now .care-who {
+  font-size: 16px;
+}
+
+/* The calendar: the days across the top, the hours down the side, both held in place. */
+.wk-grid {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: 58px repeat(var(--days), minmax(0, 1fr));
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  scrollbar-width: thin;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.wk-corner,
+.wk-day {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #ffffff;
+}
+.wk-day {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  padding: 12px 2px 10px;
+  border-radius: 0 0 16px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  text-decoration: none;
+  color: var(--ink-650);
+  transition:
+    border-radius var(--move-fast),
+    background-color var(--fade-fast);
+}
+.wk-day > span {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.wk-day b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+.wk-day small {
+  font-size: 12px;
+  line-height: 16px;
+}
+.wk-day:hover {
+  background: var(--care-tint);
+}
+.wk-day:active {
+  border-radius: 0 0 8px 8px;
+}
+.wk-day-today,
+.wk-day-today:hover {
+  color: #ffffff;
+  background: var(--care-navy);
+}
+.wk-day-today b {
+  color: #ffffff;
+}
+.wk .wk-grid :is(a, button):focus-visible {
+  outline-offset: -3px;
+}
+.wk-hours {
+  display: grid;
+  grid-auto-rows: var(--hour);
+  margin-top: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-650);
+}
+.wk-hours > span {
+  padding-right: 10px;
+  text-align: right;
+  transform: translateY(-8px);
+}
+.wk-column {
+  position: relative;
+  height: calc(var(--hours) * var(--hour));
+  margin: 10px 0 12px;
+  border-left: 1px solid var(--line-hairline);
+  background: repeating-linear-gradient(to bottom, var(--line-hairline) 0 1px, transparent 1px var(--hour));
+}
+.wk-visit {
+  container-type: inline-size;
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    box-shadow var(--fade-fast);
+}
+.wk-visit > :is(b, span:not(.ripple)) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk-visit b {
+  font-variant-numeric: tabular-nums;
+}
+/* Half a column has room for the time alone. */
+@container (max-width: 48px) {
+  .wk-visit > b {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  .wk-visit:not(.wk-rest) > span:not(.ripple) {
+    display: none;
+  }
+}
+.wk-visit-half {
+  padding-inline: 4px 2px;
+}
+.wk-visit-line {
+  flex-direction: row;
+  gap: 5px;
+  padding-block: 0;
+  align-items: center;
+}
+.wk-visit-line > b {
+  flex: none;
+}
+.wk-visit:hover {
+  z-index: 2;
+  box-shadow: 0 8px 18px -8px rgba(16, 42, 94, 0.5);
+}
+.wk-visit:active {
+  border-radius: 5px;
+}
+/* The same colours as a visit's standing on the day pages. */
+.wk-visit-booked {
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.wk-visit-confirmed {
+  color: #0a5a3a;
+  background: #d8f3e5;
+}
+.wk-visit-awaiting {
+  color: #6b4100;
+  background: #ffedcf;
+}
+.wk-visit-neutral {
+  color: var(--ink-650);
+  background: #e9eef8;
+}
+.wk-visit-cancelled {
+  color: #97201a;
+  background: #fde4e2;
+}
+.wk-visit-cancelled > span:not(.ripple) {
+  text-decoration: line-through;
+}
+.wk-rest {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #ffffff;
+  background: var(--blue-700);
+}
+/* Now, behind the visits: across one it would read as a cancellation. */
+.wk-line {
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--care-navy);
+  pointer-events: none;
+}
+.wk-line::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: inherit;
+}
+.wk-legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0 6px 4px;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+.wk-legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.wk-legend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* How full each clinician is. */
+.wk-people > h2,
+.wk-days h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.wk-side .wk-people {
+  margin-top: 18px;
+}
+.wk-side .wk-people:first-child {
+  margin-top: 0;
+}
+.wk-people > p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-650);
+}
+.wk .unit-doctors {
+  grid-template-columns: minmax(0, 1fr);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.wk .unit-doctor {
+  box-sizing: border-box;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-content: start;
+}
+.wk .unit-doctor > :is(.unit-doctor-day, .unit-load) {
+  grid-column: 1 / -1;
+}
+.wk-yours,
+.wk-yours:hover {
+  cursor: default;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+}
+.wk-people .desk-who {
+  margin-top: 12px;
+}
+
+/* A tablet and a phone take one part at a time. */
+.wk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .wk .desk-bar h1 {
+    margin-right: auto;
+  }
+  .wk-stack > .wk-main {
+    flex: 1;
+  }
+  .wk .wk-now {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 2px 20px;
+  }
+  .wk .wk-now .care-eyebrow {
+    flex-basis: 100%;
+  }
+  .wk .wk-now h2 {
+    padding: 8px 0 0;
+  }
+  .wk-main > .wk-people {
+    min-height: 0;
+    margin: 0 -10px;
+    padding: 0 10px 20px;
+    overflow-y: auto;
+  }
+  .wk .unit-doctors {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+  .wk-stack > .wk-people .unit-doctors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .wk-head {
+    display: contents;
+  }
+  .wk .wk-now {
+    padding: 18px 20px 20px;
+  }
+  .wk .wk-now h2 {
+    padding: 10px 0 6px;
+    font-size: 28px;
+  }
+  .desk.wk .hospital-pick {
+    justify-content: space-between;
+    width: 100%;
+    max-width: none;
+    height: 48px;
+    border-radius: 24px;
+  }
+  .wk-days {
+    display: grid;
+    gap: 22px;
+    min-width: 0;
+  }
+  .wk-days > section {
+    container-type: inline-size;
+    display: grid;
+    gap: 12px;
+  }
+  .wk-days h2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .wk-days h2 > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .wk-days h2 > span {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-650);
+  }
+  .wk .account-change.wk-all {
+    height: 48px;
+    border-radius: 24px;
+    color: var(--blue-700);
+    background: var(--care-tint);
+  }
+}
+
+/* ============================================================ one visit */
+
+.vp.desk {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.vp.desk:has(> .notice) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.vp .vp-bar h1 {
+  margin: 0 6px 0 0;
+}
+.vp-bar .icon-button {
+  background: #ffffff;
+}
+.vp-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 22px;
+  min-height: 0;
+}
+.vp-main,
+.vp-side {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 -10px;
+  padding: 0 10px 20px;
+  overflow-y: auto;
+}
+.vp .vp-now {
+  min-height: calc(230px + 90px * var(--tall));
+  padding: 26px 30px 28px;
+}
+.vp .vp-now h2 {
+  max-width: none;
+  font-size: 44px;
+}
+.vp-now .care-where {
+  max-width: 560px;
+}
+.vp-now .care-action:disabled {
+  opacity: 0.7;
+}
+/* The last row stretches, so no fact is left beside an empty space. */
+.vp .vp-facts {
+  display: flex;
+  flex-wrap: wrap;
+}
+.vp .vp-facts > div {
+  flex: 1 1 200px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 20px;
+}
+.vp .vp-facts dd {
+  display: block;
+  line-height: 19px;
+  text-align: left;
+}
+.vp-facts .link-button {
+  min-height: 44px;
+  margin: -10px 0;
+  color: var(--blue-700);
+}
+.vp-person {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 24px;
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-650);
+  background: #ffffff;
+}
+.vp .account-change {
+  color: var(--blue-700);
+  background: var(--care-tint);
+}
+.vp-answers {
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: #ffffff;
+}
+.vp-answers h2,
+.vp-side > h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.vp-side > h2 {
+  padding: 10px 0 0;
+}
+.vp-answers > .before-private {
+  margin: 6px 0 0;
+}
+
+/* What happened, step by step, the way a chat shows it: each its own card. */
+.vp-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vp-steps > li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.vp-steps .timeline-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 14px;
+}
+.vp-steps .timeline-dot svg {
+  width: 17px;
+  height: 17px;
+}
+.vp-steps .dot-done,
+.vp-steps .dot-blue-tint {
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.vp-steps .dot-amber-tint {
+  color: #6b4100;
+  background: #ffedcf;
+}
+.vp-steps .dot-red {
+  color: #97201a;
+  background: #fde4e2;
+}
+.vp-steps .timeline-title {
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.vp-steps .timeline-sub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-650);
+}
+
+/* The dialogs that move and cancel, in the same shapes. */
+.dialog.vp-dialog {
+  border: 0;
+  background: #ffffff;
+}
+.vp-dialog .dialog-visit,
+.vp-dialog .tell-box {
+  border: 0;
+  background: var(--care-ground, #eef3fd);
+}
+.vp-dialog .chip-choice {
+  height: 40px;
+  border-radius: 20px;
+}
+.vp-dialog .chip-on {
+  border-radius: 12px;
+}
+.vp-dialog .dialog-actions > button {
+  border-radius: 26px;
+}
+.vp-dialog .dialog-actions > button:active {
+  border-radius: 14px;
+}
+/* A short laptop window: the choices matter more than the picture above them. */
+@media (max-height: 700px) and (min-width: 768px) {
+  .vp-dialog .dialog-icon {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .vp-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 38%);
+  }
+}
+/* An upright tablet: one column that scrolls as one. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .vp-cols {
+    display: block;
+    margin: 0 -10px;
+    padding: 0 10px 20px;
+    overflow-y: auto;
+  }
+  .vp-main,
+  .vp-side {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .vp-side {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 767px) {
+  .vp .vp-bar {
+    min-height: 60px;
+    margin-bottom: -6px;
+  }
+  .vp .vp-bar h1 {
+    flex: 1;
+    overflow: hidden;
+    font-size: 20px;
+    text-overflow: ellipsis;
+  }
+  .vp-cols {
+    display: block;
+  }
+  .vp-main {
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .vp .vp-now {
+    min-height: 0;
+    padding: 20px;
+    border-radius: 28px;
+  }
+  .vp .vp-now h2 {
+    padding: 14px 0 6px;
+    font-size: 32px;
+  }
+  .vp-now .care-who {
+    font-size: 16px;
+  }
+  /* What happens next has the width; the rest share a line under it. */
+  .vp-now .care-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .vp-now .care-action {
+    flex: 1 1 40%;
+    width: auto;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .vp-now .care-action-main {
+    flex-basis: 100%;
+  }
+  .vp .vp-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp .vp-facts > div {
+    padding: 10px 14px;
+    overflow-wrap: anywhere;
+  }
+  .vp .vp-facts > div:has(.link-button),
+  .vp .vp-facts > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .vp-person {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .vp-person .account-change {
+    grid-column: 1 / -1;
+  }
+}

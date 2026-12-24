@@ -30,6 +30,8 @@ const DESK = {
   clinicId: "c-akwa",
 } as unknown as Me;
 
+const ADMIN = { ...DESK, roles: ["TENANT_ADMIN"], staffId: "s-admin", clinicId: null } as Me;
+
 const VISIT = {
   appointmentId: "a-1",
   reference: "APT-4194",
@@ -70,8 +72,8 @@ function respond(visit: Record<string, unknown> | Error = VISIT) {
   });
 }
 
-function renderVisit(path = "/console/visits/a-1") {
-  const session = { state: { status: "signed-in", me: DESK, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
+function renderVisit(path: string | { pathname: string; state: unknown } = "/console/visits/a-1", me: Me = DESK) {
+  const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   return render(
     <SessionContext.Provider value={session as never}>
       <LanguageProvider>
@@ -90,22 +92,26 @@ describe("One visit, from the desk", () => {
     respond();
     renderVisit();
     // Two fetches in turn (the visit, then its day), so this waits longer than the default.
-    expect(await screen.findByRole("heading", { name: "Ama Darko", level: 1 }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ama Darko", level: 2 }, { timeout: 5000 })).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${clock.isoDate(VISIT.startAt)}`);
+    expect(screen.getByRole("heading", { name: "Visit APT-4194", level: 1 })).toBeInTheDocument();
     const hero = screen.getByRole("region", { name: "Visit" });
-    expect(hero).toHaveTextContent("Follow-up consultation · 30 minutes · booked by a receptionist");
-    expect(hero).toHaveTextContent(clock.time(VISIT.startAt));
+    expect(hero).toHaveTextContent(`${clock.time(VISIT.startAt)} to ${clock.time(VISIT.endAt)}, 30 minutes`);
+    expect(hero).toHaveTextContent("Dr Esther Mbarga · Follow-up consultation");
   });
 
   it("states what the record holds, and no more", async () => {
     respond();
     renderVisit();
-    const facts = await screen.findByRole("region", { name: "Appointment" });
+    await screen.findByRole("region", { name: "Visit" });
+    const facts = screen.getByRole("main");
     expect(facts).toHaveTextContent("APT-4194");
+    expect(facts).toHaveTextContent("Booked byA receptionist");
     expect(facts).toHaveTextContent("Medical Outpatient Unit");
     expect(facts).toHaveTextContent("At the desk");
     expect(facts).toHaveTextContent("Dr Esther Mbarga");
     expect(facts).not.toHaveTextContent(/fee|room|notes/i);
+    expect(screen.getByRole("heading", { name: "Activity" })).toBeInTheDocument();
   });
 
   it("fr_vis_03: cancels from the page, and the page shows it", async () => {
@@ -118,15 +124,59 @@ describe("One visit, from the desk", () => {
     respond({ ...VISIT, state: "CLINIC_CANCELLED" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel visit" }));
     expect(await screen.findByText(/APT-4194 cancelled/)).toBeInTheDocument();
-    expect(await screen.findByText("CANCELLED BY THE HOSPITAL")).toBeInTheDocument();
+    expect(await screen.findByText("Cancelled by the hospital", { selector: ".desk-standing" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel visit" })).not.toBeInTheDocument();
   });
 
   it("says plainly when the visit is not the caller's to see", async () => {
     respond(new ApiError(403, "not permitted"));
     renderVisit();
-    expect(await screen.findByText("This visit is not on a list you can see.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to the day" })).toBeInTheDocument();
+    expect(await screen.findByText("This visit is not on a list you can see")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Back to the day" })[0]).toHaveAttribute("href", "/console");
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+
+  it("offers to try again when the visit could not be read", async () => {
+    respond(new Error("offline"));
+    renderVisit();
+    expect(await screen.findByText("The visit could not be loaded")).toBeInTheDocument();
+    respond();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Ama Darko" })).toBeInTheDocument();
+  });
+
+  it("goes back to the week it was opened from", async () => {
+    respond();
+    renderVisit({ pathname: "/console/visits/a-1", state: { from: "/console/week?clinic=c-akwa" } });
+    expect(await screen.findByRole("link", { name: "Back to the week" })).toHaveAttribute("href", "/console/week?clinic=c-akwa");
+  });
+
+  it("an administrator reads the visit, changes nothing and never asks for the patient's answers", async () => {
+    respond();
+    const base = api.getMockImplementation() as (path: string) => Promise<unknown>;
+    api.mockImplementation(async (path: string) =>
+      path === "/appointment-types"
+        ? { appointmentTypes: [{ appointmentTypeId: "at-follow", name: "Follow-up consultation", intakeFormId: "f-1" }] }
+        : base(path),
+    );
+    renderVisit("/console/visits/a-1", ADMIN);
+    const hero = await screen.findByRole("region", { name: "Visit" });
+    expect(hero).toHaveTextContent("Ama Darko");
+    expect(within(hero).queryByRole("button")).not.toBeInTheDocument();
+    expect(await screen.findByText("The patient's answers are read only by them and their clinician.")).toBeInTheDocument();
+    expect(api).not.toHaveBeenCalledWith(expect.stringContaining("care-context"));
+    expect(screen.getByRole("link", { name: "See their week" })).toHaveAttribute("href", expect.stringContaining("clinic=c-akwa"));
+  });
+
+  it("holds details and activity in tabs on a phone", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    respond();
+    renderVisit();
+    expect(await screen.findByText("At the desk")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Activity" }));
+    expect(screen.queryByText("At the desk")).not.toBeInTheDocument();
+    expect(screen.getByText("SMS reminder")).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });
 
@@ -168,7 +218,7 @@ describe("What the desk can do to a visit (wave 2)", () => {
     respondWith({ ...VISIT, startAt: at(-2), endAt: at(-1.5) });
     renderVisit();
     expect(await screen.findByText(/Did Ama Darko come\?/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Mark no-show" }));
+    await userEvent.click(screen.getByRole("button", { name: "Did not come" }));
     expect(api).toHaveBeenCalledWith("/appointments/a-1/no-show", { method: "POST" });
   });
 

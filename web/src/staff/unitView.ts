@@ -12,7 +12,7 @@
  */
 
 import { type Appointment, clock } from "../patient/data";
-import type { RosterRow } from "./Roster";
+import { awayAllDay as allDayOff, type RosterRow } from "./rosterView";
 import { sortDay } from "./deskView";
 
 export type Need =
@@ -22,7 +22,6 @@ export type Need =
   | { id: "messages"; count: number };
 
 /** Not there at all that day, against a part of it blocked. */
-const allDayOff = (row: RosterRow) => row.status === "OFF" || row.status === "LEAVE" || row.timeOff.some((off) => !off.startTime);
 
 /** Whether the doctor is not there at this visit's start, on the hospital's clock. */
 export function awayAt(row: RosterRow, visit: Appointment): boolean {

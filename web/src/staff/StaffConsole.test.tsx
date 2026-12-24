@@ -185,8 +185,8 @@ describe("The staff console", () => {
 
   it("shows who is on shift and how full their day is (FR-STF-08)", async () => {
     renderAt("/console/roster");
-    expect(await screen.findByText("On shift")).toBeInTheDocument();
-    expect(screen.getByRole("meter", { name: /Tabi's day booked/ })).toHaveAttribute("aria-valuenow", "25");
+    expect(await screen.findByText("1 of 1 doctors is working now")).toBeInTheDocument();
+    expect(screen.getByRole("meter", { name: "How full Dr Ernest Tabi's day is" })).toHaveAttribute("aria-valuenow", "25");
   });
 
   it("puts Patients and Roster in the front desk's menu", async () => {

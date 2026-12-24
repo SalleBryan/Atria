@@ -1,0 +1,96 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Roster",
+  "list": "Doctor dem",
+  "noun": "doctors",
+  "search": "Name or specialty",
+  "loading": "We di load roster",
+  "broken": "Roster no fit load",
+  "time": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h",
+    "both": "{{h}} h {{m}}"
+  },
+  "show": {
+    "all": "Everyone",
+    "working": "Di work",
+    "away": "No dey"
+  },
+  "status": {
+    "ON_SHIFT": "Di work now",
+    "LATER": "Go start later",
+    "SCHEDULED": "Di work",
+    "WORKED": "Don work",
+    "UNAVAILABLE": "No dey",
+    "FINISHED": "Don finish",
+    "LEAVE": "Dey for leave",
+    "OFF": "Day off"
+  },
+  "off": {
+    "part": "{{kind}} {{from}} to {{to}}",
+    "day": "{{kind}} the whole day",
+    "kind": {
+      "BLOCK": "Block",
+      "LEAVE": "Leave",
+      "UNAVAILABLE": "No dey"
+    }
+  },
+  "sum": {
+    "now_one": "{{count}} for {{of}} doctor di work now",
+    "now_other": "{{count}} for {{of}} doctor di work now",
+    "next": "Nobody never start. {{name}} go start first, for {{at}}.",
+    "pause": "Nobody di work now now",
+    "over": "Everybody don finish for today",
+    "day_one": "{{count}} for {{of}} doctor di work this day",
+    "day_other": "{{count}} for {{of}} doctor di work this day",
+    "past_one": "{{count}} for {{of}} doctor work this day",
+    "past_other": "{{count}} for {{of}} doctor work this day"
+  },
+  "card": {
+    "hours": "{{from}} to {{to}}",
+    "notWorking": "No di work",
+    "visits_one": "{{count}} visit",
+    "visits_other": "{{count}} visit",
+    "full": "{{share}}% full",
+    "load": "How {{name}} day full"
+  },
+  "facts": {
+    "status": "Status",
+    "hours": "Hours",
+    "off": "Time off",
+    "visits": "Visit dem",
+    "booked": "Booked",
+    "of": "{{booked}} for {{all}}",
+    "free": "Never book",
+    "noFree": "Nothing remain"
+  },
+  "do": {
+    "book": "Book visit",
+    "day": "See their visit dem"
+  },
+  "none": {
+    "title": "No doctor dey for this unit yet",
+    "body": "Administrator di add dem for Staff accounts. Their hours and visit go show for here."
+  },
+  "nobody": {
+    "title": "Nobody di work for {{day}}",
+    "past": "Nobody work for {{day}}",
+    "body_one": "The doctor get day off or leave.",
+    "body_other": "All {{count}} doctor get day off or leave.",
+    "next": "See {{day}}",
+    "who": "See who no dey"
+  },
+  "noMatch": {
+    "title": "No doctor match \"{{words}}\"",
+    "body": "Check the spelling, or search with specialty.",
+    "all": "Show all doctor"
+  },
+  "empty": {
+    "all": "No doctor for show",
+    "allBody": "Doctor dem for the unit go show for here with their hours.",
+    "working": "Nobody di work this day",
+    "workingBody": "Doctor wey get hours this day go show for here.",
+    "away": "Everybody dey",
+    "awayBody": "Doctor wey get day off or leave go show for here."
+  }
+}

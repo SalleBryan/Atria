@@ -5,7 +5,8 @@
   "tab": {
     "needs": "Needs you",
     "units": "Units",
-    "changes": "Changes"
+    "changes": "Changes",
+    "charts": "Charts"
   },
   "week": {
     "label": "This week",
@@ -127,5 +128,48 @@
     "appointment_arrive": "Recorded an arrival",
     "patient_create": "Registered a patient",
     "audit_export": "Exported the audit log"
+  },
+  "charts": {
+    "loading": "Reading the figures",
+    "start": "Charts begin with your first visits",
+    "startBody": "Once patients book, this page draws:",
+    "ending": {
+      "attended": "Came",
+      "cancelled": "Cancelled",
+      "noShow": "Did not come",
+      "open": "Still open"
+    },
+    "visits": {
+      "title": "How visits ended",
+      "note_one": "{{count}} visit booked this week",
+      "note_other": "{{count}} visits booked this week",
+      "came": "Came",
+      "booked": "Booked",
+      "none": "No visits this week",
+      "noneBody": "How they end is drawn here: came, cancelled or did not come.",
+      "broken": "The visits could not be read"
+    },
+    "messages": {
+      "title": "Messages, last 7 days",
+      "delivered_one": "{{count}} delivered",
+      "delivered_other": "{{count}} delivered",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "waiting_one": "{{count}} not confirmed",
+      "waiting_other": "{{count}} not confirmed",
+      "ok": "Delivered",
+      "bad": "Failed",
+      "sent": "Sent, not confirmed",
+      "none": "No messages in 7 days",
+      "noneBody": "Confirmations and reminders are counted here, day by day.",
+      "broken": "The messages could not be read"
+    },
+    "units": {
+      "title": "Visits by unit",
+      "note": "Booked this week. Choose a unit to open its day.",
+      "none": "No unit has visits this week",
+      "noneBody": "Units with bookings are compared here, the busiest first.",
+      "broken": "The units' visits could not be read"
+    }
   }
 }

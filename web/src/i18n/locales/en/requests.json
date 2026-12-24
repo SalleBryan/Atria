@@ -1,0 +1,51 @@
+{
+  "title": "Requests",
+  "one": "Answer a request",
+  "back": "Back to the requests",
+  "loading": "Loading requests",
+  "broken": "The requests could not be loaded",
+  "patient": "Patient",
+  "procedure": "Procedure",
+  "doctor": "Doctor",
+  "place": "Place it",
+  "placing": "Placing",
+  "decline": "Decline",
+  "failed": "That did not go through.",
+  "nothingPlaced": "Nothing was placed.",
+  "nothingChanged": "Nothing was changed.",
+  "askedToday": "Asked today",
+  "askedAgo_one": "Asked {{day}}, {{count}} day ago",
+  "askedAgo_other": "Asked {{day}}, {{count}} days ago",
+  "noNote": "They left no note.",
+  "dock": {
+    "label": "This request",
+    "choose": "Choose a day and a time",
+    "time": "{{day}}, {{from}} to {{to}}"
+  },
+  "declineAsk": {
+    "title": "Decline the request of {{name}}?",
+    "lede": "They read this reason in their visits. Keep it plain and kind."
+  },
+  "said": {
+    "placed": "Placed for {{day}}, {{time}}. {{name}} is asked to confirm.",
+    "declined": "Request declined. {{name}} is told why."
+  },
+  "taken": "That time has just gone, or someone else answered this request. The list and the times are up to date again.",
+  "gone": "Someone else has already answered this request. The list is up to date again.",
+  "unsure": {
+    "placed": "The answer did not arrive, so it may have been placed. If the request is still listed, it was not, and you can place it again.",
+    "declined": "The answer did not arrive, so it may have been declined. If the request is still listed, it was not, and you can decline it again."
+  },
+  "none": {
+    "title": "No requests are waiting",
+    "body": "Every procedure a patient asked for has an answer. New ones are booked at the front desk.",
+    "books": "Every procedure a patient asked for has an answer. New ones are booked for the patient.",
+    "do": "Book for a patient"
+  },
+  "noDoctor": {
+    "title": "No doctors in this unit yet",
+    "body": "An administrator adds them in Staff accounts. A request can then be placed with one.",
+    "own": "No schedule on this account",
+    "ownBody": "An administrator links your account to your unit. You can then place a request."
+  }
+}

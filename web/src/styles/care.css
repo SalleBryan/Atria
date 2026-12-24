@@ -925,3 +925,9 @@
     display: none;
   }
 }
+
+/* A notice is see-through; on the blue card it gets a ground of its own, so it can be read. */
+.care-next .notice-error {
+  border-color: transparent;
+  background: #fdecee;
+}

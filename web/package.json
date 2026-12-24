@@ -16,7 +16,7 @@
     "aws-amplify": "^6.22.2",
     "country-flag-icons": "^1.6.20",
     "exceljs": "^4.4.0",
-    "i18next": "26.5.11",
+    "i18next": "27.2.16",
     "jspdf": "^4.2.1",
     "libphonenumber-js": "^1.13.15",
     "qrcode": "^1.5.4",

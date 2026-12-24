@@ -204,3 +204,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Fixed on the way: the old overview counted a bounced email twice (`failed` already holds it); on an upright tablet a long list of doctors could run under the manager's list.
 - `/console/staff?status=awaiting` and `/console/onboarding?unit=` now open where they say.
 - Checked: the full web set, 12 sizes, a new hospital, a calm one, and a failed reading in tests. Not checked: the real hospital's data, a screen reader, a native reading of the French and Pidgin. The menu and the pages behind it are still English only.
+
+## 2026-12-24 pain lane: charts back on the administrator's dashboard
+
+- Branch `feat/admin-charts`, web only. The owner missed the charts. The ring in `components/ExpressiveCharts.tsx` now draws separate rounded blocks to scale (it used to overlap its ends), so Reports changes with it.
+- Amber always sits between green and red on the dashboard, so colour-blind readers can tell the parts apart; every figure is also in words.
+- Checked: the full web set and 12 sizes. Not checked: a screen reader, the real hospital's data, a native reading of the French and Pidgin.

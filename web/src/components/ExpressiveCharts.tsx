@@ -30,6 +30,42 @@ export interface DonutChartProps {
   className?: string;
 }
 
+/** Half the gap between two blocks of the ring, in the drawing's units. */
+const HALF_GAP = 1.5;
+
+/**
+ * One block of the ring as a path with rounded corners, from one share of the
+ * turn to another. A block too thin for its corners gets smaller ones, never a
+ * longer arc, so its size stays true.
+ */
+function ringBlock(center: number, inner: number, outer: number, from: number, to: number, whole: boolean): string {
+  const point = (r: number, angle: number) => `${(center + r * Math.sin(angle)).toFixed(2)} ${(center - r * Math.cos(angle)).toFixed(2)}`;
+  if (whole)
+    return [outer, inner].map((r) => `M${point(r, 0)}A${r} ${r} 0 1 1 ${point(r, Math.PI)}A${r} ${r} 0 1 1 ${point(r, 0)}Z`).join("");
+  const half = Math.PI * (to - from);
+  const gap = Math.min(HALF_GAP / inner, half * 0.4);
+  const start = 2 * Math.PI * from + gap;
+  const end = 2 * Math.PI * to - gap;
+  const reach = Math.sin(Math.min((end - start) / 2, Math.PI / 2)) * 0.98;
+  const corner = Math.min(7, reach < 0.9 ? (inner * reach) / (1 - reach) : 7);
+  const out = Math.asin(corner / (outer - corner));
+  const into = Math.asin(corner / (inner + corner));
+  const far = (outer - corner) * Math.cos(out);
+  const near = (inner + corner) * Math.cos(into);
+  const round = `A${corner.toFixed(2)} ${corner.toFixed(2)} 0 0 1 `;
+  return [
+    `M${point(outer, start + out)}`,
+    `A${outer} ${outer} 0 ${end - start - 2 * out > Math.PI ? 1 : 0} 1 ${point(outer, end - out)}`,
+    round + point(far, end),
+    `L${point(near, end)}`,
+    round + point(inner, end - into),
+    `A${inner} ${inner} 0 ${end - start - 2 * into > Math.PI ? 1 : 0} 0 ${point(inner, start + into)}`,
+    round + point(near, start),
+    `L${point(far, start)}`,
+    `${round + point(outer, start + out)}Z`,
+  ].join("");
+}
+
 export function DonutChart({ title, subtitle, segments, centerValue, centerSub, size = 230, ariaLabel, className = "" }: DonutChartProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
@@ -40,9 +76,8 @@ export function DonutChart({ title, subtitle, segments, centerValue, centerSub, 
   const radius = 78;
   const strokeWidth = 22;
   const center = 110;
-  const circumference = 2 * Math.PI * radius;
 
-  let currentOffset = 0;
+  let currentTurn = 0;
 
   const displayCenterValue = activeSegment ? String(activeSegment.value) : (centerValue ?? String(total));
 
@@ -80,36 +115,25 @@ export function DonutChart({ title, subtitle, segments, centerValue, centerSub, 
             {/* Segments */}
             {total > 0 &&
               segments.map((seg) => {
-                const fraction = Math.max(0, seg.value) / total;
-                const dashLength = fraction * circumference;
-                const strokeDasharray = `${dashLength} ${circumference - dashLength}`;
-                const strokeDashoffset = -currentOffset;
-                currentOffset += dashLength;
+                if (seg.value <= 0) return null;
+                const from = currentTurn;
+                currentTurn += seg.value / total;
+                const whole = seg.value === total;
 
                 const isHovered = hoveredId === seg.id;
                 const isAnyHovered = hoveredId !== null;
 
                 return (
-                  <circle
+                  <path
                     key={seg.id}
-                    cx={center}
-                    cy={center}
-                    r={radius}
-                    fill="transparent"
-                    stroke={seg.color}
-                    strokeWidth={isHovered ? strokeWidth + 4 : strokeWidth}
-                    strokeDasharray={strokeDasharray}
-                    strokeDashoffset={strokeDashoffset}
-                    strokeLinecap="round"
+                    d={ringBlock(center, radius - strokeWidth / 2, radius + strokeWidth / 2, from, currentTurn, whole)}
+                    fill={seg.color}
+                    fillRule="evenodd"
+                    stroke={isHovered ? seg.color : "none"}
+                    strokeWidth={isHovered ? 4 : 0}
+                    strokeLinejoin="round"
                     className="m3-donut-slice"
-                    style={{
-                      cursor: "pointer",
-                      transformOrigin: "center",
-                      transform: "rotate(-90deg)",
-                      transition: "stroke-width 220ms ease, opacity 200ms ease, filter 200ms ease",
-                      opacity: isAnyHovered && !isHovered ? 0.45 : 1,
-                      filter: isHovered ? "drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18))" : "none",
-                    }}
+                    style={{ opacity: isAnyHovered && !isHovered ? 0.45 : 1 }}
                     onMouseEnter={() => setHoveredId(seg.id)}
                   />
                 );

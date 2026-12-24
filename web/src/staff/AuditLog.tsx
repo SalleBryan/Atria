@@ -212,6 +212,8 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
   const narrowed = Boolean(actor || action || kind !== ANY);
   const at = cursors.length;
   const unitName = (id: string | null) => places?.clinics.find((c) => c.clinicId === id)?.name;
+  // A unit manager reads one unit's log; for an administrator the unit is said once.
+  const inSentence = (e: AuditEntry) => !admin || (e.subjectType === "CLINIC" && e.subjectId === e.clinicId);
   const flagged = (page?.entries ?? []).filter((e) => e.flags.length).length;
   const dayName = (day: string) =>
     day === today()
@@ -336,17 +338,25 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
                             {faceOf(e.actorName)}
                           </span>
                           <p className="log-sentence">
-                            <b>{e.actorName}</b> {t("sentence", { what: did(e.action, e), time: clock.time(e.occurredAt) })}
+                            <b>{e.actorName}</b> <span>{t("sentence", { what: did(e.action, e), time: clock.time(e.occurredAt) })}</span>
                           </p>
                           <span className={`desk-standing desk-standing-${e.kind === "READ" ? "neutral" : "booked"}`}>
                             {t(`kind.${e.kind}`)}
                           </span>
                           {e.reason && <p className="log-reason">{t("reason", { reason: e.reason })}</p>}
                           <p className="log-more">
-                            <span>{t(`role.${e.actorRole}`, { defaultValue: t("role.other") })}</span>
-                            {admin && unitName(e.clinicId) && <span>{unitName(e.clinicId)}</span>}
-                            <span>{e.patientCount ? t("patients", { count: e.patientCount }) : t("noPatients")}</span>
-                            <span>{e.source.ip ? t("from", { ip: e.source.ip }) : t("fromUnknown")}</span>
+                            <span className="log-who">
+                              {[t(`role.${e.actorRole}`, { defaultValue: t("role.other") }), !inSentence(e) && unitName(e.clinicId)]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                            <span>
+                              <span className="log-fact">
+                                {e.patientCount ? t("patients", { count: e.patientCount }) : t("noPatients")}
+                              </span>
+                              {" · "}
+                              <span className="log-fact">{e.source.ip ? t("from", { ip: e.source.ip }) : t("fromUnknown")}</span>
+                            </span>
                           </p>
                           <Flags flags={e.flags} />
                         </li>

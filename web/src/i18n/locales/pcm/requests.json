@@ -1,0 +1,52 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Requests",
+  "one": "Answer one request",
+  "back": "Back to the requests",
+  "loading": "We di load requests",
+  "broken": "Requests no fit load",
+  "patient": "Patient",
+  "procedure": "Procedure",
+  "doctor": "Doctor",
+  "place": "Place am",
+  "placing": "We di place am",
+  "decline": "Decline",
+  "failed": "E no work.",
+  "nothingPlaced": "We no place anything.",
+  "nothingChanged": "Nothing change.",
+  "askedToday": "Dem ask today",
+  "askedAgo_one": "Dem ask {{day}}, {{count}} day don pass",
+  "askedAgo_other": "Dem ask {{day}}, {{count}} day don pass",
+  "noNote": "Dem no write anything.",
+  "dock": {
+    "label": "This request",
+    "choose": "Choose day and time",
+    "time": "{{day}}, {{from}} to {{to}}"
+  },
+  "declineAsk": {
+    "title": "Decline request for {{name}}?",
+    "lede": "Dem go read dis reason for their visits. Talk am simple and kind."
+  },
+  "said": {
+    "placed": "E don place for {{day}}, {{time}}. We don ask {{name}} for confirm.",
+    "declined": "Request don decline. We go tell {{name}} why."
+  },
+  "taken": "Dat time just go, or another person don answer dis request. List and times don correct again.",
+  "gone": "Another person don already answer dis request. List don correct again.",
+  "unsure": {
+    "placed": "Answer no come, so e fit don place. If request still dey for list, e no place, and you fit try again.",
+    "declined": "Answer no come, so e fit don decline. If request still dey for list, e no decline, and you fit try again."
+  },
+  "none": {
+    "title": "No request di wait",
+    "body": "All procedure wey patient ask for don get answer. Front desk di book new ones.",
+    "books": "All procedure wey patient ask for don get answer. New ones, book dem for di patient.",
+    "do": "Book for patient"
+  },
+  "noDoctor": {
+    "title": "No doctor dey for dis unit yet",
+    "body": "Administrator di add dem for Staff accounts. Then you fit place request.",
+    "own": "No schedule for dis account",
+    "ownBody": "Administrator go join your account with your unit. Then you fit place request."
+  }
+}

@@ -1,72 +1,71 @@
 /**
  * Booking for a patient at the desk (FR-BKG-07, FR-STF-14).
  *
- * Who, how they reached the desk, with whom, and when, in that order. The
- * patient comes from the register (or is added there first); the channel is
- * a walk-in, a phone call with the number to call back on, or a referral with
- * where it came from, and never "online", which only a patient's own booking
- * is. A walk-in is for today; a referral is for a specialist visit or a
- * procedure. The booking is recorded against the staff account.
+ * Who, how they reached the desk, with whom, and when, in that order. A phone
+ * asks one of them at a time; a wider screen shows all four, with the visit
+ * being put together under the times. The patient comes from the register (or
+ * is added there first); the channel is a walk-in, a phone call with the
+ * number to call back on, or a referral with where it came from, and never
+ * "online", which only a patient's own booking is. A walk-in is for today; a
+ * referral is for a specialist visit or a procedure. The booking is recorded
+ * against the staff account.
  *
  * A clinician books only themselves (user, 2026-10-05; the API's
  * appointment.create is "own" for them): the clinician is fixed, not picked,
  * and the visit type starts on the specialist follow-up.
- *
- * Extends the console's look: Availability's two glass cards, the platform's
- * pickers and segmented control, and the Move dialog's day and time choice.
  */
 
-import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 import { type CountryCode, HOME_COUNTRY, nationalInput, normalisePhone } from "../auth/phone";
 import { useSession } from "../auth/session";
-import { Field, Notice } from "../components/controls";
-import { Calendar, Close, Plus, Search, Stethoscope } from "../components/icons";
+import { Notice, RippleButton } from "../components/controls";
+import { EmptyState } from "../components/EmptyState";
+import { ArrowLeft, Calendar, Check, ListOrdered, Stethoscope } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
-import { PhoneField } from "../components/PhoneField";
-import { SelectMenu } from "../components/Pickers";
-import { type Slot, WeekSlots } from "../components/WeekSlots";
-import { type Appointment, clock, initials, offeredAt } from "../patient/data";
+import { LoadingPane } from "../components/LoadingPane";
+import type { Slot } from "../components/WeekSlots";
+import { useTier } from "../layout/fit";
+import { type Appointment, clock, feeText, offeredAt } from "../patient/data";
+import { dayShort } from "../patient/homeText";
+import { type Channel, HowCard, missingOf, type Part, WhenCard, WhoCard, WithCard } from "./BookParts";
 import { can, clinicianBooks, doctor, roleOf, useStaffData } from "./data";
-import { sentence } from "./labels";
-import { age, fullName, NewPatient, phoneShown, type RegisterEntry, useRegisterSearch } from "./Patients";
+import { fullName, NewPatient, type RegisterEntry } from "./Patients";
+import { Broken, reasonOf } from "./people";
 
-type Channel = "WALK_IN" | "PHONE" | "REFERRAL";
-
-const CHANNELS: { id: Channel; label: string; hint: string }[] = [
-  { id: "WALK_IN", label: "Walk-in", hint: "They are at the desk. Booked for today." },
-  { id: "PHONE", label: "Phone", hint: "They called. Note the number to call back on." },
-  { id: "REFERRAL", label: "Referral", hint: "Sent by another facility. Specialist visits and procedures only." },
-];
+const STEPS = ["who", "how", "with", "when"] as const;
+type Step = (typeof STEPS)[number];
+/** Which step of the phone's form answers each part of the booking. */
+const STEP_OF: Record<Part, Step> = { patient: "who", callback: "how", facility: "how", doctor: "with", type: "with", time: "when" };
+/** How long the check mark stands before the visit opens. */
+const BOOKED_MS = 500;
 
 export function BookForPatient() {
+  const { t, i18n } = useTranslation(["deskBooking", "people"]);
+  const lng = i18n.resolvedLanguage ?? i18n.language;
   const { state } = useSession();
   const { state: directory } = useStaffData();
   const me = state.status === "signed-in" ? state.me : undefined;
   const role = me ? roleOf(me) : "RECEPTIONIST";
   const selfOnly = role === "CLINICIAN";
+  const phone = useTier() === "mobile";
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const { key } = useLocation();
+  const [params, setParams] = useSearchParams();
 
   const [patient, setPatient] = useState<RegisterEntry | null>(null);
   const [patientId, setPatientId] = useState<string | null>(params.get("patient"));
+  const [unread, setUnread] = useState<"gone" | "broken" | null>(null);
   const [query, setQuery] = useState("");
-  const { results, busy: searching } = useRegisterSearch(patient ? "" : query);
   const [adding, setAdding] = useState(false);
 
   const [channel, setChannel] = useState<Channel>("PHONE");
   const [callback, setCallback] = useState("");
   const [callbackCountry, setCallbackCountry] = useState<CountryCode>(HOME_COUNTRY);
   const [facility, setFacility] = useState("");
-  // A number on the register is stored with its country code: split it into
-  // the flag and the national number, or a +1 number read as "+237 (202)...".
-  const takeCallback = (e164: string | null | undefined) => {
-    const split = nationalInput(e164 ?? "", HOME_COUNTRY);
-    setCallbackCountry(split.country);
-    setCallback(split.text);
-  };
   const [referrer, setReferrer] = useState("");
   const [note, setNote] = useState("");
 
@@ -74,8 +73,21 @@ export function BookForPatient() {
   const [typeId, setTypeId] = useState<string | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [fresh, setFresh] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [work, setWork] = useState<"booking" | "booked" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  /** Booking was pressed with something missing: every missing part says so. */
+  const [refused, setRefused] = useState(false);
+  const page = useRef<HTMLDivElement>(null);
+  const leaving = useRef(0);
+  useEffect(() => () => window.clearTimeout(leaving.current), []);
+
+  // A number on the register is stored with its country code: split it into
+  // the flag and the national number, or a +1 number reads as "+237 (202)...".
+  const takeCallback = (e164: string | null | undefined) => {
+    const split = nationalInput(e164 ?? "", HOME_COUNTRY);
+    setCallbackCountry(split.country);
+    setCallback(split.text);
+  };
 
   // A patient named in the address: read their register entry for the card.
   useEffect(() => {
@@ -87,47 +99,103 @@ export function BookForPatient() {
         setPatient(found);
         if (!callback) takeCallback(found.phoneE164);
       })
-      .catch(() => live && setPatientId(null));
+      .catch((caught: unknown) => {
+        if (!live) return;
+        setUnread(caught instanceof ApiError && caught.status === 404 ? "gone" : "broken");
+        setPatientId(null);
+      });
     return () => {
       live = false;
     };
+    // The number typed meanwhile is kept; it is not a reason to read again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patientId, patient?.patientProfileId]);
 
   const clinicians = useMemo(() => {
     if (directory.status !== "ready") return [];
     const all = directory.data.clinicians;
-    // The desk books in its own unit; an administrator anywhere; a clinician
-    // only themselves.
+    // The desk books in its own unit; a clinician only themselves.
     if (selfOnly) return all.filter((c) => c.clinicianProfileId === me?.staffId);
-    return role === "TENANT_ADMIN" ? all : all.filter((c) => c.clinicId === me?.clinicId || c.clinicianProfileId === me?.staffId);
-  }, [directory, role, selfOnly, me?.clinicId, me?.staffId]);
+    return all.filter((c) => c.clinicId === me?.clinicId || c.clinicianProfileId === me?.staffId);
+  }, [directory, selfOnly, me?.clinicId, me?.staffId]);
   const clinician = clinicians.find((c) => c.clinicianProfileId === clinicianId);
   const types = useMemo(() => {
     if (directory.status !== "ready" || !clinician) return [];
     return directory.data.types.filter(
-      (t) =>
-        t.durationUnits &&
-        t.bookableBy !== "PATIENT" &&
-        offeredAt(t, clinician.clinicId) &&
-        (channel !== "REFERRAL" || t.serviceLine === "SPECIALIST" || t.serviceLine === "PROCEDURE"),
+      (type) =>
+        type.durationUnits &&
+        type.bookableBy !== "PATIENT" &&
+        offeredAt(type, clinician.clinicId) &&
+        (channel !== "REFERRAL" || type.serviceLine === "SPECIALIST" || type.serviceLine === "PROCEDURE"),
     );
   }, [directory, clinician, channel]);
   // A clinician booking is most often the next visit with them.
-  const preferred = selfOnly ? types.find((t) => t.code === "SPEC_FOLLOW") : undefined;
-  const type = types.find((t) => t.appointmentTypeId === typeId) ?? preferred ?? types[0];
-  const clinicName =
-    directory.status === "ready" ? (id: string | null) => directory.data.clinics.find((c) => c.clinicId === id)?.name : () => undefined;
+  const preferred = selfOnly ? types.find((type) => type.code === "SPEC_FOLLOW") : undefined;
+  const type = types.find((one) => one.appointmentTypeId === typeId) ?? preferred ?? types[0];
 
-  const channelReady =
-    channel === "WALK_IN" ||
-    (channel === "PHONE" && /^\+[1-9]\d{7,14}$/.test(normalisePhone(callback, callbackCountry))) ||
-    (channel === "REFERRAL" && facility.trim().length > 1);
-  const ready = Boolean(patient && clinician && type && slot && channelReady);
+  const missing = missingOf({
+    patient: Boolean(patient),
+    channel,
+    callback: normalisePhone(callback, callbackCountry),
+    facility,
+    clinician: Boolean(clinician),
+    type: Boolean(type),
+    slot: Boolean(slot),
+  });
+  const wrong = (part: Part) => refused && missing.includes(part);
+
+  // One step at a time on a phone, each with its own place in the history, so
+  // the phone's own back button turns back a step. A step whose answers are
+  // missing, as after a reload, gives way to the first that needs them.
+  const wanted = params.get("step") ?? (patientId ? "how" : "who");
+  const firstOpen = STEPS.findIndex((s) => missing.some((part) => STEP_OF[part] === s && !(part === "patient" && patientId)));
+  const at = Math.min(Math.max(0, STEPS.indexOf(wanted as Step)), firstOpen < 0 ? STEPS.length - 1 : firstOpen);
+  const step = STEPS[at] as Step;
+  const goTo = (next: Step, chosen = patientId) =>
+    setParams({ ...(chosen ? { patient: chosen } : {}), ...(clinicianId ? { clinician: clinicianId } : {}), step: next });
+  useEffect(() => {
+    if (phone) window.scrollTo(0, 0);
+  }, [phone, step]);
+
+  const choose = (found: RegisterEntry) => {
+    setPatient(found);
+    setPatientId(found.patientProfileId);
+    setUnread(null);
+    setQuery("");
+    takeCallback(found.phoneE164);
+    if (phone) goTo("how", found.patientProfileId);
+  };
+
+  /** Points at what is missing: shakes it, and puts the cursor in it where there is one. */
+  function refuse(parts: Part[]) {
+    setRefused(true);
+    navigator.vibrate?.([30, 40, 30]);
+    const first = parts[0] as Part;
+    if (phone && STEP_OF[first] !== step) goTo(STEP_OF[first]);
+    requestAnimationFrame(() => {
+      const card = page.current?.querySelector<HTMLElement>(`[data-part~="${first}"]`);
+      if (!card) return;
+      card.classList.remove("input-nudge");
+      void card.offsetWidth; // restart the animation
+      card.classList.add("input-nudge");
+      card.scrollIntoView?.({ block: "nearest" });
+      card.querySelector<HTMLElement>("[aria-invalid=true], input, .picker-field, [role=radio]")?.focus({ preventScroll: true });
+    });
+  }
+
+  function next() {
+    const here = missing.filter((part) => STEP_OF[part] === step);
+    if (here.length) return refuse(here);
+    setRefused(false);
+    goTo(STEPS[at + 1] as Step);
+  }
 
   async function book(event: FormEvent) {
     event.preventDefault();
-    if (!ready || !patient || !clinician || !type || !slot) return;
-    setBusy(true);
+    if (work) return;
+    if (phone && step !== "when") return next();
+    if (missing.length || !patient || !clinician || !type || !slot) return refuse(missing);
+    setWork("booking");
     setFailure(null);
     try {
       const booked = await api<Appointment>("/appointments", {
@@ -145,282 +213,238 @@ export function BookForPatient() {
             : {}),
         },
       });
-      navigate(`/console/visits/${booked.appointmentId}`, { state: { said: `Booked ${booked.reference} for ${fullName(patient)}.` } });
+      setWork("booked");
+      navigator.vibrate?.(12);
+      leaving.current = window.setTimeout(
+        () =>
+          navigate(`/console/visits/${booked.appointmentId}`, {
+            replace: true,
+            state: { said: t("said", { reference: booked.reference, name: fullName(patient) }) },
+          }),
+        BOOKED_MS,
+      );
     } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : "The visit could not be booked")} Nothing was booked.`);
+      setWork(null);
+      // The answer was lost, so it may be booked. The same request again is
+      // safe: its key makes the server answer with the first booking.
+      if (caught instanceof ApiError && caught.outcomeUnknown) return setFailure(t("unsure"));
+      setFailure(`${reasonOf(caught, t("failed"))} ${t("nothing")}`);
       setSlot(null);
+      setRefused(false);
       setFresh((n) => n + 1);
-      setBusy(false);
     }
   }
 
   // The matrix gives an administrator no booking (appointment.create "none").
   if (me && !can(role, "appointment.create")) return <Navigate to="/console/patients" replace />;
 
+  const back = () => {
+    if (key !== "default") navigate(-1);
+    else if (phone && at > 0) setParams({ ...(patientId ? { patient: patientId } : {}), step: STEPS[at - 1] as Step }, { replace: true });
+    else navigate("/console/patients");
+  };
+  const head = (
+    <header className="desk-bar vp-bar">
+      <button type="button" className="icon-button" aria-label={t("people:back")} onClick={back}>
+        <ArrowLeft size={20} />
+      </button>
+      <h1>{t("title")}</h1>
+    </header>
+  );
+  const alone = (what: React.ReactNode) => (
+    <div className="desk people unit vp bk">
+      {head}
+      {what}
+    </div>
+  );
+
+  if (directory.status === "loading") return alone(<LoadingPane label={t("loading")} />);
+  if (directory.status === "failed") return alone(<Broken icon={Stethoscope} title={t("broken")} again={() => window.location.reload()} />);
   // A general practitioner books no one: their patients come through the
   // queue, and a specialist visit is booked by the front desk from the
   // referral (audit 2026-10-05).
-  if (selfOnly && directory.status === "ready" && !clinicianBooks(directory.data.types, me?.clinicId)) {
-    return (
-      <div className="availability-page book-page">
-        <header className="accounts-top">
-          <div>
-            <h1>Book for a patient</h1>
-            <p>Your unit sees patients through the queue.</p>
-          </div>
-        </header>
-        <Notice>
-          Add the patient to today's queue from Queue. To send them to a specialist, give them a referral; a receptionist books the visit
-          with it.
-        </Notice>
-        <Link to="/console/queue" className="staff-primary accounts-new">
-          Open the queue
+  if (selfOnly && !clinicianBooks(directory.data.types, me?.clinicId))
+    return alone(
+      <EmptyState icon={ListOrdered} title={t("queueOnly.title")} body={t("queueOnly.body")}>
+        <Link className="account-change" to="/console/queue">
+          {t("queueOnly.do")}
         </Link>
-      </div>
+      </EmptyState>,
     );
-  }
+  if (!clinicians.length)
+    return alone(
+      <EmptyState icon={Stethoscope} title={t("noDoctors.title")} body={t("noDoctors.body")}>
+        <Link className="account-change" to="/console">
+          {t("noDoctors.do")}
+        </Link>
+      </EmptyState>,
+    );
+
+  const who = (
+    <WhoCard
+      phone={phone}
+      patient={patient}
+      loading={Boolean(patientId) && !patient}
+      unread={unread}
+      query={query}
+      onQuery={setQuery}
+      wrong={wrong("patient")}
+      onChoose={choose}
+      onNew={() => setAdding(true)}
+      onClear={() => {
+        setPatient(null);
+        setPatientId(null);
+        // The address would otherwise bring them back on a reload.
+        if (params.get("patient")) setParams(phone ? { step: "who" } : {}, { replace: true });
+      }}
+    />
+  );
+  const how = (
+    <HowCard
+      phone={phone}
+      channel={channel}
+      onChannel={(chosen) => {
+        setChannel(chosen);
+        setSlot(null);
+        setRefused(false);
+      }}
+      callback={callback}
+      onCallback={setCallback}
+      country={callbackCountry}
+      onCountry={setCallbackCountry}
+      facility={facility}
+      onFacility={setFacility}
+      referrer={referrer}
+      onReferrer={setReferrer}
+      note={note}
+      onNote={setNote}
+      wrong={{ callback: missing.includes("callback"), facility: missing.includes("facility") }}
+      refused={refused}
+    />
+  );
+  const withWhom = (
+    <WithCard
+      phone={phone}
+      selfOnly={selfOnly}
+      clinicians={clinicians}
+      clinician={clinician}
+      onClinician={(id) => {
+        setClinicianId(id);
+        setTypeId(null);
+        setSlot(null);
+      }}
+      types={types}
+      type={type}
+      onType={(id) => {
+        setTypeId(id);
+        setSlot(null);
+      }}
+      referral={channel === "REFERRAL"}
+      wrong={wrong("doctor")}
+    />
+  );
+  const when = (
+    <WhenCard
+      clinician={clinician}
+      type={type}
+      today={channel === "WALK_IN"}
+      slot={slot}
+      onSlot={(chosen) => {
+        setSlot(chosen);
+        if (chosen) setFailure(null);
+      }}
+      fresh={fresh}
+      again={() => setFresh((n) => n + 1)}
+      wrong={wrong("time")}
+      onOther={
+        selfOnly ? undefined : () => (phone ? goTo("with") : page.current?.querySelector<HTMLElement>(".bk-with .picker-field")?.click())
+      }
+    />
+  );
+
+  const time = slot && `${dayShort(slot.startAt, lng)}, ${clock.time(slot.startAt)}`;
+  const fee = feeText(type);
+  const dock = (
+    <section className="care-next bk-dock" aria-label={t("dock.label")}>
+      {failure && <Notice tone="error">{failure}</Notice>}
+      <span className="bk-dock-text">
+        <h2>{patient ? fullName(patient) : t("dock.nobody")}</h2>
+        <p className="care-who" aria-live="polite">
+          {missing.length ? t(`need.${missing[0]}`) : time}
+        </p>
+        {clinician && <p className="care-where">{[doctor(clinician), type?.name, fee && t("fee", { fee })].filter(Boolean).join(" · ")}</p>}
+      </span>
+      <RippleButton
+        type="submit"
+        className="care-action care-action-main"
+        aria-busy={work === "booking" || undefined}
+        disabled={work !== null}
+      >
+        {work === "booking" ? (
+          <LoadingIndicator size={20} label={t("dock.booking")} />
+        ) : (
+          <span key={work ?? "ready"} className="swap-in" aria-hidden="true">
+            {work === "booked" ? <Check size={19} /> : <Calendar size={18} />}
+          </span>
+        )}
+        <b>{t(work === "booking" ? "dock.booking" : work === "booked" ? "dock.booked" : "dock.book")}</b>
+      </RippleButton>
+    </section>
+  );
 
   return (
-    <div className="availability-page book-page">
-      <header className="accounts-top">
-        <div>
-          <h1>Book for a patient</h1>
-          <p>Recorded against your account, with how the patient reached you.</p>
-        </div>
-      </header>
-
-      <form className="availability-cols book-cols" onSubmit={book}>
-        <section className="glass availability-card" aria-labelledby="book-who">
-          <h2 id="book-who">Patient</h2>
-          {patient ? (
-            <div className="book-patient">
-              <span className="account-avatar" aria-hidden="true">
-                {initials(patient.givenName, patient.familyName) || "?"}
-              </span>
-              <span className="account-text">
-                <span className="account-name">{fullName(patient)}</span>
-                <span className="account-sub">
-                  {[patient.patientNumber, phoneShown(patient.phoneE164), age(patient.dateOfBirth)].filter(Boolean).join(" · ")}
-                </span>
-              </span>
-              <button
-                type="button"
-                className="square-button"
-                aria-label="Choose another patient"
-                onClick={() => {
-                  setPatient(null);
-                  setPatientId(null);
-                }}
-              >
-                <Close size={15} />
-              </button>
-            </div>
-          ) : (
-            <>
-              <label className="find-search">
-                <Search size={17} />
-                <input
-                  type="text"
-                  enterKeyHint="search"
-                  aria-label="Find the patient"
-                  placeholder="Name, mobile or patient number"
-                  value={query}
-                  autoFocus
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-                {searching && <LoadingIndicator size={18} label="Searching" />}
-              </label>
-              <ul className="book-results">
-                {(results ?? []).slice(0, 5).map((p) => (
-                  <li key={p.patientProfileId}>
-                    <button
-                      type="button"
-                      className="suggest-item"
-                      onClick={() => {
-                        setPatient(p);
-                        setPatientId(p.patientProfileId);
-                        takeCallback(p.phoneE164);
-                      }}
-                    >
-                      <span className="suggest-text">
-                        <span className="suggest-main">{fullName(p)}</span>
-                        <span className="suggest-hint">{[p.patientNumber, phoneShown(p.phoneE164)].join(" · ")}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="tonal-button book-new" onClick={() => setAdding(true)}>
-                <Plus size={15} />
-                New patient
-              </button>
-            </>
-          )}
-
-          <span className="settings-label">How they reached you</span>
-          <div className="segmented" role="radiogroup" aria-label="How they reached you">
-            {CHANNELS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                role="radio"
-                aria-checked={channel === c.id}
-                className={`segment${channel === c.id ? " segment-on" : ""}`}
-                onClick={() => {
-                  setChannel(c.id);
-                  setSlot(null);
-                }}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-          <p className="availability-note">{CHANNELS.find((c) => c.id === channel)?.hint}</p>
-          {channel === "PHONE" && (
-            <PhoneField
-              label="Number to call back on"
-              value={callback}
-              country={callbackCountry}
-              onCountry={setCallbackCountry}
-              onChange={setCallback}
-            />
-          )}
-          {channel === "REFERRAL" && (
-            <>
-              <Field
-                label="Referring facility"
-                placeholder="Muea Integrated Health Centre"
-                value={facility}
-                maxLength={120}
-                onChange={(e) => setFacility(e.target.value)}
-              />
-              <Field
-                label="Referring clinician"
-                hint="If named on the letter."
-                value={referrer}
-                maxLength={120}
-                onChange={(e) => setReferrer(e.target.value)}
-              />
-              <textarea
-                className="dialog-text"
-                aria-label="Referral note"
-                placeholder="What the letter says the patient is referred for"
-                maxLength={500}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            </>
-          )}
-
-          <span className="settings-label">With</span>
-          {selfOnly ? (
-            clinician ? (
-              <div className="book-patient">
-                <span className="account-avatar" aria-hidden="true">
-                  {initials(clinician.givenName, clinician.familyName)}
-                </span>
-                <span className="account-text">
-                  <span className="account-name">{doctor(clinician)} (you)</span>
-                  <span className="account-sub">{[clinician.specialty, clinicName(clinician.clinicId)].filter(Boolean).join(" · ")}</span>
-                </span>
-              </div>
-            ) : null
-          ) : (
-            <SelectMenu
-              label="Clinician"
-              value={clinicianId}
-              width={340}
-              className="book-picker"
-              placeholder="Choose a clinician"
-              searchable
-              icon={<Stethoscope size={15} />}
-              onChange={(id) => {
-                setClinicianId(id);
-                setTypeId(null);
-                setSlot(null);
-              }}
-              options={clinicians.map((c) => ({
-                id: c.clinicianProfileId,
-                label: doctor(c),
-                hint: [c.specialty, clinicName(c.clinicId)].filter(Boolean).join(" · "),
-                lead: (
-                  <span className="picker-avatar" aria-hidden="true">
-                    {initials(c.givenName, c.familyName)}
-                  </span>
-                ),
-              }))}
-            />
-          )}
-          {clinician && (
-            <SelectMenu
-              label="Visit type"
-              value={type?.appointmentTypeId ?? null}
-              width={340}
-              className="book-picker"
-              onChange={(id) => {
-                setTypeId(id);
-                setSlot(null);
-              }}
-              options={types.map((t) => ({ id: t.appointmentTypeId, label: t.name }))}
-            />
-          )}
-          {clinician && !types.length && <p className="availability-note">Nothing this clinician's unit offers can be booked this way.</p>}
-        </section>
-
-        <section className="glass availability-card book-when" aria-labelledby="book-when">
-          <h2 id="book-when">When</h2>
-          {clinician && type ? (
-            <WeekSlots
-              key={`${clinician.clinicianProfileId}-${type.appointmentTypeId}-${channel === "WALK_IN"}`}
-              clinicianId={clinician.clinicianProfileId}
-              typeId={type.appointmentTypeId}
-              slot={slot}
-              onSlot={setSlot}
-              fresh={fresh}
-              onlyToday={channel === "WALK_IN"}
-              onFailure={setFailure}
-            />
-          ) : (
-            <p className="today-empty">Choose a clinician to see their free times.</p>
-          )}
-          {failure && <Notice tone="error">{failure}</Notice>}
-          <div className="book-dock">
-            <span className="account-text">
-              <span className="account-sub">{slot ? "Booking" : "No time chosen"}</span>
-              <span className="account-name">
-                {slot && clinician && type
-                  ? `${clock.day(slot.startAt)}, ${clock.time(slot.startAt)} · ${doctor(clinician)}`
-                  : patient
-                    ? `For ${fullName(patient)}`
-                    : "Choose the patient first"}
-              </span>
+    <div className="desk people unit vp bk" ref={page}>
+      {head}
+      {phone ? (
+        <form className="bk-steps" noValidate onSubmit={book}>
+          <div className="people-steps">
+            <p aria-live="polite">
+              {t("step.of", { step: at + 1, steps: STEPS.length })}
+              <b>{t(`step.${step}`)}</b>
+            </p>
+            <span aria-hidden="true">
+              {STEPS.map((s, i) => (
+                <i key={s} className={i <= at ? "on" : undefined} />
+              ))}
             </span>
-            <button type="submit" className="staff-primary" disabled={!ready || busy} aria-busy={busy || undefined}>
-              <Calendar size={16} />
-              {busy ? <LoadingIndicator size={20} label="Booking" /> : null}
-              {busy ? "Booking" : "Book visit"}
-            </button>
           </div>
-        </section>
-      </form>
-
+          <div className="bk-step" key={step}>
+            {{ who, how, with: withWhom, when }[step]}
+          </div>
+          {step === "when" ? (
+            dock
+          ) : step === "who" && !patient ? null : (
+            <footer className="bk-foot">
+              <RippleButton type="submit" className="people-go">
+                {t("people:next")}
+              </RippleButton>
+            </footer>
+          )}
+        </form>
+      ) : (
+        <form className="bk-cols" noValidate onSubmit={book}>
+          <div className="bk-ask">
+            {who}
+            {how}
+            {withWhom}
+          </div>
+          <div className="bk-time">
+            {when}
+            {dock}
+          </div>
+        </form>
+      )}
       {adding && (
         <NewPatient
           start={query}
+          books={false}
           onClose={() => setAdding(false)}
           onDone={(made) => {
             setAdding(false);
-            setPatient(made);
-            setPatientId(made.patientProfileId);
-            takeCallback(made.phoneE164);
+            choose(made);
           }}
         />
       )}
-      <p className="book-back">
-        <Link to="/console/patients" className="link">
-          Back to patients
-        </Link>
-      </p>
     </div>
   );
 }

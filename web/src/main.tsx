@@ -13,6 +13,7 @@ import "./styles/tiers.css";
 import "./styles/care.css";
 import "./styles/account.css";
 import "./styles/desk.css";
+import "./styles/people.css";
 // Finishes a Google sign-in when Cognito returns the browser to the app.
 import "aws-amplify/auth/enable-oauth-listener";
 

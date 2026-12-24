@@ -2,41 +2,44 @@
  * The patient register and a patient's record, for staff (FR-STF-06, FR-STF-07, FR-BKG-07).
  *
  * The register is one search: a name, a mobile number or a patient number,
- * answered as the desk types. A patient not yet in it is added with a minimal
- * record (a name and a mobile), and booked straight away. The record shows
- * contact details, whether they can sign in and what has been proven, and the
- * visits the viewer's role may see: a unit's desk its unit's, a clinician
- * their own. Care context is never here. Every search and record is in the
- * audit log, with the patients it showed.
- *
- * Built from Staff accounts' parts: the header, the search field, the glass
- * card and account rows, and Availability's dialog.
+ * answered as the desk types, over a card for each person. A patient not yet
+ * in it is added with a name and a mobile, and booked straight away. The
+ * record holds contact details, whether they can sign in and what has been
+ * proven, and the visits the viewer's role may see: a unit's desk its unit's,
+ * a clinician their own. What a patient writes ahead of a visit is never
+ * here. Every search and record is in the audit log, with the patients it
+ * showed.
  */
 
-import { type CSSProperties, type FormEvent, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { api, apiAll, ApiError } from "../api/client";
 import { type CountryCode, HOME_COUNTRY, isMobile, normalisePhone } from "../auth/phone";
 import { useSession } from "../auth/session";
 import { BirthDateField, birthDate } from "../components/BirthDateField";
-import { Checkbox, Field, Notice } from "../components/controls";
-import { ArrowLeft, Calendar, ChevronRight, Close, Plus, Search, Shield, Trash, Undo, Upload, User } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
-import { LoadingPane } from "../components/LoadingPane";
-import { LoadingRow } from "../components/LoadingPane";
-import { PhoneField } from "../components/PhoneField";
-import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
-import { SelectMenu } from "../components/Pickers";
-import { MATRIX } from "../generated/permissions";
-import { clock, initials, type Appointment } from "../patient/data";
-import { clinicianBooks, doctor, roleOf, useStaffData } from "./data";
+import { Checkbox, Field, Notice, RippleButton } from "../components/controls";
 import { BatchRestoreDialog, DeleteAccountDialog, daysLeft, RestoreDialog } from "../components/DeleteAccountDialog";
-import { CHANNEL, sentence, staffState } from "./labels";
-import { Snackbar } from "./Snackbar";
-import { forEach, SelectBox, SelectionBar, useSelection } from "../components/Selection";
+import { EmptyState } from "../components/EmptyState";
+import { ArrowLeft, Calendar, CheckMark, ChevronRight, Clock, Search, Shield, Trash, Undo, Upload, User, Users } from "../components/icons";
+import { LoadingPane } from "../components/LoadingPane";
+import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
+import { PhoneField } from "../components/PhoneField";
+import { SelectMenu } from "../components/Pickers";
+import { forEach, SelectionBar, useSelection } from "../components/Selection";
+import { MATRIX } from "../generated/permissions";
+import i18n from "../i18n";
+import { useTier } from "../layout/fit";
+import { type Appointment, clock, initials } from "../patient/data";
+import { shownDateIn } from "../patient/EditDetails";
+import { dayShort } from "../patient/homeText";
 import { BatchPatientImport } from "./BatchPatientImport";
+import { clinicianBooks, doctor, roleOf, useStaffData } from "./data";
+import { sentence, staffState } from "./labels";
+import { Broken, Face, Go, PeopleHead, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
+import { visitsOf, yearsOld } from "./peopleView";
+import { Snackbar } from "./Snackbar";
 
 export interface RegisterEntry {
   patientProfileId: string;
@@ -62,11 +65,11 @@ interface PatientRecord extends RegisterEntry {
 }
 
 export const fullName = (p: Pick<RegisterEntry, "givenName" | "familyName">) =>
-  [p.givenName, p.familyName].filter(Boolean).join(" ") || "Unnamed patient";
+  [p.givenName, p.familyName].filter(Boolean).join(" ") || i18n.t("patients:unnamed");
 
 /** +237 6 91 23 45 67, as the desk reads a Cameroonian mobile. */
 export function phoneShown(phone: string | null | undefined): string {
-  if (!phone) return "No phone";
+  if (!phone) return i18n.t("patients:noPhone");
   const cm = /^\+237(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(phone);
   if (cm) return `+237 ${cm.slice(1).join(" ")}`;
   // The fictional North American numbers used in testing: +1 202 555 0147.
@@ -75,13 +78,9 @@ export function phoneShown(phone: string | null | undefined): string {
 }
 
 export function age(dateOfBirth: string | null | undefined): string | null {
-  if (!dateOfBirth) return null;
-  const born = new Date(`${dateOfBirth}T12:00:00Z`);
-  const now = new Date();
-  let years = now.getUTCFullYear() - born.getUTCFullYear();
-  if (now.getUTCMonth() < born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate()))
-    years -= 1;
-  return years < 1 ? "Under 1" : `${years} years`;
+  const years = yearsOld(dateOfBirth);
+  if (years === null) return null;
+  return years < 1 ? i18n.t("patients:under1") : i18n.t("patients:years", { count: years });
 }
 
 const can = (role: string, permission: keyof typeof MATRIX) => (MATRIX[permission] as Record<string, string>)[role] !== "none";
@@ -105,6 +104,8 @@ export function useRegisterSearch(
   { everyone = false, fresh = 0, sort = "date_desc" }: { everyone?: boolean; fresh?: number; sort?: string } = {},
 ) {
   const [results, setResults] = useState<RegisterEntry[] | null>(null);
+  /** The words the results answer, which trail what is being typed. */
+  const [of, setOf] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   useEffect(() => {
@@ -112,6 +113,7 @@ export function useRegisterSearch(
     const listing = everyone && words.length === 0;
     if (words.length < 2 && !listing) {
       setResults(null);
+      setFailure(null);
       setBusy(false);
       return;
     }
@@ -127,12 +129,10 @@ export function useRegisterSearch(
           .then((found) => {
             if (!live) return;
             setResults(found.results);
+            setOf(words);
             setFailure(null);
           })
-          .catch(
-            (error: unknown) =>
-              live && setFailure(error instanceof Error ? sentence(error.message) : "The register could not be searched."),
-          )
+          .catch((error: unknown) => live && setFailure(error instanceof Error ? sentence(error.message) : i18n.t("patients:broken.title")))
           .finally(() => live && setBusy(false));
       },
       listing ? 0 : 250,
@@ -142,193 +142,136 @@ export function useRegisterSearch(
       window.clearTimeout(later);
     };
   }, [query, everyone, fresh, sort]);
-  return { results, busy, failure };
+  return { results, of, busy, failure };
 }
 
+/** The API answers a search with this many at most, so a full answer may have left some out. */
+const SEARCH_MAX = 20;
+const SORTS = ["date_desc", "date_asc", "name_asc", "name_desc"] as const;
+
+const removePatient = (id: string) => api<{ purgeAt: string }>(`/admin/patients/${encodeURIComponent(id)}`, { method: "DELETE" });
+const restorePatient = (id: string) => api(`/admin/patients/${encodeURIComponent(id)}/restore`, { method: "POST" });
+
 export function Patients() {
+  const { t } = useTranslation(["patients", "people"]);
   const { state } = useSession();
   const role = state.status === "signed-in" ? roleOf(state.me) : "RECEPTIONIST";
   const books = useBooks();
   const navigate = useNavigate();
+  const tier = useTier();
+  const phone = tier === "mobile";
+  const wide = tier === "desktop";
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"date_desc" | "date_asc" | "name_asc" | "name_desc">("date_desc");
+  const [sort, setSort] = useState<(typeof SORTS)[number]>("date_desc");
   const [fresh, setFresh] = useState(0);
-  const { results, busy, failure } = useRegisterSearch(query, { everyone: true, fresh, sort });
-  const [adding, setAdding] = useState(false);
+  const { results, of, busy, failure } = useRegisterSearch(query, { everyone: true, fresh, sort });
+  const [show, setShow] = useState<"all" | "leaving">("all");
+  const [open, setOpen] = useState<"add" | "import" | "delete" | "restore" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const pages = usePages(results ?? [], PAGE_ROWS, `${query}|${sort}`);
+
+  // The register as a whole, kept from the last time it was listed without a search.
+  const [whole, setWhole] = useState<RegisterEntry[] | null>(null);
+  useEffect(() => {
+    if (results && !of) setWhole(results);
+  }, [results, of]);
+
   const creates = can(role, "patient.create");
   // An administrator may delete patients' accounts, several at once from the
   // page shown; deleted ones wait out their 30 days and can be restored.
   const deletes = role === "TENANT_ADMIN";
-  const [batch, setBatch] = useState(false);
-  const [batchRestore, setBatchRestore] = useState(false);
-  const [batchImporting, setBatchImporting] = useState(false);
-  const selectable = deletes ? pages.shown.map((p) => p.patientProfileId) : [];
-  const selection = useSelection(selectable, `${pages.page}|${query}|${sort}`);
-  const selectedPatients = pages.shown.filter((p) => selection.has(p.patientProfileId));
-  const hasActiveSelected = selectedPatients.some((p) => !p.deletionPurgeAt);
-  const hasDeletedSelected = selectedPatients.some((p) => p.deletionPurgeAt);
+  const leaving = whole?.filter((p) => p.deletionPurgeAt).length ?? 0;
+  const tabs = deletes && (leaving > 0 || show === "leaving");
+  const words = query.trim();
+  const listed = results && show === "leaving" ? results.filter((p) => p.deletionPurgeAt) : results;
+  const pages = usePages(listed ?? [], PAGE_ROWS, `${query}|${sort}|${show}`);
+  const selection = useSelection(deletes ? pages.shown.map((p) => p.patientProfileId) : [], `${pages.page}|${query}|${sort}|${show}`);
+  const chosen = pages.shown.filter((p) => selection.has(p.patientProfileId));
+  const toDelete = chosen.filter((p) => !p.deletionPurgeAt);
+  const toRestore = chosen.filter((p) => p.deletionPurgeAt);
+  const isNew = whole?.length === 0 && !words;
 
-  return (
-    <div className="accounts-page patients-page">
-      <header className="accounts-top">
-        <div>
-          <h1>Patients</h1>
-          <p>The hospital's register. Search by name, mobile number or patient number.</p>
-        </div>
-        {creates && (
-          <div className="accounts-actions">
-            {role === "TENANT_ADMIN" && (
-              <button type="button" className="outline-button accounts-new" onClick={() => setBatchImporting(true)}>
-                <Upload size={16} />
-                Import Excel
+  async function each(who: RegisterEntry[], one: (id: string) => Promise<unknown>, what: "deleted" | "restored") {
+    const { done, failed } = await forEach(
+      who.map((p) => p.patientProfileId),
+      one,
+    );
+    setOpen(null);
+    selection.stop();
+    setFresh((n) => n + 1);
+    setSaid(failed ? t(`said.${what}Some`, { done, failed }) : t(`said.${what}`, { count: done }));
+  }
+
+  const importRow = deletes && !wide && (
+    <RippleButton className="unit-week people-import" onClick={() => setOpen("import")}>
+      <Upload size={20} />
+      <span>
+        <b>{t("people:import.open")}</b>
+        {t("import.lede")}
+      </span>
+      <ChevronRight size={18} />
+    </RippleButton>
+  );
+
+  const list = (): ReactNode => {
+    if (failure) return <Broken icon={Users} title={t("broken.title")} again={() => setFresh((n) => n + 1)} />;
+    if (words.length === 1) return <EmptyState icon={Search} title={t("more.title")} body={t("more.body")} />;
+    if (!listed) return <LoadingPane label={t("loading")} />;
+    if (isNew)
+      return (
+        <EmptyState icon={Users} title={t("none.title")} body={t("none.body")}>
+          {creates && (
+            <div className="desk-empty-acts">
+              <button type="button" className="account-change" onClick={() => setOpen("add")}>
+                {t("add")}
               </button>
-            )}
-            <button type="button" className="staff-primary accounts-new" onClick={() => setAdding(true)}>
-              <Plus size={16} />
-              New patient
-            </button>
-          </div>
-        )}
-      </header>
-
-      <div className="patients-tools">
-        <label className="find-search patients-search">
-          <Search size={17} />
-          <input
-            type="text"
-            enterKeyHint="search"
-            aria-label="Search patients"
-            placeholder="Amina Ngo, 691 23 45 67 or a patient number"
-            value={query}
-            autoFocus
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {busy && <LoadingIndicator size={18} label="Searching" />}
-        </label>
-        <SelectMenu
-          label="Sort by"
-          value={sort}
-          options={[
-            { id: "date_desc", label: "Newest first" },
-            { id: "date_asc", label: "Oldest first" },
-            { id: "name_asc", label: "Name (A to Z)" },
-            { id: "name_desc", label: "Name (Z to A)" },
-          ]}
-          onChange={(val) => setSort(val as "date_desc" | "date_asc" | "name_asc" | "name_desc")}
-          width={180}
-        />
-        {/* Beside the search, so the list keeps its height and its page. */}
-        <SelectionBar
-          count={selection.count}
-          noun={["patient", "patients"]}
-          onDelete={hasActiveSelected && !hasDeletedSelected ? () => setBatch(true) : undefined}
-          onRestore={hasDeletedSelected && !hasActiveSelected ? () => setBatchRestore(true) : undefined}
-          onClear={selection.clear}
-        />
-      </div>
-
-      <section className="glass accounts-card" aria-label="Patients found">
-        {failure && <Notice tone="error">{failure}</Notice>}
-        <div className={`accounts-head patients-head${deletes ? " patients-head-select" : ""}`}>
-          {deletes ? (
-            <span className="accounts-head-first">
-              <SelectBox
-                checked={selection.all}
-                mixed={selection.some}
-                label="Select every patient on this page"
-                disabled={!selectable.length}
-                onChange={selection.toggleAll}
-              />
-              <button
-                type="button"
-                className="accounts-head-sort-btn"
-                onClick={() => setSort((s) => (s === "name_asc" ? "name_desc" : "name_asc"))}
-                title="Sort by patient name"
-              >
-                PATIENT {sort === "name_asc" ? "↑" : sort === "name_desc" ? "↓" : ""}
-              </button>
-            </span>
-          ) : (
-            <button
-              type="button"
-              className="accounts-head-sort-btn"
-              onClick={() => setSort((s) => (s === "name_asc" ? "name_desc" : "name_asc"))}
-              title="Sort by patient name"
-            >
-              PATIENT {sort === "name_asc" ? "↑" : sort === "name_desc" ? "↓" : ""}
-            </button>
-          )}
-          <span aria-hidden="true">MOBILE</span>
-          <span aria-hidden="true">AGE</span>
-        </div>
-        <ul className="accounts-rows">
-          {results === null && busy ? (
-            <LoadingRow label="Loading the register" />
-          ) : results === null ? (
-            <li className="today-empty patients-empty">
-              <Search size={20} />
-              Type two letters or more to search. Every search is recorded in the audit log.
-            </li>
-          ) : results.length ? (
-            pages.shown.map((p, index) => (
-              <li
-                key={p.patientProfileId}
-                className={`account-row patient-row${deletes ? " patient-row-select" : ""}${selection.has(p.patientProfileId) ? " account-row-chosen" : ""}`}
-                style={{ "--i": index } as CSSProperties}
-              >
-                {deletes &&
-                  (selectable.includes(p.patientProfileId) ? (
-                    <SelectBox
-                      checked={selection.has(p.patientProfileId)}
-                      label={`Select ${fullName(p)}`}
-                      onChange={() => selection.toggle(p.patientProfileId)}
-                    />
-                  ) : (
-                    <span className="select-box-space" aria-hidden="true" />
-                  ))}
-                <Link to={`/console/patients/${p.patientProfileId}`} className="patient-link">
-                  <span className="account-who">
-                    <span className="account-avatar" aria-hidden="true">
-                      {initials(p.givenName, p.familyName) || "?"}
-                    </span>
-                    <span className="account-text">
-                      <span className="account-name">{fullName(p)}</span>
-                      <span className="account-sub">
-                        {p.patientNumber ?? "No patient number"}
-                        {p.deletionPurgeAt && (
-                          <span className="chip chip-cancelled patient-deleted">Deleted · {daysLeft(p.deletionPurgeAt)} days</span>
-                        )}
-                      </span>
-                    </span>
-                  </span>
-                  <span className="account-role">
-                    <span>{phoneShown(p.phoneE164)}</span>
-                  </span>
-                  <span className="account-role">
-                    <span>{age(p.dateOfBirth) ?? "Not given"}</span>
-                  </span>
-                  <span className="patient-go" aria-hidden="true">
-                    <ChevronRight size={16} />
-                  </span>
-                </Link>
-              </li>
-            ))
-          ) : (
-            <li className="today-empty patients-empty">
-              No patient matches “{query.trim()}”.{" "}
-              {creates && (
-                <button type="button" className="link" onClick={() => setAdding(true)}>
-                  Add them as a new patient
+              {deletes && (
+                <button type="button" className="account-change" onClick={() => setOpen("import")}>
+                  {t("people:import.open")}
                 </button>
               )}
-            </li>
+            </div>
           )}
+        </EmptyState>
+      );
+    if (!listed.length && show === "leaving")
+      return (
+        <EmptyState icon={Trash} title={t("leavingNone.title")} body={t("leavingNone.body")}>
+          <button type="button" className="account-change" onClick={() => setShow("all")}>
+            {t("leavingNone.do")}
+          </button>
+        </EmptyState>
+      );
+    if (!listed.length)
+      return (
+        <EmptyState icon={Search} title={t("noMatch.title", { words: of || words })} body={t("noMatch.body")}>
+          <div className="desk-empty-acts">
+            {creates && (
+              <button type="button" className="account-change" onClick={() => setOpen("add")}>
+                {t("noMatch.add")}
+              </button>
+            )}
+            <button type="button" className="account-change" onClick={() => setQuery("")}>
+              {t("people:clearSearch")}
+            </button>
+          </div>
+        </EmptyState>
+      );
+    return (
+      <>
+        <ul className="people-cards" aria-label={t("list")}>
+          {pages.shown.map((p) => (
+            <li key={p.patientProfileId}>
+              <PatientCard
+                patient={p}
+                chosen={selection.on ? selection.has(p.patientProfileId) : undefined}
+                onChoose={() => selection.toggle(p.patientProfileId)}
+              />
+            </li>
+          ))}
+          {importRow && <li>{importRow}</li>}
         </ul>
-        {results && results.length > 0 && (
+        {pages.pages > 1 && (
           <Pager
-            noun="patients"
             first={pages.first}
             last={pages.last}
             total={pages.total}
@@ -336,82 +279,186 @@ export function Patients() {
             pages={pages.pages}
             onPrevious={pages.previous}
             onNext={pages.next}
-            note={results.length >= 20 ? "the first 20; type more to narrow it" : undefined}
           />
         )}
-      </section>
+      </>
+    );
+  };
 
-      {adding && (
+  return (
+    <div className={`desk people${deletes ? " hospital" : ""}`}>
+      <PeopleHead
+        title={t("title")}
+        phone={phone}
+        add={creates ? { text: t("add"), short: t("addShort"), run: () => setOpen("add") } : undefined}
+        search={
+          !isNew && <PeopleSearch value={query} onChange={setQuery} label={t("search")} busy={busy} focus={!phone && !selection.on} />
+        }
+      />
+      <div className="desk-cols">
+        <section className="desk-list" aria-label={t("title")}>
+          {!isNew && !failure && listed && words.length !== 1 && (
+            <div className="people-tools">
+              {selection.on ? (
+                <SelectionBar
+                  selection={selection}
+                  onDelete={toDelete.length && !toRestore.length ? () => setOpen("delete") : undefined}
+                  onRestore={toRestore.length && !toDelete.length ? () => setOpen("restore") : undefined}
+                />
+              ) : (
+                <>
+                  {tabs && (
+                    <div className="desk-tabs" role="group" aria-label={t("list")}>
+                      {(["all", "leaving"] as const).map((id) => (
+                        <RippleButton
+                          key={id}
+                          className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
+                          aria-pressed={show === id}
+                          onClick={() => setShow(id)}
+                        >
+                          {t(`tab.${id}`)}
+                          <span className="desk-count">
+                            {id === "all" ? results?.length : results?.filter((p) => p.deletionPurgeAt).length}
+                          </span>
+                        </RippleButton>
+                      ))}
+                    </div>
+                  )}
+                  {listed.length > 0 && (
+                    <>
+                      <p className="people-count" aria-live="polite">
+                        {t("shown", { count: listed.length })}
+                        {of && results && results.length >= SEARCH_MAX && <span>{t("capped", { max: SEARCH_MAX })}</span>}
+                      </p>
+                      <SelectMenu
+                        className="people-sort"
+                        label={t("people:sort.label")}
+                        value={sort}
+                        options={SORTS.map((id) => ({ id, label: t(`people:sort.${id}`) }))}
+                        onChange={(id) => setSort(id as (typeof SORTS)[number])}
+                        width={210}
+                      />
+                      {deletes && (
+                        <RippleButton className="people-pill" onClick={selection.start}>
+                          {t("people:select.start")}
+                        </RippleButton>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {list()}
+        </section>
+        {wide && !isNew && whole && (
+          <aside className="desk-open">
+            <section className="care-next desk-next" aria-label={t("register.label")}>
+              <p className="care-eyebrow">{t("register.label").toUpperCase()}</p>
+              <h2>{t("register.count", { count: whole.length })}</h2>
+              {leaving > 0 && <p className="care-who">{t("register.leaving", { count: leaving })}</p>}
+              <p className="care-where">{t("register.note")}</p>
+              {(books || deletes) && (
+                <div className="care-actions">
+                  {books && (
+                    <Link className="care-action care-action-main" to="/console/book">
+                      <Calendar size={19} />
+                      <b>{t("register.book")}</b>
+                    </Link>
+                  )}
+                  {deletes && (
+                    <RippleButton className={`care-action${books ? "" : " care-action-main"}`} onClick={() => setOpen("import")}>
+                      <Upload size={19} />
+                      <b>{t("people:import.open")}</b>
+                    </RippleButton>
+                  )}
+                </div>
+              )}
+            </section>
+          </aside>
+        )}
+      </div>
+
+      {open === "add" && (
         <NewPatient
           start={query}
           books={books}
-          onClose={() => setAdding(false)}
+          onClose={() => setOpen(null)}
           onDone={(made, book) => {
-            setAdding(false);
+            setOpen(null);
             if (book) navigate(`/console/book?patient=${made.patientProfileId}`);
-            else {
-              setSaid(`${fullName(made)} added as ${made.patientNumber}.`);
-              navigate(`/console/patients/${made.patientProfileId}`);
-            }
+            else navigate(`/console/patients/${made.patientProfileId}`, { state: { added: true } });
           }}
         />
       )}
-      {batch && (
+      {open === "delete" && (
         <DeleteAccountDialog
-          title={`Delete ${selectedPatients.filter((p) => !p.deletionPurgeAt).length} ${selectedPatients.filter((p) => !p.deletionPurgeAt).length === 1 ? "patient's account" : "patients' accounts"}?`}
-          lede="Each is signed out and cannot sign in, and receptionists no longer find them."
-          points={[
-            "Their upcoming visits are cancelled by the hospital, so they keep a full refund.",
-            "Each can be restored from their record for 30 days.",
-            "After 30 days their details and sign-ins are erased; past visits stay without their names.",
-          ]}
-          confirmLabel={`Delete ${selectedPatients.filter((p) => !p.deletionPurgeAt).length} ${selectedPatients.filter((p) => !p.deletionPurgeAt).length === 1 ? "account" : "accounts"}`}
-          onClose={() => setBatch(false)}
-          onConfirm={async () => {
-            const activeIds = selectedPatients.filter((p) => !p.deletionPurgeAt).map((p) => p.patientProfileId);
-            const result = await forEach(activeIds, (id) => api(`/admin/patients/${encodeURIComponent(id)}`, { method: "DELETE" }));
-            setBatch(false);
-            selection.clear();
-            setFresh((n) => n + 1);
-            setSaid(
-              result.failed
-                ? `${result.done} deleted; ${result.failed} could not be. Upcoming visits were cancelled.`
-                : `${result.done} ${result.done === 1 ? "account" : "accounts"} deleted. Upcoming visits were cancelled.`,
-            );
-          }}
+          title={t("deletion.titleMany", { count: toDelete.length })}
+          lede={t("deletion.ledeMany")}
+          points={[t("deletion.visits"), t("deletion.restore"), t("deletion.erase")]}
+          confirmLabel={t("deletion.doMany", { count: toDelete.length })}
+          onClose={() => setOpen(null)}
+          onConfirm={() => each(toDelete, removePatient, "deleted")}
         />
       )}
-      {batchRestore && (
+      {open === "restore" && (
         <BatchRestoreDialog
-          count={selectedPatients.filter((p) => p.deletionPurgeAt).length}
-          noun="patient"
-          onClose={() => setBatchRestore(false)}
-          onConfirm={async () => {
-            const deletedIds = selectedPatients.filter((p) => p.deletionPurgeAt).map((p) => p.patientProfileId);
-            const result = await forEach(deletedIds, (id) => api(`/admin/patients/${encodeURIComponent(id)}/restore`, { method: "POST" }));
-            setBatchRestore(false);
-            selection.clear();
-            setFresh((n) => n + 1);
-            setSaid(
-              result.failed
-                ? `${result.done} restored; ${result.failed} could not be.`
-                : `${result.done} ${result.done === 1 ? "patient" : "patients"} restored. They can sign in and book again.`,
-            );
-          }}
+          count={toRestore.length}
+          noun="patients"
+          onClose={() => setOpen(null)}
+          onConfirm={() => each(toRestore, restorePatient, "restored")}
         />
       )}
-      {batchImporting && (
+      {open === "import" && (
         <BatchPatientImport
-          onClose={() => setBatchImporting(false)}
+          onClose={() => setOpen(null)}
           onDone={(count) => {
-            setBatchImporting(false);
+            setOpen(null);
             setFresh((n) => n + 1);
-            setSaid(`${count} ${count === 1 ? "patient" : "patients"} registered.`);
+            if (count) setSaid(t("said.imported", { count }));
           }}
         />
       )}
       <Snackbar message={said} onDone={() => setSaid(null)} />
     </div>
+  );
+}
+
+/** One person on the register: opens their record, or is chosen while several are being chosen. */
+function PatientCard({ patient: p, chosen, onChoose }: { patient: RegisterEntry; chosen?: boolean; onChoose: () => void }) {
+  const { t } = useTranslation(["patients", "people"]);
+  const inside = (
+    <>
+      <Face text={initials(p.givenName, p.familyName)} chosen={chosen} />
+      <span className="person-text">
+        <b>{fullName(p)}</b>
+        <span>{[p.patientNumber ?? t("noNumber"), age(p.dateOfBirth)].filter(Boolean).join(" · ")}</span>
+        <span>{phoneShown(p.phoneE164)}</span>
+        {p.deletionPurgeAt && (
+          <span className="desk-standing desk-standing-cancelled">{t("people:erased", { count: daysLeft(p.deletionPurgeAt) })}</span>
+        )}
+      </span>
+      {chosen === undefined && (
+        <span className="person-go" aria-hidden="true">
+          <ChevronRight size={18} />
+        </span>
+      )}
+    </>
+  );
+  return chosen === undefined ? (
+    <Link className="person" to={`/console/patients/${p.patientProfileId}`}>
+      {inside}
+    </Link>
+  ) : (
+    <RippleButton
+      role="checkbox"
+      aria-checked={chosen}
+      aria-label={t("people:select.one", { name: fullName(p) })}
+      className={`person${chosen ? " person-on" : ""}`}
+      onClick={onChoose}
+    >
+      {inside}
+    </RippleButton>
   );
 }
 
@@ -428,6 +475,7 @@ export function NewPatient({
   onClose: () => void;
   onDone: (made: RegisterEntry, book: boolean) => void;
 }) {
+  const { t } = useTranslation(["patients", "people"]);
   const guess = /\d/.test(start) ? { name: "", phone: start } : { name: start.trim(), phone: "" };
   const [given, setGiven] = useState(guess.name.split(" ")[0] ?? "");
   const [family, setFamily] = useState(guess.name.split(" ").slice(1).join(" "));
@@ -437,12 +485,21 @@ export function NewPatient({
   const born = birthDate(bornText);
   const [shared, setShared] = useState<RegisterEntry[] | null>(null);
   const [sameNumber, setSameNumber] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"save" | "book" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const fields = useTouched<"given" | "family" | "phone" | "born">();
 
-  async function submit(event: FormEvent, book: boolean) {
-    event.preventDefault();
-    setBusy(true);
+  const wrong = {
+    given: given.trim() ? null : t("new.wrongGiven"),
+    family: family.trim() ? null : t("new.wrongFamily"),
+    phone: isMobile(normalisePhone(phone, country)) ? null : t("new.wrongPhone"),
+    born: bornText.trim() && !born ? t("new.wrongBorn") : null,
+  };
+
+  async function save(book: boolean) {
+    if (busy) return;
+    if (Object.values(wrong).some(Boolean)) return fields.refuse(["given", "family", "phone", "born"]);
+    setBusy(book ? "book" : "save");
     setFailure(null);
     try {
       const made = await api<RegisterEntry>("/patients", {
@@ -459,288 +516,388 @@ export function NewPatient({
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
         setShared(((caught.detail as { patients?: RegisterEntry[] } | undefined)?.patients ?? []) as RegisterEntry[]);
-      } else {
-        setFailure(`${sentence(caught instanceof Error ? caught.message : "The record could not be made")} Nothing was saved.`);
-      }
-      setBusy(false);
+      } else setFailure(t("people:nothingSaved", { reason: reasonOf(caught, t("people:unknown")) }));
+      setBusy(null);
     }
   }
 
-  const bornWrong = Boolean(bornText.trim()) && !born;
-  const ready = given.trim() && family.trim() && isMobile(normalisePhone(phone, country)) && !bornWrong && (!shared || sameNumber);
-
-  return createPortal(
-    <div className="scrim" onClick={() => !busy && onClose()}>
-      <div
-        className="dialog staff-dialog move-dialog settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="new-patient-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="move-scroll">
-          <button type="button" className="icon-button dialog-close" aria-label="Close" onClick={onClose} disabled={busy}>
-            <Close size={16} />
-          </button>
-          <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
-            <User size={22} />
-          </span>
-          <h2 id="new-patient-title">New patient</h2>
-          <p className="dialog-lede">
-            A minimal record, with a patient number, so they can be booked now. They can create an account later with the same mobile
-            number.
-          </p>
-          <form id="new-patient-form" className="settings-dialog-form" onSubmit={(event) => void submit(event, books)}>
-            <div className="off-fields">
-              <Field label="Given name" value={given} maxLength={60} onChange={(e) => setGiven(e.target.value)} />
-              <Field label="Family name" value={family} maxLength={60} onChange={(e) => setFamily(e.target.value)} />
-            </div>
-            <PhoneField
-              label="Mobile number"
-              hint="Reminders go here by SMS."
-              value={phone}
-              country={country}
-              onCountry={setCountry}
-              onChange={(next) => {
-                setPhone(next);
-                setShared(null);
-                setSameNumber(false);
-              }}
-            />
-            <BirthDateField
-              label="Date of birth, if known"
-              value={bornText}
-              onChange={setBornText}
-              error={bornWrong ? "Enter a real date of birth, such as 02/04/1990, or leave it empty." : undefined}
-            />
-            {shared && (
-              <div className="patients-shared">
-                <Notice tone="info">
-                  {shared.length === 1 ? "A patient already has" : `${shared.length} patients already have`} this number. Families often
-                  share a phone; if this is one of them, open their record instead.
-                </Notice>
-                <ul>
-                  {shared.map((p) => (
-                    <li key={p.patientProfileId}>
-                      <Link to={`/console/patients/${p.patientProfileId}`} onClick={onClose}>
-                        {fullName(p)} · {p.patientNumber}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <Checkbox checked={sameNumber} onChange={setSameNumber}>
-                  This is someone else sharing the number
-                </Checkbox>
-              </div>
-            )}
-            {failure && <Notice tone="error">{failure}</Notice>}
-          </form>
-        </div>
-        <div className="dialog-actions move-actions">
+  const waiting = Boolean(shared) && !sameNumber;
+  return (
+    <Sheet
+      title={t("add")}
+      lede={t("new.lede")}
+      icon={User}
+      held={busy !== null}
+      onClose={onClose}
+      foot={
+        <>
           {books && (
-            <button type="button" className="outline-button keep" disabled={busy || !ready} onClick={(event) => void submit(event, false)}>
-              Save only
-            </button>
+            <RippleButton className="people-pill" disabled={busy !== null || waiting} onClick={() => void save(false)}>
+              {t("new.saveOnly")}
+            </RippleButton>
           )}
-          <button type="submit" form="new-patient-form" className="staff-primary" disabled={busy || !ready} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label="Saving" /> : null}
-            {busy ? "Saving" : books ? "Save and book" : "Save"}
-          </button>
+          <Go
+            form="new-patient-form"
+            text={books ? t("new.saveBook") : t("new.save")}
+            busyText={t("people:saving")}
+            busy={busy !== null}
+            disabled={waiting}
+          />
+        </>
+      }
+    >
+      <form
+        id="new-patient-form"
+        ref={fields.form}
+        className="people-form"
+        noValidate
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          void save(books);
+        }}
+      >
+        <div className="people-pair">
+          <Field
+            label={t("new.given")}
+            placeholder=" "
+            autoComplete="off"
+            value={given}
+            maxLength={60}
+            error={fields.said("given", wrong.given)}
+            onChange={(e) => setGiven(e.target.value)}
+            {...fields.leaving("given")}
+          />
+          <Field
+            label={t("new.family")}
+            placeholder=" "
+            autoComplete="off"
+            value={family}
+            maxLength={60}
+            error={fields.said("family", wrong.family)}
+            onChange={(e) => setFamily(e.target.value)}
+            {...fields.leaving("family")}
+          />
         </div>
-      </div>
-    </div>,
-    document.body,
+        <div className="people-field" {...fields.leaving("phone")}>
+          <PhoneField
+            label={t("new.phone")}
+            hint={t("new.phoneHint")}
+            value={phone}
+            country={country}
+            onCountry={setCountry}
+            error={fields.said("phone", wrong.phone)}
+            onChange={(next) => {
+              setPhone(next);
+              setShared(null);
+              setSameNumber(false);
+            }}
+          />
+        </div>
+        <div className="people-field" {...fields.leaving("born")}>
+          <BirthDateField label={t("new.born")} value={bornText} onChange={setBornText} error={fields.said("born", wrong.born)} />
+        </div>
+        {shared && (
+          <div className="people-shared">
+            <Notice tone="info">{t("new.shared", { count: Math.max(1, shared.length) })}</Notice>
+            {shared.map((p) => (
+              <Link key={p.patientProfileId} className="person" to={`/console/patients/${p.patientProfileId}`} onClick={onClose}>
+                <Face text={initials(p.givenName, p.familyName)} />
+                <span className="person-text">
+                  <b>{fullName(p)}</b>
+                  <span>{p.patientNumber ?? t("noNumber")}</span>
+                </span>
+                <span className="person-go" aria-hidden="true">
+                  <ChevronRight size={18} />
+                </span>
+              </Link>
+            ))}
+            <Checkbox checked={sameNumber} onChange={setSameNumber}>
+              {t("new.someoneElse")}
+            </Checkbox>
+          </div>
+        )}
+        {failure && <Notice tone="error">{failure}</Notice>}
+      </form>
+    </Sheet>
   );
 }
 
+type Show = "coming" | "history" | "details";
+
 export function PatientRecordPage() {
+  const { t } = useTranslation(["patients", "people"]);
   const { id = "" } = useParams();
   const { state } = useSession();
-  const { state: directory } = useStaffData();
   const role = state.status === "signed-in" ? roleOf(state.me) : "RECEPTIONIST";
+  const manages = role === "TENANT_ADMIN";
+  const books = useBooks();
+  const phone = useTier() === "mobile";
   const [record, setRecord] = useState<PatientRecord | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [restoring, setRestoring] = useState(false);
+  const [failure, setFailure] = useState<"gone" | "broken" | null>(null);
+  const [again, setAgain] = useState(0);
+  const [picked, setPicked] = useState<Show | null>(null);
+  const [asking, setAsking] = useState<"delete" | "restore" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const pages = usePages(record?.appointments ?? [], PAGE_ROWS, id);
+  const navigate = useNavigate();
+  const added = Boolean((useLocation().state as { added?: boolean } | null)?.added);
+  // Registered a moment ago: said once, and not again on a reload.
+  useEffect(() => {
+    if (!added || !record) return;
+    setSaid(t("said.added", { name: fullName(record), number: record.patientNumber }));
+    navigate(".", { replace: true, state: null });
+  }, [added, record, navigate, t]);
 
   useEffect(() => {
     let live = true;
     setRecord(null);
+    setFailure(null);
     api<PatientRecord>(`/patients/${encodeURIComponent(id)}`)
       .then((found) => live && setRecord(found))
-      .catch((error: unknown) => live && setFailure(error instanceof Error ? sentence(error.message) : "The record could not be loaded."));
+      .catch((error: unknown) => live && setFailure(error instanceof ApiError && error.status === 404 ? "gone" : "broken"));
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, again]);
 
-  const clinicians = directory.status === "ready" ? directory.data.clinicians : [];
-  const clinics = directory.status === "ready" ? directory.data.clinics : [];
-  const books = useBooks();
-  const scopeNote = { own: "Your visits with them", clinic: "Visits in your unit", tenant: "Every visit at the hospital" };
+  const back = (
+    <Link to="/console/patients" className="icon-button" aria-label={t("record.back")}>
+      <ArrowLeft size={20} />
+    </Link>
+  );
+  const visits = visitsOf(record?.appointments ?? []);
+  const first: Show = visits.coming.length || !visits.history.length ? "coming" : "history";
+  const show = picked && (phone || picked !== "details") ? picked : first;
+
+  const aside = record && (
+    <section className="care-next desk-next" aria-label={fullName(record)}>
+      <p className="care-eyebrow">{record.patientNumber ?? t("noNumber").toUpperCase()}</p>
+      <h2>{fullName(record)}</h2>
+      <p className="care-who">{[age(record.dateOfBirth), phoneShown(record.phoneE164)].filter(Boolean).join(" · ")}</p>
+      {record.deletionPurgeAt && (
+        <p className="care-reminder">{t(manages ? "record.erased" : "people:erased", { count: daysLeft(record.deletionPurgeAt) })}</p>
+      )}
+      {((books && !record.deletionPurgeAt) || (manages && record.deletionPurgeAt)) && (
+        <div className="care-actions">
+          {record.deletionPurgeAt ? (
+            <RippleButton className="care-action care-action-main" onClick={() => setAsking("restore")}>
+              <Undo size={19} />
+              <b>{t("people:restoring.do")}</b>
+            </RippleButton>
+          ) : (
+            <Link className="care-action care-action-main" to={`/console/book?patient=${record.patientProfileId}`}>
+              <Calendar size={19} />
+              <b>{t("record.book")}</b>
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
+  );
+  const details = record && (
+    <>
+      <RecordFacts record={record} />
+      <p className="people-note">
+        <Shield size={18} />
+        {t("record.privacy")}
+      </p>
+      {manages && !record.deletionPurgeAt && (
+        <RippleButton className="people-pill people-pill-danger people-wide" onClick={() => setAsking("delete")}>
+          <Trash size={17} />
+          {t("deletion.do")}
+        </RippleButton>
+      )}
+    </>
+  );
 
   return (
-    <div className="accounts-page patient-record-page">
-      <header className="accounts-top">
-        <div className="patient-record-head">
-          <Link to="/console/patients" className="square-button" aria-label="Back to patients">
-            <ArrowLeft size={16} />
-          </Link>
-          <div>
-            <h1>{record ? fullName(record) : "Patient"}</h1>
-            <p>{record ? [record.patientNumber, age(record.dateOfBirth)].filter(Boolean).join(" · ") : "Loading the record"}</p>
-          </div>
-        </div>
-        {books && record && !record.deletionPurgeAt && (
-          <Link to={`/console/book?patient=${record.patientProfileId}`} className="staff-primary accounts-new">
-            <Calendar size={16} />
-            Book a visit
-          </Link>
-        )}
-        {role === "TENANT_ADMIN" &&
-          record &&
-          (record.deletionPurgeAt ? (
-            <button type="button" className="staff-primary accounts-new" onClick={() => setRestoring(true)}>
-              <Undo size={16} />
-              Restore account
-            </button>
-          ) : (
-            <button type="button" className="outline-danger accounts-new" onClick={() => setDeleting(true)}>
-              <Trash size={16} />
-              Delete account
-            </button>
-          ))}
-      </header>
-      {record?.deletionPurgeAt && (
-        <Notice tone="error">
-          This account is deleted. It is erased in {daysLeft(record.deletionPurgeAt)} days unless you restore it.
-        </Notice>
-      )}
-      {said && <Notice tone="success">{said}</Notice>}
-      {deleting && record && (
-        <DeleteAccountDialog
-          title={`Delete ${fullName(record)}'s account?`}
-          lede="They are signed out and cannot sign in, and receptionists no longer find them."
-          points={[
-            "Their upcoming visits are cancelled by the hospital, so they keep a full refund.",
-            "You can restore the account here for 30 days.",
-            "After 30 days their details and sign-in are erased; past visits stay without their name.",
-          ]}
-          confirmLabel="Delete account"
-          onClose={() => setDeleting(false)}
-          onConfirm={async () => {
-            const done = await api<{ purgeAt: string }>(`/admin/patients/${encodeURIComponent(record.patientProfileId)}`, {
-              method: "DELETE",
-            });
-            setDeleting(false);
-            setRecord({ ...record, deletionPurgeAt: done.purgeAt });
-            setSaid("Account deleted. Upcoming visits were cancelled.");
-          }}
-        />
-      )}
-      {restoring && record && (
-        <RestoreDialog
-          name={`${fullName(record)}'s account`}
-          onClose={() => setRestoring(false)}
-          onConfirm={async () => {
-            await api(`/admin/patients/${encodeURIComponent(record.patientProfileId)}/restore`, { method: "POST" });
-            setRestoring(false);
-            setRecord({ ...record, deletionPurgeAt: null });
-            setSaid("Account restored. They can sign in and book again.");
-          }}
-        />
-      )}
-
-      {failure && <Notice tone="error">{failure}</Notice>}
-
-      {!record ? (
-        !failure && <LoadingPane label="Loading the record" />
+    <div className={`desk people record${manages ? " hospital" : ""}`}>
+      {phone ? (
+        <header className="care-bar record-bar">
+          {back}
+          <h1>{t("record.title")}</h1>
+        </header>
       ) : (
-        <div className="availability-cols patient-record-cols">
-          <section className="glass availability-card" aria-labelledby="contact-title">
-            <h2 id="contact-title">Contact</h2>
-            <dl className="patient-facts">
-              <dt>Mobile</dt>
-              <dd>
-                {phoneShown(record.phoneE164)}
-                <span className={`chip ${record.phoneVerified ? "chip-confirmed" : "chip-neutral"}`}>
-                  {record.phoneVerified ? "Verified" : "Not verified"}
-                </span>
-              </dd>
-              <dt>Email</dt>
-              <dd>
-                {record.email ?? "None"}
-                {record.email && (
-                  <span className={`chip ${record.emailVerified ? "chip-confirmed" : "chip-neutral"}`}>
-                    {record.emailVerified ? "Verified" : "Not verified"}
-                  </span>
-                )}
-              </dd>
-              <dt>Date of birth</dt>
-              <dd>{record.dateOfBirth ? clock.long(`${record.dateOfBirth}T12:00:00Z`) : "Not given"}</dd>
-              <dt>Account</dt>
-              <dd>
-                {record.hasAccount ? "Signs in to Atria" : "No account yet"}
-                <span className="chip chip-booked">{record.source === "DESK" ? "Registered at the desk" : "Registered online"}</span>
-              </dd>
-            </dl>
-            <p className="accounts-banner patient-privacy">
-              <Shield size={16} />
-              Care context, what a patient sends ahead of a visit, is never shown here. This record's opening is in the audit log.
-            </p>
-          </section>
+        <header className="desk-bar">
+          {back}
+          <h1>{t("record.title")}</h1>
+        </header>
+      )}
 
-          <section className="glass availability-card patient-visits" aria-labelledby="visits-title">
-            <div className="availability-head">
-              <h2 id="visits-title">Visits</h2>
-              <span className="accounts-count">{scopeNote[record.visitScope]}</span>
-            </div>
-            <ul className="accounts-rows">
-              {record.appointments.length ? (
-                pages.shown.map((visit, index) => {
-                  const clinician = clinicians.find((c) => c.clinicianProfileId === visit.clinicianProfileId);
-                  const shown = staffState(visit.state);
-                  return (
-                    <li key={visit.appointmentId} className="account-row patient-visit" style={{ "--i": index } as CSSProperties}>
-                      <Link to={`/console/visits/${visit.appointmentId}`} className="patient-link">
-                        <span className="account-text">
-                          <span className="account-name">
-                            {clock.day(visit.startAt)}, {clock.time(visit.startAt)}
-                          </span>
-                          <span className="account-sub">
-                            {[doctor(clinician), clinics.find((c) => c.clinicId === visit.clinicId)?.name, CHANNEL[visit.channel ?? ""]]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </span>
-                        <span className={`chip chip-${shown.tone}`}>{shown.label}</span>
-                        <span className="patient-go" aria-hidden="true">
-                          <ChevronRight size={16} />
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })
-              ) : (
-                <li className="today-empty">No visits to show.</li>
+      {failure === "gone" ? (
+        <EmptyState icon={User} title={t("record.gone")} body={t("record.goneBody")}>
+          <Link className="account-change" to="/console/patients">
+            {t("record.toRegister")}
+          </Link>
+        </EmptyState>
+      ) : failure ? (
+        <Broken icon={User} title={t("record.broken")} again={() => setAgain((n) => n + 1)} />
+      ) : !record ? (
+        <LoadingPane label={t("record.loading")} />
+      ) : (
+        <div className="desk-cols">
+          <aside className="desk-open">
+            {aside}
+            {!phone && details}
+          </aside>
+          <section className="desk-list" aria-label={t("visits.label")}>
+            <div className="people-tools">
+              {(phone || record.appointments.length > 0) && (
+                <div className="desk-tabs" role="group" aria-label={t("visits.label")}>
+                  {(["coming", "history", ...(phone ? (["details"] as const) : [])] as const).map((tab) => (
+                    <RippleButton
+                      key={tab}
+                      className={`desk-tab${show === tab ? " desk-tab-on" : ""}`}
+                      aria-pressed={show === tab}
+                      onClick={() => setPicked(tab)}
+                    >
+                      {t(`show.${tab}`)}
+                      {tab !== "details" && <span className="desk-count">{visits[tab].length}</span>}
+                    </RippleButton>
+                  ))}
+                </div>
               )}
-            </ul>
-            {record.appointments.length > 0 && (
-              <Pager
-                first={pages.first}
-                last={pages.last}
-                total={pages.total}
-                page={pages.page}
-                pages={pages.pages}
-                onPrevious={pages.previous}
-                onNext={pages.next}
-              />
+              {show !== "details" && <p className="people-count">{t(`visits.${record.visitScope}`)}</p>}
+            </div>
+            {show === "details" ? (
+              <div className="record-details">{details}</div>
+            ) : (
+              <RecordVisits key={show} record={record} show={show} visits={visits[show]} />
             )}
           </section>
         </div>
       )}
+
+      {asking === "delete" && record && (
+        <DeleteAccountDialog
+          title={t("deletion.title", { name: fullName(record) })}
+          lede={t("deletion.lede")}
+          points={[t("deletion.visits"), t("deletion.restore"), t("deletion.erase")]}
+          confirmLabel={t("deletion.do")}
+          onClose={() => setAsking(null)}
+          onConfirm={async () => {
+            const done = await removePatient(record.patientProfileId);
+            setAsking(null);
+            setRecord({ ...record, deletionPurgeAt: done.purgeAt });
+            setSaid(t("record.saidDeleted"));
+          }}
+        />
+      )}
+      {asking === "restore" && record && (
+        <RestoreDialog
+          name={t("record.account", { name: fullName(record) })}
+          onClose={() => setAsking(null)}
+          onConfirm={async () => {
+            await restorePatient(record.patientProfileId);
+            setAsking(null);
+            setRecord({ ...record, deletionPurgeAt: null });
+            setSaid(t("record.saidRestored"));
+          }}
+        />
+      )}
+      <Snackbar message={said} onDone={() => setSaid(null)} />
     </div>
+  );
+}
+
+function RecordFacts({ record }: { record: PatientRecord }) {
+  const { t, i18n: language } = useTranslation("patients");
+  const lng = language.resolvedLanguage ?? language.language;
+  const proven = (yes: boolean) => (
+    <span className={`desk-standing desk-standing-${yes ? "confirmed" : "neutral"}`}>
+      {yes && <CheckMark size={12} />}
+      {t(yes ? "fact.verified" : "fact.unverified")}
+    </span>
+  );
+  const facts: [string, ReactNode][] = [
+    [
+      t("fact.mobile"),
+      <>
+        {phoneShown(record.phoneE164)}
+        {record.phoneE164 && proven(record.phoneVerified)}
+      </>,
+    ],
+    [
+      t("fact.email"),
+      record.email ? (
+        <>
+          <span className="record-email">{record.email}</span>
+          {proven(record.emailVerified)}
+        </>
+      ) : (
+        t("fact.none")
+      ),
+    ],
+    [t("fact.born"), shownDateIn(record.dateOfBirth, lng) || t("fact.notGiven")],
+    [t("fact.account"), t(record.hasAccount ? "fact.signsIn" : "fact.noAccount")],
+    [t("fact.registered"), t(`fact.${record.source === "DESK" ? "DESK" : "SELF"}`)],
+  ];
+  return (
+    <dl className="desk-facts">
+      {facts.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function RecordVisits({ record, show, visits }: { record: PatientRecord; show: "coming" | "history"; visits: Appointment[] }) {
+  const { t, i18n: language } = useTranslation(["patients", "desk"]);
+  const lng = language.resolvedLanguage ?? language.language;
+  const { state: directory } = useStaffData();
+  const clinicians = directory.status === "ready" ? directory.data.clinicians : [];
+  const clinics = directory.status === "ready" ? directory.data.clinics : [];
+  const pages = usePages(visits, PAGE_ROWS, `${record.patientProfileId}|${show}`);
+  if (!record.appointments.length)
+    return <EmptyState icon={Calendar} title={t("visits.none")} body={t(`visits.noneBody.${record.visitScope}`)} />;
+  if (!visits.length)
+    return show === "coming" ? (
+      <EmptyState icon={Calendar} title={t("visits.noComing")} body={t("visits.noComingBody")} />
+    ) : (
+      <EmptyState icon={Clock} title={t("visits.noHistory")} body={t("visits.noHistoryBody")} />
+    );
+  return (
+    <>
+      <ul className="desk-cards record-visits">
+        {pages.shown.map((visit) => {
+          const clinician = clinicians.find((c) => c.clinicianProfileId === visit.clinicianProfileId);
+          const unit = clinics.find((c) => c.clinicId === visit.clinicId)?.name;
+          const channel = t(`desk:channel.${visit.channel ?? "ONLINE"}`, { defaultValue: "" });
+          const name = clinician ? doctor(clinician) : unit;
+          return (
+            <li key={visit.appointmentId} className={`desk-card${show === "history" ? " desk-card-done" : ""}`}>
+              <Link className="desk-card-open" to={`/console/visits/${visit.appointmentId}`}>
+                <span className="desk-card-when">
+                  <b>{dayShort(visit.startAt, lng)}</b>
+                  <span>{clock.time(visit.startAt)}</span>
+                </span>
+                <span className="desk-card-name">{name}</span>
+                <span className="desk-card-what">
+                  {[clinician ? unit : null, channel].filter(Boolean).map((part) => (
+                    <span key={part}>{part}</span>
+                  ))}
+                </span>
+                <span className={`desk-standing desk-standing-${staffState(visit.state).tone}`}>
+                  {t(`state.${visit.state}`, { defaultValue: staffState(visit.state).label })}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {pages.pages > 1 && (
+        <Pager
+          first={pages.first}
+          last={pages.last}
+          total={pages.total}
+          page={pages.page}
+          pages={pages.pages}
+          onPrevious={pages.previous}
+          onNext={pages.next}
+        />
+      )}
+    </>
   );
 }

@@ -7,6 +7,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 import { messageFor } from "../auth/errors";
 import { Notice } from "./controls";
@@ -29,6 +30,7 @@ export function DeleteAccountDialog({
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("people");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -73,16 +75,16 @@ export function DeleteAccountDialog({
         </ul>
         <div className="dialog-note">
           <Alert size={15} />
-          <p>Nothing is erased for 30 days. Until then the account can be restored exactly as it was.</p>
+          <p>{t("deletion.grace")}</p>
         </div>
         {failure && <Notice tone="error">{failure}</Notice>}
         <div className="dialog-actions">
           <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Keep the account
+            {t("deletion.keep")}
           </button>
           <button type="button" className="danger-button" onClick={confirm} disabled={busy} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label="Deleting" /> : null}
-            {busy ? "Deleting" : confirmLabel}
+            {busy ? <LoadingIndicator size={20} label={t("deletion.busy")} /> : null}
+            {busy ? t("deletion.busy") : confirmLabel}
           </button>
         </div>
       </div>
@@ -93,6 +95,7 @@ export function DeleteAccountDialog({
 
 /** Taking a deleted account back within its 30 days. */
 export function RestoreDialog({ name, onConfirm, onClose }: { name: string; onConfirm: () => Promise<void>; onClose: () => void }) {
+  const { t } = useTranslation("people");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   return createPortal(
@@ -107,14 +110,12 @@ export function RestoreDialog({ name, onConfirm, onClose }: { name: string; onCo
         <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
           <Undo size={22} />
         </span>
-        <h2 id="restore-title">Restore {name}?</h2>
-        <p className="dialog-lede">
-          The account comes back as it was before it was deleted, and can sign in again. Visits cancelled by the deletion stay cancelled.
-        </p>
+        <h2 id="restore-title">{t("restoring.title", { name })}</h2>
+        <p className="dialog-lede">{t("restoring.body")}</p>
         {failure && <Notice tone="error">{failure}</Notice>}
         <div className="dialog-actions">
           <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Leave it deleted
+            {t("restoring.leave")}
           </button>
           <button
             type="button"
@@ -132,8 +133,8 @@ export function RestoreDialog({ name, onConfirm, onClose }: { name: string; onCo
               }
             }}
           >
-            {busy ? <LoadingIndicator size={20} label="Restoring" /> : null}
-            {busy ? "Restoring" : "Restore account"}
+            {busy ? <LoadingIndicator size={20} label={t("restoring.busy")} /> : null}
+            {busy ? t("restoring.busy") : t("restoring.do")}
           </button>
         </div>
       </div>
@@ -145,18 +146,18 @@ export function RestoreDialog({ name, onConfirm, onClose }: { name: string; onCo
 /** Restoring multiple deleted accounts back within their 30 days. */
 export function BatchRestoreDialog({
   count,
-  noun = "account",
+  noun,
   onConfirm,
   onClose,
 }: {
   count: number;
-  noun?: string;
+  noun: "accounts" | "patients";
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("people");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const label = count === 1 ? noun : `${noun}s`;
   return createPortal(
     <div className="scrim" onClick={() => !busy && onClose()}>
       <div
@@ -169,16 +170,12 @@ export function BatchRestoreDialog({
         <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
           <Undo size={22} />
         </span>
-        <h2 id="restore-title">
-          Restore {count} {label}?
-        </h2>
-        <p className="dialog-lede">
-          Each account comes back as it was before it was deleted, and can sign in again. Visits cancelled by the deletion stay cancelled.
-        </p>
+        <h2 id="restore-title">{t(`restoring.${noun}`, { count })}</h2>
+        <p className="dialog-lede">{t("restoring.bodyMany")}</p>
         {failure && <Notice tone="error">{failure}</Notice>}
         <div className="dialog-actions">
           <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Leave deleted
+            {t("restoring.leaveMany")}
           </button>
           <button
             type="button"
@@ -196,8 +193,8 @@ export function BatchRestoreDialog({
               }
             }}
           >
-            {busy ? <LoadingIndicator size={20} label="Restoring" /> : null}
-            {busy ? "Restoring" : `Restore ${count} ${label}`}
+            {busy ? <LoadingIndicator size={20} label={t("restoring.busy")} /> : null}
+            {busy ? t("restoring.busy") : t("restore")}
           </button>
         </div>
       </div>

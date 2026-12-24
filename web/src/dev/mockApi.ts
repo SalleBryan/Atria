@@ -2044,18 +2044,30 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const hours = unit?.openingHours[String(weekday)];
     const now = new Date(Date.now() + OFFSET_MS).toISOString().slice(11, 16);
     const today = date === new Date().toISOString().slice(0, 10);
-    const rows = clinicians
-      .filter((c) => c.clinicId === roster[1])
-      .map((c, i) => {
-        const visits =
-          [...appointments, ...todayQueue].filter(
-            (a) =>
-              a.clinicianProfileId === c.clinicianProfileId && String(a.startAt).slice(0, 10) === date && a.state !== "PATIENT_CANCELLED",
-          ).length +
-          // Made fuller, except where the page shows the visits themselves.
-          (dayShown ? 0 : (i * 3) % 7);
-        const leave = Boolean(hours) && onLeave(c.clinicianProfileId, date);
-        const status = !hours
+    // The roster on its other days: ?roster=none | off | many | mixed | broken.
+    const rosterShown = new URLSearchParams(window.location.search).get("roster");
+    if (rosterShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);
+    const theirs = clinicians.filter((c) => c.clinicId === roster[1]);
+    const staff =
+      rosterShown === "none"
+        ? []
+        : rosterShown === "many" || rosterShown === "mixed"
+          ? Array.from({ length: rosterShown === "many" ? 14 : 5 }, (_, i) => ({
+              ...(theirs[i % theirs.length] as (typeof theirs)[number]),
+              ...(i < theirs.length ? {} : { clinicianProfileId: `s-extra-${i}` }),
+            }))
+          : theirs;
+    const rows = staff.map((c, i) => {
+      const visits =
+        [...appointments, ...todayQueue].filter(
+          (a) =>
+            a.clinicianProfileId === c.clinicianProfileId && String(a.startAt).slice(0, 10) === date && a.state !== "PATIENT_CANCELLED",
+        ).length +
+        // Made fuller, except where the page shows the visits themselves.
+        (dayShown ? 0 : (i * 3) % 7);
+      const leave = Boolean(hours) && onLeave(c.clinicianProfileId, date);
+      const status =
+        !hours || rosterShown === "off"
           ? "OFF"
           : leave
             ? "LEAVE"
@@ -2066,28 +2078,59 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
                 : now < hours.end
                   ? "ON_SHIFT"
                   : "FINISHED";
-        const working = hours ? (Number(hours.end.slice(0, 2)) - Number(hours.start.slice(0, 2))) * 60 : 0;
-        return {
-          clinicianProfileId: c.clinicianProfileId,
-          givenName: c.givenName,
-          familyName: c.familyName,
-          specialty: c.specialty,
-          status,
-          startsAt: hours?.start ?? null,
-          endsAt: hours?.end ?? null,
-          timeOff: !hours
-            ? []
-            : leave
-              ? [{ kind: "LEAVE", startTime: null, endTime: null }]
-              : i === 1 && dayShown !== "free"
-                ? [{ kind: "BLOCK", startTime: "12:00", endTime: "13:00" }]
-                : [],
-          visits,
-          bookedMinutes: visits * 30,
-          workingMinutes: leave ? 0 : working,
-          load: leave || !working ? null : Math.min(1, (visits * 30) / working),
-        };
-      });
+      const working = hours ? (Number(hours.end.slice(0, 2)) - Number(hours.start.slice(0, 2))) * 60 : 0;
+      return {
+        clinicianProfileId: c.clinicianProfileId,
+        givenName: c.givenName,
+        familyName: c.familyName,
+        specialty: c.specialty,
+        status,
+        startsAt: hours?.start ?? null,
+        endsAt: hours?.end ?? null,
+        timeOff: !hours
+          ? []
+          : leave
+            ? [{ kind: "LEAVE", startTime: null, endTime: null }]
+            : i === 1 && dayShown !== "free"
+              ? [{ kind: "BLOCK", startTime: "12:00", endTime: "13:00" }]
+              : [],
+        visits,
+        bookedMinutes: visits * 30,
+        workingMinutes: leave ? 0 : working,
+        load: leave || !working ? null : Math.min(1, (visits * 30) / working),
+      };
+    });
+    // One of each: nearly full, starting later, blocked just now, on leave, day off.
+    if (rosterShown === "mixed") {
+      const at = Math.min(17, Math.max(8, Number(now.slice(0, 2))));
+      const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+      const day = { startsAt: "07:30", endsAt: hour(at + 2), timeOff: [], workingMinutes: 480 };
+      const away = { visits: 0, bookedMinutes: 0, workingMinutes: 0, load: null };
+      const each = [
+        { ...day, status: "ON_SHIFT", visits: 15, bookedMinutes: 450, load: 0.94 },
+        {
+          ...day,
+          status: "LATER",
+          startsAt: hour(at + 1),
+          endsAt: hour(at + 5),
+          visits: 4,
+          bookedMinutes: 120,
+          workingMinutes: 420,
+          load: 0.29,
+        },
+        {
+          ...day,
+          status: "UNAVAILABLE",
+          timeOff: [{ kind: "UNAVAILABLE", startTime: hour(at), endTime: hour(at + 1) }],
+          visits: 2,
+          workingMinutes: 270,
+          load: 0.22,
+        },
+        { ...day, ...away, status: "LEAVE", timeOff: [{ kind: "LEAVE", startTime: null, endTime: null }] },
+        { ...day, ...away, status: "OFF", startsAt: null, endsAt: null },
+      ];
+      each.forEach((state, i) => Object.assign(rows[i] ?? {}, state));
+    }
     return json(200, { clinicId: roster[1], date, clinicians: rows, onShift: rows.filter((r) => r.status === "ON_SHIFT").length }, 300);
   }
   if (method === "GET" && path === "/audit/changes") {

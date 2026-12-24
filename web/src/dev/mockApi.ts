@@ -538,7 +538,8 @@ const requests: Record<string, unknown>[] = [
   channel: "ONLINE",
   requestNote: note,
   version: 1,
-  createdAt: iso(new Date(Date.now() - (i + 1) * DAY_MS)),
+  // Oldest first, as the server lists them.
+  createdAt: iso(new Date(Date.now() - (9 - i * 4) * DAY_MS)),
 }));
 
 // Priority allowances by staff id (atria.services.identity.staff.set_priority).
@@ -1473,14 +1474,25 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     }
   }
   const inbox = path.match(/^\/clinics\/([^/]+)\/requests$/);
+  // Its other states: ?requests=none | broken | many | taken.
+  const requestsShown = new URLSearchParams(window.location.search).get("requests");
   if (method === "GET" && inbox) {
-    const waiting = requests.filter((r) => r.clinicId === inbox[1] && r.state === "REQUESTED");
+    if (requestsShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);
+    const here = requests.filter((r) => r.clinicId === inbox[1] && r.state === "REQUESTED");
+    const waiting =
+      requestsShown === "none"
+        ? []
+        : requestsShown === "many"
+          ? Array.from({ length: 60 }, (_, i) => ({ ...here[i % 3], appointmentId: `a-r${i}`, reference: `APT-R${2000 + i}` }))
+          : here;
     return json(200, { clinicId: inbox[1], count: waiting.length, appointments: waiting, patients }, 300);
   }
   const decided = path.match(/^\/appointments\/([^/]+)\/(place|decline)$/);
   if (method === "POST" && decided) {
     const found = requests.find((r) => r.appointmentId === decided[1]);
     if (!found) return json(404, { code: "not_found", message: "no such request" });
+    if (requestsShown === "taken")
+      return json(409, { code: "conflict", message: "that time is no longer free, or the request was placed already" }, 500);
     if (decided[2] === "decline") {
       const reason = (body as { reason?: string }).reason;
       if (!reason) return json(400, { code: "invalid_request", message: "a reason is required to decline" });

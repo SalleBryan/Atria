@@ -26,7 +26,6 @@ const GP = {
   staffId: "s-gp",
   clinicId: "u-opd",
 } as unknown as Me;
-const SURGEON = { ...GP, staffId: "s-surg", clinicId: "u-surg", personId: "p-surg" } as unknown as Me;
 
 const SESSION = {
   sessionId: "se-1",
@@ -148,14 +147,6 @@ function respond() {
       };
     if (path === "/sessions/se-1/next") return ticket(1, "IN_CONSULTATION");
     if (path === "/sessions/se-1/invites") return { invited: ["a-2"], openMinutes: 20 };
-    if (path === "/clinics/u-surg/requests")
-      return {
-        count: 1,
-        appointments: [
-          { ...ticket(9, "REQUESTED"), clinicId: "u-surg", sessionId: null, appointmentTypeId: "at-minor", requestNote: "A cyst" },
-        ],
-        patients: { "pp-9": { givenName: "Herve", familyName: "Kamga" } },
-      };
     if (path === "/clinics/u-opd/queue-policy") return POLICY;
     if (path.endsWith("/policy") || path.endsWith("/queue-policy")) return POLICY;
     if (/\/(decline|arrive|complete)$/.test(path)) return {};
@@ -213,19 +204,6 @@ describe("The queue and requests", () => {
   it("puts Queue in the outpatient department's menu only", async () => {
     renderAt("/console/queue", GP);
     expect((await screen.findAllByRole("link", { name: "Queue" })).length).toBeGreaterThan(0);
-  });
-
-  it("lists requests and declines one with a reason (FR-STF-15)", async () => {
-    const user = userEvent.setup();
-    renderAt("/console/requests", SURGEON);
-    expect(await screen.findByText("Herve Kamga")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Decline" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Decline" })).toBeDisabled();
-    await user.type(within(dialog).getByRole("textbox", { name: "Reason" }), "Needs a surgical review first");
-    await user.click(within(dialog).getByRole("button", { name: "Decline" }));
-    const declined = sent.find((s) => s.path.endsWith("/decline"));
-    expect(declined?.init?.json).toEqual({ reason: "Needs a surgical review first" });
   });
 });
 

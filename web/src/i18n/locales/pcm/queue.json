@@ -1,0 +1,289 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Line",
+  "loading": "Di line dey load",
+  "failed": "E no go through. Try again.",
+  "tryAgain": "Try again",
+  "cancel": "Cancel",
+  "working": "E dey go",
+  "today": "Today",
+  "views": "Today session dem, or all",
+  "list": "Today line",
+  "filters": "Show",
+  "search": "Name, place or reference",
+  "patient": "Patient",
+  "aPatient": "One patient",
+  "place": "Place",
+  "window": "{{from}} to {{to}}",
+  "withDoctor": "Dey with {{name}}",
+  "sawDoctor": "{{name}} don see am",
+  "openVisit": "Open visit",
+  "finish": "Don finish",
+  "part": {
+    "MORNING": "Morning",
+    "AFTERNOON": "Afternoon",
+    "EVENING": "Evening"
+  },
+  "broken": {
+    "sessions": "Session dem no fit load",
+    "queue": "Di line no fit load"
+  },
+  "none": {
+    "title": "No session today",
+    "publish": "Publish one, and patient dem fit take place for di line, online or for desk.",
+    "wait": "Di line go open here when di unit manager publish session.",
+    "coming": "See session dem wey dey come"
+  },
+  "nobody": {
+    "title": "Nobody get place yet",
+    "body": "People wey book online and people wey just come go line up here, as dem take place.",
+    "closed": "Dis session close and nobody take place."
+  },
+  "noMatch": {
+    "title": "Nobody match \"{{words}}\"",
+    "body": "Na only dis session we search. Person wey no get place, you fit add am."
+  },
+  "empty": {
+    "line": {
+      "title": "Nobody remain to call",
+      "body": "New booking and people wey just come go show here."
+    },
+    "here": {
+      "title": "Nobody dey wait here",
+      "body": "Press Don come when patient reach desk, den you fit call am."
+    },
+    "with": {
+      "title": "Nobody dey with doctor",
+      "body": "Who you call next go dey here till consultation finish."
+    },
+    "done": {
+      "title": "Doctor never see anybody",
+      "body": "Consultation wey don finish go gather here."
+    }
+  },
+  "show": {
+    "line": "To call",
+    "here": "Dey here",
+    "with": "Dey with doctor",
+    "done": "Don finish",
+    "session": "Session"
+  },
+  "now": {
+    "label": "Wetin to do next",
+    "call": "Next to call",
+    "urgent": "Urgent, call now",
+    "absent": "Next wey we dey expect, never come",
+    "held_one": "Doctor dey wait, e remain {{count}} min",
+    "held_other": "Doctor dey wait, e remain {{count}} min",
+    "heldEnding": "Di waiting dey finish",
+    "heldFor": "Place {{place}}. Don book, but never come.",
+    "phone": "Phone dem before you call another person.",
+    "here": "Place {{place}}, dey here now. {{channel}}.",
+    "expected": "Place {{place}}, we dey expect am {{from}} to {{to}}",
+    "passes": "E go pass {{names}}, wey never come. We go call am next when e reach.",
+    "passesMany": "E go pass {{names}}, wey never come. We go call dem next as dem reach.",
+    "passed": "{{name}} (place {{place}}, time finish {{at}})",
+    "passedPlain": "{{name}} (place {{place}})",
+    "breach_one": "Consultation dey take like {{count}} min, e pass di time wey remain.",
+    "breach_other": "Consultation dey take like {{count}} min, e pass di time wey remain.",
+    "finished": "Dis session",
+    "finishedTitle": "We don call everybody",
+    "finishedBody": "Person wey take place now go enter for front.",
+    "finishedClosed": "Dis session don close."
+  },
+  "mine": {
+    "label": "Dey with you now"
+  },
+  "call": {
+    "next": "Call next patient",
+    "mine": "Call my next patient",
+    "anyway": "Call like dat"
+  },
+  "doctor": {
+    "label": "Doctor",
+    "choose": "Which doctor dey free?",
+    "none": "No doctor for dis unit",
+    "free": "Dey free",
+    "with": "Dey with {{name}}"
+  },
+  "invite": {
+    "go": "Tell dem come early",
+    "can_one": "Nobody dey here. You fit ask {{count}} patient make e reach inside {{minutes}} min; if e say no, e no lose place.",
+    "can_other": "Nobody dey here. You fit ask {{count}} patient make dem reach inside {{minutes}} min; if dem say no, dem no lose place.",
+    "out_one": "{{count}} invitation don go. Anybody wey reach, you fit call am.",
+    "out_other": "{{count}} invitation don go. Anybody wey reach, you fit call am.",
+    "cannot": "You no fit invite anybody now: doctor dem busy, we don ask everybody, or invitation dey off."
+  },
+  "channel": {
+    "ONLINE": "Online",
+    "WEB": "Online",
+    "APP": "For app",
+    "PHONE": "By phone",
+    "WALK_IN": "For desk",
+    "REFERRAL": "By referral"
+  },
+  "fee": {
+    "free": "Free",
+    "amount": "Fee {{amount}}"
+  },
+  "mark": {
+    "next": "Next",
+    "here": "Dey here",
+    "urgent": "Urgent",
+    "late": "Late",
+    "absent": "Never come",
+    "passed": "Dem don pass am",
+    "open": "We don invite am",
+    "accepted": "Dey come",
+    "coming": "Go reach by {{at}}",
+    "declined": "Talk no",
+    "expired": "Invite don finish"
+  },
+  "state": {
+    "COMPLETED": "Doctor don see am",
+    "AWAITING_FEEDBACK": "Doctor don see am",
+    "NO_SHOW": "No come",
+    "PATIENT_CANCELLED": "Patient cancel am",
+    "CLINIC_CANCELLED": "Hospital cancel am",
+    "DISRUPTED": "Need new time"
+  },
+  "act": {
+    "arrived": "Don come",
+    "arrivedNamed": "{{name}} don come",
+    "urgent": "Urgent",
+    "urgentNamed": "Mark {{name}} urgent",
+    "clear": "No urgent again",
+    "clearNamed": "{{name}} no urgent again",
+    "finishNamed": "{{name}} don finish"
+  },
+  "urgent": {
+    "title": "Mark {{name}} urgent",
+    "lede": "We go call urgent patient before everybody wey dey here. We go keep di reason with your name and di time.",
+    "go": "Mark urgent"
+  },
+  "override": {
+    "title": "Call another person like dat",
+    "lede": "Doctor dey wait patient wey book but never come. We go keep di reason for di consultation."
+  },
+  "breach": {
+    "title": "Call now, even if dem go wait?",
+    "lede_one": "Consultation dey take like {{count}} min, e pass di time wey remain for di patient wey book. We go call am next when e reach.",
+    "lede_other": "Consultation dey take like {{count}} min, e pass di time wey remain for di patient wey book. We go call am next when e reach.",
+    "go": "Call now"
+  },
+  "reason": {
+    "label": "Reason",
+    "missing": "Talk why, small."
+  },
+  "progress": {
+    "label": "How session dey go",
+    "seen_one": "Doctor don see {{seen}} of {{count}}",
+    "seen_other": "Doctor don see {{seen}} of {{count}}",
+    "seen": "Don see",
+    "with": "Dey with doctor",
+    "here": "Dey here",
+    "waiting": "Never come",
+    "pace": "{{pace}} for one hour so far, {{plan}} na di plan",
+    "early": "{{plan}} for one hour na di plan. Di real pace go show after 15 min."
+  },
+  "rules": {
+    "today": "Rule dem for today",
+    "unit": "Line rule dem",
+    "unitBody": "Waiting, lateness and invitation, for every session",
+    "unitTitle": "Line rule dem for {{unit}}",
+    "thisUnit": "dis unit",
+    "sessionTitle": "Line rule dem for dis session",
+    "unitLede": "Dem dey for every session for di unit, unless you change one for di day.",
+    "sessionLede": "Na only dis session. Rule wey you no touch go follow di unit own.",
+    "inherit": "Use di default",
+    "now": "Now: {{value}}, {{by}} set am.",
+    "by": {
+      "default": "di default",
+      "tenant": "di hospital",
+      "unit": "di unit",
+      "session": "dis session",
+      "above": "di level for up"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "short": {
+      "holdMinutes": "Doctor go wait",
+      "lateGraceMinutes": "Late after",
+      "maxBypass": "Person fit pass am"
+    },
+    "save": "Save di rule dem",
+    "saving": "E dey save",
+    "nothing": "Nothing change.",
+    "broken": "Rule dem no fit load."
+  },
+  "sessions": {
+    "tab": "Session dem",
+    "none": "No session for di next two week",
+    "today": "Today, {{day}}",
+    "hours": "{{from}} to {{to}}",
+    "doctors_one": "{{count}} doctor",
+    "doctors_other": "{{count}} doctor dem",
+    "taken_one": "Dem don take {{taken}} of {{count}} place",
+    "taken_other": "Dem don take {{taken}} of {{count}} place",
+    "planned": "{{plan}} for one hour for each doctor, na di plan",
+    "achieved": "{{pace}} for one hour for each doctor, plan na {{plan}}",
+    "OPEN": "Open",
+    "RUNNING": "Dey go",
+    "CLOSED": "Close",
+    "close": "Close",
+    "closeNamed": "Close {{part}}, {{day}}"
+  },
+  "close": {
+    "title": "Close {{name}}?",
+    "lede": "Arrival time no go update again, and we go use di pace plan di next session dem. You no fit open am again.",
+    "go": "Close di session"
+  },
+  "publish": {
+    "open": "Publish session",
+    "short": "Publish",
+    "lede": "We dey count di place dem from di hour, di doctor dem and how old session dem move.",
+    "day": "Day",
+    "doctors": "Doctor dem",
+    "count_one": "{{count}} doctor",
+    "count_other": "{{count}} doctor dem",
+    "from": "From",
+    "until": "Till",
+    "backwards": "Dis time no dey after di start.",
+    "go": "Publish",
+    "going": "E dey publish",
+    "nothing": "Nothing publish."
+  },
+  "walkIn": {
+    "open": "Add person wey just come",
+    "short": "Add",
+    "title": "Add for di line",
+    "lede": "Dem go take di next number, same line with online booking.",
+    "find": "Name, mobile or patient number",
+    "found": "Patient dem wey match",
+    "noMatch": "No patient match \"{{words}}\"",
+    "noMatchBody": "New person? Register am first, den give am place.",
+    "register": "Register patient",
+    "change": "Change",
+    "how": "How dem reach you",
+    "fee": "Fee {{amount}}, dem go ask for am for hospital.",
+    "free": "Dis visit na free.",
+    "go": "Give place",
+    "adding": "E dey add",
+    "nothing": "No place take."
+  },
+  "said": {
+    "called": "We don call di next patient.",
+    "arrived": "{{name}} dey here, you fit call am.",
+    "finished": "Doctor don see {{name}}.",
+    "urgent": "We don mark {{name}} urgent.",
+    "cleared": "{{name}} no urgent again.",
+    "invited_one": "We don tell {{count}} patient make e come early.",
+    "invited_other": "We don tell {{count}} patient make dem come early.",
+    "added": "{{name}} get place {{place}}.",
+    "published_one": "Session don publish with {{count}} place.",
+    "published_other": "Session don publish with {{count}} place.",
+    "closed": "Session don close.",
+    "sessionRules": "Rule dem for dis session don save.",
+    "unitRules": "Di unit rule dem don save."
+  }
+}

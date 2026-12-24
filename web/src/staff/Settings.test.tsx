@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
+import settings from "../i18n/locales/en/settings.json";
 import { KNOBS } from "./QueueRules";
 import { staffRoutes } from "./routes";
 
@@ -241,7 +242,8 @@ describe("Hospital settings", () => {
   it("changes every queue rule, and who sends invitations (ADR 0022)", async () => {
     const user = userEvent.setup();
     renderSettings(ADMIN, "?section=queue");
-    for (const { title } of KNOBS) expect(await screen.findByRole("button", { name: new RegExp(`^${title}`) })).toBeInTheDocument();
+    for (const { name } of KNOBS)
+      expect(await screen.findByRole("button", { name: new RegExp(`^${settings.queue[name].title}`) })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Hold the doctor for a booked patient/ }));
     await user.click(await screen.findByRole("option", { name: "Do not hold" }));
     await user.click(screen.getByRole("button", { name: /^Who sends invitations/ }));

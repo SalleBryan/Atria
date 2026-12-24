@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -6,7 +6,8 @@ import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { staffRoutes } from "./routes";
-import { plainReason } from "../utils/messageReason";
+import { plainReason, reasonOf } from "../utils/messageReason";
+import { countsOf, kindsOf, type LoggedMessage, totalsOf, usageBy, verdictOf } from "./messageView";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("../api/client", async (original) => ({
@@ -88,28 +89,38 @@ const USAGE = {
 };
 
 const asked: string[] = [];
+/** An answer other than the usual one, by the start of its address. */
+let instead: Record<string, unknown> = {};
+const saved = vi.hoisted(() => vi.fn());
+vi.mock("../utils/export/csv", () => ({ saveCsv: saved }));
 
 function respond() {
   asked.length = 0;
+  instead = {};
   api.mockImplementation(async (path: string) => {
     asked.push(path);
+    const other = Object.keys(instead).find((start) => path.startsWith(start));
+    if (other) {
+      if (instead[other] instanceof Error) throw instead[other];
+      return instead[other];
+    }
     if (path === "/clinicians") return { clinicians: [] };
     if (path === "/clinics") return { clinics: [{ clinicId: "u-med", name: "Medical Unit" }] };
     if (path === "/appointment-types") return { appointmentTypes: [] };
     if (path.startsWith("/clinics/u-med/day")) return { appointments: [], patients: {} };
-    if (path.startsWith("/clinics/u-med/messages")) return LOG;
+    if (path.startsWith("/clinics/u-med/messages") || path.startsWith("/messages?")) return LOG;
     if (path.startsWith("/messages/delivery")) return DELIVERY;
     if (path.startsWith("/messages/usage")) return USAGE;
     throw new Error(`unexpected ${path}`);
   });
 }
 
-function renderAt(me: Me) {
+function renderAt(me: Me, at = "/console/messages") {
   const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   render(
     <SessionContext.Provider value={session as never}>
       <LanguageProvider>
-        <MemoryRouter initialEntries={["/console/messages"]}>
+        <MemoryRouter initialEntries={[at]}>
           <Routes>
             {staffRoutes}
             <Route path="*" element={<p>elsewhere</p>} />
@@ -120,20 +131,81 @@ function renderAt(me: Me) {
   );
 }
 
+const cards = async () => within(await screen.findByRole("list", { name: "Messages sent" })).findAllByRole("listitem");
+
 describe("Messages", () => {
   beforeEach(respond);
 
   it("lists failures first with the number to phone (FR-MSG-05)", async () => {
     renderAt(DESK);
-    const card = await screen.findByRole("region", { name: "Messages sent" });
-    const rows = await within(card).findAllByRole("listitem");
-    expect(within(rows[0]!).getByText("Brice Tagne")).toBeInTheDocument();
-    expect(within(rows[0]!).getByText("Failed")).toBeInTheDocument();
-    const why = within(rows[0]!).getByText("The network did not deliver it. The phone may be off or out of reach.");
-    expect(why).toHaveAttribute("title", "Phone is unreachable");
-    expect(within(rows[0]!).getByRole("link", { name: "+237600000102" })).toHaveAttribute("href", "tel:+237600000102");
-    expect(screen.getByText(/1 message did not reach the patient/)).toBeInTheDocument();
+    const [first, second] = await cards();
+    expect(within(first!).getByText("Brice Tagne")).toBeInTheDocument();
+    expect(within(first!).getByText("Failed")).toBeInTheDocument();
+    expect(within(first!).getByText("The network did not deliver it. The phone may be off or out of reach.")).toBeInTheDocument();
+    // The provider's own words are a press away, and never a native tooltip.
+    expect(within(first!).getByText("The service said: Phone is unreachable")).toBeInTheDocument();
+    expect(document.querySelector(".log-message [title]")).toBeNull();
+    expect(within(first!).getByRole("link", { name: "Call Brice Tagne on +237600000102" })).toHaveAttribute("href", "tel:+237600000102");
+    expect(within(second!).getByRole("link", { name: "Open the visit of Amina Ngo" })).toHaveAttribute("href", "/console/visits/a-1");
+    expect(screen.getByRole("heading", { name: "1 message did not arrive" })).toBeInTheDocument();
     expect(asked.some((p) => p.startsWith("/clinics/u-med/messages?day="))).toBe(true);
+  });
+
+  it("narrows to what became of them, and to one channel", async () => {
+    const user = userEvent.setup();
+    renderAt(DESK);
+    await cards();
+    await user.click(screen.getByRole("button", { name: /^Failed/ }));
+    expect(await cards()).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: /^Sent by/ }));
+    await user.click(await screen.findByRole("option", { name: "Email" }));
+    expect(await screen.findByText("No message has failed")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show them all" }));
+    expect(await cards()).toHaveLength(2);
+  });
+
+  it("steps back a day and never past today", async () => {
+    const user = userEvent.setup();
+    renderAt(DESK);
+    await cards();
+    expect(screen.getByRole("button", { name: "Next day" })).toBeDisabled();
+    const before = asked.filter((p) => p.includes("messages?day=")).at(-1);
+    await user.click(screen.getByRole("button", { name: "Previous day" }));
+    await waitFor(() => expect(asked.filter((p) => p.includes("messages?day=")).at(-1)).not.toBe(before));
+    expect(screen.getByRole("button", { name: "Next day" })).toBeEnabled();
+  });
+
+  it("opens an administrator on every unit, and one of them when chosen", async () => {
+    const user = userEvent.setup();
+    renderAt(ADMIN);
+    await cards();
+    expect(asked.some((p) => p.startsWith("/messages?day="))).toBe(true);
+    await user.click(await screen.findByRole("button", { name: "Unit: All units" }));
+    await user.click(await screen.findByRole("option", { name: "Medical Unit" }));
+    await waitFor(() => expect(asked.some((p) => p.startsWith("/clinics/u-med/messages?day="))).toBe(true));
+  });
+
+  it("says what will be there on a day with nothing sent, with the day before a press away", async () => {
+    instead = { "/clinics/u-med/messages": { ...LOG, messages: [] } };
+    renderAt(DESK);
+    expect(await screen.findByText("Nothing has gone out yet today")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "See yesterday" })).toBeInTheDocument();
+  });
+
+  it("starts a new hospital at its first unit", async () => {
+    instead = { "/clinics": { clinics: [] }, "/messages?": { ...LOG, messages: [] } };
+    renderAt(ADMIN);
+    expect(await screen.findByText("No messages yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add a unit" })).toHaveAttribute("href", "/console/settings");
+  });
+
+  it("says when the log could not be read, and asks again", async () => {
+    instead = { "/clinics/u-med/messages": new Error("down") };
+    renderAt(DESK);
+    expect(await screen.findByText("The messages could not be loaded")).toBeInTheDocument();
+    instead = {};
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    expect(await cards()).toHaveLength(2);
   });
 
   it("is in the desk's navigation", async () => {
@@ -145,40 +217,114 @@ describe("Messages", () => {
     renderAt(DOCTOR);
     await screen.findAllByRole("link", { name: "Schedule" });
     expect(screen.queryByRole("link", { name: "Messages" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Messages sent" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Messages" })).not.toBeInTheDocument();
   });
 
   it("gives an administrator the delivery figures (FR-MSG-06)", async () => {
     renderAt(ADMIN);
-    await userEvent.setup().click(await screen.findByRole("tab", { name: "Delivery" }));
-    const tiles = await screen.findByRole("region", { name: "Delivery in numbers" });
-    expect(within(tiles).getByText("75%")).toBeInTheDocument();
-    expect(within(tiles).getByText("25%")).toBeInTheDocument();
-    expect(within(tiles).getByText("US$0.32")).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Delivery" }));
+    const said = await screen.findByRole("heading", { name: "2 messages failed" });
+    // The bounced email is one of the two: 1 email and 1 text failed, not 3.
+    expect(said).toBeInTheDocument();
+    const facts = screen.getByLabelText("Delivery in numbers");
+    expect(within(facts).getByText("75%")).toBeInTheDocument();
+    expect(within(facts).getByText("25%")).toBeInTheDocument();
+    expect(within(facts).getByText("US$0.32")).toBeInTheDocument();
     expect(screen.getByText("notices@atria.invalid")).toBeInTheDocument();
-    expect(screen.getByText("Sandbox: verified numbers only")).toBeInTheDocument();
+    expect(screen.getByText("Test mode, approved numbers only")).toBeInTheDocument();
+    const days = within(screen.getByRole("list", { name: "Day by day" })).getAllByRole("listitem");
+    expect(within(days[0]!).getByText("9 of 10 delivered, US$0.32")).toBeInTheDocument();
   });
 
-  it("gives an administrator the month's usage as counts (ADR 0031)", async () => {
+  it("draws no figures where nothing was sent, and says when they could not be read", async () => {
+    const none = {
+      attempted: 0,
+      delivered: 0,
+      failed: 0,
+      bounced: 0,
+      complained: 0,
+      deliveryRate: null,
+      bounceRate: null,
+      complaintRate: null,
+    };
+    const quiet = { email: none, sms: { ...none, spendUsd: "0" } };
+    instead = { "/messages/delivery": { ...DELIVERY, totals: quiet, days: [{ day: "2026-09-27", ...quiet }] } };
+    renderAt(ADMIN, "/console/messages?view=delivery");
+    expect(await screen.findByText("No message in this period")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Delivery in numbers")).not.toBeInTheDocument();
+    instead = { "/messages/delivery": new Error("down") };
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Period/ }));
+    await userEvent.setup().click(await screen.findByRole("option", { name: "Last 7 days" }));
+    expect(await screen.findByText("The figures could not be loaded")).toBeInTheDocument();
+  });
+
+  it("gives an administrator the month's usage as counts, and as a file (ADR 0031)", async () => {
+    const user = userEvent.setup();
     renderAt(ADMIN);
-    await userEvent.setup().click(await screen.findByRole("tab", { name: "Usage" }));
-    const tiles = await screen.findByRole("region", { name: "Usage in numbers" });
-    expect(within(tiles).getByText("7")).toBeInTheDocument();
-    const kinds = screen.getByRole("region", { name: "By kind" });
-    expect(within(kinds).getByText("Reminder")).toBeInTheDocument();
-    expect(await screen.findByText("Medical Unit")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Usage" }));
+    expect(await screen.findByRole("heading", { name: "7 messages" })).toBeInTheDocument();
+    const kinds = screen.getByRole("region", { name: "By kind of message" });
+    expect(within(kinds).getByRole("button", { name: "Reminder: Sent 5" })).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", { name: "By unit" })).findByText("Medical Unit")).toBeInTheDocument();
     expect(asked.some((p) => /^\/messages\/usage\?month=\d{4}-\d{2}$/.test(p))).toBe(true);
     expect(document.body.textContent).not.toMatch(/US\$|XAF/);
+    await user.click(screen.getByRole("button", { name: "Download the statement" }));
+    expect(saved).toHaveBeenCalledWith(
+      ["Unit", "Message", "Sent by", "What became of it", "Messages"],
+      [
+        ["Medical Unit", "Reminder", "Text", "Sent", 5],
+        ["Medical Unit", "Booking confirmed", "Email", "Failed", 2],
+      ],
+      expect.stringMatching(/Message usage .*\.csv$/),
+    );
   });
 
-  it("gives the desk no delivery tab", async () => {
-    renderAt(DESK);
-    await screen.findByRole("region", { name: "Messages sent" });
-    expect(screen.queryByRole("tab", { name: "Delivery" })).not.toBeInTheDocument();
+  it("offers no file of a month with no messages", async () => {
+    instead = { "/messages/usage": { ...USAGE, messages: 0, lines: [] } };
+    renderAt(ADMIN, "/console/messages?view=usage");
+    expect(await screen.findByText(/^No messages in /)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Download the statement" })).not.toBeInTheDocument();
+  });
+
+  it("gives the desk only its own log, whatever the address says", async () => {
+    renderAt(DESK, "/console/messages?view=delivery&clinic=u-other");
+    await cards();
+    expect(screen.queryByRole("button", { name: "Delivery" })).not.toBeInTheDocument();
+    expect(asked.some((p) => p.startsWith("/messages/") || p.includes("u-other"))).toBe(false);
+  });
+});
+
+describe("what became of messages", () => {
+  const of = (...states: string[]) => states.map((deliveryState) => ({ deliveryState })) as LoggedMessage[];
+
+  it("says all arrived only when every one is known to have", () => {
+    expect(verdictOf(countsOf(of("DELIVERED", "DELIVERED")))).toBe("arrived");
+    expect(verdictOf(countsOf(of("DELIVERED", "SENT")))).toBe("waiting");
+    expect(verdictOf(countsOf(of("DELIVERED", "SENT", "FAILED")))).toBe("failed");
+    expect(verdictOf(countsOf(of("CANCELLED")))).toBe("none");
+  });
+
+  it("adds a bounced email to nothing: it has failed already", () => {
+    expect(totalsOf(FIGURES)).toEqual({ sent: 14, delivered: 12, failed: 2 });
+  });
+
+  it("sorts kinds and units by how many went out", () => {
+    const kinds = kindsOf([message({}), message({ kind: "QUEUE_MOVED" }), message({ kind: "QUEUE_MOVED" })] as LoggedMessage[]);
+    expect(kinds.map((k) => [k.id, k.total])).toEqual([
+      ["QUEUE_MOVED", 2],
+      ["APPOINTMENT_REMINDER", 1],
+    ]);
+    const [unit] = usageBy(USAGE.lines, "clinicId");
+    expect(unit).toEqual({ id: "u-med", total: 7, counts: { SENT: 5, FAILED: 2, DELIVERED: 0, CANCELLED: 0 } });
   });
 });
 
 describe("plainReason", () => {
+  it("knows which state a visit had moved to", () => {
+    expect(reasonOf("the appointment is NO_SHOW", "SMS")).toEqual({ id: "moved", state: "NO_SHOW" });
+    expect(reasonOf(null, "SMS")).toBeNull();
+  });
+
   it("puts the provider's words into the desk's", () => {
     expect(plainReason(null, "SMS")).toBeNull();
     expect(plainReason("Sandboxed account unable to send to number.", "SMS")).toBe(

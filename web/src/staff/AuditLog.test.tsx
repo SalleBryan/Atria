@@ -1,16 +1,21 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
+import en from "../i18n/locales/en/audit.json";
+import { ACTION_LABEL } from "./AuditLog";
+import { actionKey, type AuditEntry, byDay, subjectName } from "./auditView";
 import { staffRoutes } from "./routes";
 
 const api = vi.hoisted(() => vi.fn());
+const apiFile = vi.hoisted(() => vi.fn());
 vi.mock("../api/client", async (original) => ({
   ...(await original<typeof import("../api/client")>()),
   api,
+  apiFile,
   apiAll: (path: string) => api(path),
 }));
 
@@ -25,6 +30,7 @@ const MANAGER = {
   clinicId: "c-med",
 } as unknown as Me;
 
+const ADMIN = { ...MANAGER, personId: "p-admin", roles: ["TENANT_ADMIN"], clinicId: null } as unknown as Me;
 const DESK = { ...MANAGER, personId: "p-desk", roles: ["RECEPTIONIST"] } as unknown as Me;
 
 const ENTRIES = [
@@ -62,12 +68,53 @@ const ENTRIES = [
   },
 ];
 
+const WEEK = {
+  total: 2,
+  flagged: 1,
+  actors: [
+    {
+      actorPersonId: "p-doc",
+      actorName: "Jean-Paul Nkoulou",
+      actorRole: "CLINICIAN",
+      cancellations: 2,
+      reschedules: 0,
+      flagged: 1,
+      changes: [
+        {
+          auditEntryId: "au-2",
+          occurredAt: "2026-09-27T07:05:00Z",
+          action: "appointment.cancel",
+          appointmentId: "a-1",
+          reason: "Clinician called away",
+          flags: ["POTENTIAL_SELF_BENEFIT"],
+        },
+        {
+          auditEntryId: "au-3",
+          occurredAt: "2026-09-26T07:05:00Z",
+          action: "appointment.cancel",
+          appointmentId: "a-2",
+          reason: null,
+          flags: [],
+        },
+      ],
+    },
+  ],
+};
+
 const asked: string[] = [];
+/** An answer other than the usual one, by the start of its address. */
+let instead: Record<string, unknown> = {};
 
 function respond() {
   asked.length = 0;
+  instead = {};
   api.mockImplementation(async (path: string) => {
     asked.push(path);
+    const other = Object.keys(instead).find((start) => path.startsWith(start));
+    if (other) {
+      if (instead[other] instanceof Error) throw instead[other];
+      return instead[other];
+    }
     if (path === "/clinicians") return { clinicians: [] };
     if (path === "/clinics") return { clinics: [{ clinicId: "c-med", name: "Medical Outpatient Unit" }] };
     if (path === "/appointment-types") return { appointmentTypes: [] };
@@ -93,16 +140,12 @@ function respond() {
   });
 }
 
-async function openFullLog() {
-  await userEvent.setup().click(await screen.findByRole("tab", { name: "Full log" }));
-}
-
-function renderLog(me: Me = MANAGER) {
+function renderLog(me: Me = MANAGER, at = "/console/audit?view=log") {
   const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   render(
     <SessionContext.Provider value={session as never}>
       <LanguageProvider>
-        <MemoryRouter initialEntries={["/console/audit"]}>
+        <MemoryRouter initialEntries={[at]}>
           <Routes>
             {staffRoutes}
             <Route path="*" element={<p>elsewhere</p>} />
@@ -113,45 +156,115 @@ function renderLog(me: Me = MANAGER) {
   );
 }
 
+const sentence = (name: string, words: string) => (_: string, node: Element | null) =>
+  node?.className === "log-sentence" && node.textContent === `${name} ${words}`;
+const VIEWED = sentence("Nadine Fotso", "looked at the day of Medical Outpatient Unit at 09:15");
+
 describe("Audit log", () => {
   beforeEach(respond);
 
-  it("lists who did what, to how many patients, and from where (FR-ADM-04)", async () => {
+  it("says who did what, to what, when, to how many patients, and from where (FR-ADM-04)", async () => {
     renderLog();
-    await openFullLog();
-    const list = await screen.findByRole("region", { name: "Audit entries" });
-    expect(await within(list).findByText("Viewed a unit's day")).toBeInTheDocument();
-    expect(within(list).getByText("9 patients")).toBeInTheDocument();
-    expect(within(list).getByText("196.202.10.20")).toBeInTheDocument();
-    expect(within(list).getByText("“Clinician called away”")).toBeInTheDocument();
-    expect(within(list).getByText("Near their own visit")).toBeInTheDocument();
+    const viewed = (await screen.findByText(VIEWED)).closest("li")!;
+    expect(within(viewed).getByText("9 patients")).toBeInTheDocument();
+    expect(within(viewed).getByText("From 196.202.10.20")).toBeInTheDocument();
+    expect(within(viewed).getByText("Read only")).toBeInTheDocument();
+    const cancelled = screen.getByText(sentence("Jean-Paul Nkoulou", "cancelled a visit at 08:05")).closest("li")!;
+    expect(within(cancelled).getByText("Reason given: Clinician called away")).toBeInTheDocument();
+    expect(within(cancelled).getByText("Near their own visit")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Sun 27 Sep/ })).toBeInTheDocument();
   });
 
   it("asks for a week by default, and today when chosen", async () => {
-    renderLog();
-    await openFullLog();
-    await screen.findByText("Viewed a unit's day");
-    expect(asked.find((p) => p.startsWith("/audit?"))).toMatch(/from=.*&to=/);
-    await userEvent.setup().click(screen.getByRole("radio", { name: "Today" }));
-    const last = asked.filter((p) => p.startsWith("/audit?")).at(-1)!;
-    const ask = new URL(last, "http://x").searchParams;
-    expect(ask.get("from")).toBe(ask.get("to"));
-  });
-
-  it("filters to changes from the menu", async () => {
     const user = userEvent.setup();
     renderLog();
-    await openFullLog();
-    await screen.findByText("Viewed a unit's day");
-    await user.click(screen.getByRole("button", { name: /Filters/ }));
-    await user.click(await screen.findByRole("radio", { name: "Changes" }));
-    expect(asked.at(-1)).toContain("kind=WRITE");
-    expect(await screen.findByText("1 entry")).toBeInTheDocument();
+    await screen.findByText(VIEWED);
+    expect(asked.find((p) => p.startsWith("/audit?"))).toMatch(/from=.*&to=/);
+    await user.click(screen.getByRole("button", { name: "Period: Last 7 days" }));
+    await user.click(await screen.findByRole("option", { name: "Today" }));
+    await waitFor(() => {
+      const ask = new URL(asked.filter((p) => p.startsWith("/audit?")).at(-1)!, "http://x").searchParams;
+      expect(ask.get("from")).toBe(ask.get("to"));
+    });
   });
 
-  it("opens a unit manager on the week's changes (FR-STF-13)", async () => {
+  it("filters by kind, person and action", async () => {
+    const user = userEvent.setup();
     renderLog();
-    expect(await screen.findByText("No reschedules or cancellations by staff this week.")).toBeInTheDocument();
+    await screen.findByText(VIEWED);
+    await user.click(screen.getByRole("button", { name: "Changed" }));
+    expect(await screen.findByRole("heading", { name: "1 action recorded" })).toBeInTheDocument();
+    expect(asked.at(-1)).toContain("kind=WRITE");
+    await user.click(screen.getByRole("button", { name: "Who: Anyone" }));
+    await user.click(await screen.findByRole("option", { name: "Nadine Fotso" }));
+    await waitFor(() => expect(asked.at(-1)).toContain("actor=p-desk"));
+    await user.click(await screen.findByRole("button", { name: "Action: Any action" }));
+    await user.click(await screen.findByRole("option", { name: "Cancelled a visit" }));
+    await waitFor(() => expect(asked.at(-1)).toContain("action=appointment.cancel"));
+  });
+
+  it("turns the service's pages and comes back", async () => {
+    const user = userEvent.setup();
+    instead = { "/audit?": { count: 51, nextCursor: "next", entries: ENTRIES, actors: [], actions: [] } };
+    renderLog();
+    await screen.findByText(VIEWED);
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(asked.at(-1)).toContain("cursor=next"));
+    await user.click(await screen.findByRole("button", { name: "Previous page" }));
+    await waitFor(() => expect(asked.at(-1)).not.toContain("cursor"));
+  });
+
+  it("exports what is shown and says the export is recorded", async () => {
+    const user = userEvent.setup();
+    apiFile.mockResolvedValue({ blob: new Blob(["x"]), name: "log.csv" });
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    renderLog(MANAGER, "/console/audit?view=log&kind=WRITE");
+    await user.click(await screen.findByRole("button", { name: "Export the log" }));
+    expect(apiFile).toHaveBeenCalledWith(expect.stringMatching(/^\/audit\/export\?.*kind=WRITE/));
+    expect(await screen.findByText(/The export is recorded in the log/)).toBeInTheDocument();
+  });
+
+  it("says when nothing was recorded, when nothing matches and when it could not be read", async () => {
+    const user = userEvent.setup();
+    instead = { "/audit?": { count: 0, nextCursor: null, entries: [], actors: [], actions: [] } };
+    renderLog();
+    expect(await screen.findByText("Nothing recorded in this period")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Export the log" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Opened" }));
+    expect(await screen.findByText("No action matches")).toBeInTheDocument();
+    instead = { "/audit?": new Error("down") };
+    await user.click(screen.getByRole("button", { name: "Clear the filters" }));
+    expect(await screen.findByText("The log could not be loaded")).toBeInTheDocument();
+    instead = {};
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(VIEWED)).toBeInTheDocument();
+  });
+
+  it("opens a unit manager on the week's changes and an administrator on the log (FR-STF-13)", async () => {
+    renderLog(MANAGER, "/console/audit");
+    expect(await screen.findByText("Staff moved or cancelled no visit this week")).toBeInTheDocument();
+    renderLog(ADMIN, "/console/audit");
+    expect(await screen.findByText(VIEWED)).toBeInTheDocument();
+  });
+
+  it("lists a week's changes by person, with the reason, the flag and the visit", async () => {
+    instead = { "/audit/changes": WEEK };
+    renderLog(MANAGER, "/console/audit");
+    expect(await screen.findByRole("heading", { name: "2 visits moved or cancelled" })).toBeInTheDocument();
+    const theirs = screen.getByRole("region", { name: "Jean-Paul Nkoulou" });
+    expect(within(theirs).getByText("Clinician, 2 cancelled")).toBeInTheDocument();
+    const [flagged, other] = within(theirs).getAllByRole("listitem");
+    expect(within(flagged!).getByText("Near their own visit")).toBeInTheDocument();
+    expect(within(flagged!).getByRole("link", { name: "Open visit" })).toHaveAttribute("href", "/console/visits/a-1");
+    expect(within(other!).getByText("No reason recorded")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next week" })).toBeDisabled();
+  });
+
+  it("says when the week could not be read", async () => {
+    instead = { "/audit/changes": new Error("down") };
+    renderLog(MANAGER, "/console/audit");
+    expect(await screen.findByText("The week could not be loaded")).toBeInTheDocument();
   });
 
   it("is in the navigation for a unit manager", async () => {
@@ -164,5 +277,20 @@ describe("Audit log", () => {
     renderLog(DESK);
     expect(screen.queryByRole("link", { name: "Audit log" })).not.toBeInTheDocument();
     expect(asked.some((p) => p.startsWith("/audit"))).toBe(false);
+  });
+});
+
+describe("how an entry reads", () => {
+  it("has words for every action the overview knows", () => {
+    for (const action of Object.keys(ACTION_LABEL)) expect(en.did).toHaveProperty(actionKey(action));
+  });
+
+  it("groups by the hospital's day, not the clock's in London", () => {
+    const at = (occurredAt: string) => ({ ...ENTRIES[0], occurredAt }) as AuditEntry;
+    expect(byDay([at("2026-09-27T23:30:00Z"), at("2026-09-27T12:00:00Z")]).map((d) => d.day)).toEqual(["2026-09-28", "2026-09-27"]);
+  });
+
+  it("never names a patient", () => {
+    expect(subjectName({ subjectType: "PATIENT", subjectId: "pp-1" }, { clinics: [], clinicians: [], types: [] })).toBeNull();
   });
 });

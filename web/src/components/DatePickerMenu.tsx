@@ -12,6 +12,7 @@
 import { type CSSProperties, useCallback, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { clock } from "../patient/data";
 import { useCalendarWords } from "./calendarWords";
 import { useMenu } from "./FilterMenu";
 import { Calendar, ChevronLeft, ChevronRight } from "./icons";
@@ -59,7 +60,8 @@ export function DatePickerMenu({
   const [view, setView] = useState<"days" | "months" | "years">("days");
 
   const today = new Date();
-  const todayIso = today.toISOString().slice(0, 10);
+  // The hospital's day: the universal one is still yesterday until 1am here.
+  const todayIso = clock.isoDate(today);
   const selectedIso = value || todayIso;
 
   const parsedYear = Number(selectedIso.slice(0, 4)) || today.getUTCFullYear();

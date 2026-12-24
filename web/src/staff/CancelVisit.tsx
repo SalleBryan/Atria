@@ -15,25 +15,17 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
 import { Notice } from "../components/controls";
 import { Alert, Calendar, Info, Mail } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
+import { CANCEL_REASONS, type Side, type VisitReason } from "../components/visitReasons";
 import { type Appointment, type AppointmentType, type Clinician, clock, initials } from "../patient/data";
+import { dayLong } from "../patient/homeText";
 import { doctor, fullName, noonOf, type PatientName } from "./data";
 import { sentence } from "./labels";
-
-type CancelledBy = "PATIENT" | "CLINIC";
-
-const REASONS: { label: string; by: CancelledBy | null }[] = [
-  { label: "Clinician unavailable", by: "CLINIC" },
-  { label: "Patient called to cancel", by: "PATIENT" },
-  { label: "Double booking", by: "CLINIC" },
-  { label: "Unit closure", by: "CLINIC" },
-  { label: "No longer needed", by: "PATIENT" },
-  { label: "Other", by: null },
-];
 
 export function CancelVisit({
   appointment,
@@ -50,8 +42,10 @@ export function CancelVisit({
   onClose: () => void;
   onCancelled: (message: string) => void;
 }) {
-  const [reason, setReason] = useState<(typeof REASONS)[number] | null>(null);
-  const [other, setOther] = useState<CancelledBy | null>(null);
+  const { t, i18n } = useTranslation("visitPage");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const [reason, setReason] = useState<VisitReason | null>(null);
+  const [other, setOther] = useState<Side | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -67,7 +61,7 @@ export function CancelVisit({
   const by = reason?.by ?? other;
   const windowHours = (type?.cancellationWindowMinutes ?? 1440) / 60;
   const late = (Date.parse(appointment.startAt) - Date.now()) / 3600000 < windowHours;
-  const name = fullName(patient);
+  const name = fullName(patient, t("patient"));
 
   async function cancel(event: FormEvent) {
     event.preventDefault();
@@ -80,11 +74,9 @@ export function CancelVisit({
         method: "DELETE",
         json: { cancelledBy: by, reason: written },
       });
-      onCancelled(`${appointment.reference} cancelled. The time is free again and ${name} has been emailed.`);
+      onCancelled(t("said.cancelled", { reference: appointment.reference, name }));
     } catch (caught) {
-      setFailure(
-        `${sentence(caught instanceof Error ? caught.message : "The visit could not be cancelled")} Nothing was changed; try again.`,
-      );
+      setFailure(t("cancel.unchanged", { why: sentence(caught instanceof Error ? caught.message : t("cancel.failed")) }));
       setBusy(false);
     }
   }
@@ -93,7 +85,7 @@ export function CancelVisit({
     <div className="scrim" onClick={() => !busy && onClose()}>
       <div
         ref={dialog}
-        className="dialog staff-dialog"
+        className="dialog staff-dialog vp-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="staff-cancel-title"
@@ -102,11 +94,8 @@ export function CancelVisit({
         <span className="dialog-icon" aria-hidden="true">
           <Calendar size={22} />
         </span>
-        <h2 id="staff-cancel-title">Cancel this visit?</h2>
-        <p className="dialog-lede">
-          The time returns to the unit's calendar straight away and the patient's reminder is removed. This is recorded against your
-          account.
-        </p>
+        <h2 id="staff-cancel-title">{t("cancel.title")}</h2>
+        <p className="dialog-lede">{t("cancel.lede")}</p>
         <div className="dialog-visit">
           <span className="clinician-avatar" style={{ background: "var(--gradient-primary)" }} aria-hidden="true">
             {initials(patient.givenName, patient.familyName) || "?"}
@@ -116,19 +105,17 @@ export function CancelVisit({
             <span className="who-sub">{[appointment.reference, doctor(clinician, "")].filter(Boolean).join(" · ")}</span>
           </span>
           <span className="dialog-when">
-            <span>
-              {clock.time(appointment.startAt)} to {clock.time(appointment.endAt)}
-            </span>
-            <span>{clock.long(noonOf(clock.isoDate(appointment.startAt)))}</span>
+            <span>{t("cancel.span", { from: clock.time(appointment.startAt), to: clock.time(appointment.endAt) })}</span>
+            <span>{dayLong(noonOf(clock.isoDate(appointment.startAt)), lng)}</span>
           </span>
         </div>
 
         <form onSubmit={cancel}>
           <p className="dialog-label" id="staff-reason-label">
-            REASON · RECORDED IN THE AUDIT LOG
+            {t("reason.label")}
           </p>
           <div className="chips" role="radiogroup" aria-labelledby="staff-reason-label">
-            {REASONS.map((option) => (
+            {CANCEL_REASONS.map((option) => (
               <button
                 key={option.label}
                 type="button"
@@ -137,14 +124,14 @@ export function CancelVisit({
                 className={`chip-choice${reason?.label === option.label ? " chip-on" : ""}`}
                 onClick={() => setReason(option)}
               >
-                {option.label}
+                {t(`reason.${option.key}`)}
               </button>
             ))}
           </div>
 
           {reason?.by === null && (
-            <div className="who-called" role="radiogroup" aria-label="Who called it off">
-              <span>Who called it off?</span>
+            <div className="who-called" role="radiogroup" aria-label={t("cancel.who")}>
+              <span>{t("cancel.who")}</span>
               <div className="segmented">
                 {(["PATIENT", "CLINIC"] as const).map((choice) => (
                   <button
@@ -155,7 +142,7 @@ export function CancelVisit({
                     className={`segment${other === choice ? " segment-on" : ""}`}
                     onClick={() => setOther(choice)}
                   >
-                    {choice === "PATIENT" ? "The patient" : "The institution"}
+                    {t(choice === "PATIENT" ? "reason.patient" : "reason.hospital")}
                   </button>
                 ))}
               </div>
@@ -165,8 +152,8 @@ export function CancelVisit({
           {reason?.by === null && (
             <textarea
               className="dialog-text"
-              aria-label="Note"
-              placeholder="Say why, in a few words. Kept with the cancellation"
+              aria-label={t("reason.note")}
+              placeholder={t("cancel.why")}
               maxLength={500}
               value={note}
               onChange={(event) => setNote(event.target.value)}
@@ -179,32 +166,32 @@ export function CancelVisit({
               {by === "PATIENT" && late ? <Alert size={15} /> : <Info size={15} />}
               <p>
                 {by === "CLINIC"
-                  ? "Recorded as cancelled by the hospital, so the patient keeps a full refund."
+                  ? t("cancel.byHospital")
                   : late
-                    ? `Recorded as cancelled by the patient inside the ${windowHours} hour window, so it counts as a late cancellation.`
-                    : `Recorded as cancelled by the patient, more than ${windowHours} hours ahead, so nothing is flagged.`}
+                    ? t("cancel.late", { hours: windowHours })
+                    : t("cancel.inTime", { hours: windowHours })}
               </p>
             </div>
           )}
 
           <div className="tell-box">
-            <p className="tell-title">Tell the patient</p>
+            <p className="tell-title">{t("cancel.tell")}</p>
             <div className="tell-row">
               <span className="activity-icon tone-blue" aria-hidden="true">
                 <Mail size={16} />
               </span>
               <span className="setting-text">
-                <span className="timeline-title">Cancellation email</span>
-                <span className="timeline-sub">Sent automatically once the visit is cancelled</span>
+                <span className="timeline-title">{t("cancel.email")}</span>
+                <span className="timeline-sub">{t("cancel.emailBody")}</span>
               </span>
-              <span className="chip chip-booked">Always</span>
+              <span className="chip chip-booked">{t("cancel.always")}</span>
             </div>
           </div>
 
           {failure && <Notice tone="error">{failure}</Notice>}
           <div className="dialog-actions">
             <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-              Keep appointment
+              {t("cancel.keep")}
             </button>
             <button
               type="submit"
@@ -212,8 +199,8 @@ export function CancelVisit({
               disabled={busy || !by || (reason?.by === null && !note.trim())}
               aria-busy={busy || undefined}
             >
-              {busy ? <LoadingIndicator size={20} label="Cancelling" /> : null}
-              {busy ? "Cancelling" : "Cancel visit"}
+              {busy ? <LoadingIndicator size={20} label={t("cancel.doing")} /> : null}
+              {t(busy ? "cancel.doing" : "cancel.do")}
             </button>
           </div>
         </form>

@@ -1,0 +1,186 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": {
+    "day": "Report for di day",
+    "week": "Report for di week",
+    "month": "Report for di month",
+    "year": "Report for di year"
+  },
+  "span": {
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year"
+  },
+  "period": "Period",
+  "to": "to",
+  "previous": "Period before",
+  "next": "Next period",
+  "pick": "{{period}}. Choose another date",
+  "unit": "Unit",
+  "every": "Every unit",
+  "download": "Download report",
+  "file": {
+    "pdf": "For print or share",
+    "xlsx": "Summary, unit, channel, fee",
+    "csv": "Plain row for any spreadsheet"
+  },
+  "loading": "Dey load di report",
+  "broken": {
+    "title": "We no fit load di report",
+    "body": "Check yu network and try again.",
+    "again": "Try again"
+  },
+  "none": {
+    "title": "No visit, {{period}}",
+    "body": "How visit end, how dem book am and di fee go show here when visit dey.",
+    "back": {
+      "day": "See di day before",
+      "week": "See di week before",
+      "month": "See di month before",
+      "year": "See di year before"
+    }
+  },
+  "noUnit": {
+    "title": "Yu never dey for any unit",
+    "body": "Yu unit report go show here when administrator add yu for one."
+  },
+  "statement": "Di period for short",
+  "came_one": "{{attended, number}} of {{count, number}} patient come",
+  "came_other": "{{attended, number}} of {{count, number}} patient come",
+  "booked_one": "{{count, number}} visit don book",
+  "booked_other": "{{count, number}} visit don book",
+  "rate": "{{percent}}% come",
+  "notDue": "No visit time never reach",
+  "notYet": "Not yet",
+  "attendance": "Who come",
+  "bookedLabel": "Booked",
+  "bookings": "Booking dem",
+  "minutes": "{{n}} min",
+  "hoursMinutes": "{{hours}} h {{minutes}} min",
+  "tabs": "Part of di report",
+  "tab": {
+    "charts": "Chart dem",
+    "units": "Unit dem",
+    "attendance": "Who come",
+    "queue": "Queue",
+    "fees": "Fee dem"
+  },
+  "compare": {
+    "day": "Compare with day before",
+    "week": "Compare with week before",
+    "month": "Compare with month before",
+    "year": "Compare with year before",
+    "title": {
+      "day": "Near di day before",
+      "week": "Near di week before",
+      "month": "Near di month before",
+      "year": "Near di year before"
+    },
+    "note": "We dey show di difference, no be di reason.",
+    "was": "before na {{before}}, {{change}}",
+    "up": "go up {{by}}",
+    "down": "come down {{by}}",
+    "same": "no change",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} point",
+    "nothing": "No figure before for compare",
+    "before": "Before",
+    "now": "Dis period"
+  },
+  "ended": {
+    "title": "How visit end",
+    "note": "Every visit wey dem book, even di ones wey never close."
+  },
+  "ending": {
+    "attended": "Come",
+    "cancelled": "Cancel",
+    "lateCancelled": "Cancel late",
+    "noShow": "No come",
+    "open": "Still open"
+  },
+  "channels": {
+    "title": "How patient book",
+    "note": "How di booking reach di unit."
+  },
+  "channel": {
+    "ONLINE": "Online",
+    "WALK_IN": "For desk",
+    "PHONE": "By phone",
+    "REFERRAL": "Dem refer am"
+  },
+  "bookedBy": {
+    "PATIENT": "Di patient",
+    "RECEPTIONIST": "Front desk",
+    "CLINICIAN": "Doctor",
+    "CLINIC_MANAGER": "Unit manager",
+    "TENANT_ADMIN": "Administrator"
+  },
+  "reminder": {
+    "SENT": "Reminder go",
+    "FAILED": "Reminder fail",
+    "NOT_SENT": "No reminder"
+  },
+  "volumes": {
+    "title": "Visit for each unit",
+    "note": "Choose unit for open dia report."
+  },
+  "units": {
+    "none": "No unit get visit",
+    "noneBody": "Every unit wey get visit for dis period go show here.",
+    "quiet": "No visit"
+  },
+  "counts": "{{booked}} book, {{attended}} come, {{noShow}} no come",
+  "rateOf": "Who come, {{name}}",
+  "attendanceNone": {
+    "title": "Nobody come yet",
+    "body": "Who come, by how dem book, go show here."
+  },
+  "by": {
+    "channel": "By how dem book",
+    "channelNote": "Online, for desk, by phone or refer.",
+    "bookedBy": "Who book",
+    "bookedByNote": "Di patient, or staff for dem.",
+    "reminder": "By reminder",
+    "reminderNote": "We put dem side by side, no be say one cause di other."
+  },
+  "queue": {
+    "title": "Di general queue",
+    "note": "Wetin di queue measure, no be why. Late na against di last arrival time wey we send di patient.",
+    "kept": "Wey doctor see inside dia arrival time",
+    "keptOf_one": "{{kept}} of {{count}} wey come inside am",
+    "keptOf_other": "{{kept}} of {{count}} wey come inside am",
+    "keptNone": "Nobody come inside dia own",
+    "unknown": "E no dey here",
+    "tickets": "Place for di queue",
+    "seen": "Doctor see dem",
+    "wait": "Normal wait after dem come",
+    "consultation": "Normal consultation",
+    "breach": "Normal time pass di window, when late",
+    "longestBreach": "Longest time pass di window",
+    "idle": "Doctor free when person dey wait",
+    "bypassed": "Place wey dem pass one time or more",
+    "urgent": "Place wey dem mark urgent",
+    "late": "Place wey come late",
+    "taken": {
+      "ONLINE": "Dem take am online",
+      "WALK_IN": "Dem take am for desk",
+      "PHONE": "Dem take am by phone",
+      "REFERRAL": "Dem take am by referral"
+    }
+  },
+  "fees": {
+    "note": "Record of fee and refund for each visit wey close. No money dey pass through Atria.",
+    "none": "No visit don close yet",
+    "noneBody": "We dey write each visit fee here when e close.",
+    "refunds": "Refund dem",
+    "bands": "By fee",
+    "visits_one": "{{count, number}} visit",
+    "visits_other": "{{count, number}} visit"
+  },
+  "refund": {
+    "FULL": "Full refund",
+    "PARTIAL": "Part refund",
+    "NONE": "No refund"
+  }
+}

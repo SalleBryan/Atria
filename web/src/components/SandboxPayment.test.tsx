@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import "../i18n";
 import { FeePayment, PayFee } from "./SandboxPayment";
 
 const api = vi.hoisted(() => vi.fn());

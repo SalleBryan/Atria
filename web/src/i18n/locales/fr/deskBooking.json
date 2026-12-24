@@ -1,0 +1,102 @@
+{
+  "title": "Réserver pour un patient",
+  "loading": "Chargement des médecins",
+  "broken": "Les médecins n'ont pas pu être chargés",
+  "change": "Changer",
+  "fee": "Tarif {{fee}}",
+  "step": {
+    "of": "Étape {{step}} sur {{steps}}",
+    "who": "Patient",
+    "how": "Comment il vous a joint",
+    "with": "Médecin et visite",
+    "when": "Jour et heure"
+  },
+  "who": {
+    "loading": "Recherche du patient",
+    "another": "Choisir un autre patient",
+    "find": "Trouvez d'abord le patient",
+    "findBody": "Cherchez par nom, mobile ou numéro de patient.",
+    "gone": "Ce patient n'est pas au registre. Cherchez-le ici.",
+    "broken": "Le patient n'a pas pu être chargé. Cherchez-le ici."
+  },
+  "how": {
+    "PHONE": {
+      "name": "Téléphone",
+      "hint": "Il a appelé. Notez le numéro à rappeler."
+    },
+    "WALK_IN": {
+      "name": "Sur place",
+      "hint": "Il est à l'accueil. Réservé pour aujourd'hui."
+    },
+    "REFERRAL": {
+      "name": "Référé",
+      "hint": "Envoyé par un autre établissement. Visites de spécialiste et actes seulement."
+    },
+    "callback": "Numéro à rappeler",
+    "facility": "Établissement d'origine",
+    "referrer": "Soignant d'origine, s'il est nommé",
+    "note": "Motif de la référence",
+    "wrong": {
+      "callback": "Entrez un numéro à rappeler, comme 6 70 00 00 00.",
+      "facility": "Entrez l'établissement qui l'a envoyé."
+    }
+  },
+  "with": {
+    "doctor": "Médecin",
+    "choose": "Choisir un médecin",
+    "find": "Nom ou spécialité",
+    "list": "Médecins",
+    "noun": "médecins",
+    "you": "{{name}} (vous)",
+    "another": "Choisir un autre médecin",
+    "type": "Type de visite",
+    "noMatch": "Aucun médecin pour « {{words}} »",
+    "noMatchBody": "Vérifiez l'orthographe ou cherchez par spécialité.",
+    "all": "Voir tous les médecins",
+    "noTypes": "Rien à réserver ainsi",
+    "noTypesReferral": "Une référence est pour une visite de spécialiste ou un acte, et ce service n'en propose pas.",
+    "noTypesBody": "Un administrateur choisit les visites d'un service dans les Paramètres."
+  },
+  "when": {
+    "day": "Jour",
+    "time": "Heure",
+    "first": "Les heures libres s'affichent ici",
+    "firstBody": "Choisissez un médecin et un type de visite.",
+    "broken": "Les heures libres n'ont pas pu être chargées",
+    "noneToday": "Plus d'heure libre aujourd'hui",
+    "noneTodayBody": "{{name}} est complet ou absent pour le reste de la journée.",
+    "noneWeek": "Aucune heure libre cette semaine",
+    "noneWeekBody": "{{name}} est complet ou absent ces jours-là.",
+    "other": "Choisir un autre médecin",
+    "next": "Voir la semaine suivante"
+  },
+  "need": {
+    "patient": "Cherchez-le dans le registre.",
+    "callback": "Ajoutez le numéro à rappeler.",
+    "facility": "Ajoutez l'établissement d'origine.",
+    "doctor": "Choisissez un médecin.",
+    "type": "Choisissez un type de visite.",
+    "time": "Choisissez un jour et une heure."
+  },
+  "dock": {
+    "label": "Cette réservation",
+    "nobody": "Pour qui ?",
+    "book": "Réserver",
+    "booking": "Réservation",
+    "booked": "Réservé"
+  },
+  "said": "{{reference}} réservé pour {{name}}.",
+  "failed": "La visite n'a pas pu être réservée.",
+  "nothing": "Rien n'a été réservé.",
+  "queueOnly": {
+    "title": "Vos patients passent par la file",
+    "body": "Ajoutez-les à la file du jour. Pour envoyer quelqu'un chez un spécialiste, donnez une référence et l'accueil réserve la visite.",
+    "do": "Ouvrir la file"
+  },
+  "noDoctors": {
+    "title": "Pas encore de médecin",
+    "body": "Les médecins de votre service apparaissent ici une fois ajoutés par un administrateur.",
+    "do": "Retour au planning"
+  },
+  "unsure": "La connexion a été coupée : la visite est peut-être réservée. Appuyez encore sur Réserver, elle ne sera pas réservée deux fois."
+}

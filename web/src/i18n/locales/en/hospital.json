@@ -47,10 +47,10 @@
   },
   "leave": {
     "title": "{{name}} is away next week",
-    "body_one": "{{count}} patient is still booked with them, {{from}} to {{to}}. Move or cancel the visit.",
-    "body_other": "{{count}} patients are still booked with them, {{from}} to {{to}}. Move or cancel the visits.",
-    "bodyDay_one": "{{count}} patient is still booked with them on {{day}}. Move or cancel the visit.",
-    "bodyDay_other": "{{count}} patients are still booked with them on {{day}}. Move or cancel the visits.",
+    "body_one": "{{count}} patient is still booked with them, {{from}} to {{to}}. Ask the unit to move or cancel the visit.",
+    "body_other": "{{count}} patients are still booked with them, {{from}} to {{to}}. Ask the unit to move or cancel the visits.",
+    "bodyDay_one": "{{count}} patient is still booked with them on {{day}}. Ask the unit to move or cancel the visit.",
+    "bodyDay_other": "{{count}} patients are still booked with them on {{day}}. Ask the unit to move or cancel the visits.",
     "do": "See their visits"
   },
   "cover": {
@@ -171,5 +171,38 @@
       "noneBody": "Units with bookings are compared here, the busiest first.",
       "broken": "The units' visits could not be read"
     }
+  },
+  "day": {
+    "label": "The hospital",
+    "unit": "Unit",
+    "every": "All units",
+    "leave": "{{name}}. Show every unit",
+    "open_one": "{{open}} of {{count}} unit open",
+    "open_other": "{{open}} of {{count}} units open",
+    "closed": "Closed",
+    "nobody": "Nobody is booked",
+    "seen_one": "{{count}} seen",
+    "seen_other": "{{count}} seen",
+    "hereNow_one": "{{count}} here",
+    "hereNow_other": "{{count}} here",
+    "share": "How many of {{name}}'s visits are done",
+    "moves_one": "{{count}} needs a new time",
+    "moves_other": "{{count}} need a new time",
+    "check_one": "{{count}} arrival not recorded",
+    "check_other": "{{count}} arrivals not recorded",
+    "unrecorded": "No arrival recorded",
+    "show": {
+      "all": "Visits",
+      "here": "Here",
+      "check": "Not recorded"
+    },
+    "hereBody": "People the desks mark as arrived are listed here until they have been seen.",
+    "checkNone": "Every arrival is recorded",
+    "checkBody": "Visits that end with no arrival recorded are listed here. The unit says whether they came.",
+    "noneBody": "Each visit booked in any unit appears here with its time, its unit and its doctor.",
+    "noMatchBody": "They may be booked on another day.",
+    "newBody": "Once a unit is open, its day appears here: who is booked, who is here and how far it has got.",
+    "noneUnit": "Visits booked in this unit appear here with their time and their doctor.",
+    "noDoctors": "Add the unit's doctors in Staff accounts. Their hours and visits then appear here."
   }
 }

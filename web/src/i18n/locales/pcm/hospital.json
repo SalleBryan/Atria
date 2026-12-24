@@ -48,10 +48,10 @@
   },
   "leave": {
     "title": "{{name}} no go dey next week",
-    "body_one": "{{count}} patient still book with dem, {{from}} to {{to}}. Move or cancel di visit.",
-    "body_other": "{{count}} patient still book with dem, {{from}} to {{to}}. Move or cancel di visit dem.",
-    "bodyDay_one": "{{count}} patient still book with dem {{day}}. Move or cancel di visit.",
-    "bodyDay_other": "{{count}} patient still book with dem {{day}}. Move or cancel di visit dem.",
+    "body_one": "{{count}} patient still book with dem, {{from}} to {{to}}. Tell di unit make dem move or cancel di visit.",
+    "body_other": "{{count}} patient still book with dem, {{from}} to {{to}}. Tell di unit make dem move or cancel di visit dem.",
+    "bodyDay_one": "{{count}} patient still book with dem {{day}}. Tell di unit make dem move or cancel di visit.",
+    "bodyDay_other": "{{count}} patient still book with dem {{day}}. Tell di unit make dem move or cancel di visit dem.",
     "do": "See dia visit"
   },
   "cover": {
@@ -172,5 +172,38 @@
       "noneBody": "Unit wey get visit go show here, di one wey full pass first.",
       "broken": "We no fit read visit for di unit dem"
     }
+  },
+  "day": {
+    "label": "Di hospital",
+    "unit": "Unit",
+    "every": "All unit",
+    "leave": "{{name}}. Show all unit",
+    "open_one": "{{open}} of {{count}} unit open",
+    "open_other": "{{open}} of {{count}} unit open",
+    "closed": "Close",
+    "nobody": "Nobody book",
+    "seen_one": "Dem don see {{count}}",
+    "seen_other": "Dem don see {{count}}",
+    "hereNow_one": "{{count}} dey here",
+    "hereNow_other": "{{count}} dey here",
+    "share": "How many visit don finish for {{name}}",
+    "moves_one": "{{count}} need new time",
+    "moves_other": "{{count}} need new time",
+    "check_one": "{{count}} arrival dem no write",
+    "check_other": "{{count}} arrival dem no write",
+    "unrecorded": "Dem no write arrival",
+    "show": {
+      "all": "Visit",
+      "here": "Dey here",
+      "check": "No write"
+    },
+    "hereBody": "People wey di desk mark say dem don reach go dey here until dem see dem.",
+    "checkNone": "Dem don write all arrival",
+    "checkBody": "Visit wey finish and nobody write arrival go show here. Di unit go talk if dem come.",
+    "noneBody": "All visit wey book for any unit go show here with im time, im unit and im doctor.",
+    "noMatchBody": "Maybe dem book for another day.",
+    "newBody": "When one unit open, im day go show here: who book, who dey here and how far e don reach.",
+    "noneUnit": "Visit wey book for dis unit go show here with im time and im doctor.",
+    "noDoctors": "Add di unit im doctor for staff account. Dia hours and visit go show here."
   }
 }

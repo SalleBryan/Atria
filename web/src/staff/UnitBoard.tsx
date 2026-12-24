@@ -263,7 +263,9 @@ export function UnitBoard({ me }: { me: Me }) {
 }
 
 /** The unit in one sentence: how many are still to be seen, and by how many doctors. */
-function UnitToday({
+export function UnitToday({
+  label,
+  line,
   here,
   coming,
   booked,
@@ -272,6 +274,10 @@ function UnitToday({
   doctors,
   queue,
 }: {
+  /** What the sentence is about, when it is not the reader's own unit. */
+  label?: string;
+  /** Said in place of the doctors, when more than one unit is shown. */
+  line?: string;
   here: number;
   coming: number;
   booked: number;
@@ -294,9 +300,10 @@ function UnitToday({
           ? t("now.over")
           : t("now.seen");
   return (
-    <section className="care-next desk-next" aria-label={t("now.label")}>
-      <p className="care-eyebrow">{t("now.label").toUpperCase()}</p>
+    <section className="care-next desk-next" aria-label={label ?? t("now.label")}>
+      <p className="care-eyebrow">{(label ?? t("now.label")).toUpperCase()}</p>
       <h2>{title}</h2>
+      {line && <p className="care-who">{line}</p>}
       {doctors && doctors.length > 0 && (
         <p className="care-who">{t(isToday ? "now.onShift" : "now.working", { count: doctors.length, working })}</p>
       )}
@@ -337,7 +344,7 @@ function NeedRow({ need, name, onOpen }: { need: Need; name: string; onOpen: () 
 }
 
 /** The unit's doctors in the roster's order: working first, then later, then away. */
-function Doctors({
+export function Doctors({
   roster,
   again,
   chosen,

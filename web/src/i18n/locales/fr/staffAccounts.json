@@ -1,0 +1,256 @@
+{
+  "title": "Comptes du personnel",
+  "add": "Créer un compte",
+  "addShort": "Compte",
+  "search": "Nom, e-mail, mobile ou rôle",
+  "loading": "Chargement des comptes",
+  "list": "Comptes du personnel",
+  "you": "Vous",
+  "everyUnit": "Toutes les unités",
+  "otherUnit": "Une autre unité",
+  "noSignIn": "Pas d'identifiant",
+  "priority": "{{used}} places prioritaires sur {{quota}} utilisées",
+  "shown_one": "{{count}} compte",
+  "shown_other": "{{count}} comptes",
+  "of": "{{count}} comptes sur {{total}}",
+  "actionsFor": "Actions pour {{name}}",
+  "role": {
+    "RECEPTIONIST": "Réceptionniste",
+    "CLINICIAN": "Clinicien",
+    "CLINIC_MANAGER": "Responsable d'unité",
+    "TENANT_ADMIN": "Administrateur"
+  },
+  "about": {
+    "RECEPTIONIST": "Réserve les visites, accueille les patients et gère la journée.",
+    "CLINICIAN": "Voit ses propres patients et sa propre file.",
+    "CLINIC_MANAGER": "Fait le travail de l'accueil, plus le planning et les rapports.",
+    "TENANT_ADMIN": "Gère les comptes, les paramètres et les tarifs."
+  },
+  "status": {
+    "awaiting": "Jamais connecté",
+    "active": "Actif",
+    "suspended": "Suspendu",
+    "deleted": "Supprimé"
+  },
+  "filter": {
+    "show": "Afficher",
+    "all": "Tous",
+    "open": "Filtres",
+    "title": "Filtrer les comptes",
+    "role": "Rôle",
+    "unit": "Unité",
+    "anyRole": "Tous les rôles",
+    "anyUnit": "Toutes les unités",
+    "results_one": "Afficher {{count}} compte",
+    "results_other": "Afficher {{count}} comptes",
+    "remove": "{{name}}. Retirer ce filtre"
+  },
+  "suggest": {
+    "people": "Personnes",
+    "roles": "Rôles",
+    "units": "Unités",
+    "status": "État"
+  },
+  "now": {
+    "label": "Qui peut se connecter",
+    "count_one": "{{count}} personne peut se connecter",
+    "count_other": "{{count}} personnes peuvent se connecter",
+    "awaiting_one": "{{count}} ne s'est jamais connectée",
+    "awaiting_other": "{{count}} ne se sont jamais connectées",
+    "awaitingBody": "Leur premier mot de passe dure 7 jours. Donnez-en un nouveau s'il a expiré.",
+    "everyone": "Tout le monde s'est déjà connecté",
+    "see": "Voir qui"
+  },
+  "roles": {
+    "title": "Comptes par rôle",
+    "body": "Choisissez un rôle pour voir ses comptes."
+  },
+  "none": {
+    "title": "Vos collègues seront listés ici",
+    "body": "Créez un compte pour chaque personne qui travaille dans la console."
+  },
+  "noMatch": {
+    "title": "Aucun compte ne correspond",
+    "words": "Aucun compte ne correspond à « {{words}} »",
+    "body": "Vérifiez l'orthographe ou affichez tous les comptes.",
+    "do": "Afficher tous les comptes"
+  },
+  "empty": {
+    "awaiting": "Tout le monde s'est déjà connecté",
+    "awaitingBody": "Un nouveau compte reste ici jusqu'à sa première connexion.",
+    "active": "Aucun compte actif",
+    "activeBody": "Un compte est actif dès sa première connexion.",
+    "suspended": "Personne n'est suspendu",
+    "suspendedBody": "Un compte suspendu ne peut pas se connecter et reste ici.",
+    "deleted": "Aucun compte en suppression",
+    "deletedBody": "Un compte supprimé attend ici 30 jours et peut être restauré."
+  },
+  "broken": "Les comptes n'ont pas pu être chargés",
+  "act": {
+    "priority": "Places prioritaires",
+    "password": "Nouveau mot de passe provisoire",
+    "passwords": "Nouveaux mots de passe",
+    "details": "Modifier les données du clinicien",
+    "role": "Changer de rôle",
+    "suspend": "Suspendre",
+    "delete": "Supprimer"
+  },
+  "why": {
+    "suspended": "Le compte est suspendu",
+    "already": "Déjà suspendu",
+    "self": "Pas pour votre propre compte",
+    "admin": "Pas pour un administrateur"
+  },
+  "said": {
+    "created": "Compte créé pour {{name}}.",
+    "role": "{{name}} aura le rôle {{role}} à sa prochaine connexion.",
+    "suspended": "{{name}} est suspendu et déconnecté partout.",
+    "allowance_one": "{{name}} dispose de {{count}} place prioritaire par mois.",
+    "allowance_other": "{{name}} dispose de {{count}} places prioritaires par mois.",
+    "noAllowance": "{{name}} n'a pas de place prioritaire.",
+    "password": "{{name}} a un nouveau mot de passe provisoire.",
+    "passwords_one": "{{count}} compte a un nouveau mot de passe provisoire.",
+    "passwords_other": "{{count}} comptes ont un nouveau mot de passe provisoire.",
+    "corrected": "Les données de {{name}} sont corrigées.",
+    "deleted_one": "{{count}} compte supprimé. Il peut être restauré pendant 30 jours.",
+    "deleted_other": "{{count}} comptes supprimés. Ils peuvent être restaurés pendant 30 jours.",
+    "deletedSome": "{{done}} supprimés, {{failed}} en échec. Ils peuvent être restaurés pendant 30 jours.",
+    "restored_one": "{{count}} compte restauré. La connexion est de nouveau possible.",
+    "restored_other": "{{count}} comptes restaurés. La connexion est de nouveau possible.",
+    "restoredSome": "{{done}} restaurés, {{failed}} en échec.",
+    "imported_one": "{{count}} compte créé.",
+    "imported_other": "{{count}} comptes créés."
+  },
+  "deletion": {
+    "title": "Supprimer {{name}} ?",
+    "titleMany_one": "Supprimer {{count}} compte ?",
+    "titleMany_other": "Supprimer {{count}} comptes ?",
+    "lede": "La personne est déconnectée partout et ne peut plus se connecter à la console.",
+    "ledeMany": "Chaque personne est déconnectée partout et ne peut plus se connecter à la console.",
+    "roles": "Les rôles prennent fin aussitôt, et un clinicien quitte l'annuaire.",
+    "restore": "Le compte peut être restauré depuis cette liste pendant 30 jours.",
+    "erase": "Après 30 jours, l'accès et les coordonnées sont effacés.",
+    "do": "Supprimer le compte",
+    "doMany_one": "Supprimer {{count}} compte",
+    "doMany_other": "Supprimer {{count}} comptes"
+  },
+  "change": {
+    "title": "Changer le rôle de {{name}}",
+    "lede": "Le nouveau rôle prend effet à la prochaine connexion, et la modification est enregistrée à votre nom.",
+    "new": "Nouveau rôle",
+    "keep": "Garder le rôle actuel",
+    "cannot": "Un clinicien a besoin de ses données professionnelles, un administrateur d'un e-mail et d'aucune unité. Créez un nouveau compte pour le nouveau rôle, puis suspendez celui-ci."
+  },
+  "suspend": {
+    "title": "Suspendre {{name}} ?",
+    "lede": "La personne est déconnectée maintenant et ne peut plus se connecter. Les réservations passées restent, et le compte reste dans cette liste.",
+    "keep": "Garder le compte",
+    "busy": "Suspension"
+  },
+  "allowance": {
+    "title": "Priorité pour {{name}}",
+    "lede": "Un nombre fixe de places prioritaires par mois, pour sa propre visite ou celle d'une personne à charge. Chaque usage figure au journal d'audit.",
+    "month": "Places par mois",
+    "used": "Utilisées ce mois-ci",
+    "usedOf": "{{used}} sur {{quota}}",
+    "none": "Aucune",
+    "places_one": "{{count}} place",
+    "places_other": "{{count}} places",
+    "save": "Enregistrer"
+  },
+  "create": {
+    "title": "Créer un compte",
+    "step": "Étape {{step}} sur {{steps}}",
+    "access": "Quel sera son travail ?",
+    "person": "Qui est-ce ?",
+    "work": "Où va-t-elle travailler ?",
+    "level": "Rôle",
+    "can": "Ce que ce rôle peut faire",
+    "yes": "oui",
+    "no": "non",
+    "given": "Prénom",
+    "family": "Nom de famille",
+    "phone": "Mobile",
+    "email": "E-mail professionnel",
+    "emailOptional": "E-mail professionnel (facultatif)",
+    "emailHint": "Il sert d'identifiant s'il est donné, sinon c'est le mobile. Il ne pourra plus être modifié.",
+    "employee": "Matricule (facultatif)",
+    "unit": "Unité",
+    "chooseUnit": "Choisissez une unité",
+    "noUnits": "Ajoutez d'abord une unité dans les paramètres. Tout le monde, sauf un administrateur, travaille dans une unité.",
+    "toSettings": "Ouvrir les paramètres",
+    "specialty": "Spécialité",
+    "year": "Année d'inscription à l'Ordre",
+    "ordre": "Numéro d'Ordre",
+    "languages": "Consulte en",
+    "do": "Créer le compte",
+    "busy": "Création",
+    "logged": "La création d'un compte est enregistrée à votre nom.",
+    "failed": "{{reason}} Rien n'a été créé. Vérifiez les données et réessayez."
+  },
+  "created": {
+    "title": "Compte créé pour {{name}}",
+    "lede": "Remettez-les en main propre. Le mot de passe n'est affiché que cette fois.",
+    "note": "Le mot de passe provisoire dure 7 jours. À la première connexion, la personne choisit le sien."
+  },
+  "wrong": {
+    "givenName": "Saisissez le prénom.",
+    "familyName": "Saisissez le nom de famille.",
+    "phone": "Saisissez le mobile avec l'indicatif, par exemple {{dial}} 6 70 00 00 00.",
+    "emailNeeded": "Un administrateur se connecte avec une adresse e-mail. Saisissez la sienne.",
+    "email": "Ce n'est pas une adresse e-mail. Vérifiez-la.",
+    "clinicId": "Choisissez l'unité où elle travaille.",
+    "specialty": "Saisissez la spécialité.",
+    "registrationYear": "Saisissez l'année d'inscription à l'Ordre, par exemple 2012.",
+    "ordreNumber": "Saisissez le numéro d'Ordre.",
+    "languages": "Choisissez au moins une langue de consultation."
+  },
+  "allow": {
+    "calendarOwn": "Voir son propre agenda",
+    "calendarAll": "Voir le planning de toutes les unités",
+    "calendarUnit": "Voir et gérer le planning de l'unité",
+    "book": "Réserver, déplacer et annuler pour les patients",
+    "checkIn": "Accueillir les patients et noter les absents",
+    "context": "Lire ce que les patients écrivent avant une visite",
+    "accounts": "Créer et gérer les comptes du personnel"
+  },
+  "issue": {
+    "title": "Nouveau mot de passe provisoire pour {{name}}",
+    "titleMany_one": "Nouveau mot de passe provisoire pour {{count}} compte",
+    "titleMany_other": "Nouveaux mots de passe provisoires pour {{count}} comptes",
+    "lede": "Le mot de passe actuel cesse de fonctionner et toute session ouverte se termine. À la prochaine connexion, la personne choisit le sien.",
+    "shown": "Affiché une seule fois. Remettez chacun en main propre ou par un moyen sûr.",
+    "do": "Donner un mot de passe",
+    "doMany": "Donner les mots de passe",
+    "busy": "En cours",
+    "missed_one": "{{count}} compte n'a pas reçu de nouveau mot de passe. Réessayez depuis la liste.",
+    "missed_other": "{{count}} comptes n'ont pas reçu de nouveau mot de passe. Réessayez depuis la liste.",
+    "none": "Aucun nouveau mot de passe n'a été donné. {{reason}}"
+  },
+  "details": {
+    "title": "Données professionnelles de {{name}}",
+    "lede": "Les patients voient la modification aussitôt, et elle est enregistrée à votre nom.",
+    "loading": "Chargement des données",
+    "broken": "Les données n'ont pas pu être chargées",
+    "save": "Enregistrer"
+  },
+  "import": {
+    "title": "Importer des comptes",
+    "lede": "Créez plusieurs comptes à la fois depuis un tableur.",
+    "templateBody": "Il a une ligne d'exemple pour chaque rôle et la liste de vos unités.",
+    "check": "Vérifiez les comptes",
+    "do_one": "Créer {{count}} compte",
+    "do_other": "Créer {{count}} comptes",
+    "running": "Création des comptes",
+    "finished_one": "{{count}} compte créé",
+    "finished_other": "{{count}} comptes créés",
+    "finishedBody": "Remettez-les en main propre. Les mots de passe ne sont affichés que cette fois.",
+    "failed_one": "{{count}} compte n'a pas pu être créé",
+    "failed_other": "{{count}} comptes n'ont pas pu être créés"
+  },
+  "language": {
+    "fr": "Français",
+    "en": "Anglais",
+    "pcm": "Pidgin"
+  }
+}

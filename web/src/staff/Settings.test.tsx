@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
+import { KNOBS } from "./QueueRules";
 import { staffRoutes } from "./routes";
 
 const api = vi.hoisted(() => vi.fn());
@@ -45,6 +46,13 @@ const OVERVIEW = {
     smsSenderId: "ATRIA",
     smsDailyCapXaf: 5000,
     smsAfterPushMinutes: 3,
+    queueHoldMinutes: 5,
+    queueLateGraceMinutes: 15,
+    queueMaxBypass: 1,
+    queueInviteLeadMinutes: 10,
+    queueInviteFanout: 2,
+    queueInviteOpenMinutes: 30,
+    queueEarlyCallInvites: "desk",
     emailSenderName: "Demonstration Hospital",
     firstAppointmentAt: "2026-09-19T08:12:40Z",
     regionPackLocked: true,
@@ -113,12 +121,12 @@ function respond() {
   });
 }
 
-function renderSettings(me: Me = ADMIN) {
+function renderSettings(me: Me = ADMIN, at = "") {
   const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   render(
     <SessionContext.Provider value={session as never}>
       <LanguageProvider>
-        <MemoryRouter initialEntries={["/console/settings"]}>
+        <MemoryRouter initialEntries={[`/console/settings${at}`]}>
           <Routes>
             {staffRoutes}
             <Route path="*" element={<p>elsewhere</p>} />
@@ -129,8 +137,14 @@ function renderSettings(me: Me = ADMIN) {
   );
 }
 
+const width = window.innerWidth;
+const screenWidth = (px: number) => Object.defineProperty(window, "innerWidth", { value: px, configurable: true, writable: true });
+const sections = () => screen.findByRole("navigation", { name: "Settings sections" });
+const changesSent = () => sent.filter((s) => s.init?.method);
+
 describe("Hospital settings", () => {
   beforeEach(respond);
+  afterEach(() => screenWidth(width));
 
   it("shows the region pack locked and why (FR-TEN-07)", async () => {
     renderSettings();
@@ -138,14 +152,62 @@ describe("Hospital settings", () => {
     expect(screen.getByRole("button", { name: /Calendar grid/ })).toBeDisabled();
   });
 
-  it("saves only what changed (FR-ADM-03)", async () => {
+  it("says what each section holds before it is opened", async () => {
+    renderSettings();
+    const nav = await sections();
+    expect(await within(nav).findByRole("link", { name: /Units\s*1 unit/ })).toHaveAttribute("href", "/console/settings?section=units");
+    expect(within(nav).getByRole("link", { name: /Messages\s*Reminder 24 hours before a visit/ })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: /Visit types\s*1 offered/ })).toBeInTheDocument();
+  });
+
+  it("starts a phone from the list, and gives a section its own page with a way back", async () => {
+    screenWidth(390);
     const user = userEvent.setup();
     renderSettings();
-    await user.click(await screen.findByRole("checkbox", { name: "Collect feedback" }));
+    await user.click(await screen.findByRole("link", { name: /Booking rules/ }));
+    expect(screen.getByRole("heading", { name: "Booking rules" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Settings sections" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Back to Settings" }));
+    expect(await sections()).toBeInTheDocument();
+  });
+
+  it("saves only what changed (FR-ADM-03)", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=rules");
+    await user.click(await screen.findByRole("switch", { name: "Collect feedback" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     const patch = sent.find((s) => s.init?.method === "PATCH");
     expect(patch?.path).toBe("/admin/settings");
     expect(patch?.init?.json).toEqual({ qualityProgrammeEnabled: true });
+  });
+
+  it("keeps an unsaved change while another section is open, and undoes it", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=rules");
+    await user.click(await screen.findByRole("switch", { name: "Collect feedback" }));
+    await user.click(within(await sections()).getByRole("link", { name: /Messages/ }));
+    await user.click(screen.getByRole("switch", { name: "Second reminder" }));
+    expect(screen.getByRole("form", { name: "2 unsaved changes" })).toBeInTheDocument();
+    await user.click(within(await sections()).getByRole("link", { name: /Booking rules/ }));
+    expect(screen.getByRole("switch", { name: "Collect feedback" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("switch", { name: "Collect feedback" })).not.toBeChecked();
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+    expect(changesSent()).toEqual([]);
+  });
+
+  it("keeps the change and says nothing was saved when the server refuses it", async () => {
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (init?.method) throw new Error("the sender name is too short");
+      if (path === "/admin/settings") return OVERVIEW;
+      return { clinicians: [], clinics: [], appointmentTypes: [] };
+    });
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=rules");
+    await user.click(await screen.findByRole("switch", { name: "Collect feedback" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText(/The sender name is too short.*Nothing was changed\./)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Collect feedback" })).toBeChecked();
   });
 
   it("sets the daily SMS budget and shows it once saved (ADR 0024)", async () => {
@@ -163,7 +225,7 @@ describe("Hospital settings", () => {
       return tenant;
     });
     const user = userEvent.setup();
-    renderSettings();
+    renderSettings(ADMIN, "?section=messages");
     await user.click(await screen.findByRole("button", { name: "Daily SMS budget: 5,000 XAF" }));
     await user.click(await screen.findByText("20,000 XAF"));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -176,27 +238,181 @@ describe("Hospital settings", () => {
     expect(screen.getByRole("button", { name: "Daily SMS budget: 20,000 XAF" })).toBeInTheDocument();
   });
 
+  it("changes every queue rule, and who sends invitations (ADR 0022)", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=queue");
+    for (const { title } of KNOBS) expect(await screen.findByRole("button", { name: new RegExp(`^${title}`) })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Hold the doctor for a booked patient/ }));
+    await user.click(await screen.findByRole("option", { name: "Do not hold" }));
+    await user.click(screen.getByRole("button", { name: /^Who sends invitations/ }));
+    await user.click(await screen.findByRole("option", { name: "Sent by themselves" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(changesSent()[0]?.init?.json).toEqual({ queueHoldMinutes: 0, queueEarlyCallInvites: "auto" });
+  });
+
   it("never offers linking ratings to fees where the pack forbids it (FR-TEN-05)", async () => {
-    renderSettings();
-    expect(await screen.findByRole("checkbox", { name: "Link ratings to fees" })).toBeDisabled();
+    renderSettings(ADMIN, "?section=rules");
+    expect(await screen.findByRole("switch", { name: "Link ratings to fees" })).toBeDisabled();
+  });
+
+  it("changes a unit from the address, with its address and hours (FR-ADM-03)", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=units&edit=u-med");
+    const dialog = await screen.findByRole("dialog", { name: "Medical Unit" });
+    await user.clear(within(dialog).getByLabelText("Address"));
+    expect(within(dialog).getByRole("button", { name: "Save unit" })).toBeDisabled();
+    await user.type(within(dialog).getByLabelText("Address"), "Hill Road");
+    await user.click(within(dialog).getByRole("switch", { name: "Open on Tuesday" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save unit" }));
+    const [saved] = changesSent();
+    expect(saved).toMatchObject({ path: "/admin/clinics/u-med", init: { method: "PATCH" } });
+    expect(saved?.init?.json).toMatchObject({
+      name: "Medical Unit",
+      address: "Hill Road",
+      openingHours: { "0": { start: "07:30", end: "15:30" }, "1": { start: "07:30", end: "15:30" } },
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("asks before a unit is deleted, and says it cannot be undone", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=units");
+    await user.click(await screen.findByRole("button", { name: "Delete Medical Unit" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Medical Unit?" });
+    expect(dialog).toHaveTextContent("This cannot be undone.");
+    expect(changesSent()).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "Delete unit" }));
+    expect(changesSent()).toEqual([{ path: "/admin/clinics/u-med", init: { method: "DELETE" } }]);
   });
 
   it("lists visit types with their fee (FR-ADM-06)", async () => {
     const user = userEvent.setup();
     renderSettings();
-    await user.click(await screen.findByRole("tab", { name: "Visit types" }));
-    const list = screen.getByRole("region", { name: "Visit types" });
+    await user.click(within(await sections()).getByRole("link", { name: /Visit types/ }));
+    const list = screen.getByRole("list", { name: "Visit types" });
     expect(within(list).getByText("First specialist consultation")).toBeInTheDocument();
     expect(within(list).getByText("5,000 XAF")).toBeInTheDocument();
   });
 
-  it("shows every role's permissions read-only (FR-ADM-09)", async () => {
+  it("says so when no visit type is of the kind chosen, and shows them all again", async () => {
     const user = userEvent.setup();
-    renderSettings();
-    await user.click(await screen.findByRole("tab", { name: "Roles" }));
-    const table = screen.getByRole("table");
+    renderSettings(ADMIN, "?section=types");
+    await user.click(await screen.findByRole("button", { name: /^Procedure/ }));
+    expect(screen.getByText("No Procedure visit types")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show all visit types" }));
+    expect(screen.getByText("First specialist consultation")).toBeInTheDocument();
+  });
+
+  it("saves a visit type with the fields it always sent", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=types&edit=at-spec-first");
+    const dialog = await screen.findByRole("dialog", { name: "First specialist consultation" });
+    await user.click(within(dialog).getByRole("radio", { name: "Staff only" }));
+    await user.click(within(dialog).getByRole("switch", { name: "Offered for booking" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save visit type" }));
+    expect(changesSent()[0]).toEqual({
+      path: "/admin/appointment-types/at-spec-first",
+      init: {
+        method: "PATCH",
+        json: {
+          name: "First specialist consultation",
+          durationUnits: 3,
+          bufferUnits: 1,
+          bookableBy: "STAFF",
+          feeBandId: "fb-specialist-first",
+          clinicIds: null,
+          minNoticeMinutes: 30,
+          maxAdvanceDays: 60,
+          cancellationWindowMinutes: 1440,
+          active: false,
+          intakeFormId: null,
+        },
+      },
+    });
+  });
+
+  it("asks for a second look at an unusual fee, then saves it", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=fees");
+    await user.click(await screen.findByRole("button", { name: "Change Specialist, first visit" }));
+    const amount = await screen.findByLabelText("Amount in XAF");
+    await user.clear(amount);
+    await user.type(amount, "50000");
+    expect(screen.getByText(/at least three times the 5,000 XAF/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save amount" }));
+    expect(changesSent()[0]).toEqual({
+      path: "/admin/fee-bands/fb-specialist-first",
+      init: { method: "PUT", json: { practice: "Specialist, first visit", baseAmountMinor: 50000, scheduleReference: "" } },
+    });
+  });
+
+  it("writes an intake form", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=forms&edit=new");
+    const dialog = await screen.findByRole("dialog", { name: "Add a form" });
+    await user.type(within(dialog).getByLabelText("Name"), "Before surgery");
+    await user.type(within(dialog).getByLabelText("Question"), "Any allergies?");
+    await user.click(within(dialog).getByRole("button", { name: "Add form" }));
+    expect(changesSent()[0]).toMatchObject({
+      path: "/admin/intake-forms",
+      init: {
+        method: "POST",
+        json: { name: "Before surgery", fields: [{ id: "anyAllergies", label: "Any allergies?", required: false }] },
+      },
+    });
+  });
+
+  it("shows every role's permissions read-only (FR-ADM-09)", async () => {
+    screenWidth(1440);
+    renderSettings(ADMIN, "?section=roles");
+    const table = await screen.findByRole("table");
     expect(within(table).getByRole("rowheader", { name: "Read the audit log" })).toBeInTheDocument();
     expect(within(table).queryByRole("button")).not.toBeInTheDocument();
+    // Every permission is named in words, never by its code.
+    expect(within(table).queryByText(/^[a-z_]+\.[a-z_]+$/)).not.toBeInTheDocument();
+  });
+
+  it("shows one role at a time where there is no room to compare", async () => {
+    screenWidth(390);
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=roles");
+    expect(await screen.findByText("Record arrival")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Administrator" }));
+    expect(screen.queryByText("Record arrival")).not.toBeInTheDocument();
+    expect(screen.getByText("Manage units")).toBeInTheDocument();
+  });
+
+  it("offers the first step in a new hospital, never a blank list", async () => {
+    api.mockImplementation(async (path: string) => {
+      if (path === "/admin/settings") return { ...OVERVIEW, clinics: [], appointmentTypes: [], feeBands: [], intakeForms: [] };
+      return { clinicians: [], clinics: [], appointmentTypes: [] };
+    });
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=units");
+    expect(await screen.findByText("No units yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add the first unit" })).toBeInTheDocument();
+    for (const [section, words] of [
+      ["Visit types", "No visit types yet"],
+      ["Intake forms", "No intake forms yet"],
+      ["Fees", "No fees yet"],
+    ] as const) {
+      await user.click(within(await sections()).getByRole("link", { name: new RegExp(section) }));
+      expect(screen.getByText(words)).toBeInTheDocument();
+    }
+  });
+
+  it("says when settings cannot be read, and tries again", async () => {
+    let broken = true;
+    api.mockImplementation(async (path: string) => {
+      if (path === "/admin/settings" && broken) throw new Error("offline");
+      return path === "/admin/settings" ? OVERVIEW : { clinicians: [], clinics: [], appointmentTypes: [] };
+    });
+    const user = userEvent.setup();
+    renderSettings();
+    expect(await screen.findByText("Settings could not be loaded")).toBeInTheDocument();
+    broken = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: /Calendar grid/ })).toBeInTheDocument();
   });
 
   it("is an administrator's page only", async () => {
@@ -207,8 +423,9 @@ describe("Hospital settings", () => {
 
   it("exposes the payment sandbox only when the API enables it", async () => {
     renderSettings();
-    await screen.findByRole("checkbox", { name: "Collect feedback" });
-    expect(screen.queryByRole("tab", { name: "Payment sandbox" })).not.toBeInTheDocument();
+    const nav = await sections();
+    await within(nav).findByText("1 unit");
+    expect(within(nav).queryByRole("link", { name: /Payment sandbox/ })).not.toBeInTheDocument();
   });
 
   it("creates a sandbox checkout and checks the same attempt", async () => {
@@ -223,11 +440,13 @@ describe("Hospital settings", () => {
     });
     const user = userEvent.setup();
     renderSettings();
-    await user.click(await screen.findByRole("tab", { name: "Payment sandbox" }));
+    const nav = await sections();
+    await user.click(await within(nav).findByRole("link", { name: /Payment sandbox/ }));
     await user.click(screen.getByRole("button", { name: "Create test checkout" }));
     expect(await screen.findByRole("link", { name: "Open test checkout" })).toHaveAttribute("href", checkoutUrl);
-    await user.click(screen.getByRole("tab", { name: "Hospital" }));
-    await user.click(screen.getByRole("tab", { name: "Payment sandbox" }));
+    // Another section and back: the same attempt is still there to check.
+    await user.click(within(nav).getByRole("link", { name: /^Hospital/ }));
+    await user.click(within(nav).getByRole("link", { name: /Payment sandbox/ }));
     await user.click(screen.getByRole("button", { name: "Check status" }));
     expect(await screen.findByText("Payment simulated successfully")).toBeInTheDocument();
     expect(sent).toEqual([

@@ -1,0 +1,185 @@
+{
+  "title": {
+    "day": "Rapport du jour",
+    "week": "Rapport de la semaine",
+    "month": "Rapport du mois",
+    "year": "Rapport de l'année"
+  },
+  "span": {
+    "day": "Jour",
+    "week": "Semaine",
+    "month": "Mois",
+    "year": "Année"
+  },
+  "period": "Période",
+  "to": "au",
+  "previous": "Période précédente",
+  "next": "Période suivante",
+  "pick": "{{period}}. Choisir une autre date",
+  "unit": "Unité",
+  "every": "Toutes les unités",
+  "download": "Télécharger le rapport",
+  "file": {
+    "pdf": "À imprimer ou partager",
+    "xlsx": "Résumé, unités, canaux, tarifs",
+    "csv": "Lignes simples pour tout tableur"
+  },
+  "loading": "Chargement du rapport",
+  "broken": {
+    "title": "Le rapport n'a pas pu être chargé",
+    "body": "Vérifiez votre connexion et réessayez.",
+    "again": "Réessayer"
+  },
+  "none": {
+    "title": "Aucune visite, {{period}}",
+    "body": "L'issue des visites, leur réservation et leurs tarifs apparaîtront ici dès qu'il y en aura.",
+    "back": {
+      "day": "Voir la veille",
+      "week": "Voir la semaine précédente",
+      "month": "Voir le mois précédent",
+      "year": "Voir l'année précédente"
+    }
+  },
+  "noUnit": {
+    "title": "Vous n'êtes pas encore dans une unité",
+    "body": "Le rapport de votre unité apparaîtra ici dès qu'un administrateur vous y ajoute."
+  },
+  "statement": "La période en bref",
+  "came_one": "{{attended, number}} patient sur {{count, number}} est venu",
+  "came_other": "{{attended, number}} patients sur {{count, number}} sont venus",
+  "booked_one": "{{count, number}} visite réservée",
+  "booked_other": "{{count, number}} visites réservées",
+  "rate": "{{percent}} % de présence",
+  "notDue": "Aucune visite encore échue",
+  "notYet": "Pas encore",
+  "attendance": "Présence",
+  "bookedLabel": "Réservées",
+  "bookings": "Réservations",
+  "minutes": "{{n}} min",
+  "hoursMinutes": "{{hours}} h {{minutes}} min",
+  "tabs": "Parties du rapport",
+  "tab": {
+    "charts": "Graphiques",
+    "units": "Unités",
+    "attendance": "Présence",
+    "queue": "File",
+    "fees": "Tarifs"
+  },
+  "compare": {
+    "day": "Comparer à la veille",
+    "week": "Comparer à la semaine précédente",
+    "month": "Comparer au mois précédent",
+    "year": "Comparer à l'année précédente",
+    "title": {
+      "day": "Face à la veille",
+      "week": "Face à la semaine précédente",
+      "month": "Face au mois précédent",
+      "year": "Face à l'année précédente"
+    },
+    "note": "On montre une différence, pas sa raison.",
+    "was": "avant {{before}}, {{change}}",
+    "up": "en hausse de {{by}}",
+    "down": "en baisse de {{by}}",
+    "same": "inchangé",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "nothing": "Pas de chiffre antérieur à comparer",
+    "before": "Avant",
+    "now": "Cette période"
+  },
+  "ended": {
+    "title": "Issue des visites",
+    "note": "Toutes les visites réservées, y compris non closes."
+  },
+  "ending": {
+    "attended": "Venus",
+    "cancelled": "Annulées",
+    "lateCancelled": "Annulées tard",
+    "noShow": "Absents",
+    "open": "Encore ouvertes"
+  },
+  "channels": {
+    "title": "Mode de réservation",
+    "note": "Comment les réservations sont arrivées."
+  },
+  "channel": {
+    "ONLINE": "En ligne",
+    "WALK_IN": "À l'accueil",
+    "PHONE": "Par téléphone",
+    "REFERRAL": "Orientés"
+  },
+  "bookedBy": {
+    "PATIENT": "Le patient",
+    "RECEPTIONIST": "L'accueil",
+    "CLINICIAN": "Un médecin",
+    "CLINIC_MANAGER": "Un responsable d'unité",
+    "TENANT_ADMIN": "Un administrateur"
+  },
+  "reminder": {
+    "SENT": "Rappel envoyé",
+    "FAILED": "Rappel échoué",
+    "NOT_SENT": "Sans rappel"
+  },
+  "volumes": {
+    "title": "Visites par unité",
+    "note": "Choisissez une unité pour ouvrir son rapport."
+  },
+  "units": {
+    "none": "Aucune unité n'a eu de visites",
+    "noneBody": "Chaque unité ayant eu des visites est listée ici.",
+    "quiet": "Aucune visite"
+  },
+  "counts": "{{booked}} réservées, {{attended}} venus, {{noShow}} absents",
+  "rateOf": "Présence, {{name}}",
+  "attendanceNone": {
+    "title": "Pas encore de présence",
+    "body": "Qui est venu, selon la réservation, apparaîtra ici."
+  },
+  "by": {
+    "channel": "Selon le mode de réservation",
+    "channelNote": "En ligne, à l'accueil, par téléphone ou orientés.",
+    "bookedBy": "Qui a réservé",
+    "bookedByNote": "Le patient, ou le personnel en son nom.",
+    "reminder": "Selon le rappel",
+    "reminderNote": "Côte à côte, sans lien de cause à effet."
+  },
+  "queue": {
+    "title": "La file générale",
+    "note": "Ce que la file a mesuré, pas pourquoi. Le retard se compte selon le dernier créneau envoyé au patient.",
+    "kept": "Vus dans leur créneau d'arrivée",
+    "keptOf_one": "{{kept}} sur {{count}} arrivé à temps",
+    "keptOf_other": "{{kept}} sur {{count}} arrivés à temps",
+    "keptNone": "Personne n'est arrivé dans le sien",
+    "unknown": "Non disponible ici",
+    "tickets": "Places dans la file",
+    "seen": "Vus par un médecin",
+    "wait": "Attente typique après l'arrivée",
+    "consultation": "Consultation typique",
+    "breach": "Dépassement typique du créneau, en cas de retard",
+    "longestBreach": "Plus long dépassement du créneau",
+    "idle": "Médecin libre pendant une attente",
+    "bypassed": "Places dépassées au moins une fois",
+    "urgent": "Places signalées urgentes",
+    "late": "Places arrivées en retard",
+    "taken": {
+      "ONLINE": "Prises en ligne",
+      "WALK_IN": "Prises à l'accueil",
+      "PHONE": "Prises par téléphone",
+      "REFERRAL": "Prises sur orientation"
+    }
+  },
+  "fees": {
+    "note": "Un registre du tarif et du remboursement de chaque visite close. Aucun argent ne passe par Atria.",
+    "none": "Aucune visite close",
+    "noneBody": "Le tarif de chaque visite est noté ici à sa clôture.",
+    "refunds": "Remboursements",
+    "bands": "Par tarif",
+    "visits_one": "{{count, number}} visite",
+    "visits_other": "{{count, number}} visites"
+  },
+  "refund": {
+    "FULL": "Remboursement total",
+    "PARTIAL": "Remboursement partiel",
+    "NONE": "Sans remboursement"
+  }
+}

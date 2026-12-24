@@ -1,0 +1,823 @@
+/**
+ * Hospital settings: what the hospital offers. Its units, the visit types they
+ * offer and what those cost, each a card of its own that opens for changes.
+ */
+
+import { type FormEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+
+import { api } from "../api/client";
+import { type CountryCode, HOME_COUNTRY, nationalInput, normalisePhone } from "../auth/phone";
+import { Checkbox, Field, Notice, RippleButton } from "../components/controls";
+import { EmptyState } from "../components/EmptyState";
+import { Building, ChevronRight, Clock, Close, Pencil, Pin, Plus, Shield, Sliders, Star, Trash } from "../components/icons";
+import { LoadingIndicator } from "../components/LoadingIndicator";
+import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
+import { PhoneField } from "../components/PhoneField";
+import { SelectMenu } from "../components/Pickers";
+import { daysOf, timeOptions, type Week, weekFrom } from "../components/WeekHours";
+import { sentence } from "./labels";
+import {
+  CHOICES,
+  type FeeBand,
+  feeSurprise,
+  feeTyped,
+  type Line,
+  LINES,
+  MAX_FEE,
+  MAX_SERVICES,
+  NEW_TYPE,
+  NEW_UNIT_HOURS,
+  type Overview,
+  typesInOrder,
+  type Unit,
+  type VisitType,
+} from "./settingsData";
+import { AddButton, choices, Dialog, Segments, Switch, useEditing, useWords } from "./settingsParts";
+
+interface ListProps {
+  found: Overview;
+  onSaved: (message: string) => void;
+}
+interface EditProps {
+  onClose: () => void;
+  onDone: (message: string) => void;
+}
+
+/** Turns pages only once there is more than one. */
+function Pages({ pages }: { pages: ReturnType<typeof usePages<unknown>> }) {
+  if (pages.pages < 2) return null;
+  const { first, last, total, page, previous, next } = pages;
+  return <Pager first={first} last={last} total={total} page={page} pages={pages.pages} onPrevious={previous} onNext={next} />;
+}
+
+/* --------------------------------------------------------------- units */
+
+/** Opening hours count the week from Monday. */
+const weekday = () => String((new Date().getUTCDay() + 6) % 7);
+
+export function UnitsSection({ found, onSaved }: ListProps) {
+  const { t } = useTranslation("settings");
+  const [editing, edit] = useEditing();
+  const [deleting, setDeleting] = useState<Unit | null>(null);
+  const pages = usePages(found.clinics, PAGE_ROWS, "units");
+  const chosen = found.clinics.find((unit) => unit.clinicId === editing);
+  const dialog = (chosen || editing === "new") && (
+    <UnitDialog
+      key={editing}
+      unit={chosen ?? null}
+      onClose={() => edit(null)}
+      onDone={(message) => {
+        edit(null);
+        onSaved(message);
+      }}
+    />
+  );
+  if (!found.clinics.length)
+    return (
+      <>
+        <EmptyState icon={Building} title={t("units.none")} body={t("units.noneBody")}>
+          <RippleButton className="account-change" onClick={() => edit("new")}>
+            {t("units.addFirst")}
+          </RippleButton>
+        </EmptyState>
+        {dialog}
+      </>
+    );
+  return (
+    <>
+      <div className="set-top">
+        <p>{t("units.lede")}</p>
+        <AddButton onClick={() => edit("new")}>{t("units.add")}</AddButton>
+      </div>
+      <ul className="set-cards" aria-label={t("sections.units")}>
+        {pages.shown.map((unit) => {
+          const open = unit.openingHours?.[weekday()];
+          return (
+            <li key={unit.clinicId} className="set-card set-card-two">
+              <RippleButton className="set-card-open" aria-label={t("change", { name: unit.name })} onClick={() => edit(unit.clinicId)}>
+                <span className="unit-face" aria-hidden="true">
+                  <Building size={20} />
+                </span>
+                <span className="set-card-name">
+                  <b>{unit.name}</b>
+                  <span>{unit.description || t("units.noDescription")}</span>
+                </span>
+                <span className="set-card-facts">
+                  <span>{open ? t("units.today", { from: open.start, to: open.end }) : t("units.closedToday")}</span>
+                  <span>{t("units.days", { count: Object.keys(unit.openingHours ?? {}).length })}</span>
+                  <span>{unit.services?.length ? t("units.services", { count: unit.services.length }) : t("units.noServices")}</span>
+                </span>
+              </RippleButton>
+              <RippleButton className="set-bin" aria-label={t("units.remove", { name: unit.name })} onClick={() => setDeleting(unit)}>
+                <Trash size={18} />
+              </RippleButton>
+            </li>
+          );
+        })}
+      </ul>
+      <Pages pages={pages} />
+      <Link className="unit-week" to="/console/onboarding">
+        <Sliders size={20} />
+        <span>
+          <b>{t("units.setup")}</b>
+          {t("units.setupBody")}
+        </span>
+        <ChevronRight size={18} />
+      </Link>
+      {dialog}
+      {deleting && (
+        <DeleteUnit
+          unit={deleting}
+          onClose={() => setDeleting(null)}
+          onDone={(message) => {
+            setDeleting(null);
+            onSaved(message);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Removing a unit cannot be undone (data/settings.delete_clinic), and the dialog says so. */
+function DeleteUnit({ unit, onClose, onDone }: EditProps & { unit: Unit }) {
+  const { t } = useTranslation("settings");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setFailure(null);
+    try {
+      await api(`/admin/clinics/${encodeURIComponent(unit.clinicId)}`, { method: "DELETE" });
+      onDone(t("units.removed", { name: unit.name }));
+    } catch (caught) {
+      setFailure(`${sentence(caught instanceof Error ? caught.message : t("notSaved"))} ${t("nothingChanged")}`);
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog
+      title={t("units.removeTitle", { name: unit.name })}
+      lede={t("units.removeBody")}
+      icon={<Trash size={22} />}
+      busy={busy}
+      onClose={onClose}
+      formId="delete-unit"
+      submit={submit}
+      submitLabel={t("units.removeDo")}
+      canSubmit
+    >
+      <Notice>{t("units.removeFirst")}</Notice>
+      {failure && <Notice tone="error">{failure}</Notice>}
+    </Dialog>
+  );
+}
+
+function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }) {
+  const { t } = useTranslation("settings");
+  const initial = nationalInput(unit?.phone ?? "", HOME_COUNTRY);
+  const [name, setName] = useState(unit?.name ?? "");
+  const [address, setAddress] = useState(unit?.address ?? "");
+  const [phone, setPhone] = useState(initial.text);
+  const [country, setCountry] = useState<CountryCode>(initial.country);
+  const [description, setDescription] = useState(unit?.description ?? "");
+  const [services, setServices] = useState<string[]>(unit?.services ?? []);
+  const [adding, setAdding] = useState("");
+  const [week, setWeek] = useState<Week>(() => weekFrom(unit?.openingHours, NEW_UNIT_HOURS));
+  const [building, setBuilding] = useState(unit?.location?.building ?? "");
+  const [floor, setFloor] = useState(unit?.location?.floor ?? "");
+  const [way, setWay] = useState(unit?.location?.directions ?? "");
+  const [lat, setLat] = useState(String(unit?.location?.lat ?? ""));
+  const [lng, setLng] = useState(String(unit?.location?.lng ?? ""));
+  const [locating, setLocating] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  function add() {
+    const service = adding.trim();
+    if (service && !services.includes(service) && services.length < MAX_SERVICES) setServices([...services, service]);
+    setAdding("");
+  }
+
+  /** Standing at the unit's door, the administrator can take its position from the device. */
+  function here() {
+    if (!navigator.geolocation) {
+      setFailure(t("unit.noPosition"));
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLat(position.coords.latitude.toFixed(6));
+        setLng(position.coords.longitude.toFixed(6));
+        setLocating(false);
+      },
+      () => {
+        setFailure(t("unit.positionFailed"));
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
+
+  const placed = lat.trim() !== "" || lng.trim() !== "";
+  const pointOk = !placed || (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) && lat.trim() !== "" && lng.trim() !== "");
+  // The server keeps an address once there is one; it can be changed, not emptied.
+  const addressOk = Boolean(address.trim()) || !unit?.address;
+  const location =
+    building.trim() || floor.trim() || way.trim() || placed
+      ? {
+          ...(building.trim() ? { building: building.trim() } : {}),
+          ...(floor.trim() ? { floor: floor.trim() } : {}),
+          ...(way.trim() ? { directions: way.trim() } : {}),
+          ...(placed ? { lat: Number(lat), lng: Number(lng) } : {}),
+        }
+      : null;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setFailure(null);
+    const json = {
+      name: name.trim(),
+      ...(address.trim() ? { address: address.trim() } : {}),
+      phone: phone.trim() ? normalisePhone(phone, country) : "",
+      description: description.trim(),
+      services,
+      openingHours: daysOf(week),
+      location,
+    };
+    try {
+      if (unit) await api(`/admin/clinics/${encodeURIComponent(unit.clinicId)}`, { method: "PATCH", json });
+      else await api("/admin/clinics", { method: "POST", json });
+      onDone(t(unit ? "unit.saved" : "unit.added", { name: json.name }));
+    } catch (caught) {
+      setFailure(`${sentence(caught instanceof Error ? caught.message : t("notSaved"))} ${t("nothingChanged")}`);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog
+      title={unit?.name ?? t("unit.new")}
+      lede={t(unit ? "unit.lede" : "unit.newLede")}
+      icon={<Building size={22} />}
+      busy={busy}
+      onClose={onClose}
+      formId="unit-form"
+      submit={submit}
+      submitLabel={t(unit ? "unit.save" : "units.add")}
+      canSubmit={Boolean(name.trim()) && pointOk && addressOk}
+    >
+      <Field label={t("unit.name")} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+      <PhoneField label={t("unit.phone")} value={phone} onChange={setPhone} country={country} onCountry={setCountry} />
+      <Field
+        label={t("unit.address")}
+        value={address}
+        maxLength={160}
+        error={addressOk ? undefined : t("unit.addressKept")}
+        onChange={(e) => setAddress(e.target.value)}
+      />
+      <label className="set-label" htmlFor="unit-description">
+        {t("unit.description")}
+      </label>
+      <textarea
+        id="unit-description"
+        className="dialog-text"
+        maxLength={300}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+      />
+      <label className="set-label" htmlFor="unit-service-input">
+        {t("unit.services")}
+      </label>
+      {services.length > 0 && (
+        <span className="set-services">
+          {services.map((service) => (
+            <button
+              key={service}
+              type="button"
+              aria-label={t("unit.removeService", { service })}
+              onClick={() => setServices(services.filter((s) => s !== service))}
+            >
+              {service}
+              <Close size={14} />
+            </button>
+          ))}
+        </span>
+      )}
+      <div className="settings-service-row">
+        <div className="input settings-grow">
+          <input
+            id="unit-service-input"
+            placeholder={t("unit.servicePlaceholder")}
+            value={adding}
+            maxLength={60}
+            onChange={(e) => setAdding(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                add();
+              }
+            }}
+          />
+        </div>
+        <button type="button" className="tonal-button" onClick={add} disabled={!adding.trim()}>
+          <Plus size={15} />
+          {t("unit.addService")}
+        </button>
+      </div>
+      <span className="set-label">{t("unit.hours")}</span>
+      <OpeningHours week={week} onChange={setWeek} />
+      <span className="set-label">{t("unit.where")}</span>
+      <p className="set-hint">{t("unit.whereHint")}</p>
+      <span className="settings-pair">
+        <Field
+          label={t("unit.building")}
+          value={building}
+          maxLength={60}
+          placeholder={t("unit.buildingPlaceholder")}
+          onChange={(e) => setBuilding(e.target.value)}
+        />
+        <Field
+          label={t("unit.floor")}
+          value={floor}
+          maxLength={30}
+          placeholder={t("unit.floorPlaceholder")}
+          onChange={(e) => setFloor(e.target.value)}
+        />
+      </span>
+      <label className="set-label" htmlFor="unit-way">
+        {t("unit.way")}
+      </label>
+      <textarea
+        id="unit-way"
+        className="dialog-text"
+        maxLength={300}
+        placeholder={t("unit.wayPlaceholder")}
+        value={way}
+        onChange={(e) => setWay(e.target.value)}
+      />
+      <div className="settings-coords-row">
+        <Field label={t("unit.lat")} inputMode="decimal" value={lat} placeholder="4.1532" onChange={(e) => setLat(e.target.value)} />
+        <Field
+          label={t("unit.lng")}
+          inputMode="decimal"
+          value={lng}
+          placeholder="9.2406"
+          error={pointOk ? undefined : t("unit.pointWrong")}
+          onChange={(e) => setLng(e.target.value)}
+        />
+        <button type="button" className="tonal-button" onClick={here} disabled={locating} aria-busy={locating || undefined}>
+          {locating ? <LoadingIndicator size={18} label={t("unit.locating")} /> : <Pin size={15} />}
+          {t("unit.here")}
+        </button>
+      </div>
+      {failure && <Notice tone="error">{failure}</Notice>}
+    </Dialog>
+  );
+}
+
+/** A unit's week: a switch for each day, and its hours when it is open. */
+function OpeningHours({ week, onChange }: { week: Week; onChange: (week: Week) => void }) {
+  const { t, i18n } = useTranslation("settings");
+  const names = t("weekdays", { returnObjects: true, lng: i18n.language }) as unknown as string[];
+  return (
+    <ol className="set-week">
+      {names.map((name, day) => {
+        const row = week[String(day)] as Week[string];
+        const set = (patch: Partial<typeof row>) => onChange({ ...week, [String(day)]: { ...row, ...patch } });
+        return (
+          <li key={name}>
+            <Switch label={t("unit.open", { day: name })} checked={row.on} onChange={(on) => set({ on })} />
+            <b>{name}</b>
+            {row.on ? (
+              <span className="set-week-times">
+                {(["start", "end"] as const).map((end) => (
+                  <SelectMenu
+                    key={end}
+                    label={t(end === "start" ? "unit.opens" : "unit.closes", { day: name })}
+                    value={row[end]}
+                    options={timeOptions(row[end])}
+                    width={140}
+                    onChange={(time) => set({ [end]: time })}
+                  />
+                ))}
+              </span>
+            ) : (
+              <span className="set-week-off">{t("unit.closed")}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/* --------------------------------------------------------- visit types */
+
+export function TypesSection({ found, onSaved }: ListProps) {
+  const { t } = useTranslation("settings");
+  const { minutes, ahead, money } = useWords();
+  const [editing, edit] = useEditing();
+  const [line, setLine] = useState<Line | null>(null);
+  const grid = found.tenant.gridUnitMinutes;
+  const all = typesInOrder(found.appointmentTypes);
+  const listed = line ? all.filter((type) => type.serviceLine === line) : all;
+  const pages = usePages(listed, PAGE_ROWS, `types|${line}`);
+  const chosen = all.find((type) => type.appointmentTypeId === editing);
+  const where = (ids: string[] | null) =>
+    !ids?.length
+      ? t("types.everyUnit")
+      : ids.length === 1
+        ? (found.clinics.find((c) => c.clinicId === ids[0])?.name ?? t("types.units", { count: 1 }))
+        : t("types.units", { count: ids.length });
+  const dialog = (chosen || editing === "new") && (
+    <TypeDialog
+      key={editing}
+      type={chosen ?? null}
+      found={found}
+      onClose={() => edit(null)}
+      onDone={(message) => {
+        edit(null);
+        onSaved(message);
+      }}
+    />
+  );
+  if (!all.length)
+    return (
+      <>
+        <EmptyState icon={Clock} title={t("types.none")} body={t("types.noneBody")}>
+          <RippleButton className="account-change" onClick={() => edit("new")}>
+            {t("types.addFirst")}
+          </RippleButton>
+        </EmptyState>
+        {dialog}
+      </>
+    );
+  return (
+    <>
+      <div className="set-top">
+        <p>{t("types.lede")}</p>
+        <AddButton onClick={() => edit("new")}>{t("types.add")}</AddButton>
+      </div>
+      <div className="desk-tabs set-scroll" role="group" aria-label={t("types.filter")}>
+        {([null, ...LINES] as const).map((id) => (
+          <RippleButton
+            key={id ?? "all"}
+            className={`desk-tab${line === id ? " desk-tab-on" : ""}`}
+            aria-pressed={line === id}
+            onClick={() => setLine(id)}
+          >
+            {id ? t(`line.${id}`) : t("types.all")}
+            <span className="desk-count">{id ? all.filter((type) => type.serviceLine === id).length : all.length}</span>
+          </RippleButton>
+        ))}
+      </div>
+      {!listed.length && line && (
+        <EmptyState icon={Clock} title={t("types.noneOf", { line: t(`line.${line}`) })} body={t("types.noneOfBody")}>
+          <button type="button" className="account-change" onClick={() => setLine(null)}>
+            {t("types.showAll")}
+          </button>
+        </EmptyState>
+      )}
+      <ul className="set-cards" aria-label={t("sections.types")}>
+        {pages.shown.map((type) => {
+          const band = found.feeBands.find((b) => b.feeBandId === type.feeBandId);
+          const off = type.active === false;
+          return (
+            <li key={type.appointmentTypeId} className={`set-card${off ? " set-card-off" : ""}`}>
+              <RippleButton
+                className="set-card-open set-card-plain"
+                aria-label={t("change", { name: type.name })}
+                onClick={() => edit(type.appointmentTypeId)}
+              >
+                <span className="set-card-name">
+                  <b>{type.name}</b>
+                  <span>{t(`bookedBy.${type.bookableBy}`)}</span>
+                </span>
+                <strong className="set-amount">{band ? money(band.baseAmountMinor, found.regionPack.currency) : t("types.noFee")}</strong>
+                <span className="set-card-facts">
+                  <span className="set-tag">{t(off ? "types.retired" : `line.${type.serviceLine}`)}</span>
+                  <span>
+                    {type.durationUnits
+                      ? type.bufferUnits
+                        ? t("types.length", { length: minutes(type.durationUnits * grid), turnaround: minutes(type.bufferUnits * grid) })
+                        : minutes(type.durationUnits * grid)
+                      : t("types.queued")}
+                  </span>
+                  <span>{where(type.clinicIds)}</span>
+                  <span>
+                    {type.cancellationWindowMinutes
+                      ? t("types.cancel", { span: ahead(type.cancellationWindowMinutes) })
+                      : t("types.cancelAnytime")}
+                  </span>
+                </span>
+              </RippleButton>
+            </li>
+          );
+        })}
+      </ul>
+      <Pages pages={pages} />
+      {dialog}
+    </>
+  );
+}
+
+function TypeDialog({ type, found, onClose, onDone }: EditProps & { type: VisitType | null; found: Overview }) {
+  const { t } = useTranslation("settings");
+  const { minutes, ahead, money } = useWords();
+  const grid = found.tenant.gridUnitMinutes;
+  const [name, setName] = useState(type?.name ?? "");
+  const [line, setLine] = useState<Line>(type?.serviceLine ?? "SPECIALIST");
+  const [duration, setDuration] = useState(type?.durationUnits ?? NEW_TYPE.durationUnits);
+  const [buffer, setBuffer] = useState<number>(type?.bufferUnits ?? NEW_TYPE.bufferUnits);
+  const [bookable, setBookable] = useState<VisitType["bookableBy"]>(type?.bookableBy ?? "BOTH");
+  const [band, setBand] = useState(type?.feeBandId ?? found.feeBands[0]?.feeBandId ?? "");
+  const [units, setUnits] = useState<string[]>(type?.clinicIds ?? []);
+  const [notice, setNotice] = useState<number>(type?.minNoticeMinutes ?? NEW_TYPE.minNoticeMinutes);
+  const [advance, setAdvance] = useState<number>(type?.maxAdvanceDays ?? NEW_TYPE.maxAdvanceDays);
+  const [cancelWindow, setCancelWindow] = useState<number>(type?.cancellationWindowMinutes ?? NEW_TYPE.cancellationWindowMinutes);
+  const [active, setActive] = useState(type?.active !== false);
+  const [intakeForm, setIntakeForm] = useState(type?.intakeFormId ?? "");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const procedure = line === "PROCEDURE";
+  const general = line === "GENERAL";
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setFailure(null);
+    const json = {
+      name: name.trim(),
+      ...(type ? {} : { serviceLine: line }),
+      durationUnits: general ? null : duration,
+      bufferUnits: general ? 0 : buffer,
+      bookableBy: procedure ? "STAFF" : bookable,
+      feeBandId: band,
+      clinicIds: units.length ? units : null,
+      minNoticeMinutes: notice,
+      maxAdvanceDays: advance,
+      cancellationWindowMinutes: cancelWindow,
+      active,
+      intakeFormId: general ? null : intakeForm || null,
+    };
+    try {
+      if (type) await api(`/admin/appointment-types/${encodeURIComponent(type.appointmentTypeId)}`, { method: "PATCH", json });
+      else await api("/admin/appointment-types", { method: "POST", json });
+      onDone(t(type ? "type.saved" : "type.added", { name: json.name }));
+    } catch (caught) {
+      setFailure(`${sentence(caught instanceof Error ? caught.message : t("notSaved"))} ${t("nothingChanged")}`);
+      setBusy(false);
+    }
+  }
+
+  const pick = (label: string, value: string, options: { id: string; label: string; hint?: string }[], onChange: (v: string) => void) => (
+    <div className="off-field">
+      <span>{label}</span>
+      <SelectMenu label={label} value={value} options={options} width={260} onChange={onChange} />
+    </div>
+  );
+
+  return (
+    <Dialog
+      title={type?.name ?? t("type.new")}
+      lede={t(type ? "type.lede" : "type.newLede")}
+      icon={<Clock size={22} />}
+      busy={busy}
+      onClose={onClose}
+      formId="type-form"
+      submit={submit}
+      submitLabel={t(type ? "type.save" : "types.add")}
+      canSubmit={Boolean(name.trim() && band)}
+    >
+      <Field label={t("type.name")} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+      <span className="set-label">{t("type.line")}</span>
+      {type ? (
+        // Fixed once the type exists: its visits were booked on that line.
+        <p className="set-fixed">
+          <span className="set-tag">{t(`line.${type.serviceLine}`)}</span>
+          <span className="set-hint">{t("type.lineFixed")}</span>
+        </p>
+      ) : (
+        <Segments label={t("type.line")} value={line} options={LINES.map((id) => ({ id, label: t(`line.${id}`) }))} onChange={setLine} />
+      )}
+      <p className="set-hint">{t(`type.about.${line}`)}</p>
+      {!general && (
+        <div className="off-fields">
+          {pick(
+            t("type.length"),
+            String(duration),
+            choices(CHOICES.lengthSteps, (n) => minutes(n * grid)),
+            (v) => setDuration(Number(v)),
+          )}
+          {pick(
+            t("type.turnaround"),
+            String(buffer),
+            choices(CHOICES.turnaroundSteps, (n) => (n ? minutes(n * grid) : t("type.nothing"))),
+            (v) => setBuffer(Number(v)),
+          )}
+        </div>
+      )}
+      {!procedure && (
+        <>
+          <span className="set-label">{t("type.bookedBy")}</span>
+          <Segments
+            label={t("type.bookedBy")}
+            value={bookable}
+            options={(["BOTH", "STAFF", "PATIENT"] as const).map((id) => ({ id, label: t(`bookedBy.${id}`) }))}
+            onChange={setBookable}
+          />
+        </>
+      )}
+      <div className="off-fields">
+        {pick(
+          t("type.fee"),
+          band,
+          found.feeBands.map((b) => ({ id: b.feeBandId, label: b.practice, hint: money(b.baseAmountMinor, found.regionPack.currency) })),
+          setBand,
+        )}
+        {pick(
+          t("type.cancel"),
+          String(cancelWindow),
+          choices(CHOICES.cancelMinutes, (n) => (n ? t("type.upTo", { span: ahead(n) }) : t("type.anyTime"))),
+          (v) => setCancelWindow(Number(v)),
+        )}
+      </div>
+      {!found.feeBands.length && <Notice>{t("type.noBands")}</Notice>}
+      {!general && (
+        <>
+          <div className="off-fields">
+            {pick(
+              t("type.notice"),
+              String(notice),
+              choices(CHOICES.noticeMinutes, (n) => (n ? t("type.noticeAhead", { span: ahead(n) }) : t("type.nothing"))),
+              (v) => setNotice(Number(v)),
+            )}
+            {pick(
+              t("type.advance"),
+              String(advance),
+              choices(CHOICES.advanceDays, (n) => t("type.advanceDays", { count: n })),
+              (v) => setAdvance(Number(v)),
+            )}
+          </div>
+          {pick(
+            t("type.questions"),
+            intakeForm,
+            [
+              { id: "", label: t("type.noQuestions") },
+              ...(found.intakeForms ?? []).map((f) => ({
+                id: f.intakeFormId,
+                label: f.name,
+                hint: t("forms.questions", { count: f.fields.length }),
+              })),
+            ],
+            setIntakeForm,
+          )}
+        </>
+      )}
+      <span className="set-label">{t("type.where")}</span>
+      <p className="set-hint">{t("type.whereHint")}</p>
+      <span className="settings-unit-checks">
+        {found.clinics.map((c) => (
+          <Checkbox
+            key={c.clinicId}
+            checked={units.includes(c.clinicId)}
+            onChange={(on) => setUnits(on ? [...units, c.clinicId] : units.filter((u) => u !== c.clinicId))}
+          >
+            {c.name}
+          </Checkbox>
+        ))}
+      </span>
+      {type && (
+        <div className="set-offered">
+          <span>
+            <b>{t("type.offered")}</b>
+            {t("type.offeredHint")}
+          </span>
+          <Switch label={t("type.offered")} checked={active} onChange={setActive} />
+        </div>
+      )}
+      {failure && <Notice tone="error">{failure}</Notice>}
+    </Dialog>
+  );
+}
+
+/* ---------------------------------------------------------------- fees */
+
+export function FeesSection({ found, onSaved }: ListProps) {
+  const { t } = useTranslation("settings");
+  const { money, date } = useWords();
+  const [editing, edit] = useEditing();
+  const chosen = found.feeBands.find((b) => b.feeBandId === editing);
+  const uses = (id: string) => found.appointmentTypes.filter((type) => type.feeBandId === id && type.active !== false).length;
+  if (!found.feeBands.length) return <EmptyState icon={Star} title={t("fees.none")} body={t("fees.noneBody")} />;
+  return (
+    <>
+      <p className="set-note">
+        <Shield size={20} />
+        <span>{t("fees.note")}</span>
+      </p>
+      <ul className="set-cards" aria-label={t("sections.fees")}>
+        {found.feeBands.map((b) => (
+          <li key={b.feeBandId} className="set-card">
+            <RippleButton
+              className="set-card-open set-card-plain"
+              aria-label={t("change", { name: b.practice })}
+              onClick={() => edit(b.feeBandId)}
+            >
+              <span className="set-card-name">
+                <b>{b.practice}</b>
+                <span>{t("fees.uses", { count: uses(b.feeBandId) })}</span>
+              </span>
+              <Pencil size={18} className="set-card-pen" />
+              <strong className="set-amount set-amount-big">{money(b.baseAmountMinor, found.regionPack.currency)}</strong>
+              <span className="set-card-facts">
+                <span>{t("fees.since", { date: date(b.effectiveFrom) })}</span>
+                <span>{b.scheduleReference || t("fees.noReference")}</span>
+              </span>
+            </RippleButton>
+          </li>
+        ))}
+      </ul>
+      {chosen && (
+        <BandDialog
+          key={chosen.feeBandId}
+          band={chosen}
+          currency={found.regionPack.currency}
+          onClose={() => edit(null)}
+          onDone={(message) => {
+            edit(null);
+            onSaved(message);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function BandDialog({ band, currency, onClose, onDone }: EditProps & { band: FeeBand; currency: string }) {
+  const { t } = useTranslation("settings");
+  const words = useWords();
+  const money = (amount: number) => words.money(amount, currency);
+  const [amount, setAmount] = useState(String(band.baseAmountMinor));
+  const [reference, setReference] = useState(band.scheduleReference ?? "");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const value = feeTyped(amount);
+  const surprise = value === null ? null : feeSurprise(value, band.baseAmountMinor);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (value === null) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await api(`/admin/fee-bands/${encodeURIComponent(band.feeBandId)}`, {
+        method: "PUT",
+        json: { practice: band.practice, baseAmountMinor: value, scheduleReference: reference.trim() },
+      });
+      onDone(t("fee.saved", { name: band.practice, amount: money(value) }));
+    } catch (caught) {
+      setFailure(`${sentence(caught instanceof Error ? caught.message : t("notSaved"))} ${t("nothingChanged")}`);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog
+      title={band.practice}
+      lede={t("fee.lede", { amount: money(band.baseAmountMinor) })}
+      icon={<Star size={22} />}
+      busy={busy}
+      onClose={onClose}
+      formId="band-form"
+      submit={submit}
+      submitLabel={t("fee.save")}
+      canSubmit={value !== null && value !== band.baseAmountMinor}
+    >
+      <Field
+        label={t("fee.amount", { currency })}
+        inputMode="numeric"
+        value={amount}
+        hint={value === null ? undefined : money(value)}
+        error={value === null ? t("fee.wrong", { most: money(MAX_FEE) }) : undefined}
+        onChange={(e) => setAmount(e.target.value)}
+      />
+      {surprise && <Notice>{t(`fee.${surprise}`, { name: band.practice, amount: money(band.baseAmountMinor) })}</Notice>}
+      <Field
+        label={t("fee.reference")}
+        hint={t("fee.referenceHint")}
+        value={reference}
+        maxLength={160}
+        onChange={(e) => setReference(e.target.value)}
+      />
+      {failure && <Notice tone="error">{failure}</Notice>}
+    </Dialog>
+  );
+}

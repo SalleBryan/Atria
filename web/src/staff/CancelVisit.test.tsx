@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import "../i18n";
 import { ApiError } from "../api/client";
 import type { Appointment, AppointmentType } from "../patient/data";
 import { CancelVisit } from "./CancelVisit";

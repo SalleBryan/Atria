@@ -7,9 +7,11 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
 import { clock } from "../patient/data";
+import { dayShort } from "../patient/homeText";
 import { ChevronLeft, ChevronRight } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { LoadingPane } from "./LoadingPane";
@@ -49,6 +51,8 @@ export function WeekSlots({
   onlyToday?: boolean;
   onFailure?: (message: string) => void;
 }) {
+  const { t, i18n } = useTranslation("visitPage");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
   const today = clock.isoDate(new Date());
   const [weekStart, setWeekStart] = useState(today);
   const [counts, setCounts] = useState<Record<string, Slot[] | undefined>>({});
@@ -75,7 +79,7 @@ export function WeekSlots({
         setCounts(next);
         setDay(week.find((date) => (next[date] ?? []).length) ?? null);
       })
-      .catch(() => live && onFailure?.("Free times could not be loaded. Check your connection and try again."));
+      .catch(() => live && onFailure?.(t("slots.broken")));
     return () => {
       live = false;
     };
@@ -94,7 +98,7 @@ export function WeekSlots({
             <button
               type="button"
               className="icon-button"
-              aria-label="Previous week"
+              aria-label={t("slots.previous")}
               disabled={weekStart <= today}
               onClick={() => setWeekStart((start) => (shift(start, -WEEK) < today ? today : shift(start, -WEEK)))}
             >
@@ -103,7 +107,7 @@ export function WeekSlots({
             <button
               type="button"
               className="icon-button"
-              aria-label="Next week"
+              aria-label={t("slots.next")}
               onClick={() => setWeekStart((start) => shift(start, WEEK))}
             >
               <ChevronRight size={16} />
@@ -111,7 +115,7 @@ export function WeekSlots({
           </div>
         )}
       </div>
-      <div className="days" role="radiogroup" aria-label="Day">
+      <div className="days" role="radiogroup" aria-label={t("slots.day")}>
         {week.map((date) => {
           const free = counts[date];
           const on = date === day;
@@ -128,10 +132,16 @@ export function WeekSlots({
                 onSlot(null);
               }}
             >
-              <span className="day-name">{clock.weekday(`${date}T12:00:00Z`)}</span>
+              <span className="day-name">{dayShort(`${date}T12:00:00Z`, lng).split(/[\s.]/)[0]}</span>
               <span className="day-number">{Number(date.slice(8))}</span>
               <span className="day-free">
-                {free === undefined ? <LoadingIndicator size={12} label="Checking" /> : free.length ? `${free.length} free` : "None"}
+                {free === undefined ? (
+                  <LoadingIndicator size={12} label={t("slots.checking")} />
+                ) : free.length ? (
+                  t("slots.free", { count: free.length })
+                ) : (
+                  t("slots.none")
+                )}
               </span>
             </button>
           );
@@ -139,7 +149,7 @@ export function WeekSlots({
       </div>
 
       <p className="dialog-label">{timeLabel}</p>
-      <div className="slots move-slots" role="radiogroup" aria-label="Time">
+      <div className="slots move-slots" role="radiogroup" aria-label={t("slots.time")}>
         {slots?.map((option) => {
           const on = option.startAt === slot?.startAt;
           return (
@@ -155,11 +165,9 @@ export function WeekSlots({
             </button>
           );
         })}
-        {slots && !slots.length && <p className="empty">No times left on this day.</p>}
-        {!slots && day && <LoadingPane className="compact" label="Finding free times" />}
-        {!day && counts[week[0] as string] !== undefined && (
-          <p className="empty">{onlyToday ? "No free times left today." : "No free times this week. Try the next one."}</p>
-        )}
+        {slots && !slots.length && <p className="empty">{t("slots.noneDay")}</p>}
+        {!slots && day && <LoadingPane className="compact" label={t("slots.finding")} />}
+        {!day && counts[week[0] as string] !== undefined && <p className="empty">{t(onlyToday ? "slots.noneToday" : "slots.noneWeek")}</p>}
       </div>
     </>
   );

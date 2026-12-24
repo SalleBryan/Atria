@@ -14,6 +14,7 @@ import "./styles/care.css";
 import "./styles/account.css";
 import "./styles/desk.css";
 import "./styles/settings-reports.css";
+import "./styles/messages-audit.css";
 import "./styles/week-visit.css";
 // Finishes a Google sign-in when Cognito returns the browser to the app.
 import "aws-amplify/auth/enable-oauth-listener";

@@ -47,10 +47,10 @@
   },
   "leave": {
     "title": "{{name}} est absent la semaine prochaine",
-    "body_one": "{{count}} patient a encore rendez-vous, du {{from}} au {{to}}. Déplacez ou annulez la visite.",
-    "body_other": "{{count}} patients ont encore rendez-vous, du {{from}} au {{to}}. Déplacez ou annulez les visites.",
-    "bodyDay_one": "{{count}} patient a encore rendez-vous le {{day}}. Déplacez ou annulez la visite.",
-    "bodyDay_other": "{{count}} patients ont encore rendez-vous le {{day}}. Déplacez ou annulez les visites.",
+    "body_one": "{{count}} patient a encore rendez-vous, du {{from}} au {{to}}. Demandez à l'unité de déplacer ou d'annuler la visite.",
+    "body_other": "{{count}} patients ont encore rendez-vous, du {{from}} au {{to}}. Demandez à l'unité de déplacer ou d'annuler les visites.",
+    "bodyDay_one": "{{count}} patient a encore rendez-vous le {{day}}. Demandez à l'unité de déplacer ou d'annuler la visite.",
+    "bodyDay_other": "{{count}} patients ont encore rendez-vous le {{day}}. Demandez à l'unité de déplacer ou d'annuler les visites.",
     "do": "Voir ses visites"
   },
   "cover": {
@@ -171,5 +171,38 @@
       "noneBody": "Les unités réservées sont comparées ici, la plus chargée en premier.",
       "broken": "Les visites des unités n'ont pas pu être lues"
     }
+  },
+  "day": {
+    "label": "L'hôpital",
+    "unit": "Unité",
+    "every": "Toutes les unités",
+    "leave": "{{name}}. Afficher toutes les unités",
+    "open_one": "{{open}} unité ouverte sur {{count}}",
+    "open_other": "{{open}} unités ouvertes sur {{count}}",
+    "closed": "Fermée",
+    "nobody": "Aucun rendez-vous",
+    "seen_one": "{{count}} vu",
+    "seen_other": "{{count}} vus",
+    "hereNow_one": "{{count}} sur place",
+    "hereNow_other": "{{count}} sur place",
+    "share": "Visites terminées : {{name}}",
+    "moves_one": "{{count}} à replacer",
+    "moves_other": "{{count}} à replacer",
+    "check_one": "{{count}} arrivée non notée",
+    "check_other": "{{count}} arrivées non notées",
+    "unrecorded": "Arrivée non notée",
+    "show": {
+      "all": "Visites",
+      "here": "Sur place",
+      "check": "Non notées"
+    },
+    "hereBody": "Les patients dont l'arrivée est notée à l'accueil restent ici jusqu'à leur consultation.",
+    "checkNone": "Toutes les arrivées sont notées",
+    "checkBody": "Les visites terminées sans arrivée notée s'affichent ici. L'unité indique si le patient est venu.",
+    "noneBody": "Chaque visite réservée, dans toute unité, s'affiche ici avec son heure, son unité et son médecin.",
+    "noMatchBody": "Le rendez-vous est peut-être un autre jour.",
+    "newBody": "Dès qu'une unité est ouverte, sa journée s'affiche ici : qui a rendez-vous, qui est sur place et où elle en est.",
+    "noneUnit": "Les visites réservées dans cette unité s'affichent ici avec leur heure et leur médecin.",
+    "noDoctors": "Ajoutez les médecins de l'unité dans les comptes du personnel. Leurs horaires et leurs visites s'afficheront ici."
   }
 }

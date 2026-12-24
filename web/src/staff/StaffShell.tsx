@@ -63,7 +63,7 @@ export function StaffShell() {
 }
 
 function Shell({ me }: { me: Me }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useScrollTopOnNavigate(pathname);
   const { state } = useStaffData();
   const role = roleOf(me);
@@ -191,7 +191,8 @@ function Shell({ me }: { me: Me }) {
 
   // An administrator signs in to the overview; after that "/console" is the
   // schedule like everyone else's, so the Schedule link still goes there.
-  if (role === "TENANT_ADMIN" && pathname === "/console" && !sawFirst("atria.overview")) {
+  // A link to one day or one unit is that day, never the overview.
+  if (role === "TENANT_ADMIN" && pathname === "/console" && !search && !sawFirst("atria.overview")) {
     return <Navigate to="/console/overview" replace />;
   }
   // A general practitioner signs in to the queue the same way: their visits

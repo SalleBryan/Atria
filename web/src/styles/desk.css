@@ -1713,3 +1713,37 @@
     font-size: 13px;
   }
 }
+
+/* ---------------------------------------------- the administrator's schedule */
+
+.hospital-day.desk {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.hospital-day .unit-doctor {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+.hospital-day .unit-doctor-day,
+.hospital-day .unit-load {
+  grid-column: 1 / -1;
+}
+.hospital .empty-text .account-change {
+  color: var(--admin-ink);
+  background: var(--care-tint);
+}
+/* The unit chosen, in the shape of the buttons beside it. */
+.desk .hospital-pick {
+  max-width: 230px;
+  height: 44px;
+  padding: 0 14px 0 18px;
+  border: 0;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--care-navy);
+}
+.hospital-flags {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 6px;
+}

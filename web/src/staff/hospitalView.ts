@@ -11,7 +11,9 @@
  * What takes away a patient's visit comes before what is only unfinished.
  */
 
-import { type AppointmentType, type Clinic, type Clinician, offeredAt } from "../patient/data";
+import { type Appointment, type AppointmentType, type Clinic, type Clinician, offeredAt } from "../patient/data";
+import { CANCELLED_STATES, noonOf } from "./data";
+import { sortDay } from "./deskView";
 
 export interface Channel {
   attempted: number;
@@ -123,4 +125,43 @@ export function tickOf(highest: number): number {
     const found = [2, 4, 6, 8, 10, 12, 16].map((step) => step * unit).find((tick) => tick >= highest);
     if (found) return found;
   }
+}
+
+/** One unit's day: what is booked there and how far it has got. */
+export interface UnitDay {
+  unit: Clinic;
+  /** When it is open that day; nothing when it is closed. */
+  hours: { start: string; end: string } | null;
+  booked: number;
+  seen: number;
+  here: number;
+  /** Visits that ended with no arrival recorded (deskView.ts). */
+  check: number;
+  /** Visits whose time was taken away, still without a new one. */
+  moves: number;
+}
+
+const SEEN: readonly string[] = ["COMPLETED", "AWAITING_FEEDBACK"];
+
+/** Every unit on one day: the busiest first, then the open ones, then the closed. */
+export function unitsOfDay(visits: readonly Appointment[], clinics: readonly Clinic[], date: string, at = Date.now()): UnitDay[] {
+  // Opening hours count the week from Monday.
+  const weekday = String((noonOf(date).getUTCDay() + 6) % 7);
+  return clinics
+    .map((unit) => {
+      const day = sortDay(
+        visits.filter((v) => v.clinicId === unit.clinicId),
+        at,
+      );
+      return {
+        unit,
+        hours: unit.openingHours?.[weekday] ?? null,
+        booked: day.all.filter((v) => !CANCELLED_STATES.includes(v.state)).length,
+        seen: day.all.filter((v) => SEEN.includes(v.state)).length,
+        here: day.here.length,
+        check: day.check.length,
+        moves: day.due.filter((v) => v.state === "DISRUPTED").length,
+      };
+    })
+    .sort((a, b) => b.booked - a.booked || Number(Boolean(b.hours)) - Number(Boolean(a.hours)) || a.unit.name.localeCompare(b.unit.name));
 }

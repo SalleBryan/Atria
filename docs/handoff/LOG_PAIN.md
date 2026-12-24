@@ -210,3 +210,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/admin-charts`, web only. The owner missed the charts. The ring in `components/ExpressiveCharts.tsx` now draws separate rounded blocks to scale (it used to overlap its ends), so Reports changes with it.
 - Amber always sits between green and red on the dashboard, so colour-blind readers can tell the parts apart; every figure is also in words.
 - Checked: the full web set and 12 sizes. Not checked: a screen reader, the real hospital's data, a native reading of the French and Pidgin.
+
+## 2026-12-24 pain lane: the administrator's Schedule
+
+- Branch `feat/admin-schedule`, web only. The rules are in the handoff, section 8.
+- A link to one unit or day now opens it even as the first page of a session; it used to go to the overview.
+- The dashboard no longer tells an administrator to move or cancel visits, which their role may not do: it says to ask the unit.
+- Checked: the full web set, 12 sizes, a hospital with no unit, a unit with no doctor, a failed reading. Not checked: the real hospital's data, a screen reader, a native reading of the French and Pidgin.

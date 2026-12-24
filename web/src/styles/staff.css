@@ -7,24 +7,6 @@
 
 /* ------------------------------------------------------------ the day */
 
-.staff-day {
-  display: grid;
-  grid-template-rows: 66px 76px minmax(0, 1fr);
-  gap: 16px;
-  height: 100%;
-}
-.staff-day > * {
-  animation:
-    rise var(--move-slow) both,
-    fade-in var(--fade-slow) both;
-}
-.staff-day > :nth-child(2) {
-  animation-delay: 60ms, 60ms;
-}
-.staff-day > :nth-child(3) {
-  animation-delay: 120ms, 120ms;
-}
-
 .staff-top {
   display: flex;
   align-items: center;
@@ -123,35 +105,6 @@
 }
 
 /* --------------------------------------------------------------- tiles */
-
-.staff-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  animation: none !important;
-}
-.staff-tile {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 18px;
-  border-radius: 22px;
-  animation:
-    rise var(--move-slow) both,
-    fade-in var(--fade-slow) both;
-}
-.staff-tile:nth-child(1) {
-  animation-delay: 80ms, 80ms;
-}
-.staff-tile:nth-child(2) {
-  animation-delay: 120ms, 120ms;
-}
-.staff-tile:nth-child(3) {
-  animation-delay: 160ms, 160ms;
-}
-.staff-tile:nth-child(4) {
-  animation-delay: 200ms, 200ms;
-}
 .staff-tile-icon {
   display: grid;
   place-items: center;
@@ -160,9 +113,6 @@
   height: 44px;
   border-radius: 14px;
   transition: transform var(--move-fast);
-}
-.staff-tile:hover .staff-tile-icon {
-  transform: rotate(-6deg) scale(1.06);
 }
 .staff-tile-value {
   display: block;
@@ -179,77 +129,6 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--ink-muted);
-}
-
-/* ------------------------------------------------------- the two columns */
-
-.staff-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 368px;
-  gap: 16px;
-  min-height: 0;
-}
-.staff-card,
-.staff-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border-radius: 28px;
-}
-.staff-card {
-  padding: 20px 20px 0;
-}
-.staff-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.staff-card-head h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 16.5px;
-  letter-spacing: -0.015em;
-  color: var(--ink-primary);
-}
-
-/* ---------------------------------------------------------------- rows */
-
-.day-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  flex: 1;
-  min-height: 0;
-  margin: 14px -4px 0;
-  padding: 0 4px 20px;
-  overflow-y: auto;
-  list-style: none;
-}
-/* Search, then the clinician chips, above the list; the pager sits under it. */
-.day-tools {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  margin-top: 14px;
-}
-.day-search {
-  flex: 0 1 300px;
-  min-width: 220px;
-  height: 46px;
-}
-.day-search .filter-button {
-  width: 34px;
-  height: 34px;
-}
-.day-chips {
-  flex: 1;
-}
-.day-rows {
-  padding-bottom: 12px;
 }
 /* The frame's "Front desk · Staff" line, beside the sign-out button the frame does not have. */
 .staff-app .side-me {
@@ -294,65 +173,12 @@
   background: linear-gradient(140deg, var(--admin-light), var(--admin-base));
   box-shadow: 0 8px 18px rgba(91, 52, 196, 0.3);
 }
-.day-rows > li {
-  animation:
-    rise var(--move) both,
-    fade-in var(--fade) both;
-  animation-delay: calc(var(--i, 0) * 40ms + 150ms);
-}
-.day-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 66px;
-  padding: 0 15px;
-  border: 1.5px solid #ffffff;
-  border-radius: 16px;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: #ffffff;
-  box-shadow: 0 1px 6px rgba(16, 42, 94, 0.05);
-  cursor: pointer;
-  transition:
-    border-color var(--fade),
-    box-shadow var(--fade),
-    border-radius var(--move-fast),
-    transform var(--move-fast);
-}
-.day-row:hover {
-  box-shadow: 0 6px 16px rgba(16, 42, 94, 0.1);
-}
-.day-row:active {
-  transform: scale(0.99);
-  border-radius: 12px;
-}
-.day-row-on {
-  border-color: var(--blue-500);
-  background: linear-gradient(180deg, #f5f9ff, #ffffff);
-  box-shadow: 0 8px 20px rgba(47, 107, 228, 0.18);
-}
-.day-row-off .day-name,
-.day-row-off .day-time {
-  color: var(--ink-450);
-}
-.day-when {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  width: 74px;
-}
 .day-time {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;
   line-height: 18px;
   color: var(--ink-primary);
-}
-.day-length {
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--ink-muted);
 }
 .day-bar {
   flex: none;
@@ -377,22 +203,6 @@
 }
 .bar-neutral {
   background: var(--ink-300);
-}
-.day-avatar,
-.panel-avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  font-family: var(--font-display);
-  font-weight: 600;
-  color: #ffffff;
-  background: linear-gradient(140deg, #3e78ea, var(--blue-800));
-}
-.day-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  font-size: 13px;
 }
 .day-text {
   flex: 1;
@@ -435,60 +245,11 @@
   padding: 40px 20px;
   text-align: center;
 }
-.day-empty-title {
-  margin: 6px 0 0;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--ink-primary);
-}
-.day-empty-sub {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
 
 /* --------------------------------------------------------------- panel */
 
 /* The panel's vertical rhythm closes up on a short canvas (--tall, fit.ts), so
    its details fit rather than scroll a few pixels; the frame's own sizes at 1. */
-.staff-panel {
-  padding: calc(16px + 6px * var(--tall)) 22px;
-  animation-delay: 180ms, 180ms;
-}
-.staff-panel > * {
-  animation: fade-in var(--fade-slow) both;
-}
-.panel-person {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  animation:
-    rise var(--move) both,
-    fade-in var(--fade) both;
-}
-.panel-avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  font-size: 17px;
-  box-shadow: 0 8px 18px rgba(33, 89, 210, 0.25);
-}
-.panel-name {
-  display: block;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 18.5px;
-  line-height: 23px;
-  letter-spacing: -0.02em;
-  color: var(--ink-primary);
-}
-.panel-sub {
-  display: block;
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--ink-muted);
-}
 .panel-facts {
   margin: calc(10px + 6px * var(--tall)) 0 0;
   padding: 4px 16px;
@@ -537,36 +298,6 @@
 }
 .status-neutral {
   color: var(--ink-650) !important;
-}
-.panel-label {
-  margin: calc(12px + 6px * var(--tall)) 0 calc(8px + 4px * var(--tall));
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-}
-.panel-timeline {
-  flex: 0 1 auto;
-}
-.panel-scroll {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  margin: 0 -8px;
-  padding: 0 8px 4px;
-  overflow-y: auto;
-}
-.panel-actions {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: calc(7px + 2px * var(--tall));
-  margin-top: auto;
-  padding-top: calc(8px + 4px * var(--tall));
-}
-.panel-actions .staff-primary {
-  height: calc(42px + 6px * var(--tall));
 }
 .staff-primary {
   position: relative;
@@ -630,36 +361,10 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 .staff-primary:disabled::before {
   opacity: 0;
 }
-.panel-actions .outline-danger {
-  height: calc(42px + 6px * var(--tall));
-}
-.staff-panel-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex: 1;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
 
 /* --------------------------------------------------------------- narrow */
 
 @media (max-width: 767px) {
-  .staff-day {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-  }
-  .day-tools {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .day-search {
-    flex: none;
-    min-width: 0;
-  }
   .staff-top {
     flex-wrap: wrap;
     padding: 14px 16px;
@@ -669,26 +374,12 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
     flex-basis: 100%;
     margin: 4px 0 0;
   }
-  .staff-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   /* Icon and figure side by side, the label under both: beside them it had
      64px and broke "Reminders to send" over three lines. */
-  .staff-tile {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px 10px;
-    height: auto;
-    padding: 12px 14px;
-  }
   .staff-tile-icon {
     width: 36px;
     height: 36px;
     border-radius: 12px;
-  }
-  .staff-tile > :not(.staff-tile-icon) {
-    display: contents;
   }
   .staff-tile-label {
     grid-column: 1 / -1;
@@ -697,39 +388,9 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .staff-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .staff-card {
-    padding: 16px 14px 0;
-  }
-  .day-rows {
-    overflow: visible;
-  }
-  /* As the mobile frames have it, a visit opens on its own page (174:2 to 180:2). */
-  .staff-panel {
-    display: none;
-  }
 }
 @media (max-width: 520px) {
-  .staff-card-head {
-    flex-wrap: wrap;
-  }
   /* The status goes under the name, so a long one never squeezes the name. */
-  .day-row {
-    display: grid;
-    /* The avatar's track holds its 12px margin too, or it met the name. */
-    grid-template-columns: 52px auto 52px minmax(0, 1fr);
-    align-items: center;
-    row-gap: 6px;
-    height: auto;
-    min-height: 66px;
-    padding: 11px 12px;
-  }
-  .day-when {
-    grid-row: 1 / 3;
-    width: auto;
-  }
   .day-bar {
     grid-row: 1 / 3;
     align-self: stretch;
@@ -737,18 +398,9 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
     min-height: 38px;
     margin: 0 10px;
   }
-  .day-avatar {
-    grid-row: 1 / 3;
-    grid-column: 3;
-    margin-right: 12px;
-  }
   .day-text {
     grid-column: 4;
     margin: 0;
-  }
-  .day-row .chip {
-    grid-column: 4;
-    justify-self: start;
   }
 }
 

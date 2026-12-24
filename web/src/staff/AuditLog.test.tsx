@@ -169,6 +169,8 @@ describe("Audit log", () => {
     expect(within(viewed).getByText("9 patients")).toBeInTheDocument();
     expect(within(viewed).getByText("From 196.202.10.20")).toBeInTheDocument();
     expect(within(viewed).getByText("Read only")).toBeInTheDocument();
+    // The sentence names the unit already, so the line under it does not.
+    expect(within(viewed).getByText("Receptionist")).toBeInTheDocument();
     const cancelled = screen.getByText(sentence("Jean-Paul Nkoulou", "cancelled a visit at 08:05")).closest("li")!;
     expect(within(cancelled).getByText("Reason given: Clinician called away")).toBeInTheDocument();
     expect(within(cancelled).getByText("Near their own visit")).toBeInTheDocument();

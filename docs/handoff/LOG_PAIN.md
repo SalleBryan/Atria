@@ -239,3 +239,6 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/roster`, web only. `/console/roster` in the new design: day tiles, a card for each doctor with their hours, time off and visits drawn to one scale, and what can be done from there. English, French and Pidgin. It reads the roster again every minute.
 - Rules moved to `staff/rosterView.ts` with tests; `UnitBoard.tsx` and `HospitalDay.tsx` import from there now. No server change.
 - Next: availability, then requests, each on its own after the owner's notes.
+
+## 2026-12-24 (the audit log's card)
+- Branch `fix/audit-card`, web only, from the owner's note. On a narrow card the person, their role and the kind of action are now the head, the action has the full width under them, and the facts are one line. The unit is no longer said twice.

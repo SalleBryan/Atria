@@ -6,7 +6,8 @@
   "tab": {
     "needs": "Need yu",
     "units": "Unit dem",
-    "changes": "Change dem"
+    "changes": "Change dem",
+    "charts": "Chart dem"
   },
   "week": {
     "label": "Dis week",
@@ -128,5 +129,48 @@
     "appointment_arrive": "Recorded an arrival",
     "patient_create": "Registered a patient",
     "audit_export": "Exported the audit log"
+  },
+  "charts": {
+    "loading": "Dey read di number dem",
+    "start": "Chart go start with yua first visit",
+    "startBody": "When patient start to book, dis page go show:",
+    "ending": {
+      "attended": "Come",
+      "cancelled": "Cancel",
+      "noShow": "No come",
+      "open": "Still open"
+    },
+    "visits": {
+      "title": "How visit end",
+      "note_one": "{{count}} visit don book dis week",
+      "note_other": "{{count}} visit don book dis week",
+      "came": "Come",
+      "booked": "Book",
+      "none": "No visit dis week",
+      "noneBody": "How dem end go show here: come, cancel or no come.",
+      "broken": "We no fit read di visit dem"
+    },
+    "messages": {
+      "title": "Message, last 7 days",
+      "delivered_one": "{{count}} reach",
+      "delivered_other": "{{count}} reach",
+      "failed_one": "{{count}} fail",
+      "failed_other": "{{count}} fail",
+      "waiting_one": "{{count}} never confirm",
+      "waiting_other": "{{count}} never confirm",
+      "ok": "Reach",
+      "bad": "Fail",
+      "sent": "Go, never confirm",
+      "none": "No message for 7 days",
+      "noneBody": "Confirmation and reminder go count here, day by day.",
+      "broken": "We no fit read di message dem"
+    },
+    "units": {
+      "title": "Visit for each unit",
+      "note": "Book dis week. Choose unit to open im day.",
+      "none": "No unit get visit dis week",
+      "noneBody": "Unit wey get visit go show here, di one wey full pass first.",
+      "broken": "We no fit read visit for di unit dem"
+    }
   }
 }

@@ -3,9 +3,9 @@
  * what needs someone. A manager's page one level up (UnitBoard.tsx), built
  * from the same parts: the statement, the cards, the tabs.
  *
- * On a phone or a tablet the units, the needs and the changes are three tabs,
- * one at a time; on a wide screen the units stay open and the other two share the
- * column beside them. Charts live in Reports and Messages, one step away.
+ * On a phone or a tablet the needs, the charts, the units and the changes are
+ * four tabs, one at a time; on a wide screen the charts stay open and the other
+ * three share the column beside them.
  *
  * Every panel is read on its own, so one slow source never holds the others.
  */
@@ -51,9 +51,11 @@ import {
   lacksOf,
   messagesSince,
 } from "./hospitalView";
+import { HospitalCharts, WavyShare } from "./HospitalCharts";
 import { type Live, useLive } from "./useLive";
 
-type Show = "needs" | "units" | "changes";
+type Show = "needs" | "charts" | "units" | "changes";
+const SHOWS: readonly Show[] = ["needs", "charts", "units", "changes"];
 /** The hospital moves slower than a desk, and each reading covers every unit. */
 const SLOW = { every: 5 * 60_000 };
 const CHANGES_SHOWN = 8;
@@ -103,9 +105,8 @@ export function AdminOverview() {
 
   if (me && !mine) return <Navigate to="/console" replace />;
 
-  const asked = params.get("show");
-  const wanted: Show = asked === "units" || asked === "changes" ? asked : "needs";
-  const show: Show = wide && wanted === "units" ? "needs" : wanted;
+  const tabs = wide ? SHOWS.filter((id) => id !== "charts") : SHOWS;
+  const show = tabs.find((id) => id === params.get("show")) ?? "needs";
   const open = (next: Show) => setParams(next === "needs" ? {} : { show: next }, { replace: true });
 
   const places = dataOf(directory.live);
@@ -127,6 +128,28 @@ export function AdminOverview() {
     </Link>
   );
   const units = <Units directory={directory.live} again={directory.again} report={dataOf(report.live)} capacity={dataOf(capacity.live)} />;
+
+  const charts =
+    places && !places.clinics.length ? (
+      <EmptyState
+        icon={Chart}
+        title={t("charts.start")}
+        body={t("charts.startBody")}
+        points={[
+          { icon: Chart, text: t("charts.visits.title") },
+          { icon: Mail, text: t("charts.messages.title") },
+          { icon: Building, text: t("charts.units.title") },
+        ]}
+      />
+    ) : (
+      <HospitalCharts
+        report={report.live}
+        delivery={delivery.live}
+        names={new Map((places?.clinics ?? []).map((c) => [c.clinicId, c.name]))}
+        onReport={report.again}
+        onDelivery={delivery.again}
+      />
+    );
 
   const needList = (
     <div className="unit-needs">
@@ -197,11 +220,11 @@ export function AdminOverview() {
       <div className="desk-cols">
         <div className="unit-main">
           <Week report={report.live} again={report.again} delivery={dataOf(delivery.live)} places={places} />
-          {wide && units}
+          {wide && charts}
         </div>
         <section className="desk-list" aria-label={t(`tab.${show}`)}>
           <div className="desk-tabs" role="group" aria-label={t("desk:filters")}>
-            {(wide ? (["needs", "changes"] as const) : (["needs", "units", "changes"] as const)).map((id) => (
+            {tabs.map((id) => (
               <RippleButton
                 key={id}
                 className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
@@ -210,11 +233,10 @@ export function AdminOverview() {
               >
                 {t(`tab.${id}`)}
                 {id === "needs" && <span className="desk-count">{needs.length}</span>}
-                {id === "units" && places && <span className="desk-count">{places.clinics.length}</span>}
               </RippleButton>
             ))}
           </div>
-          {show === "needs" ? needList : show === "units" ? units : changeList}
+          {show === "needs" ? needList : show === "charts" ? charts : show === "units" ? units : changeList}
         </section>
       </div>
     </div>
@@ -253,6 +275,7 @@ function Week({
     <section className="care-next desk-next" aria-label={t("week.label")} aria-busy={report.status === "loading"}>
       <p className="care-eyebrow">{t("week.label").toUpperCase()}</p>
       <h2>{title}</h2>
+      {found && due > 0 && !fresh && <WavyShare share={found.attended / due} label={t("charts.visits.came")} />}
       {fresh ? (
         <p className="care-who">{t("week.freshBody")}</p>
       ) : (

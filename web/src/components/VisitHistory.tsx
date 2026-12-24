@@ -17,12 +17,16 @@
  * sent) in place of the screen's own "scheduled for" line.
  */
 
+import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
 import { clock } from "../patient/data";
+import { dayShort } from "../patient/homeText";
 import { plainReason } from "../utils/messageReason";
 import { Alert, Bell, Calendar, CheckMark, Clipboard, Close, Pin, Repeat, Stethoscope, User } from "./icons";
+import { reasonKey } from "./visitReasons";
 
 export interface VisitEvent {
   appointmentEventId: string;
@@ -47,33 +51,34 @@ export interface VisitReminder {
 
 type Audience = "patient" | "staff";
 
-const REMINDER_STATE: Record<string, { word: string; tone: string }> = {
-  SCHEDULED: { word: "being sent", tone: "dot-amber-tint" },
-  SENT: { word: "sent", tone: "dot-done" },
-  DELIVERED: { word: "delivered", tone: "dot-done" },
-  FAILED: { word: "failed", tone: "dot-red" },
-  CANCELLED: { word: "not sent", tone: "dot-amber-tint" },
+const REMINDER_TONE: Record<string, string> = {
+  SCHEDULED: "dot-amber-tint",
+  SENT: "dot-done",
+  DELIVERED: "dot-done",
+  FAILED: "dot-red",
+  CANCELLED: "dot-amber-tint",
 };
 
 function ReminderStep({ reminder, audience }: { reminder: VisitReminder; audience: Audience }) {
-  const shown = REMINDER_STATE[reminder.deliveryState] ?? REMINDER_STATE.SENT!;
-  const channel = reminder.channel === "SMS" ? "SMS" : "Email";
+  const { t, i18n } = useTranslation("visitPage");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const state = reminder.deliveryState in REMINDER_TONE ? reminder.deliveryState : "SENT";
   const at = reminder.settledAt ?? reminder.sentAt;
   const why =
     audience === "staff" && (reminder.deliveryState === "FAILED" || reminder.deliveryState === "CANCELLED")
       ? reminder.feedback === "BOUNCE"
-        ? "Bounced"
+        ? t("message.bounced")
         : plainReason(reminder.failureReason ?? null, reminder.channel)
       : null;
   return (
     <li>
-      <span className={`timeline-dot ${shown.tone}`}>{reminder.deliveryState === "FAILED" ? <Close size={11} /> : <Bell size={11} />}</span>
+      <span className={`timeline-dot ${REMINDER_TONE[state]}`}>{state === "FAILED" ? <Close size={11} /> : <Bell size={11} />}</span>
       <span>
         <span className="timeline-title">
-          {channel} reminder {shown.word}
+          {t(reminder.channel === "SMS" ? "message.SMS" : "message.EMAIL", { state: t(`message.${state}`) })}
         </span>
-        <span className="timeline-sub" title={audience === "staff" ? (reminder.failureReason ?? undefined) : undefined}>
-          {clock.day(at)}, {clock.time(at)}
+        <span className="timeline-sub">
+          {dayShort(at, lng)}, {clock.time(at)}
           {why ? ` · ${why}` : ""}
         </span>
       </span>
@@ -81,59 +86,61 @@ function ReminderStep({ reminder, audience }: { reminder: VisitReminder; audienc
   );
 }
 
-const ROLE: Record<string, string> = {
-  RECEPTIONIST: "a receptionist",
-  CLINICIAN: "the clinician",
-  CLINIC_MANAGER: "the unit manager",
-  TENANT_ADMIN: "an administrator",
-};
+const STAFF_ROLES = ["RECEPTIONIST", "CLINICIAN", "CLINIC_MANAGER", "TENANT_ADMIN"];
 
-function who(event: VisitEvent, audience: Audience): string {
-  if (event.byYou) return "by you";
-  if (event.actorRole && ROLE[event.actorRole]) return `by ${ROLE[event.actorRole]}`;
-  return audience === "patient" ? "" : "by the patient";
+function who(event: VisitEvent, audience: Audience, t: TFunction<"visitPage">): string {
+  if (event.byYou) return t("history.who.you");
+  if (event.actorRole && STAFF_ROLES.includes(event.actorRole)) return t(`history.who.${event.actorRole}`);
+  return audience === "patient" ? "" : t("history.who.patient");
 }
 
 /** One step, in the words and colours of the timeline the screens already use. */
-function step(event: VisitEvent, audience: Audience): { title: string; tone: string; icon: ReactNode } {
-  const by = who(event, audience);
-  const with_ = (title: string) => (by ? `${title} ${by}` : title);
+function step(
+  event: VisitEvent,
+  audience: Audience,
+  t: TFunction<"visitPage">,
+  lng: string,
+): { title: string; tone: string; icon: ReactNode } {
+  const by = who(event, audience, t);
+  const withWho = (what: string) => (by ? t("history.by", { what, who: by }) : what);
   switch (event.kind) {
     case "BOOKED":
-      return { title: with_("Booked"), tone: "dot-done", icon: <CheckMark size={11} /> };
+      return { title: withWho(t("history.BOOKED")), tone: "dot-done", icon: <CheckMark size={11} /> };
     case "REQUESTED":
-      return { title: with_("Requested"), tone: "dot-done", icon: <Clipboard size={11} /> };
+      return { title: withWho(t("history.REQUESTED")), tone: "dot-done", icon: <Clipboard size={11} /> };
     case "PLACED":
-      return { title: with_("Time set"), tone: "dot-blue-tint", icon: <Calendar size={11} /> };
+      return { title: withWho(t("history.PLACED")), tone: "dot-blue-tint", icon: <Calendar size={11} /> };
     case "CONFIRMED":
-      return { title: with_("Confirmed"), tone: "dot-blue-tint", icon: <CheckMark size={11} /> };
+      return { title: withWho(t("history.CONFIRMED")), tone: "dot-blue-tint", icon: <CheckMark size={11} /> };
     case "RESCHEDULED":
       return {
-        title: event.previousStartAt
-          ? with_(`Moved from ${clock.day(event.previousStartAt)}, ${clock.time(event.previousStartAt)}`)
-          : with_("Moved"),
+        title: withWho(
+          event.previousStartAt
+            ? t("history.movedFrom", { at: `${dayShort(event.previousStartAt, lng)}, ${clock.time(event.previousStartAt)}` })
+            : t("history.RESCHEDULED"),
+        ),
         tone: "dot-blue-tint",
         icon: <Repeat size={11} />,
       };
     case "DISRUPTED":
-      return { title: "New time needed", tone: "dot-amber-tint", icon: <Alert size={11} /> };
+      return { title: t("history.DISRUPTED"), tone: "dot-amber-tint", icon: <Alert size={11} /> };
     case "CANCELLED":
       return {
-        title: event.toState === "CLINIC_CANCELLED" ? "Cancelled by the hospital" : with_("Cancelled"),
+        title: event.toState === "CLINIC_CANCELLED" ? t("history.hospitalCancelled") : withWho(t("history.CANCELLED")),
         tone: "dot-red",
         icon: <Close size={11} />,
       };
     case "DECLINED":
-      return { title: "Request declined", tone: "dot-red", icon: <Close size={11} /> };
+      return { title: t("history.DECLINED"), tone: "dot-red", icon: <Close size={11} /> };
     case "ARRIVED":
-      return { title: "Arrived", tone: "dot-blue-tint", icon: <Pin size={11} /> };
+      return { title: t("history.ARRIVED"), tone: "dot-blue-tint", icon: <Pin size={11} /> };
     case "CONSULTATION_STARTED":
-      return { title: "Consultation started", tone: "dot-blue-tint", icon: <Stethoscope size={11} /> };
+      return { title: t("history.CONSULTATION_STARTED"), tone: "dot-blue-tint", icon: <Stethoscope size={11} /> };
     case "COMPLETED":
-      return { title: "Visit completed", tone: "dot-done", icon: <CheckMark size={11} /> };
+      return { title: t("history.COMPLETED"), tone: "dot-done", icon: <CheckMark size={11} /> };
     case "NO_SHOW":
       return {
-        title: event.actorRole === "SYSTEM" ? "Closed as not attended" : "Recorded as not attended",
+        title: t(event.actorRole === "SYSTEM" ? "history.closed" : "history.NO_SHOW"),
         tone: "dot-red",
         icon: <User size={11} />,
       };
@@ -164,6 +171,8 @@ export function VisitHistory({
   refresh?: string;
   className?: string;
 }) {
+  const { t, i18n } = useTranslation("visitPage");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
   const [events, setEvents] = useState<VisitEvent[] | null>(null);
   const [reminders, setReminders] = useState<VisitReminder[]>([]);
 
@@ -198,15 +207,16 @@ export function VisitHistory({
   return (
     <ol className={className}>
       {events.map((event) => {
-        const { title, tone, icon } = step(event, audience);
+        const { title, tone, icon } = step(event, audience, t, lng);
+        const known = event.reason ? reasonKey(event.reason) : undefined;
         return (
           <li key={event.appointmentEventId}>
             <span className={`timeline-dot ${tone}`}>{icon}</span>
             <span>
               <span className="timeline-title">{title}</span>
               <span className="timeline-sub">
-                {clock.day(event.occurredAt)}, {clock.time(event.occurredAt)}
-                {event.reason ? ` · ${event.reason}` : ""}
+                {dayShort(event.occurredAt, lng)}, {clock.time(event.occurredAt)}
+                {event.reason ? ` · ${known ? t(`reason.${known}`) : event.reason}` : ""}
               </span>
             </span>
           </li>

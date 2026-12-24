@@ -1,36 +1,37 @@
 /**
- * "Desktop · Appointment" (68:2): one visit, as the desk sees it (FR-VIS-02),
- * and what can happen to it from here: arrival (FR-STF-04), the consultation,
- * a move (FR-VIS-07), a no-show once its grace has passed (FR-STF-05), and a
- * cancellation (FR-VIS-03).
+ * One visit (FR-VIS-02), and what can happen to it from here: arrival
+ * (FR-STF-04), the consultation, a move (FR-VIS-07), a no-show once its grace
+ * has passed (FR-STF-05), and a cancellation (FR-VIS-03).
  *
- * Only the actions the visit's state and the caller's role allow are offered,
- * so nothing is shown and then refused. The desk records arrival; opening and
- * closing a consultation is the clinician's (or the unit manager's).
+ * Only the actions the visit's state and the reader's role allow are offered,
+ * so nothing is shown and then refused; an administrator reads and changes
+ * nothing. The patient's answers are for the assigned clinician only.
  *
- * Where the frame shows what the product does not have yet, the nearest true
- * thing stands in: there is no room, so the hero's cells are the date and
- * times; the fee and front desk notes come later.
+ * On a wide screen the visit and its facts have the room and what happened
+ * stands beside them; on a phone details and activity are tabs.
  *
  * The visit is read by id; its patient's name comes from the day it sits on,
- * which is the list the caller's role can read anyway.
+ * which is the list the reader's role can read anyway.
  */
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { api, ApiError } from "../api/client";
+import { useSession } from "../auth/session";
+import { Notice, RippleButton } from "../components/controls";
+import { EmptyState } from "../components/EmptyState";
 import { FeeRecord } from "../components/FeeRecord";
-import { FeePayment } from "../components/SandboxPayment";
+import { ArrowLeft, Bell, Calendar, Check, CheckMark, Clock, Close, Lock } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { MoveVisit } from "../components/MoveVisit";
-import { useSession } from "../auth/session";
-import { Notice } from "../components/controls";
-import { ArrowLeft, Bell, CheckMark, ChevronLeft, Clock, Close, Lock } from "../components/icons";
+import { FeePayment } from "../components/SandboxPayment";
+import { VisitHistory } from "../components/VisitHistory";
 import { useTier } from "../layout/fit";
 import { AnswerList } from "../patient/BeforeVisit";
 import { ACTIVE_STATES, type Appointment, type CareContext, clock, initials } from "../patient/data";
-import { VisitHistory } from "../components/VisitHistory";
+import { dayShort } from "../patient/homeText";
 import { CancelVisit } from "./CancelVisit";
 import {
   can,
@@ -39,59 +40,56 @@ import {
   fullName,
   isDate,
   joinDirectory,
-  type Loading,
   minutesOf,
-  noonOf,
+  noShowDue,
+  type PatientName,
   patientName,
   readsOwnCalendar,
   reminderAt,
   roleOf,
   scheduleUrl,
+  today,
   useSchedule,
   useStaffData,
-  ZONE,
 } from "./data";
-import { BOOKED_BY, CHANNEL, staffState } from "./labels";
+import { sentence, staffState } from "./labels";
 import { Snackbar } from "./Snackbar";
 
 /** The states in which a visit still holds its time (the lifecycle's Scheduled). */
 const SCHEDULED = ["BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED"];
-/** How long after its end a scheduled visit is proposed as a no-show (FR-STF-05). */
-const NO_SHOW_GRACE_MS = 30 * 60 * 1000;
 
-/** "Wed 10 September", as the frame's breadcrumb writes a date. */
-const CRUMB_DATE = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, weekday: "short", day: "numeric", month: "long" });
+type Read = { status: "loading" } | { status: "ready"; data: Appointment } | { status: "hidden" } | { status: "failed" };
+type Tab = "details" | "activity";
 
 export function VisitPage() {
+  const { t, i18n } = useTranslation("visitPage");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const { state: session } = useSession();
   const { state: directory } = useStaffData();
-  const [visit, setVisit] = useState<Loading<Appointment>>({ status: "loading" });
+  const [visit, setVisit] = useState<Read>({ status: "loading" });
   const [fresh, setFresh] = useState(0);
-  // A booking made at the desk lands here, saying what it did.
-  const arrived = (useLocation().state as { said?: string } | null)?.said ?? null;
-  const [said, setSaid] = useState<string | null>(arrived);
+  // A booking made at the desk lands here, saying what it did; the week says where to go back to.
+  const [came] = useState(useLocation().state as { said?: string; from?: string } | null);
+  const [said, setSaid] = useState<string | null>(came?.said ?? null);
   const [acting, setActing] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  // Mobile · Staff appointment (180:2): a back bar, and the actions held at the foot.
+  const [tab, setTab] = useState<Tab>("details");
   const phone = useTier() === "mobile";
 
   useEffect(() => {
     let live = true;
     api<Appointment>(`/appointments/${id}`)
       .then((data) => live && setVisit({ status: "ready", data }))
-      .catch(
-        (error: unknown) =>
-          live &&
-          setVisit({
-            status: "failed",
-            message:
-              error instanceof ApiError && (error.status === 403 || error.status === 404)
-                ? "This visit is not on a list you can see."
-                : "The visit could not be loaded. Check your connection and try again.",
-          }),
-      );
+      .catch((error: unknown) => {
+        if (!live) return;
+        const hidden = error instanceof ApiError && (error.status === 403 || error.status === 404);
+        // What is on screen stays there when reading it again fails.
+        setVisit((now) =>
+          now.status === "ready" && now.data.appointmentId === id && !hidden ? now : { status: hidden ? "hidden" : "failed" },
+        );
+      });
     return () => {
       live = false;
     };
@@ -104,48 +102,82 @@ export function VisitPage() {
   const { state: day } = useSchedule(
     me && date ? scheduleUrl(role, me, appointment?.clinicId ?? me.clinicId ?? undefined, date) : undefined,
   );
+  // The name once read is kept, so a move to another day does not blank the page.
+  const known = useRef<{ id: string; name: PatientName } | null>(null);
+  if (appointment && day.status === "ready") {
+    const name = patientName(day.data.patients, appointment);
+    if (name.givenName || name.familyName) known.current = { id: appointment.appointmentId, name };
+  }
 
-  const back = `/console${date ? `?date=${date}` : ""}`;
-  const crumb = ["Schedule", date ? CRUMB_DATE.format(noonOf(date)).replace(",", "") : null, appointment?.reference]
-    .filter(Boolean)
-    .join(" · ");
+  const root = `desk unit vp${role === "TENANT_ADMIN" ? " hospital" : ""}`;
+  const toWeek = came?.from?.startsWith("/console/week");
+  const back = toWeek ? (came?.from as string) : `/console${date ? `?date=${date}` : ""}`;
+  const backWords = t(toWeek ? "back.week" : "back.day");
+  const head = (title: string, chip?: ReactNode) => (
+    <header className="desk-bar vp-bar">
+      <Link className="icon-button" to={back} aria-label={backWords}>
+        <ArrowLeft size={20} />
+      </Link>
+      <h1>{title}</h1>
+      {chip}
+    </header>
+  );
 
-  if (visit.status === "failed") {
+  if (visit.status === "hidden" || visit.status === "failed") {
+    const hidden = visit.status === "hidden";
     return (
-      <div className="visit-page">
-        <Crumbs back={back} text="Schedule" />
-        <div className="glass visit-missing">
-          <Notice tone="error">{visit.message}</Notice>
-          <Link className="staff-primary" to={back}>
-            Back to the day
-          </Link>
-        </div>
+      <div className={root}>
+        {head(t("visit"))}
+        <EmptyState icon={hidden ? Lock : Calendar} title={t(hidden ? "hidden" : "broken")} body={t(hidden ? "hiddenBody" : "brokenBody")}>
+          {hidden ? (
+            <Link className="account-change" to={back}>
+              {backWords}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="account-change"
+              onClick={() => {
+                setVisit({ status: "loading" });
+                setFresh((n) => n + 1);
+              }}
+            >
+              {t("tryAgain")}
+            </button>
+          )}
+        </EmptyState>
       </div>
     );
   }
-  if (!appointment) {
+  const name = appointment && known.current?.id === appointment.appointmentId ? known.current.name : { givenName: null, familyName: null };
+  if (!appointment || (day.status === "loading" && !name.givenName && !name.familyName)) {
     return (
-      <div className="visit-page" aria-busy="true">
-        <Crumbs back={back} text="Schedule" />
-        <LoadingPane label="Loading the visit" />
+      <div className={root} aria-busy="true">
+        {head(t("visit"))}
+        <LoadingPane label={t("loading")} />
       </div>
     );
   }
 
   const joined = joinDirectory(directory.status === "ready" ? directory.data : undefined, appointment);
-  const name = day.status === "ready" ? patientName(day.data.patients, appointment) : { givenName: null, familyName: null };
-  const { label, tone } = staffState(appointment.state);
-  const cancelled = CANCELLED_STATES.includes(appointment.state);
+  const { state } = appointment;
+  const { tone } = staffState(state);
+  const stateWords = (of: string) => t(`state.${of}`, { defaultValue: of });
+  const cancelled = CANCELLED_STATES.includes(state);
+  const ahead = Date.parse(appointment.startAt) > Date.now();
+  const scheduled = SCHEDULED.includes(state);
   // Each action as the matrix allows it: an administrator reads every visit
   // but books, moves, cancels and checks in none (audit 2026-10-05).
-  const canCancel =
-    can(role, "appointment.cancel") && ACTIVE_STATES.includes(appointment.state) && Date.parse(appointment.startAt) > Date.now();
-  const scheduled = SCHEDULED.includes(appointment.state);
+  const canCancel = can(role, "appointment.cancel") && ACTIVE_STATES.includes(state) && ahead;
+  const canMove = can(role, "appointment.reschedule") && scheduled && ahead;
   const consults = Boolean(me?.roles.some((r) => r === "CLINICIAN" || r === "CLINIC_MANAGER"));
-  const canArrive = can(role, "appointment.check_in") && scheduled && clock.isoDate(appointment.startAt) === clock.isoDate(new Date());
-  const noShowDue = can(role, "appointment.mark_no_show") && scheduled && Date.now() >= Date.parse(appointment.endAt) + NO_SHOW_GRACE_MS;
-  const canMove = can(role, "appointment.reschedule") && scheduled && Date.parse(appointment.startAt) > Date.now();
-  const patientLabel = fullName(name);
+  const over = noShowDue(appointment);
+  const asks = can(role, "appointment.mark_no_show") && over;
+  const canArrive = can(role, "appointment.check_in") && scheduled && !asks && clock.isoDate(appointment.startAt) === today();
+  const own = readsOwnCalendar(role);
+  const patient = fullName(name, t("patient"));
+  const inSentence = fullName(name, t("thePatient"));
+  const clinician = joined.clinician ? doctor(joined.clinician) : appointment.clinicianProfileId ? t("clinician") : null;
 
   async function act(action: string, done: string) {
     setActing(action);
@@ -153,291 +185,228 @@ export function VisitPage() {
     try {
       await api(`/appointments/${appointment?.appointmentId}/${action}`, { method: "POST" });
       setSaid(done);
+      navigator.vibrate?.(12);
       setFresh((n) => n + 1);
     } catch (caught) {
-      setFailed(caught instanceof Error ? caught.message : "That did not go through. Try again.");
+      setFailed(caught instanceof Error ? sentence(caught.message) : t("failed"));
     } finally {
       setActing(null);
     }
   }
-  const reminder = reminderAt(appointment);
-  const own = readsOwnCalendar(role);
-  const booked = BOOKED_BY[appointment.bookedByRole ?? "PATIENT"] ?? "Booked";
+  const dialog = (which: "move" | "cancel" | null) =>
+    setParams({ ...(date ? { date } : {}), ...(which ? { [which]: "1" } : {}) }, { replace: true });
 
-  const step =
-    canArrive && !noShowDue
-      ? { action: "arrive", label: "Record arrival", done: `${patientLabel} is here. Arrival recorded.` }
-      : appointment.state === "ARRIVED" && consults
-        ? { action: "start", label: "Start consultation", done: "Consultation started." }
-        : appointment.state === "IN_CONSULTATION" && consults
-          ? { action: "complete", label: "Complete visit", done: "Visit completed." }
-          : null;
-
-  const actions = (
-    <div className="visit-page-actions">
-      {failed && <Notice tone="error">{failed}</Notice>}
-      {step && (
-        <button
-          type="button"
-          className="staff-primary"
-          disabled={acting !== null}
-          aria-busy={acting === step.action || undefined}
-          onClick={() => act(step.action, step.done)}
-        >
-          {step.label}
-        </button>
+  const step = canArrive
+    ? "arrive"
+    : state === "ARRIVED" && consults
+      ? "start"
+      : state === "IN_CONSULTATION" && consults
+        ? "complete"
+        : null;
+  const main = (action: string, words: string, done: string) => (
+    <RippleButton
+      className="care-action care-action-main"
+      disabled={acting !== null}
+      aria-busy={acting === action || undefined}
+      onClick={() => void act(action, done)}
+    >
+      <Check size={19} />
+      <b>{words}</b>
+    </RippleButton>
+  );
+  const actions = (step || asks || canMove || canCancel) && (
+    <div className="care-actions">
+      {step && main(step, t(`act.${step}`), t(`said.${step}`, { name: patient }))}
+      {asks && (
+        <>
+          {main("arrive", t("act.came"), t("said.arrive", { name: patient }))}
+          <RippleButton
+            className="care-action"
+            disabled={acting !== null}
+            aria-busy={acting === "no-show" || undefined}
+            onClick={() => void act("no-show", t("said.missed", { name: patient }))}
+          >
+            <b>{t("act.missed")}</b>
+          </RippleButton>
+        </>
       )}
-      {noShowDue && (
-        <div className="no-show-ask">
-          <p>
-            Still not checked in, {clock.time(appointment.endAt)} has passed. Did{" "}
-            {patientLabel === "Patient" ? "the patient" : patientLabel} come?
-          </p>
-          <div className="no-show-choices">
-            <button
-              type="button"
-              className="outline-button"
-              disabled={acting !== null}
-              onClick={() => act("arrive", `Arrival recorded for ${patientLabel}.`)}
-            >
-              They came
-            </button>
-            <button
-              type="button"
-              className="outline-danger"
-              disabled={acting !== null}
-              onClick={() => act("no-show", `${appointment.reference} recorded as a no-show.`)}
-            >
-              Mark no-show
-            </button>
-          </div>
-        </div>
-      )}
-      <Link className="outline-button visit-back" to={back}>
-        Back to the day
-      </Link>
       {canMove && (
-        <button
-          type="button"
-          className="outline-button"
-          onClick={() => setParams({ ...(date ? { date } : {}), move: "1" }, { replace: true })}
-        >
-          Move visit
-        </button>
+        <RippleButton className="care-action" onClick={() => dialog("move")}>
+          <b>{t("act.move")}</b>
+        </RippleButton>
       )}
       {canCancel && (
-        <button
-          type="button"
-          className="outline-danger"
-          onClick={() => setParams({ ...(date ? { date } : {}), cancel: "1" }, { replace: true })}
-        >
-          Cancel visit
-        </button>
+        <RippleButton className="care-action" onClick={() => dialog("cancel")}>
+          <b>{t("act.cancel")}</b>
+        </RippleButton>
       )}
     </div>
   );
 
-  return (
-    <div className="visit-page">
-      <div className="phone-bar">
-        <Link className="square-button" to={back} aria-label="Back to the day">
-          <ChevronLeft size={18} />
-        </Link>
-        <span>Appointment</span>
-      </div>
-      <Crumbs back={back} text={crumb} />
+  const at = (instant: string | Date) => `${dayShort(instant, lng)}, ${clock.time(instant)}`;
+  const whichDay = dayShort(appointment.startAt, lng);
+  const reminder = reminderAt(appointment);
+  const statement = (
+    <section className="care-next desk-next vp-now" aria-label={t("visit")}>
+      <p className="care-eyebrow">
+        {(clock.isoDate(appointment.startAt) === today() ? t("today", { day: whichDay }) : whichDay).toUpperCase()}
+      </p>
+      <h2>{patient}</h2>
+      <p className="care-who">
+        {t("when", { from: clock.time(appointment.startAt), to: clock.time(appointment.endAt), count: minutesOf(appointment) })}
+      </p>
+      <p className="care-where">
+        {[appointment.sessionId ? t("place", { place: appointment.position ?? "" }) : null, clinician, joined.type?.name]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      {over && (
+        <p className="care-reminder">
+          <Clock size={16} />
+          {t("unrecorded")} {asks && t("ask", { name: inSentence })}
+        </p>
+      )}
+      {actions}
+    </section>
+  );
 
-      <section className={`staff-hero staff-hero-${tone}`} aria-label="Visit">
-        <span className="hero-bloom" aria-hidden="true" />
-        <span className="hero-avatar" aria-hidden="true">
-          {initials(name.givenName, name.familyName) || "?"}
-        </span>
-        <div className="staff-hero-copy">
-          <span className="hero-tag">{label.toUpperCase()}</span>
-          <h1>{day.status === "loading" ? "Loading" : fullName(name)}</h1>
-          <p>
-            {[joined.type?.name ?? "Appointment", `${minutesOf(appointment)} minutes`, booked.replace(/^Booked/, "booked")].join(" · ")}
-          </p>
-        </div>
-        <dl className="visit-cells staff-hero-cells">
-          <div>
-            <dt>DATE</dt>
-            <dd>{clock.day(appointment.startAt)}</dd>
-          </div>
-          <div>
-            <dt>START</dt>
-            <dd>{clock.time(appointment.startAt)}</dd>
-          </div>
-          <div>
-            <dt>END</dt>
-            <dd>{clock.time(appointment.endAt)}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <div className="visit-page-cols">
-        <section className="glass visit-page-main" aria-labelledby="visit-facts">
-          {/* Side by side when the card is wide enough, stacked when it is not. */}
-          <div className="visit-page-body">
-            <div className="visit-page-part">
-              <h2 id="visit-facts">Appointment</h2>
-              <dl className="panel-facts visit-page-facts">
-                <div>
-                  <dt>Status</dt>
-                  <dd>
-                    <span className={`chip chip-${tone}`}>{label}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Reference</dt>
-                  <dd>{appointment.reference}</dd>
-                </div>
-                <div>
-                  <dt>Type</dt>
-                  <dd>{joined.type?.name ?? "Appointment"}</dd>
-                </div>
-                <div>
-                  <dt>Unit</dt>
-                  <dd>{joined.clinic?.name ?? "Not named"}</dd>
-                </div>
-                <div>
-                  <dt>Booked</dt>
-                  <dd>
-                    {clock.day(appointment.createdAt)}, {clock.time(appointment.createdAt)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Channel</dt>
-                  <dd>{appointment.channel ? (CHANNEL[appointment.channel] ?? appointment.channel) : "Not recorded"}</dd>
-                </div>
-                <FeeRecord appointmentId={appointment.appointmentId} state={appointment.state} />
-                <FeePayment appointmentId={appointment.appointmentId} />
-              </dl>
-            </div>
-            <div className="visit-page-part">
-              <h2>People</h2>
-              <div className="person-card">
-                <span className="person-avatar person-avatar-clinician" aria-hidden="true">
-                  {initials(joined.clinician?.givenName, joined.clinician?.familyName) || "?"}
-                </span>
-                <span className="person-text">
-                  <span className="person-name">{doctor(joined.clinician)}</span>
-                  <span className="person-sub">{[joined.clinician?.specialty, joined.clinic?.name].filter(Boolean).join(" · ")}</span>
-                </span>
-                {appointment.clinicianProfileId && (
-                  <Link
-                    className="person-link"
-                    to={`/console/week?date=${clock.isoDate(appointment.startAt)}${own ? "" : `&clinician=${appointment.clinicianProfileId}`}`}
-                  >
-                    {own ? "Your week" : "View schedule"}
-                  </Link>
-                )}
-              </div>
-              <div className="person-card">
-                <span className="person-avatar" aria-hidden="true">
-                  {initials(name.givenName, name.familyName) || "?"}
-                </span>
-                <span className="person-text">
-                  <span className="person-name">{fullName(name)}</span>
-                  <span className="person-sub">Patient · {appointment.reference}</span>
-                </span>
-              </div>
-            </div>
-            {joined.type?.intakeFormId && (
-              <div className="visit-page-part">
-                <h2>Before the visit</h2>
-                {own ? (
-                  <PatientAnswers appointmentId={appointment.appointmentId} />
-                ) : (
-                  <p className="before-private">
-                    <Lock size={13} />
-                    The patient's answers are read only by them and their clinician.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="glass visit-page-side" aria-labelledby="visit-activity">
-          <h2 id="visit-activity">Activity</h2>
-          <VisitHistory
-            appointmentId={appointment.appointmentId}
-            audience="staff"
-            className="timeline visit-page-timeline"
-            refresh={`${appointment.state}-${appointment.startAt}-${appointment.version}`}
-            fallback={
-              <>
-                <li>
-                  <span className="timeline-dot dot-done" aria-hidden="true">
-                    <CheckMark size={10} />
-                  </span>
-                  <span>
-                    <span className="timeline-title">{booked}</span>
-                    <span className="timeline-sub">
-                      {appointment.channel ? `${CHANNEL[appointment.channel] ?? appointment.channel} · ` : ""}
-                      {clock.day(appointment.createdAt)}, {clock.time(appointment.createdAt)}
-                    </span>
-                  </span>
-                </li>
-                {cancelled ? (
-                  <li>
-                    <span className="timeline-dot dot-red" aria-hidden="true">
-                      <Close size={10} />
-                    </span>
-                    <span>
-                      <span className="timeline-title">{label}</span>
-                      <span className="timeline-sub">The time was freed and the patient emailed</span>
-                    </span>
-                  </li>
-                ) : null}
-              </>
-            }
+  const details = (
+    <>
+      <dl className="desk-facts vp-facts">
+        <Fact label={t("facts.unit")}>{joined.clinic?.name ?? t("facts.unnamed")}</Fact>
+        {joined.type && <Fact label={t("facts.type")}>{joined.type.name}</Fact>}
+        <Fact label={t("facts.booked")}>{at(appointment.createdAt)}</Fact>
+        <Fact label={t("facts.by")}>{t(`by.${appointment.bookedByRole ?? "PATIENT"}`, { defaultValue: t("facts.unknown") })}</Fact>
+        <Fact label={t("facts.how")}>
+          {appointment.channel ? t(`channel.${appointment.channel}`, { defaultValue: appointment.channel }) : t("facts.unknown")}
+        </Fact>
+        {scheduled && !over && (
+          <Fact label={t("facts.reminder")}>
+            {!reminder ? t("reminder.none") : t(reminder.getTime() > Date.now() ? "reminder.at" : "reminder.due", { at: at(reminder) })}
+          </Fact>
+        )}
+        <FeeRecord appointmentId={appointment.appointmentId} state={state} />
+        <FeePayment appointmentId={appointment.appointmentId} />
+      </dl>
+      {clinician && (
+        <div className="vp-person">
+          <span className="unit-face" aria-hidden="true">
+            {initials(joined.clinician?.givenName, joined.clinician?.familyName) || "?"}
+          </span>
+          <span className="unit-doctor-name">
+            <b>{clinician}</b>
+            <span>{[joined.clinician?.specialty, joined.clinic?.name].filter(Boolean).join(" · ")}</span>
+          </span>
+          <Link
+            className="account-change"
+            to={`/console/week?date=${clock.isoDate(appointment.startAt)}${own ? "" : `&clinician=${appointment.clinicianProfileId}`}${
+              role === "TENANT_ADMIN" ? `&clinic=${appointment.clinicId}` : ""
+            }`}
           >
-            {!cancelled &&
-              (reminder ? (
-                <li>
-                  <span className="timeline-dot dot-amber-tint" aria-hidden="true">
-                    <Clock size={10} />
-                  </span>
-                  <span>
-                    <span className="timeline-title">SMS reminder</span>
-                    <span className="timeline-sub">
-                      {reminder.getTime() > Date.now()
-                        ? `Scheduled for ${clock.day(reminder)}, ${clock.time(reminder)} · 24h ahead`
-                        : `Was due ${clock.day(reminder)}, ${clock.time(reminder)} · nothing on record yet`}
-                    </span>
-                  </span>
-                </li>
-              ) : (
-                <li>
-                  <span className="timeline-dot dot-amber-tint" aria-hidden="true">
-                    <Bell size={10} />
-                  </span>
-                  <span>
-                    <span className="timeline-title">Confirmed by SMS</span>
-                    <span className="timeline-sub">Booked inside 24 hours, so no reminder</span>
-                  </span>
-                </li>
-              ))}
-          </VisitHistory>
-          {!phone && actions}
+            {t(own ? "person.yours" : "person.week")}
+          </Link>
+        </div>
+      )}
+      {joined.type?.intakeFormId && (
+        <section className="vp-answers" aria-labelledby="visit-answers">
+          <h2 id="visit-answers">{t("answers.title")}</h2>
+          {own ? (
+            <PatientAnswers appointmentId={appointment.appointmentId} />
+          ) : (
+            <p className="before-private">
+              <Lock size={14} />
+              {t("answers.private")}
+            </p>
+          )}
         </section>
+      )}
+    </>
+  );
+
+  const activity = (
+    <VisitHistory
+      appointmentId={appointment.appointmentId}
+      audience="staff"
+      className="vp-steps"
+      refresh={`${state}-${appointment.startAt}-${appointment.version}`}
+      fallback={
+        <>
+          <Step tone="dot-done" icon={<CheckMark size={11} />} title={t("history.BOOKED")}>
+            {at(appointment.createdAt)}
+          </Step>
+          {cancelled && (
+            <Step tone="dot-red" icon={<Close size={11} />} title={stateWords(state)}>
+              {t("history.freed")}
+            </Step>
+          )}
+        </>
+      }
+    >
+      {!cancelled && (
+        <Step
+          tone="dot-amber-tint"
+          icon={reminder ? <Clock size={11} /> : <Bell size={11} />}
+          title={t(reminder ? "reminder.title" : "reminder.confirmed")}
+        >
+          {!reminder ? t("reminder.none") : t(reminder.getTime() > Date.now() ? "reminder.at" : "reminder.due", { at: at(reminder) })}
+        </Step>
+      )}
+    </VisitHistory>
+  );
+
+  return (
+    <div className={root}>
+      {head(
+        t("title", { reference: appointment.reference }),
+        <span className={`desk-standing desk-standing-${tone}`} role="status">
+          {stateWords(state)}
+        </span>,
+      )}
+      {failed && <Notice tone="error">{failed}</Notice>}
+      <div className="vp-cols">
+        <div className="vp-main">
+          {statement}
+          {phone && (
+            <div className="desk-tabs" role="group" aria-label={t("tabs")}>
+              {(["details", "activity"] as const).map((which) => (
+                <RippleButton
+                  key={which}
+                  className={`desk-tab${tab === which ? " desk-tab-on" : ""}`}
+                  aria-pressed={tab === which}
+                  onClick={() => setTab(which)}
+                >
+                  {t(which)}
+                </RippleButton>
+              ))}
+            </div>
+          )}
+          {phone ? (tab === "details" ? details : activity) : details}
+        </div>
+        {!phone && (
+          <section className="vp-side" aria-labelledby="visit-activity">
+            <h2 id="visit-activity">{t("activity")}</h2>
+            {activity}
+          </section>
+        )}
       </div>
-      {phone && actions}
 
       {params.get("move") === "1" && canMove && (
         <MoveVisit
           appointment={appointment}
           type={joined.type}
-          who={{ givenName: name.givenName, familyName: name.familyName, label: patientLabel }}
+          who={{ givenName: name.givenName, familyName: name.familyName, label: patient }}
           withWhom={doctor(joined.clinician, "")}
           byStaff
-          onClose={() => setParams(date ? { date } : {}, { replace: true })}
+          onClose={() => dialog(null)}
           onMoved={(moved) => {
             setParams({ date: clock.isoDate(moved.startAt) }, { replace: true });
             setSaid(
-              `${moved.reference} moved to ${clock.day(moved.startAt)}, ${clock.time(moved.startAt)}. ${patientLabel} has been emailed.`,
+              t("said.moved", {
+                reference: moved.reference,
+                day: dayShort(moved.startAt, lng),
+                time: clock.time(moved.startAt),
+                name: patient,
+              }),
             );
             setFresh((n) => n + 1);
           }}
@@ -449,9 +418,9 @@ export function VisitPage() {
           patient={name}
           clinician={joined.clinician}
           type={joined.type}
-          onClose={() => setParams(date ? { date } : {}, { replace: true })}
+          onClose={() => dialog(null)}
           onCancelled={(message) => {
-            setParams(date ? { date } : {}, { replace: true });
+            dialog(null);
             setSaid(message);
             setFresh((n) => n + 1);
           }}
@@ -462,19 +431,28 @@ export function VisitPage() {
   );
 }
 
-function Crumbs({ back, text }: { back: string; text: string }) {
-  return (
-    <nav className="visit-crumbs" aria-label="Breadcrumb">
-      <Link className="square-button" to={back} aria-label="Back to the schedule">
-        <ArrowLeft size={16} />
-      </Link>
-      <span>{text}</span>
-    </nav>
-  );
-}
+const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div>
+    <dt>{label}</dt>
+    <dd>{children}</dd>
+  </div>
+);
+
+const Step = ({ tone, icon, title, children }: { tone: string; icon: ReactNode; title: string; children: ReactNode }) => (
+  <li>
+    <span className={`timeline-dot ${tone}`} aria-hidden="true">
+      {icon}
+    </span>
+    <span>
+      <span className="timeline-title">{title}</span>
+      <span className="timeline-sub">{children}</span>
+    </span>
+  </li>
+);
 
 /** The patient's intake answers, for the assigned clinician only (FR-PRV-10). */
 export function PatientAnswers({ appointmentId }: { appointmentId: string }) {
+  const { t } = useTranslation("visitPage");
   const [care, setCare] = useState<CareContext | null | "failed">(null);
   useEffect(() => {
     let live = true;
@@ -485,15 +463,15 @@ export function PatientAnswers({ appointmentId }: { appointmentId: string }) {
       live = false;
     };
   }, [appointmentId]);
-  if (care === null) return <LoadingPane label="Loading the answers" />;
-  if (care === "failed") return <p className="empty">The answers could not be read. Try again later.</p>;
-  if (!care.form || !care.answers) return <p className="empty">The patient has not answered the questions.</p>;
+  if (care === null) return <LoadingPane label={t("answers.loading")} />;
+  if (care === "failed") return <p className="empty">{t("answers.broken")}</p>;
+  if (!care.form || !care.answers) return <p className="empty">{t("answers.none")}</p>;
   return (
     <>
       <AnswerList form={care.form} answers={care.answers} />
       <p className="before-private">
         <Lock size={13} />
-        Only you and the patient read these. They are deleted 90 days after the visit.
+        {t("answers.yours")}
       </p>
     </>
   );

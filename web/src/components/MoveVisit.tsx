@@ -15,24 +15,16 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
 import { type Appointment, type AppointmentType, clock, initials } from "../patient/data";
+import { dayShort } from "../patient/homeText";
 import { Notice } from "./controls";
 import { Clock, Close } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { MOVE_REASONS, type Side, type VisitReason } from "./visitReasons";
 import { type Slot, WeekSlots } from "./WeekSlots";
-
-type MovedBy = "PATIENT" | "CLINIC";
-
-/** What the desk can say; every option names whose move it is, "Other" asks. */
-const REASONS: { label: string; by: MovedBy | null }[] = [
-  { label: "Patient asked to move it", by: "PATIENT" },
-  { label: "Clinician unavailable", by: "CLINIC" },
-  { label: "Double booking", by: "CLINIC" },
-  { label: "Unit schedule changed", by: "CLINIC" },
-  { label: "Other", by: null },
-];
 
 function sentence(text: string): string {
   const trimmed = text.trim();
@@ -58,10 +50,12 @@ export function MoveVisit({
   onClose: () => void;
   onMoved: (moved: Appointment) => void;
 }) {
+  const { t, i18n } = useTranslation("visitPage");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
   const [fresh, setFresh] = useState(0);
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [reason, setReason] = useState<(typeof REASONS)[number] | null>(null);
-  const [other, setOther] = useState<MovedBy | null>(null);
+  const [reason, setReason] = useState<VisitReason | null>(null);
+  const [other, setOther] = useState<Side | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -98,7 +92,7 @@ export function MoveVisit({
       });
       onMoved(moved);
     } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : "The visit could not be moved")} Nothing was changed.`);
+      setFailure(t("move.unchanged", { why: sentence(caught instanceof Error ? caught.message : t("move.failed")) }));
       setBusy(false);
       // The time may have been taken; read the week again.
       setFresh((n) => n + 1);
@@ -110,25 +104,21 @@ export function MoveVisit({
     <div className="scrim" onClick={() => !busy && onClose()}>
       <div
         ref={dialog}
-        className="dialog staff-dialog move-dialog"
+        className="dialog staff-dialog move-dialog vp-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="move-title"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="move-scroll">
-          <button type="button" className="icon-button dialog-close" aria-label="Close" onClick={onClose} disabled={busy}>
+          <button type="button" className="icon-button dialog-close" aria-label={t("move.close")} onClick={onClose} disabled={busy}>
             <Close size={16} />
           </button>
           <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
             <Clock size={22} />
           </span>
-          <h2 id="move-title">Move this visit</h2>
-          <p className="dialog-lede">
-            {byStaff
-              ? "The new time is held and the old one freed in one step. The patient is emailed the new time and their reminder moves with it."
-              : "Your reference stays the same. We hold the new time, free the old one, and move your reminder."}
-          </p>
+          <h2 id="move-title">{t("move.title")}</h2>
+          <p className="dialog-lede">{t(byStaff ? "move.ledeStaff" : "move.ledePatient")}</p>
           <div className="dialog-visit">
             <span className="clinician-avatar" style={{ background: "var(--gradient-primary)" }} aria-hidden="true">
               {initials(who.givenName, who.familyName) || "?"}
@@ -138,8 +128,8 @@ export function MoveVisit({
               <span className="who-sub">{[appointment.reference, withWhom, type?.name].filter(Boolean).join(" · ")}</span>
             </span>
             <span className="dialog-when">
-              <span>Booked for {clock.time(appointment.startAt)}</span>
-              <span>{clock.day(appointment.startAt)}</span>
+              <span>{t("move.bookedFor", { time: clock.time(appointment.startAt) })}</span>
+              <span>{dayShort(appointment.startAt, lng)}</span>
             </span>
           </div>
 
@@ -149,8 +139,8 @@ export function MoveVisit({
               typeId={typeId}
               slot={slot}
               onSlot={setSlot}
-              dayLabel="NEW DAY"
-              timeLabel="NEW TIME"
+              dayLabel={t("move.day")}
+              timeLabel={t("move.time")}
               fresh={fresh}
               onFailure={setFailure}
             />
@@ -158,10 +148,10 @@ export function MoveVisit({
             {byStaff && (
               <>
                 <p className="dialog-label" id="move-reason-label">
-                  REASON · RECORDED IN THE AUDIT LOG
+                  {t("reason.label")}
                 </p>
                 <div className="chips" role="radiogroup" aria-labelledby="move-reason-label">
-                  {REASONS.map((option) => (
+                  {MOVE_REASONS.map((option) => (
                     <button
                       key={option.label}
                       type="button"
@@ -170,13 +160,13 @@ export function MoveVisit({
                       className={`chip-choice${reason?.label === option.label ? " chip-on" : ""}`}
                       onClick={() => setReason(option)}
                     >
-                      {option.label}
+                      {t(`reason.${option.key}`)}
                     </button>
                   ))}
                 </div>
                 {reason?.by === null && (
-                  <div className="who-called" role="radiogroup" aria-label="Whose move is it">
-                    <span>Whose move is it?</span>
+                  <div className="who-called" role="radiogroup" aria-label={t("move.whoseLabel")}>
+                    <span>{t("move.whose")}</span>
                     <div className="segmented">
                       {(["PATIENT", "CLINIC"] as const).map((choice) => (
                         <button
@@ -187,7 +177,7 @@ export function MoveVisit({
                           className={`segment${other === choice ? " segment-on" : ""}`}
                           onClick={() => setOther(choice)}
                         >
-                          {choice === "PATIENT" ? "The patient's" : "The hospital's"}
+                          {t(choice === "PATIENT" ? "move.patient" : "move.hospital")}
                         </button>
                       ))}
                     </div>
@@ -199,8 +189,8 @@ export function MoveVisit({
             {(!byStaff || reason?.by === null) && (
               <textarea
                 className="dialog-text"
-                aria-label="Note"
-                placeholder={byStaff ? "Say why, in a few words. Kept with the move" : "Optional: tell the unit why"}
+                aria-label={t("reason.note")}
+                placeholder={t(byStaff ? "move.why" : "move.whyPatient")}
                 maxLength={400}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
@@ -212,11 +202,15 @@ export function MoveVisit({
         </div>
         <div className="dialog-actions move-actions">
           <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Keep the current time
+            {t("move.keep")}
           </button>
           <button type="submit" form="move-form" className="staff-primary" disabled={busy || !ready} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label="Moving" /> : null}
-            {busy ? "Moving" : slot ? `Move to ${clock.time(slot.startAt)}, ${clock.day(slot.startAt)}` : "Move visit"}
+            {busy ? <LoadingIndicator size={20} label={t("move.doing")} /> : null}
+            {busy
+              ? t("move.doing")
+              : slot
+                ? t("move.doTo", { time: clock.time(slot.startAt), day: dayShort(slot.startAt, lng) })
+                : t("move.do")}
           </button>
         </div>
       </div>

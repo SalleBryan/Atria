@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
+import "../i18n";
 import { VisitHistory, type VisitEvent } from "./VisitHistory";
 
 const api = vi.hoisted(() => vi.fn());

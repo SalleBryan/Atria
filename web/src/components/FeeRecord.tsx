@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
 
@@ -17,23 +18,12 @@ interface Entry {
   entitlement: "FULL" | "PARTIAL" | "NONE";
 }
 
-const OUTCOME: Record<string, string> = {
-  ATTENDED: "Attended",
-  CANCELLED_IN_WINDOW: "Cancelled in time",
-  CANCELLED_LATE: "Cancelled late",
-  NO_SHOW: "Did not come",
-  CLINIC_CANCELLED: "Cancelled by the hospital",
-};
-
-/**
- * What the outcome entitles the patient to back (data/ledger.py, FR-MSR-06),
- * said as the refund it is: "Entitlement: Full" read as nothing to a patient.
- */
-const REFUND: Record<Entry["entitlement"], string> = { FULL: "Full refund", PARTIAL: "Partial refund", NONE: "No refund" };
+const OUTCOMES = ["ATTENDED", "CANCELLED_IN_WINDOW", "CANCELLED_LATE", "NO_SHOW", "CLINIC_CANCELLED"];
 
 const CLOSED = ["COMPLETED", "AWAITING_FEEDBACK", "NO_SHOW", "PATIENT_CANCELLED", "CLINIC_CANCELLED"];
 
 export function FeeRecord({ appointmentId, state }: { appointmentId: string; state: string }) {
+  const { t } = useTranslation("visitPage");
   const [entry, setEntry] = useState<Entry | null>(null);
   const closed = CLOSED.includes(state);
   useEffect(() => {
@@ -50,18 +40,22 @@ export function FeeRecord({ appointmentId, state }: { appointmentId: string; sta
   return (
     <>
       <div>
-        <dt>Fee record</dt>
+        <dt>{t("fee.record")}</dt>
         <dd>
           {entry.amountMinor != null
             ? `${new Intl.NumberFormat("en-GB").format(entry.amountMinor)} ${entry.currency ?? "XAF"}`
-            : "No fee band"}
+            : t("fee.noBand")}
           {entry.practice ? `, ${entry.practice.toLowerCase()}` : ""}
         </dd>
       </div>
       <div>
-        <dt>Refund</dt>
+        <dt>{t("fee.refund")}</dt>
         <dd>
-          {REFUND[entry.entitlement]} · {OUTCOME[entry.outcome] ?? entry.outcome}. A record only; nothing is paid through Atria.
+          {/* The entitlement said as the refund it is: "Entitlement: Full" read as nothing to a patient (FR-MSR-06). */}
+          {t("fee.basis", {
+            refund: t(`fee.${entry.entitlement}`),
+            outcome: OUTCOMES.includes(entry.outcome) ? t(`fee.${entry.outcome}`) : entry.outcome,
+          })}
         </dd>
       </div>
     </>

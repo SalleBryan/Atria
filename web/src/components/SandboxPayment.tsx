@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
 import { startPolling } from "../api/network";
@@ -184,25 +185,26 @@ export function PayFee({ appointmentId, service }: { appointmentId: string; serv
 }
 
 export function FeePayment({ appointmentId }: { appointmentId: string }) {
+  const { t } = useTranslation("visitPage");
   const { payment, open, busy, failure, check } = usePayment(appointmentId);
   if (!payment || payment.amount == null || payment.amount <= 0) return null;
   const owed = money(payment.amount, payment.currency);
   const said = payment.paid
-    ? `Paid in full, ${owed} by mobile money${payment.payerPhone ? ` (${payment.payerPhone})` : ""}`
+    ? `${t("fee.paid", { amount: owed })}${payment.payerPhone ? ` (${payment.payerPhone})` : ""}`
     : open
-      ? "Waiting for the payer to approve"
-      : `Not paid, ${owed} owed`;
+      ? t("fee.waiting")
+      : t("fee.owed", { amount: owed });
   return (
     <div>
-      <dt>Fee payment</dt>
+      <dt>{t("fee.payment")}</dt>
       <dd>
         <span className={payment.paid ? "fee-paid" : undefined}>{said}</span>.{" "}
         {!payment.paid && (
           <button type="button" className="link-button" disabled={busy} onClick={() => void check()}>
-            {busy ? "Checking" : "Check again"}
+            {busy ? t("fee.checking") : t("fee.check")}
           </button>
         )}
-        {failure ? ` ${failure}` : null}
+        {failure ? ` ${t("fee.unread")}` : null}
       </dd>
     </div>
   );

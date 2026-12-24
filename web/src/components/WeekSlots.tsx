@@ -6,7 +6,7 @@
  * care uses, so what is offered is what the server would accept.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
@@ -38,6 +38,7 @@ export function WeekSlots({
   fresh = 0,
   onlyToday = false,
   onFailure,
+  none,
 }: {
   clinicianId: string;
   typeId: string;
@@ -50,6 +51,8 @@ export function WeekSlots({
   /** A walk-in: today only. */
   onlyToday?: boolean;
   onFailure?: (message: string) => void;
+  /** Said in place of the times when no day shown has one; given a way to turn to the next week. */
+  none?: (nextWeek: () => void) => ReactNode;
 }) {
   const { t, i18n } = useTranslation("visitPage");
   const lng = i18n.resolvedLanguage ?? i18n.language;
@@ -88,6 +91,8 @@ export function WeekSlots({
   }, [clinicianId, typeId, week, today, fresh]);
 
   const slots = day ? counts[day] : undefined;
+  const nextWeek = () => setWeekStart((start) => shift(start, WEEK));
+  const empty = !day && counts[week[0] as string] !== undefined;
 
   return (
     <>
@@ -104,12 +109,7 @@ export function WeekSlots({
             >
               <ChevronLeft size={16} />
             </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t("slots.next")}
-              onClick={() => setWeekStart((start) => shift(start, WEEK))}
-            >
+            <button type="button" className="icon-button" aria-label={t("slots.next")} onClick={nextWeek}>
               <ChevronRight size={16} />
             </button>
           </div>
@@ -148,8 +148,9 @@ export function WeekSlots({
         })}
       </div>
 
-      <p className="dialog-label">{timeLabel}</p>
-      <div className="slots move-slots" role="radiogroup" aria-label={t("slots.time")}>
+      {empty && none?.(nextWeek)}
+      {!(empty && none) && <p className="dialog-label">{timeLabel}</p>}
+      <div className="slots move-slots" role="radiogroup" aria-label={t("slots.time")} hidden={Boolean(empty && none)}>
         {slots?.map((option) => {
           const on = option.startAt === slot?.startAt;
           return (
@@ -166,8 +167,8 @@ export function WeekSlots({
           );
         })}
         {slots && !slots.length && <p className="empty">{t("slots.noneDay")}</p>}
-        {!slots && day && <LoadingPane className="compact" label={t("slots.finding")} />}
-        {!day && counts[week[0] as string] !== undefined && <p className="empty">{t(onlyToday ? "slots.noneToday" : "slots.noneWeek")}</p>}
+        {!slots && !empty && (day || none) && <LoadingPane className="compact" label={t("slots.finding")} />}
+        {empty && !none && <p className="empty">{t(onlyToday ? "slots.noneToday" : "slots.noneWeek")}</p>}
       </div>
     </>
   );

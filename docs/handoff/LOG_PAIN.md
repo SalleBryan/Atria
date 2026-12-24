@@ -228,3 +228,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/queue-desk`, web only. The page is redesigned and speaks French and Pidgin; no route, rule or permission changed. New on it: a search, tabs by where each patient is, a question before a session is closed, and which doctor is with whom in the doctor list.
 - The invite button now shows only when nobody is here, which is when the server allows it.
 - Checked: the full web set, 12 sizes, French on 5, every empty state, and that no other page's look changed. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.
+
+## 2026-12-24 pain lane: booking for a patient
+
+- Branch `feat/desk-booking`, web only. The page is redesigned and speaks French and Pidgin; no route, rule or permission changed. `WeekSlots` takes an optional `none`, which this page uses to say why a week is empty and turn to the next; the Move dialog and Requests look as before.
+- A booking whose answer was lost used to say "Nothing was booked", which was not known. It now says so and can be sent again safely.
+- Checked: the full web set, 12 sizes, French on 3, Pidgin on 1, and the empty and failed states. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.

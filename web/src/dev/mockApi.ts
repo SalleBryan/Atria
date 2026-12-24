@@ -313,6 +313,8 @@ interface MockSession {
  *     &queue=broken   the queue cannot be read
  */
 const queueShown = new URLSearchParams(window.location.search).get("queue");
+/** Booking for a patient, as it looks on a bad day: ?book=full | nodoctors | broken. */
+const bookShown = new URLSearchParams(window.location.search).get("book");
 const opdSessions: MockSession[] = [];
 for (let d = queueShown === "none" ? 1 : 0; d < (queueShown === "closed" ? 0 : 7); d += 1) {
   const date = new Date(Date.now() + OFFSET_MS + d * DAY_MS).toISOString().slice(0, 10);
@@ -826,7 +828,10 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     if (fresh && path === "/admin/settings")
       return json(200, { ...settingsOverview(), clinics: [], appointmentTypes: [], feeBands: [], intakeForms: [] });
   }
-  if (method === "GET" && path === "/clinicians") return json(200, { clinicians, count: clinicians.length });
+  if (method === "GET" && path === "/clinicians") {
+    const shown = bookShown === "nodoctors" ? [] : clinicians;
+    return json(200, { clinicians: shown, count: shown.length });
+  }
   if (method === "GET" && path === "/clinics") return json(200, { clinics, count: clinics.length });
   if (method === "GET" && path === "/appointment-types") {
     const withForms = types.map((t) => ({
@@ -899,8 +904,10 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const to = url.searchParams.get("to") ?? from;
     const typeId = url.searchParams.get("typeId") ?? "";
     const days: Record<string, unknown> = {};
+    if (bookShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);
     for (let date = from; date <= to; date = clinicDate(new Date(Date.parse(`${date}T12:00:00Z`) + DAY_MS))) {
-      days[date] = freeStarts(slots[1] as string, date, typeId);
+      const full = bookShown === "full" && date < clinicDate(new Date(Date.now() + 7 * DAY_MS));
+      days[date] = full ? [] : freeStarts(slots[1] as string, date, typeId);
     }
     return json(200, { clinicianProfileId: slots[1], from, to, appointmentTypeId: typeId, gridUnitMinutes: GRID, days }, 260);
   }

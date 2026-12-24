@@ -1,0 +1,102 @@
+{
+  "title": "Book for a patient",
+  "loading": "Loading the doctors",
+  "broken": "The doctors could not be loaded",
+  "change": "Change",
+  "fee": "Fee {{fee}}",
+  "step": {
+    "of": "Step {{step}} of {{steps}}",
+    "who": "Patient",
+    "how": "How they reached you",
+    "with": "Doctor and visit",
+    "when": "Day and time"
+  },
+  "who": {
+    "loading": "Finding the patient",
+    "another": "Choose another patient",
+    "find": "Find the patient first",
+    "findBody": "Search the register by name, mobile or patient number.",
+    "gone": "That patient is not on the register. Search for them here.",
+    "broken": "The patient could not be loaded. Search for them here."
+  },
+  "how": {
+    "PHONE": {
+      "name": "Phone",
+      "hint": "They called. Note the number to call back on."
+    },
+    "WALK_IN": {
+      "name": "Walk-in",
+      "hint": "They are at the desk. Booked for today."
+    },
+    "REFERRAL": {
+      "name": "Referral",
+      "hint": "Sent by another facility. Specialist visits and procedures only."
+    },
+    "callback": "Number to call back on",
+    "facility": "Referring facility",
+    "referrer": "Referring clinician, if named",
+    "note": "What they are referred for",
+    "wrong": {
+      "callback": "Enter a number to call back on, such as 6 70 00 00 00.",
+      "facility": "Enter the facility that sent them."
+    }
+  },
+  "with": {
+    "doctor": "Doctor",
+    "choose": "Choose a doctor",
+    "find": "Name or specialty",
+    "list": "Doctors",
+    "noun": "doctors",
+    "you": "{{name}} (you)",
+    "another": "Choose another doctor",
+    "type": "Visit type",
+    "noMatch": "No doctor matches \"{{words}}\"",
+    "noMatchBody": "Check the spelling, or search by specialty.",
+    "all": "Show every doctor",
+    "noTypes": "Nothing to book this way",
+    "noTypesReferral": "A referral is for a specialist visit or a procedure, and this unit offers neither.",
+    "noTypesBody": "An administrator chooses the visits a unit offers in Settings."
+  },
+  "when": {
+    "day": "Day",
+    "time": "Time",
+    "first": "Free times show here",
+    "firstBody": "Choose a doctor and a visit type to see them.",
+    "broken": "Free times could not be loaded",
+    "noneToday": "No free time left today",
+    "noneTodayBody": "{{name}} is full or not working for the rest of today.",
+    "noneWeek": "No free time this week",
+    "noneWeekBody": "{{name}} is full or not working on these days.",
+    "other": "Choose another doctor",
+    "next": "See the next week"
+  },
+  "need": {
+    "patient": "Search for them in the register.",
+    "callback": "Add the number to call back on.",
+    "facility": "Add the facility that referred them.",
+    "doctor": "Choose a doctor.",
+    "type": "Choose a visit type.",
+    "time": "Choose a day and time."
+  },
+  "dock": {
+    "label": "This booking",
+    "nobody": "Who is it for?",
+    "book": "Book visit",
+    "booking": "Booking",
+    "booked": "Booked"
+  },
+  "said": "Booked {{reference}} for {{name}}.",
+  "failed": "The visit could not be booked.",
+  "nothing": "Nothing was booked.",
+  "queueOnly": {
+    "title": "Your patients come through the queue",
+    "body": "Add them to today's queue. To send someone to a specialist, give them a referral and a receptionist books the visit.",
+    "do": "Open the queue"
+  },
+  "noDoctors": {
+    "title": "No doctors to book with yet",
+    "body": "Doctors of your unit appear here once an administrator adds them.",
+    "do": "Back to the schedule"
+  },
+  "unsure": "The connection dropped, so the visit may or may not be booked. Press Book visit again: it cannot be booked twice."
+}

@@ -1,0 +1,103 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Book for patient",
+  "loading": "We di load doctor dem",
+  "broken": "Doctor dem no fit load",
+  "change": "Change",
+  "fee": "Fee {{fee}}",
+  "step": {
+    "of": "Step {{step}} for {{steps}}",
+    "who": "Patient",
+    "how": "How dem reach you",
+    "with": "Doctor and visit",
+    "when": "Day and time"
+  },
+  "who": {
+    "loading": "We di find the patient",
+    "another": "Choose another patient",
+    "find": "Find the patient first",
+    "findBody": "Search with name, phone or patient number.",
+    "gone": "That patient no dey for register. Search for here.",
+    "broken": "The patient no fit load. Search for here."
+  },
+  "how": {
+    "PHONE": {
+      "name": "Phone",
+      "hint": "Dem call. Write the number for call back."
+    },
+    "WALK_IN": {
+      "name": "Walk-in",
+      "hint": "Dem dey for desk. Book for today."
+    },
+    "REFERRAL": {
+      "name": "Referral",
+      "hint": "Another hospital send dem. Na only specialist visit and procedure."
+    },
+    "callback": "Number for call back",
+    "facility": "Hospital wey send dem",
+    "referrer": "Doctor wey send dem, if e dey",
+    "note": "Why dem send dem",
+    "wrong": {
+      "callback": "Put number for call back, like 6 70 00 00 00.",
+      "facility": "Put the hospital wey send dem."
+    }
+  },
+  "with": {
+    "doctor": "Doctor",
+    "choose": "Choose doctor",
+    "find": "Name or specialty",
+    "list": "Doctor dem",
+    "noun": "doctors",
+    "you": "{{name}} (you)",
+    "another": "Choose another doctor",
+    "type": "Kind visit",
+    "noMatch": "No doctor match \"{{words}}\"",
+    "noMatchBody": "Check the spelling, or search with specialty.",
+    "all": "Show all doctor",
+    "noTypes": "Nothing dey for book this way",
+    "noTypesReferral": "Referral na for specialist visit or procedure, and this unit no get dem.",
+    "noTypesBody": "Na administrator di choose visit for unit inside Settings."
+  },
+  "when": {
+    "day": "Day",
+    "time": "Time",
+    "first": "Free time go show for here",
+    "firstBody": "Choose doctor and kind visit for see dem.",
+    "broken": "Free time no fit load",
+    "noneToday": "No free time again today",
+    "noneTodayBody": "{{name}} don full or no di work again today.",
+    "noneWeek": "No free time this week",
+    "noneWeekBody": "{{name}} don full or no di work these days.",
+    "other": "Choose another doctor",
+    "next": "See next week"
+  },
+  "need": {
+    "patient": "Search dem for register.",
+    "callback": "Add number for call back.",
+    "facility": "Add hospital wey send dem.",
+    "doctor": "Choose doctor.",
+    "type": "Choose kind visit.",
+    "time": "Choose day and time."
+  },
+  "dock": {
+    "label": "This booking",
+    "nobody": "Na for who?",
+    "book": "Book visit",
+    "booking": "We di book",
+    "booked": "E don book"
+  },
+  "said": "We don book {{reference}} for {{name}}.",
+  "failed": "The visit no fit book.",
+  "nothing": "Nothing no book.",
+  "queueOnly": {
+    "title": "Your patient dem di pass for queue",
+    "body": "Add dem for today queue. For send person go specialist, give referral and receptionist go book the visit.",
+    "do": "Open queue"
+  },
+  "noDoctors": {
+    "title": "No doctor dey yet",
+    "body": "Doctor dem for your unit go show for here when administrator add dem.",
+    "do": "Go back for schedule"
+  },
+  "unsure": "Network cut, so we no sure say e don book. Press Book visit again: e no fit book two time."
+}

@@ -449,15 +449,6 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
   font-size: 14px;
   color: var(--ink-muted);
 }
-.accounts-new {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  align-self: center;
-  padding: 0 22px;
-}
 .accounts-card {
   display: flex;
   flex: 1;
@@ -823,9 +814,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 
 @media (max-width: 767px) {
-  .accounts-new {
-    width: 100%;
-  }
   .sheet {
     max-height: calc(100dvh - 32px);
     border-radius: 26px;
@@ -965,9 +953,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   min-height: 0;
 }
 /* A general practitioner's booking screen holds only the way to the queue. */
-.book-page > .accounts-new {
-  align-self: flex-start;
-}
 .availability-card {
   display: flex;
   flex-direction: column;
@@ -1176,13 +1161,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   margin: 0;
   padding-bottom: 0;
 }
-.settings-label {
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
 .settings-grow {
   flex: 1;
   min-width: 0;
@@ -1234,77 +1212,8 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 
 /* Booking for a patient (BookForPatient.tsx). */
-.book-cols {
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-}
-.book-patient {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 18px;
-  background: #ffffff;
-}
-.book-patient .account-text {
-  flex: 1;
-}
-.book-results {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 /* The results sit in the page, not in a menu, so the button gets the menu's
    reset here: no browser border, fill or centred text. */
-.book-results .suggest-item {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-}
-.book-results .suggest-item:hover,
-.book-results .suggest-item:focus-visible {
-  background: rgba(47, 107, 228, 0.08);
-  outline: none;
-}
-.book-new {
-  align-self: flex-start;
-  padding: 0 16px;
-  height: 40px;
-}
-.book-picker {
-  width: 100%;
-}
-.book-when {
-  gap: 10px;
-}
-.book-dock {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: auto;
-  padding: 14px 16px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 20px;
-  background: #ffffff;
-}
-.book-dock .account-text {
-  flex: 1;
-}
-.book-dock .staff-primary {
-  display: inline-flex;
-  gap: 8px;
-  height: 48px;
-  padding: 0 22px;
-}
-.book-back {
-  display: none;
-}
 
 /* The roster (Roster.tsx). */
 .accounts-head.roster-head,
@@ -1362,12 +1271,8 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   }
 }
 @media (max-width: 767px) {
-  .roster-page,
-  .book-page {
+  .roster-page {
     height: auto;
-  }
-  .book-cols {
-    grid-template-columns: minmax(0, 1fr);
   }
   /* The clinician, then whether they are on shift and their hours, then the
      day's load: a phone showed only the load (audit 2026-10-05). */
@@ -1390,10 +1295,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   .account-row.roster-row > .roster-load {
     grid-column: 1 / -1;
     grid-row: 3;
-  }
-  .book-dock {
-    flex-direction: column;
-    align-items: stretch;
   }
 }
 

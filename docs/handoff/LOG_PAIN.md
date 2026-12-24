@@ -217,3 +217,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - A link to one unit or day now opens it even as the first page of a session; it used to go to the overview.
 - The dashboard no longer tells an administrator to move or cancel visits, which their role may not do: it says to ask the unit.
 - Checked: the full web set, 12 sizes, a hospital with no unit, a unit with no doctor, a failed reading. Not checked: the real hospital's data, a screen reader, a native reading of the French and Pidgin.
+
+## 2026-12-24 (the administrator's other pages)
+- Merged by four sessions working at once: week and visit (PR 65), messages and audit log (PR 66), settings, unit set-up and reports (PR 67), patients and staff accounts (PR 68). Each has its own style sheet and translations.
+- Branch `feat/admin-pages-tidy`: about 3,300 lines of styles these pages no longer use are gone from `staff.css` and `tiers.css`, and the visit page's card is no taller than its words.
+- Not verified: real hospital data, a real phone, a screen reader, and the French and Pidgin wording.

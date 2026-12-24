@@ -1,8 +1,8 @@
 /**
  * What the day pages of the console share: reading the day and recording on
  * it, the day tiles, the card of one visit, the blue statement, and its facts.
- * The front desk (FrontDesk.tsx), the doctor (DoctorDay.tsx) and the unit's manager (UnitBoard.tsx)
- * build on them.
+ * The front desk (FrontDesk.tsx), the doctor (DoctorDay.tsx), the unit's manager
+ * (UnitBoard.tsx) and the administrator (HospitalDay.tsx) build on them.
  */
 
 import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -359,6 +359,8 @@ export function DayHead({
   query,
   onQuery: setQuery,
   onClinician,
+  reading = false,
+  children,
 }: {
   me: Me;
   phone: boolean;
@@ -369,12 +371,16 @@ export function DayHead({
   query: string;
   onQuery: (words: string) => void;
   onClinician: (id: string) => void;
+  /** The reader books nothing and calls nobody, so neither is offered. */
+  reading?: boolean;
+  /** More to choose from, beside the day. */
+  children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation("desk");
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const { state: directory } = useStaffData();
   const data = directory.status === "ready" ? directory.data : undefined;
-  const queue = runsQueue(data?.types ?? [], me.clinicId);
+  const queue = !reading && runsQueue(data?.types ?? [], me.clinicId);
   const isToday = date === today();
   const [searching, setSearching] = useState(false);
   const top = useRef<HTMLElement>(null);
@@ -395,7 +401,7 @@ export function DayHead({
           label: t("search.clinicians"),
           icon: User,
           items: (data?.clinicians ?? [])
-            .filter((c) => c.clinicId === me.clinicId)
+            .filter((c) => !me.clinicId || c.clinicId === me.clinicId)
             .map((c) => ({
               id: c.clinicianProfileId,
               label: doctor(c),
@@ -418,7 +424,10 @@ export function DayHead({
   );
   const pickDay = <DatePickerMenu value={date} label={t("day.pick")} buttonClass="icon-button" align="end" onChange={onPick} />;
   const toWeek = (
-    <Link className="desk-week" to={`/console/week?date=${date}${clinician ? `&clinician=${clinician}` : ""}`}>
+    <Link
+      className="desk-week"
+      to={`/console/week?date=${date}${reading && me.clinicId ? `&clinic=${me.clinicId}` : ""}${clinician ? `&clinician=${clinician}` : ""}`}
+    >
       {t("week")}
     </Link>
   );
@@ -451,10 +460,12 @@ export function DayHead({
                 <RippleButton className="icon-button" aria-label={t("search.open")} onClick={() => setSearching(true)}>
                   <Search size={21} />
                 </RippleButton>
-                <Link className="desk-book" to="/console/book" aria-label={t("book")}>
-                  <Plus size={18} />
-                  {t("bookShort")}
-                </Link>
+                {!reading && (
+                  <Link className="desk-book" to="/console/book" aria-label={t("book")}>
+                    <Plus size={18} />
+                    {t("bookShort")}
+                  </Link>
+                )}
               </>
             )}
           </header>
@@ -471,16 +482,19 @@ export function DayHead({
           {backToToday}
           {pickDay}
           {toWeek}
+          {children}
           {search}
           {queue && (
             <Link className="desk-queue" to="/console/queue">
               {t("queue")}
             </Link>
           )}
-          <Link className="desk-book" to="/console/book">
-            <Plus size={19} />
-            {t("book")}
-          </Link>
+          {!reading && (
+            <Link className="desk-book" to="/console/book">
+              <Plus size={19} />
+              {t("book")}
+            </Link>
+          )}
         </header>
       )}
       <Days date={date} lng={lng} swipe={phone} onPick={onPick} />

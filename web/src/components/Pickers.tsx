@@ -12,7 +12,7 @@
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { clock } from "../patient/data";
+import { useCalendarWords } from "./calendarWords";
 import { useMenu } from "./FilterMenu";
 import { Calendar, ChevronLeft, ChevronRight, Search } from "./icons";
 
@@ -176,8 +176,6 @@ export function halfHours(from = 6, to = 22): PickerOption[] {
   return times;
 }
 
-const WEEK_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
-
 function noon(date: string) {
   return new Date(`${date}T12:00:00Z`);
 }
@@ -199,6 +197,7 @@ export function DatePicker({
   onChange: (date: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { t, months, letters, short, long } = useCalendarWords();
   const [month, setMonth] = useState(value.slice(0, 7));
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -220,14 +219,14 @@ export function DatePicker({
         className="picker-field"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${label}: ${clock.long(noon(value))}`}
+        aria-label={`${label}: ${long(noon(value))}`}
         onClick={() => {
           setMonth(value.slice(0, 7));
           setOpen((shown) => !shown);
         }}
       >
         <Calendar size={15} />
-        <span className="picker-value">{clock.day(noon(value))}</span>
+        <span className="picker-value">{short(noon(value))}</span>
         <Chevron />
       </button>
       {open &&
@@ -239,19 +238,21 @@ export function DatePicker({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label="Previous month"
+                  aria-label={t("calendar.previousMonth")}
                   disabled={month <= min.slice(0, 7)}
                   onClick={() => shift(-1)}
                 >
                   <ChevronLeft size={16} />
                 </button>
-                <span>{new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(first)}</span>
-                <button type="button" className="icon-button" aria-label="Next month" onClick={() => shift(1)}>
+                <span>
+                  {months[first.getUTCMonth()]} {first.getUTCFullYear()}
+                </span>
+                <button type="button" className="icon-button" aria-label={t("calendar.nextMonth")} onClick={() => shift(1)}>
                   <ChevronRight size={16} />
                 </button>
               </div>
               <div className="date-picker-grid" role="grid">
-                {WEEK_LETTERS.map((letter, i) => (
+                {letters.map((letter, i) => (
                   <span key={`h-${i}`} className="date-picker-weekday" aria-hidden="true">
                     {letter}
                   </span>
@@ -264,7 +265,7 @@ export function DatePicker({
                       className={`date-picker-day${date === value ? " date-picker-on" : ""}${date === iso(new Date(Date.now())) ? " date-picker-today" : ""}`}
                       disabled={date < min}
                       aria-pressed={date === value}
-                      aria-label={clock.long(noon(date))}
+                      aria-label={long(noon(date))}
                       onClick={() => {
                         onChange(date);
                         close();

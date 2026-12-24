@@ -2,12 +2,34 @@
   "_review": "NEEDS NATIVE SPEAKER REVIEW",
   "language": "Language",
   "close": "Close",
-  "languages": { "en": "English", "fr": "Français", "pcm": "Pidgin" },
+  "languages": {
+    "en": "English",
+    "fr": "Français",
+    "pcm": "Pidgin"
+  },
   "pager": {
     "page": "Page {{page}} for {{pages}}",
     "previous": "Page before",
     "next": "Next page",
     "range": "{{first}} to {{last}} for {{total}}"
   },
-  "filters": { "close": "Close filter dem", "clear": "Clear all" }
+  "filters": {
+    "close": "Close filter dem",
+    "clear": "Clear all"
+  },
+  "dismiss": "Close am",
+  "calendar": {
+    "day": "Choose date",
+    "open": "Choose date for calendar",
+    "year": "Choose year",
+    "month": "Choose month",
+    "previousMonth": "Month before",
+    "nextMonth": "Next month",
+    "previousYear": "Year before",
+    "nextYear": "Next year",
+    "earlier": "Years before",
+    "later": "Years after",
+    "today": "Today",
+    "close": "Close"
+  }
 }

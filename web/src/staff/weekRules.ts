@@ -20,7 +20,7 @@ export function toMinutes(hhmm: string): number {
 export const minuteOfDay = (instant: string | Date) => toMinutes(clock.time(instant));
 
 /** Monday is 0, as the units' opening hours are kept. */
-const weekdayOf = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
+export const weekdayOf = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
 
 /** Monday to Saturday, and Sunday when a unit opens on it, someone is booked on it or it was asked for. */
 export function daysOf(monday: string, visits: readonly Appointment[], units: readonly Clinic[], asked: string): string[] {

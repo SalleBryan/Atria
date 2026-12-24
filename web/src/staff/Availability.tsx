@@ -1,440 +1,859 @@
 /**
- * A clinician's working hours and time off (FR-DIR-03 to FR-DIR-05, FR-STF-10).
+ * A clinician's working week and time off (FR-DIR-03 to FR-DIR-05, FR-STF-10).
  *
- * There is no frame for it; it extends the staff console's Rev A look: two
- * glass cards, the week on the left and time off on the right. What a role
- * may do decides what is offered, from the same matrix the API enforces:
+ * What a role may do decides what is offered, from the same matrix the API
+ * enforces:
  *
  *   a clinician     their own hours, blocks and leave, and marking themselves unavailable
  *   a unit manager  the same for every clinician in the unit
  *   the front desk  reads it, and marks a clinician unavailable
  *
- * Blocking time a visit already holds is refused by the API, and the reason
- * is shown; leave and "unavailable" disrupt the visits inside instead, and the
- * page says how many patients were asked to choose a new time.
+ * Each day is a card, drawn to the same hours as the others. Changes wait in a
+ * bar until they are saved, and are kept while another clinician is looked at.
+ * Blocking time a visit already holds is refused by the API, and the reason is
+ * shown with the way to that day; leave and "unavailable" disrupt the visits
+ * inside instead, and the page says how many patients were asked to choose a
+ * new time. The rules are in availabilityView.ts and tested.
  */
 
-import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
-import { api } from "../api/client";
+import { api, ApiError, type Me } from "../api/client";
 import { useSession } from "../auth/session";
-import { Checkbox, Notice } from "../components/controls";
-import { Clock, Close, Plus } from "../components/icons";
-import { DatePicker, SelectMenu } from "../components/Pickers";
-import { daysOf, type Hours, timeOptions, type Week, weekFrom, WeekHours } from "../components/WeekHours";
+import { Checkbox, Notice, RippleButton } from "../components/controls";
+import { EmptyState } from "../components/EmptyState";
+import { Calendar, Check, ChevronRight, Clock, Plus, Pulse, Stethoscope } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
-import { MATRIX } from "../generated/permissions";
+import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
+import { DatePicker, SelectMenu } from "../components/Pickers";
+import { daysOf, timeOptions, type Week, weekFrom } from "../components/WeekHours";
+import { useTier } from "../layout/fit";
 import { clock, initials } from "../patient/data";
-import { doctor, roleOf, useStaffData } from "./data";
-import { sentence } from "./labels";
+import { dayShort } from "../patient/homeText";
+import {
+  type Availability as Found,
+  changedDays,
+  daysBetween,
+  hoursInForce,
+  inOrder,
+  isNow,
+  type Kind,
+  KIND_TONE,
+  MAX_LEAVE_DAYS,
+  type TimeOff,
+  todayOf,
+  totalOf,
+  wrongWith,
+} from "./availabilityView";
+import { can, doctor, noonOf, roleOf, today, useStaffData } from "./data";
+import { Broken, Go, reasonOf, Sheet, useTouched } from "./people";
+import { placeOf } from "./rosterView";
+import { Switch } from "./settingsParts";
 import { Snackbar } from "./Snackbar";
+import { useLive } from "./useLive";
+import { toMinutes, weekdayOf } from "./weekRules";
 
-interface TimeOff {
-  groupId: string;
-  kind: "BLOCK" | "LEAVE" | "UNAVAILABLE";
-  from: string;
-  to: string;
-  startTime: string | null;
-  endTime: string | null;
-  reason: string | null;
-}
-
-interface Availability {
-  clinicianProfileId: string;
-  usesUnitHours: boolean;
-  hours: Hours;
-  unitHours: Hours;
-  timeOff: TimeOff[];
-}
-
-const KIND: Record<TimeOff["kind"], { label: string; tone: string; hint: string }> = {
-  BLOCK: { label: "Blocked", tone: "neutral", hint: "Free time taken out of booking. Refused where a visit is booked." },
-  LEAVE: { label: "Leave", tone: "awaiting", hint: "Whole days. Visits inside are disrupted and each patient asked to choose again." },
-  UNAVAILABLE: { label: "Unavailable", tone: "cancelled", hint: "Visits inside are disrupted and each patient asked to choose again." },
-};
-
-const can = (role: string, permission: keyof typeof MATRIX) => (MATRIX[permission] as Record<string, string>)[role] !== "none";
-
-function when(item: TimeOff): string {
-  const days =
-    item.from === item.to
-      ? clock.day(`${item.from}T12:00:00Z`)
-      : `${clock.day(`${item.from}T12:00:00Z`)} to ${clock.day(`${item.to}T12:00:00Z`)}`;
-  return item.startTime ? `${days}, ${item.startTime} to ${item.endTime}` : `${days}, all day`;
-}
+/** What the days are drawn to when nobody works at all. */
+const PLAIN_DAY = { from: 7 * 60, to: 17 * 60 };
+/** The most the API keeps of a reason (core/booking.py::require_reason). */
+const REASON_MAX = 500;
 
 export function Availability() {
-  const { state: session } = useSession();
+  const { state } = useSession();
+  if (state.status !== "signed-in") return null;
+  if (roleOf(state.me) === "TENANT_ADMIN") return <Navigate to="/console" replace />;
+  return <UnitAvailability me={state.me} />;
+}
+
+/** The weekdays' names, Monday first, as the API counts them. */
+function useWeekdays(): string[] {
+  const { t, i18n } = useTranslation("settings");
+  return t("weekdays", { returnObjects: true, lng: i18n.language }) as unknown as string[];
+}
+
+function useWords() {
+  const { t, i18n } = useTranslation("availability");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const day = (date: string) => (date === today() ? t("off.today") : dayShort(noonOf(date), lng));
+  return {
+    spell: (minutes: number) =>
+      minutes % 60
+        ? t("time.both", { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, "0") })
+        : t("time.hours", { h: minutes / 60 }),
+    dates: (off: TimeOff) => (off.from === off.to ? day(off.from) : t("off.range", { from: day(off.from), to: day(off.to) })),
+    times: (off: TimeOff) => (off.startTime ? t("off.part", { from: off.startTime, to: off.endTime }) : t("off.allDay")),
+  };
+}
+
+function UnitAvailability({ me }: { me: Me }) {
+  const { t } = useTranslation(["availability", "settings"]);
   const { state: directory } = useStaffData();
-  const me = session.status === "signed-in" ? session.me : undefined;
-  const role = me ? roleOf(me) : "RECEPTIONIST";
+  const phone = useTier() === "mobile";
+  const [params, setParams] = useSearchParams();
+  const role = roleOf(me);
+  const own = role === "CLINICIAN";
   const writes = can(role, "availability.write");
   const disrupts = can(role, "session.disrupt");
+  const go = (changes: Record<string, string | null>) =>
+    setParams(
+      (was) => {
+        const next = new URLSearchParams(was);
+        for (const [name, value] of Object.entries(changes)) {
+          if (value === null) next.delete(name);
+          else next.set(name, value);
+        }
+        return next;
+      },
+      { replace: true },
+    );
 
-  const colleagues = useMemo(
-    () =>
-      directory.status === "ready"
-        ? directory.data.clinicians.filter((c) =>
-            role === "CLINICIAN" ? c.clinicianProfileId === me?.staffId : c.clinicId === me?.clinicId,
-          )
-        : [],
-    [directory, role, me?.staffId, me?.clinicId],
-  );
-  const [chosen, setChosen] = useState<string | null>(null);
-  const clinicianId = chosen ?? (role === "CLINICIAN" ? (me?.staffId ?? null) : (colleagues[0]?.clinicianProfileId ?? null));
-  const clinician = colleagues.find((c) => c.clinicianProfileId === clinicianId);
+  const all = directory.status === "ready" ? directory.data.clinicians : [];
+  const colleagues = all
+    .filter((c) => (own ? c.clinicianProfileId === me.staffId : c.clinicId === me.clinicId))
+    .sort((a, b) => doctor(a).localeCompare(doctor(b)));
+  const clinician = colleagues.find((c) => c.clinicianProfileId === params.get("clinician")) ?? colleagues[0];
+  const id = own ? (me.staffId ?? null) : (clinician?.clinicianProfileId ?? null);
+  const { live, again } = useLive<Found>(id ? `/clinicians/${encodeURIComponent(id)}/availability` : null);
+  const found = live.status === "ready" ? live.data : null;
 
-  const [found, setFound] = useState<Availability | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [fresh, setFresh] = useState(0);
+  // A week being changed, by clinician: looking at a colleague does not lose it.
+  const [drafts, setDrafts] = useState<Record<string, Week>>({});
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [taking, setTaking] = useState(false);
+  const [giving, setGiving] = useState<TimeOff | null>(null);
+  const [following, setFollowing] = useState(false);
 
-  useEffect(() => {
-    if (!clinicianId) return;
-    let live = true;
-    setFound(null);
-    api<Availability>(`/clinicians/${encodeURIComponent(clinicianId)}/availability`)
-      .then((data) => live && setFound(data))
-      .catch(() => live && setFailed("Availability could not be loaded. Check your connection and try again."));
-    return () => {
-      live = false;
-    };
-  }, [clinicianId, fresh]);
+  const saved = found ? weekFrom(hoursInForce(found)) : null;
+  const draft = id ? drafts[id] : undefined;
+  const week = draft ?? saved;
+  const changed = saved && draft ? changedDays(saved, draft) : [];
+  const wrong = draft ? wrongWith(draft) : null;
+  const change = (next: Week | null) => {
+    if (!id) return;
+    setRefused(null);
+    setDrafts(({ [id]: _was, ...rest }) => (next ? { ...rest, [id]: next } : rest));
+  };
 
-  async function giveBack(item: TimeOff) {
+  const name = clinician ? doctor(clinician) : t("them");
+  const names = useWeekdays();
+  const wrongText = wrong && (wrong.kind === "none" ? t("wrong.none") : t("wrong.backwards", { day: names[Number(wrong.day)] }));
+
+  async function put(days: Record<string, unknown>, done: string) {
+    if (!id) return;
+    setBusy(true);
+    setRefused(null);
     try {
-      await api(`/clinicians/${encodeURIComponent(clinicianId ?? "")}/time-off/${encodeURIComponent(item.groupId)}`, { method: "DELETE" });
-      setSaid(`${KIND[item.kind].label} time given back. It can be booked again.`);
-      setFresh((n) => n + 1);
+      await api(`/clinicians/${encodeURIComponent(id)}/hours`, { method: "PUT", json: { days } });
+      change(null);
+      setSaid(done);
+      again();
+      return true;
     } catch (caught) {
-      setFailed(sentence(caught instanceof Error ? caught.message : "That did not go through"));
+      // Saving the same week twice changes nothing more, so it can be sent again.
+      setRefused(
+        caught instanceof ApiError && caught.outcomeUnknown ? t("unsure.hours") : `${reasonOf(caught, t("failed"))} ${t("nothingChanged")}`,
+      );
+      return false;
+    } finally {
+      setBusy(false);
     }
   }
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (!draft) return;
+    if (wrongText) {
+      navigator.vibrate?.([30, 40, 30]);
+      return setRefused(wrongText);
+    }
+    void put(daysOf(draft), t("said.hours"));
+  };
+
+  const view = params.get("view") === "off" ? "off" : "week";
+  const kinds = (["BLOCK", "LEAVE", "UNAVAILABLE"] as const).filter((k) => (k === "UNAVAILABLE" ? disrupts : writes));
+  const takeText = t(kinds.length === 1 ? "take.unavailable" : "take.open");
+  const picker = !own && colleagues.length > 1 && (
+    <SelectMenu
+      className="av-who"
+      label={t("who")}
+      value={id}
+      width={300}
+      searchable={colleagues.length > 8}
+      onChange={(next) => {
+        setRefused(null);
+        go({ clinician: next });
+      }}
+      options={colleagues.map((c) => ({
+        id: c.clinicianProfileId,
+        label: doctor(c),
+        hint: c.specialty ?? undefined,
+        lead: (
+          <span className="picker-avatar" aria-hidden="true">
+            {initials(c.givenName, c.familyName)}
+          </span>
+        ),
+      }))}
+    />
+  );
+
+  const timeOff = found ? inOrder(found.timeOff) : [];
+  const unset = saved && !totalOf(saved).days && !draft;
+  const list = found && saved && week && (
+    <section className="desk-list" aria-label={t("week.title")}>
+      {!phone && <h2 className="av-title">{t("week.title")}</h2>}
+      {unset ? (
+        <EmptyState icon={Clock} title={t("noHours.title")} body={t(writes ? "noHours.body" : "noHours.reader")}>
+          {writes && (
+            <button type="button" className="account-change" onClick={() => change(plainWeek())}>
+              {t("noHours.do")}
+            </button>
+          )}
+        </EmptyState>
+      ) : (
+        <WeekCards week={week} changed={changed} writes={writes && !busy} phone={phone} names={names} onChange={change} />
+      )}
+      {writes && !found.usesUnitHours && !draft && Object.keys(found.unitHours).length > 0 && (
+        <RippleButton className="people-pill av-follow" onClick={() => setFollowing(true)}>
+          {t("follow.open")}
+        </RippleButton>
+      )}
+    </section>
+  );
+  const offs = found && <TimeOffList items={timeOff} writes={writes} own={own} name={name} onGive={setGiving} />;
 
   return (
-    <div className="availability-page">
-      <header className="accounts-top">
-        <div>
-          <h1>Availability</h1>
-          <p>{role === "CLINICIAN" ? "Your working week and time off." : "Working hours and time off for the unit's clinicians."}</p>
-        </div>
-        {role !== "CLINICIAN" && colleagues.length > 0 && (
-          <div className="availability-who">
-            <span id="who-label">Clinician</span>
-            <SelectMenu
-              label="Clinician"
-              value={clinicianId}
-              width={300}
-              className="availability-picker"
-              onChange={setChosen}
-              options={colleagues.map((c) => ({
-                id: c.clinicianProfileId,
-                label: doctor(c),
-                hint: c.specialty ?? undefined,
-                lead: (
-                  <span className="picker-avatar" aria-hidden="true">
-                    {initials(c.givenName, c.familyName)}
-                  </span>
-                ),
-              }))}
-            />
+    <div className={`desk av${changed.length ? " av-waiting" : ""}`}>
+      {phone ? (
+        <>
+          <header className="care-bar">
+            <span className="care-logo" aria-hidden="true">
+              <Pulse size={20} />
+            </span>
+            <span className="care-wordmark">ATRIA</span>
+          </header>
+          <div className="desk-head">
+            <h1>{t("title")}</h1>
           </div>
-        )}
-      </header>
+          {picker}
+        </>
+      ) : (
+        <header className="desk-bar">
+          <h1>{t("title")}</h1>
+          {picker}
+        </header>
+      )}
 
-      {failed && <Notice tone="error">{failed}</Notice>}
-
-      <div className="availability-cols">
-        <section className="glass availability-card" aria-labelledby="hours-title">
-          <h2 id="hours-title">Working hours</h2>
-          {found ? (
-            <WeekEditor
-              key={`${found.clinicianProfileId}-${fresh}`}
+      {directory.status === "loading" && !own ? (
+        <LoadingPane label={t("loading")} />
+      ) : directory.status === "failed" && !own ? (
+        <Broken icon={Clock} title={t("broken")} again={() => window.location.reload()} />
+      ) : !id ? (
+        <EmptyState icon={Stethoscope} title={t(own ? "nobody.own" : "nobody.title")} body={t(own ? "nobody.ownBody" : "nobody.body")} />
+      ) : live.status === "loading" ? (
+        <LoadingPane label={t("loading")} />
+      ) : !found || !saved ? (
+        <Broken icon={Clock} title={t("broken")} again={again} />
+      ) : (
+        <div className="desk-cols">
+          <aside className="desk-open">
+            <Now
               found={found}
-              clinicianId={clinicianId ?? ""}
-              editable={writes}
-              onSaved={(message) => {
-                setSaid(message);
-                setFresh((n) => n + 1);
-              }}
+              week={saved}
+              name={own ? null : name}
+              specialty={clinician?.specialty ?? null}
+              take={kinds.length > 0 ? takeText : null}
+              onTake={() => setTaking(true)}
             />
-          ) : (
-            <LoadingPane label="Loading hours" />
-          )}
-        </section>
-
-        <section className="glass availability-card" aria-labelledby="off-title">
-          <div className="availability-head">
-            <h2 id="off-title">Time off</h2>
-            {(writes || disrupts) && found && (
-              <button type="button" className="staff-primary availability-add" onClick={() => setAdding(true)}>
-                <Plus size={16} />
-                Take time off
-              </button>
+            {phone && (
+              <div className="desk-tabs" role="group" aria-label={t("views")}>
+                {(["week", "off"] as const).map((v) => (
+                  <RippleButton
+                    key={v}
+                    className={`desk-tab${view === v ? " desk-tab-on" : ""}`}
+                    aria-pressed={view === v}
+                    onClick={() => go({ view: v === "week" ? null : v })}
+                  >
+                    {t(`view.${v}`)}
+                    {v === "off" && timeOff.length > 0 && <span className="desk-count">{timeOff.length}</span>}
+                  </RippleButton>
+                ))}
+              </div>
             )}
-          </div>
-          {!found ? (
-            <LoadingPane label="Loading time off" />
-          ) : found.timeOff.length ? (
-            <ul className="time-off-list">
-              {found.timeOff.map((item) => (
-                <li key={item.groupId} className="time-off-item">
-                  <span className={`chip chip-${KIND[item.kind].tone}`}>{KIND[item.kind].label}</span>
-                  <span className="time-off-text">
-                    <span className="time-off-when">{when(item)}</span>
-                    {item.reason && <span className="time-off-why">{item.reason}</span>}
-                  </span>
-                  {writes && item.kind !== "UNAVAILABLE" && (
-                    <button type="button" className="outline-button time-off-back" onClick={() => giveBack(item)}>
-                      Give back
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="today-empty">No time off ahead.</p>
-          )}
-        </section>
-      </div>
+            {(!phone || view === "off") && offs}
+          </aside>
+          {(!phone || view === "week") && list}
+        </div>
+      )}
 
-      {adding && clinicianId && (
-        <TimeOffDialog
-          clinicianId={clinicianId}
-          name={clinician ? doctor(clinician) : "This clinician"}
-          kinds={(["BLOCK", "LEAVE", "UNAVAILABLE"] as const).filter((k) => (k === "UNAVAILABLE" ? disrupts : writes))}
-          onClose={() => setAdding(false)}
+      {draft && saved && changed.length > 0 && (
+        <form className="set-save" onSubmit={save} aria-label={t("unsaved", { count: changed.length })}>
+          {(refused ?? wrongText) && <Notice tone="error">{refused ?? wrongText}</Notice>}
+          <span>{t("unsaved", { count: changed.length })}</span>
+          <button type="button" className="set-undo" disabled={busy} onClick={() => change(null)}>
+            {t("undo")}
+          </button>
+          <button type="submit" className="set-keep" disabled={busy} aria-busy={busy || undefined}>
+            {busy ? <LoadingIndicator size={20} label={t("saving")} /> : null}
+            {busy ? t("saving") : t("save")}
+          </button>
+        </form>
+      )}
+
+      {taking && id && (
+        <TakeSheet
+          clinicianId={id}
+          name={own ? null : name}
+          kinds={kinds}
+          title={takeText}
+          onClose={() => setTaking(false)}
+          onUnsure={again}
           onDone={(message) => {
-            setAdding(false);
+            setTaking(false);
             setSaid(message);
-            setFresh((n) => n + 1);
+            again();
           }}
         />
+      )}
+      {giving && id && (
+        <GiveSheet
+          clinicianId={id}
+          off={giving}
+          onClose={() => setGiving(null)}
+          onDone={() => {
+            setGiving(null);
+            setSaid(t("said.given"));
+            again();
+          }}
+        />
+      )}
+      {following && (
+        <Sheet
+          title={t("follow.title")}
+          lede={t("follow.lede")}
+          icon={Clock}
+          held={busy}
+          onClose={() => setFollowing(false)}
+          foot={
+            <>
+              <RippleButton className="people-pill" disabled={busy} onClick={() => setFollowing(false)}>
+                {t("cancel")}
+              </RippleButton>
+              <Go
+                text={t("follow.go")}
+                busyText={t("saving")}
+                busy={busy}
+                onClick={() => void put({}, t("said.follow")).then((ok) => ok && setFollowing(false))}
+              />
+            </>
+          }
+        >
+          {refused && <Notice tone="error">{refused}</Notice>}
+        </Sheet>
       )}
       <Snackbar message={said} onDone={() => setSaid(null)} />
     </div>
   );
 }
 
-function WeekEditor({
-  found,
-  clinicianId,
-  editable,
-  onSaved,
-}: {
-  found: Availability;
-  clinicianId: string;
-  editable: boolean;
-  onSaved: (message: string) => void;
-}) {
-  const [week, setWeek] = useState<Week>(() => weekFrom(found.usesUnitHours ? found.unitHours : found.hours));
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+/** Monday to Friday, to start from when nothing is set. */
+function plainWeek(): Week {
+  const week = weekFrom(null);
+  return Object.fromEntries(Object.entries(week).map(([day, row]) => [day, { ...row, on: Number(day) < 5 }]));
+}
 
-  async function save(event: FormEvent) {
+/** Whose week it is, how much of it is worked, and what today looks like. */
+function Now({
+  found,
+  week,
+  name,
+  specialty,
+  take,
+  onTake,
+}: {
+  found: Found;
+  week: Week;
+  name: string | null;
+  specialty: string | null;
+  take: string | null;
+  onTake: () => void;
+}) {
+  const { t } = useTranslation("availability");
+  const { spell } = useWords();
+  const { days, minutes } = totalOf(week);
+  const date = today();
+  const now = todayOf(hoursInForce(found), found.timeOff, { date, time: clock.time(new Date()), weekday: weekdayOf(date) });
+  const total = days ? t("now.total", { count: days, hours: spell(minutes) }) : t("now.none");
+  const todays =
+    now.kind === "works"
+      ? t("now.works", { from: now.start, to: now.end })
+      : now.kind === "off"
+        ? t("now.off")
+        : now.off.startTime
+          ? t("now.awayUntil", { to: now.off.endTime })
+          : t("now.away");
+  return (
+    <section className="care-next desk-next" aria-label={t("now.label")}>
+      <p className="care-eyebrow">{t(!days ? "now.label" : found.usesUnitHours ? "now.unit" : "now.own").toUpperCase()}</p>
+      <h2>{name ?? total}</h2>
+      {name && <p className="care-who">{total}</p>}
+      <p className={name ? "care-where" : "care-who"}>{[name && specialty, todays].filter(Boolean).join(" · ")}</p>
+      {take && (
+        <div className="care-actions">
+          <RippleButton className="care-action care-action-main" onClick={onTake}>
+            <Plus size={18} />
+            <b>{take}</b>
+          </RippleButton>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function WeekCards({
+  week,
+  changed,
+  writes,
+  phone,
+  names,
+  onChange,
+}: {
+  week: Week;
+  changed: readonly string[];
+  writes: boolean;
+  phone: boolean;
+  names: readonly string[];
+  onChange: (week: Week) => void;
+}) {
+  const { t } = useTranslation(["availability", "settings"]);
+  const [open, setOpen] = useState<string | null>(null);
+  const on = Object.values(week).filter((day) => day.on && day.end > day.start);
+  const span = on.length
+    ? {
+        from: Math.floor(Math.min(...on.map((day) => toMinutes(day.start))) / 60) * 60,
+        to: Math.ceil(Math.max(...on.map((day) => toMinutes(day.end))) / 60) * 60,
+      }
+    : PLAIN_DAY;
+  return (
+    <>
+      <ol className="av-days">
+        {names.map((name, i) => {
+          const day = String(i);
+          const row = week[day] as Week[string];
+          const set = (patch: Partial<typeof row>) => onChange({ ...week, [day]: { ...row, ...patch } });
+          const place = row.on ? placeOf(span, toMinutes(row.start), toMinutes(row.end)) : null;
+          const backwards = row.on && row.end <= row.start;
+          const text = row.on ? t("week.hours", { from: row.start, to: row.end }) : t("week.off");
+          return (
+            <li
+              key={day}
+              className={`av-day${row.on ? "" : " av-day-off"}${changed.includes(day) ? " av-day-changed" : ""}${backwards ? " av-day-wrong" : ""}`}
+            >
+              {writes && <Switch label={t("week.works", { day: name })} checked={row.on} onChange={(next) => set({ on: next })} />}
+              <b>{name}</b>
+              {row.on && writes && !phone ? (
+                <span className="av-times">
+                  {(["start", "end"] as const).map((end) => (
+                    <SelectMenu
+                      key={end}
+                      label={t(`week.${end}`, { day: name })}
+                      value={row[end]}
+                      options={timeOptions(row[end])}
+                      width={140}
+                      onChange={(time) => set({ [end]: time })}
+                    />
+                  ))}
+                </span>
+              ) : row.on && writes ? (
+                <RippleButton className="av-edit" aria-label={t("week.change", { day: name, hours: text })} onClick={() => setOpen(day)}>
+                  {text}
+                  <ChevronRight size={17} />
+                </RippleButton>
+              ) : (
+                <span className="av-text">{text}</span>
+              )}
+              <span className="rs-lane" aria-hidden="true">
+                {place && <span className="rs-works" style={{ left: `${place.left}%`, width: `${place.width}%` }} />}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {open && (
+        <DaySheet
+          name={names[Number(open)] ?? ""}
+          row={week[open] as Week[string]}
+          onClose={() => setOpen(null)}
+          onDone={(times, everywhere) => {
+            const next = Object.entries(week).map(([day, row]) => [
+              day,
+              day === open || (everywhere && row.on) ? { ...row, ...times } : row,
+            ]);
+            onChange(Object.fromEntries(next) as Week);
+            setOpen(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** A day's hours on a phone, where two time fields do not fit beside its name. */
+function DaySheet({
+  name,
+  row,
+  onClose,
+  onDone,
+}: {
+  name: string;
+  row: Week[string];
+  onClose: () => void;
+  onDone: (times: { start: string; end: string }, everywhere: boolean) => void;
+}) {
+  const { t } = useTranslation("availability");
+  const [times, setTimes] = useState({ start: row.start, end: row.end });
+  const [everywhere, setEverywhere] = useState(false);
+  const backwards = times.end <= times.start;
+  return (
+    <Sheet
+      title={name}
+      lede={t("day.lede")}
+      icon={Clock}
+      onClose={onClose}
+      foot={
+        <>
+          <RippleButton className="people-pill" onClick={onClose}>
+            {t("cancel")}
+          </RippleButton>
+          <Go text={t("day.go")} disabled={backwards} onClick={() => onDone(times, everywhere)} />
+        </>
+      }
+    >
+      <div className="people-form">
+        <TimePair
+          words={{ start: t("day.from"), end: t("day.until") }}
+          start={times.start}
+          end={times.end}
+          wrong={backwards ? t("take.backwards") : null}
+          onChange={(patch) => setTimes((was) => ({ ...was, ...patch }))}
+        />
+        <Checkbox checked={everywhere} onChange={setEverywhere}>
+          {t("day.everywhere")}
+        </Checkbox>
+      </div>
+    </Sheet>
+  );
+}
+
+function TimePair({
+  words,
+  start,
+  end,
+  wrong,
+  onChange,
+}: {
+  words: { start: string; end: string };
+  start: string;
+  end: string;
+  wrong: string | null;
+  onChange: (patch: { start?: string; end?: string }) => void;
+}) {
+  const times = { start, end };
+  return (
+    <div className="people-pair av-pair">
+      {(["start", "end"] as const).map((which) => (
+        <div className="field" key={which}>
+          <span className="field-label">{words[which]}</span>
+          <SelectMenu
+            className={`people-select${which === "end" && wrong ? " select-invalid" : ""}`}
+            label={words[which]}
+            value={times[which]}
+            width={200}
+            options={timeOptions(times[which])}
+            onChange={(time) => onChange({ [which]: time })}
+          />
+          {which === "end" && wrong && (
+            <span className="field-error" role="alert">
+              {wrong}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TimeOffList({
+  items,
+  writes,
+  own,
+  name,
+  onGive,
+}: {
+  items: readonly TimeOff[];
+  writes: boolean;
+  own: boolean;
+  name: string;
+  onGive: (off: TimeOff) => void;
+}) {
+  const { t } = useTranslation("availability");
+  const { dates, times } = useWords();
+  const pages = usePages(items, PAGE_ROWS, name);
+  const [date, time] = [today(), clock.time(new Date())];
+  return (
+    <section className="av-offs" aria-label={t("off.title")}>
+      <h2 className="av-title">{t("off.title")}</h2>
+      {items.length ? (
+        <>
+          <ul className="av-off-list">
+            {pages.shown.map((off) => (
+              <li key={off.groupId} className="av-off">
+                <b>{dates(off)}</b>
+                <span className={`desk-standing desk-standing-${KIND_TONE[off.kind]}`}>{t(`kind.${off.kind}`)}</span>
+                <span>
+                  {times(off)}
+                  {isNow(off, date, time) && ` · ${t("off.now")}`}
+                </span>
+                {off.reason && <span className="av-why">{off.reason}</span>}
+                {writes && off.kind !== "UNAVAILABLE" && (
+                  <RippleButton className="people-pill" onClick={() => onGive(off)}>
+                    {t("give.open")}
+                  </RippleButton>
+                )}
+              </li>
+            ))}
+          </ul>
+          {pages.pages > 1 && <Pager {...pages} onPrevious={pages.previous} onNext={pages.next} />}
+        </>
+      ) : (
+        <EmptyState icon={Calendar} title={t("off.none")} body={t(own ? "off.noneOwn" : "off.noneBody", { name })} />
+      )}
+    </section>
+  );
+}
+
+function TakeSheet({
+  clinicianId,
+  name,
+  kinds,
+  title,
+  onClose,
+  onUnsure,
+  onDone,
+}: {
+  clinicianId: string;
+  /** Nothing when it is the reader's own time. */
+  name: string | null;
+  kinds: readonly Kind[];
+  title: string;
+  onClose: () => void;
+  onUnsure: () => void;
+  onDone: (message: string) => void;
+}) {
+  const { t } = useTranslation("availability");
+  const id = useId();
+  const day = today();
+  const [kind, setKind] = useState<Kind>(kinds[0] ?? "UNAVAILABLE");
+  const [from, setFrom] = useState(day);
+  const [to, setTo] = useState(day);
+  const [whole, setWhole] = useState(false);
+  const [times, setTimes] = useState({ start: "08:00", end: "12:00" });
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<{ text: string; look?: boolean } | null>(null);
+  const fields = useTouched<"reason">();
+  // On a phone the sheet is longer than the screen, so what went wrong is brought into view.
+  const wentWrong = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (failure) wentWrong.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
+  }, [failure]);
+  const leave = kind === "LEAVE";
+  const part = !leave && !whole;
+  const backwards = part && times.end <= times.start;
+  const tooLong = leave && daysBetween(from, to) > MAX_LEAVE_DAYS;
+  const missing = reason.trim() ? null : t("take.reasonMissing");
+  const said = fields.said("reason", missing);
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (missing || backwards || tooLong) return fields.refuse(["reason"]);
     setBusy(true);
     setFailure(null);
-    const days = daysOf(week);
     try {
-      await api(`/clinicians/${encodeURIComponent(clinicianId)}/hours`, { method: "PUT", json: { days } });
-      onSaved("Working hours saved. New bookings follow them from now.");
+      const done = await api<{ disrupted: unknown[] }>(`/clinicians/${encodeURIComponent(clinicianId)}/time-off`, {
+        method: "POST",
+        json: {
+          kind,
+          reason: reason.trim(),
+          ...(leave ? { from, to } : { date: from }),
+          ...(part ? { startTime: times.start, endTime: times.end } : {}),
+        },
+      });
+      const count = done.disrupted.length;
+      onDone(count ? t("said.disrupted", { count }) : t("said.taken"));
     } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : "The hours could not be saved")} Nothing was changed.`);
+      if (caught instanceof ApiError && caught.outcomeUnknown) {
+        // It may have been recorded, and sending it again would record it twice.
+        onUnsure();
+        setFailure({ text: t("unsure.off") });
+      } else if (caught instanceof ApiError && caught.status === 409 && kind === "BLOCK") {
+        setFailure({ text: t("take.holds"), look: true });
+      } else setFailure({ text: `${reasonOf(caught, t("failed"))} ${t("nothingChanged")}` });
       setBusy(false);
     }
   }
 
   return (
-    <form className="week-editor" onSubmit={save}>
-      <p className="availability-note">
-        {found.usesUnitHours
-          ? "Following the unit's opening hours. Save to give this clinician hours of their own."
-          : "Hours of their own. A day left off is a day off."}
-      </p>
-      <WeekHours week={week} onChange={setWeek} editable={editable} />
-      {failure && <Notice tone="error">{failure}</Notice>}
-      {editable && (
-        <button type="submit" className="staff-primary" disabled={busy} aria-busy={busy || undefined}>
-          {busy ? <LoadingIndicator size={20} label="Saving" /> : null}
-          {busy ? "Saving" : "Save hours"}
-        </button>
-      )}
-    </form>
+    <Sheet
+      title={title}
+      lede={name ?? t("take.lede")}
+      icon={Clock}
+      onClose={onClose}
+      held={busy}
+      foot={
+        <>
+          <RippleButton className="people-pill" disabled={busy} onClick={onClose}>
+            {t("cancel")}
+          </RippleButton>
+          <Go text={t("take.go")} busyText={t("saving")} busy={busy} form={`${id}-form`} />
+        </>
+      }
+    >
+      <form id={`${id}-form`} ref={fields.form} className="people-form" onSubmit={(event) => void submit(event)} noValidate>
+        {kinds.length > 1 ? (
+          <div className="av-kinds" role="radiogroup" aria-label={t("take.kind")}>
+            {kinds.map((k) => (
+              <RippleButton
+                key={k}
+                role="radio"
+                aria-checked={kind === k}
+                className={`people-choice${kind === k ? " people-choice-on" : ""}`}
+                onClick={() => setKind(k)}
+              >
+                <b>{t(`choice.${k}`)}</b>
+                <i aria-hidden="true">{kind === k && <Check size={14} />}</i>
+                <span>{t(`hint.${k}`)}</span>
+              </RippleButton>
+            ))}
+          </div>
+        ) : (
+          <p className="people-note">{t(`hint.${kind}`)}</p>
+        )}
+        <div className={leave ? "people-pair av-pair" : "av-one"}>
+          <div className="field qd-day">
+            <span className="field-label">{t(leave ? "take.first" : "take.day")}</span>
+            <DatePicker
+              label={t(leave ? "take.first" : "take.day")}
+              min={day}
+              value={from}
+              onChange={(date) => {
+                setFrom(date);
+                if (to < date) setTo(date);
+              }}
+            />
+          </div>
+          {leave && (
+            <div className="field qd-day">
+              <span className="field-label">{t("take.last")}</span>
+              <DatePicker label={t("take.last")} min={from} value={to} onChange={setTo} />
+              {tooLong && (
+                <span className="field-error" role="alert">
+                  {t("take.tooLong", { count: MAX_LEAVE_DAYS })}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+        {!leave && (
+          <Checkbox checked={whole} onChange={setWhole}>
+            {t("take.whole")}
+          </Checkbox>
+        )}
+        {part && (
+          <TimePair
+            words={{ start: t("take.from"), end: t("take.until") }}
+            start={times.start}
+            end={times.end}
+            wrong={backwards ? t("take.backwards") : null}
+            onChange={(patch) => setTimes((was) => ({ ...was, ...patch }))}
+          />
+        )}
+        <div className="field" {...fields.leaving("reason")}>
+          <label className="field-label" htmlFor={id}>
+            {t("take.reason")}
+          </label>
+          <textarea
+            id={id}
+            className={`qd-reason${said ? " input-invalid" : ""}`}
+            maxLength={REASON_MAX}
+            rows={2}
+            value={reason}
+            aria-invalid={!!said || undefined}
+            aria-describedby={`${id}-about`}
+            onChange={(event) => setReason(event.target.value)}
+          />
+          <span id={`${id}-about`} className={said ? "field-error" : "field-hint"} role={said ? "alert" : undefined}>
+            {said ?? t("take.reasonHint")}
+          </span>
+        </div>
+        <div ref={wentWrong} className="av-wrong">
+          {failure && (
+            <Notice tone="error">
+              {failure.text}
+              {failure.look && (
+                <>
+                  {" "}
+                  <Link to={`/console?date=${from}${name ? `&clinician=${encodeURIComponent(clinicianId)}` : ""}`}>{t("take.look")}</Link>
+                </>
+              )}
+            </Notice>
+          )}
+        </div>
+      </form>
+    </Sheet>
   );
 }
 
-function TimeOffDialog({
-  clinicianId,
-  name,
-  kinds,
-  onClose,
-  onDone,
-}: {
-  clinicianId: string;
-  name: string;
-  kinds: readonly TimeOff["kind"][];
-  onClose: () => void;
-  onDone: (message: string) => void;
-}) {
-  const today = clock.isoDate(new Date());
-  const [kind, setKind] = useState<TimeOff["kind"]>(kinds[0] ?? "UNAVAILABLE");
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(today);
-  const [wholeDay, setWholeDay] = useState(kind === "LEAVE");
-  const [startTime, setStartTime] = useState("08:00");
-  const [endTime, setEndTime] = useState("12:00");
-  const [reason, setReason] = useState("");
+/** Asked first: the time opens for booking at once, and visits already disturbed are not put back. */
+function GiveSheet({ clinicianId, off, onClose, onDone }: { clinicianId: string; off: TimeOff; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation("availability");
+  const { dates, times } = useWords();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const leave = kind === "LEAVE";
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function give() {
     setBusy(true);
     setFailure(null);
-    const whole = leave || wholeDay;
-    const body = {
-      kind,
-      reason: reason.trim(),
-      ...(leave ? { from, to } : { date: from }),
-      ...(whole ? {} : { startTime, endTime }),
-    };
     try {
-      const done = await api<{ disrupted: unknown[] }>(`/clinicians/${encodeURIComponent(clinicianId)}/time-off`, {
-        method: "POST",
-        json: body,
-      });
-      const count = done.disrupted.length;
-      onDone(
-        count
-          ? `Time off recorded. ${count} ${count === 1 ? "visit was" : "visits were"} disrupted, and each patient emailed to choose a new time.`
-          : "Time off recorded. No visits were affected.",
-      );
+      await api(`/clinicians/${encodeURIComponent(clinicianId)}/time-off/${encodeURIComponent(off.groupId)}`, { method: "DELETE" });
+      onDone();
     } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : "That did not go through")} Nothing was changed.`);
+      setFailure(
+        caught instanceof ApiError && caught.outcomeUnknown ? t("unsure.give") : `${reasonOf(caught, t("failed"))} ${t("nothingChanged")}`,
+      );
       setBusy(false);
     }
   }
-
-  return createPortal(
-    <div className="scrim" onClick={() => !busy && onClose()}>
-      <div
-        className="dialog staff-dialog move-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="off-dialog-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="move-scroll">
-          <button type="button" className="icon-button dialog-close" aria-label="Close" onClick={onClose} disabled={busy}>
-            <Close size={16} />
-          </button>
-          <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
-            <Clock size={22} />
-          </span>
-          <h2 id="off-dialog-title">Take time off</h2>
-          <p className="dialog-lede">{name}. Recorded against your account.</p>
-          <form id="off-form" onSubmit={submit}>
-            {kinds.length > 1 && (
-              <div className="segmented" role="radiogroup" aria-label="Kind of time off">
-                {kinds.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="radio"
-                    aria-checked={kind === k}
-                    className={`segment${kind === k ? " segment-on" : ""}`}
-                    onClick={() => {
-                      setKind(k);
-                      if (k === "LEAVE") setWholeDay(true);
-                    }}
-                  >
-                    {k === "BLOCK" ? "Block" : KIND[k].label}
-                  </button>
-                ))}
-              </div>
-            )}
-            <p className="availability-note">{KIND[kind].hint}</p>
-            <div className="off-fields">
-              <div className="off-field">
-                <span>{leave ? "From" : "Date"}</span>
-                <DatePicker
-                  label={leave ? "From" : "Date"}
-                  min={today}
-                  value={from}
-                  onChange={(date) => {
-                    setFrom(date);
-                    if (to < date) setTo(date);
-                  }}
-                />
-              </div>
-              {leave && (
-                <div className="off-field">
-                  <span>To</span>
-                  <DatePicker label="To" min={from} value={to} onChange={setTo} />
-                </div>
-              )}
-            </div>
-            {!leave && (
-              <>
-                <Checkbox checked={wholeDay} onChange={setWholeDay}>
-                  The whole day
-                </Checkbox>
-                {!wholeDay && (
-                  <div className="off-fields">
-                    <div className="off-field">
-                      <span>From</span>
-                      <SelectMenu
-                        label="From"
-                        value={startTime}
-                        options={timeOptions(startTime)}
-                        width={160}
-                        icon={<Clock size={15} />}
-                        onChange={setStartTime}
-                      />
-                    </div>
-                    <div className="off-field">
-                      <span>Until</span>
-                      <SelectMenu
-                        label="Until"
-                        value={endTime}
-                        options={timeOptions(endTime)}
-                        width={160}
-                        icon={<Clock size={15} />}
-                        onChange={setEndTime}
-                      />
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-            <textarea
-              className="dialog-text"
-              aria-label="Reason"
-              placeholder="Reason, required. Patients are told in general terms."
-              maxLength={500}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              required
-            />
-            {failure && <Notice tone="error">{failure}</Notice>}
-          </form>
-        </div>
-        <div className="dialog-actions move-actions">
-          <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            Keep the time
-          </button>
-          <button type="submit" form="off-form" className="staff-primary" disabled={busy || !reason.trim()} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label="Saving" /> : null}
-            {busy ? "Saving" : "Take time off"}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Sheet
+      title={t("give.title")}
+      lede={`${t(`kind.${off.kind}`)} · ${dates(off)} · ${times(off)}`}
+      icon={Calendar}
+      onClose={onClose}
+      held={busy}
+      foot={
+        <>
+          <RippleButton className="people-pill" disabled={busy} onClick={onClose}>
+            {t("cancel")}
+          </RippleButton>
+          <Go text={t("give.go")} busyText={t("saving")} busy={busy} onClick={() => void give()} />
+        </>
+      }
+    >
+      <p className="av-say">{t(off.kind === "LEAVE" ? "give.leave" : "give.block")}</p>
+      {failure && <Notice tone="error">{failure}</Notice>}
+    </Sheet>
   );
 }

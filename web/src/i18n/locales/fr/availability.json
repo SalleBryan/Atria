@@ -1,0 +1,140 @@
+{
+  "title": "Disponibilités",
+  "who": "Médecin",
+  "them": "Ce médecin",
+  "views": "Afficher",
+  "loading": "Chargement des horaires",
+  "broken": "Les horaires n'ont pas pu être chargés",
+  "failed": "L'opération n'a pas abouti.",
+  "nothingChanged": "Rien n'a été modifié.",
+  "cancel": "Annuler",
+  "save": "Enregistrer",
+  "saving": "Enregistrement",
+  "undo": "Rétablir",
+  "unsaved_one": "{{count}} jour modifié",
+  "unsaved_other": "{{count}} jours modifiés",
+  "view": {
+    "week": "Semaine",
+    "off": "Absences"
+  },
+  "time": {
+    "hours": "{{h}} h",
+    "both": "{{h}} h {{m}}"
+  },
+  "now": {
+    "label": "En bref",
+    "own": "Horaires propres",
+    "unit": "Horaires de l'unité",
+    "total_one": "{{count}} jour, {{hours}} par semaine",
+    "total_other": "{{count}} jours, {{hours}} par semaine",
+    "none": "Pas encore de jour de travail",
+    "works": "Aujourd'hui de {{from}} à {{to}}",
+    "off": "Ne travaille pas aujourd'hui",
+    "away": "Absence aujourd'hui",
+    "awayUntil": "Absence jusqu'à {{to}}"
+  },
+  "week": {
+    "title": "Semaine de travail",
+    "hours": "{{from}} à {{to}}",
+    "off": "Repos",
+    "works": "Travaille le {{day}}",
+    "start": "{{day}}, début",
+    "end": "{{day}}, fin",
+    "change": "{{day}}, {{hours}}. Modifier les horaires"
+  },
+  "day": {
+    "lede": "Horaires que les patients peuvent réserver",
+    "from": "Début",
+    "until": "Fin",
+    "everywhere": "Mêmes horaires chaque jour de travail",
+    "go": "Choisir ces horaires"
+  },
+  "wrong": {
+    "none": "Gardez au moins un jour de travail. Pour une absence, prenez un congé.",
+    "backwards": "{{day}} : la fin est avant le début."
+  },
+  "noHours": {
+    "title": "Pas encore d'horaires",
+    "body": "Les patients peuvent réserver dès qu'il y a des horaires. Partez du lundi au vendredi et modifiez le reste.",
+    "reader": "Le médecin ou le responsable d'unité les fixe. Ils s'affichent ensuite ici, jour par jour.",
+    "do": "Fixer les horaires"
+  },
+  "follow": {
+    "open": "Suivre les horaires de l'unité",
+    "title": "Suivre les horaires de l'unité ?",
+    "lede": "Les horaires d'ouverture de l'unité remplacent ceux-ci, dès maintenant et à chaque changement.",
+    "go": "Les suivre"
+  },
+  "kind": {
+    "BLOCK": "Bloqué",
+    "LEAVE": "Congé",
+    "UNAVAILABLE": "Indisponible"
+  },
+  "choice": {
+    "BLOCK": "Bloquer du temps",
+    "LEAVE": "Prendre un congé",
+    "UNAVAILABLE": "Signaler une indisponibilité"
+  },
+  "hint": {
+    "BLOCK": "Temps libre seulement. Refusé si une visite y est réservée.",
+    "LEAVE": "Jours entiers. Les patients concernés doivent choisir un autre horaire.",
+    "UNAVAILABLE": "À la dernière minute. Les patients concernés doivent choisir un autre horaire."
+  },
+  "off": {
+    "title": "Absences",
+    "today": "Aujourd'hui",
+    "range": "{{from}} au {{to}}",
+    "part": "{{from}} à {{to}}",
+    "allDay": "Toute la journée",
+    "now": "en cours",
+    "none": "Aucune absence prévue",
+    "noneOwn": "Les congés et les heures bloquées s'afficheront ici, les plus proches d'abord.",
+    "noneBody": "Les congés et les heures bloquées de {{name}} s'afficheront ici, les plus proches d'abord."
+  },
+  "take": {
+    "open": "Ajouter une absence",
+    "unavailable": "Signaler une indisponibilité",
+    "lede": "Les patients ne pourront pas réserver ce temps.",
+    "kind": "Type d'absence",
+    "day": "Jour",
+    "first": "Premier jour",
+    "last": "Dernier jour",
+    "whole": "Toute la journée",
+    "from": "De",
+    "until": "À",
+    "backwards": "La fin est avant le début.",
+    "tooLong": "Un congé dure {{count}} jours au plus. Enregistrez la suite après.",
+    "reason": "Motif",
+    "reasonHint": "Gardé dans le journal d'audit. Les patients sont informés en termes généraux.",
+    "reasonMissing": "Indiquez le motif.",
+    "go": "Enregistrer",
+    "holds": "Des visites sont réservées sur ce temps. Déplacez-les ou annulez-les d'abord, pour que chaque patient soit prévenu.",
+    "look": "Voir ce jour"
+  },
+  "give": {
+    "open": "Rendre ce temps",
+    "title": "Rendre ce temps ?",
+    "go": "Rendre",
+    "block": "Les patients pourront le réserver aussitôt.",
+    "leave": "Les patients pourront le réserver aussitôt. Ceux qui ont déjà choisi un autre horaire le gardent."
+  },
+  "said": {
+    "hours": "Horaires enregistrés. Les visites déjà réservées ne changent pas.",
+    "follow": "Les horaires de l'unité s'appliquent dès maintenant.",
+    "taken": "Absence enregistrée. Aucune visite n'est concernée.",
+    "disrupted_one": "Absence enregistrée. {{count}} patient doit choisir un autre horaire.",
+    "disrupted_other": "Absence enregistrée. {{count}} patients doivent choisir un autre horaire.",
+    "given": "Temps rendu. Il peut de nouveau être réservé."
+  },
+  "unsure": {
+    "hours": "La réponse n'est pas arrivée : les horaires sont peut-être enregistrés. Vous pouvez les enregistrer de nouveau sans risque.",
+    "off": "La réponse n'est pas arrivée : l'absence est peut-être enregistrée. Fermez et regardez sous Absences avant de réessayer.",
+    "give": "La réponse n'est pas arrivée : ce temps est peut-être rendu. Fermez et regardez sous Absences."
+  },
+  "nobody": {
+    "title": "Pas encore de médecin dans cette unité",
+    "body": "Un administrateur les ajoute dans Comptes du personnel. Leurs horaires et absences s'affichent ensuite ici.",
+    "own": "Pas de planning sur ce compte",
+    "ownBody": "Un administrateur relie votre compte à votre unité. Vos horaires et absences s'affichent ensuite ici."
+  }
+}

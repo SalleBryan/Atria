@@ -6,10 +6,12 @@
  */
 
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 import { CheckMark } from "../components/icons";
 
 export function Snackbar({ message, onDone, after = 6000 }: { message: string | null; onDone: () => void; after?: number }) {
+  const { t } = useTranslation();
   // Held in a ref, so a parent re-rendering does not restart the countdown.
   const done = useRef(onDone);
   done.current = onDone;
@@ -26,7 +28,7 @@ export function Snackbar({ message, onDone, after = 6000 }: { message: string | 
           <CheckMark size={15} />
           <span>{message}</span>
           <button type="button" onClick={onDone}>
-            Dismiss
+            {t("dismiss")}
           </button>
         </div>
       )}

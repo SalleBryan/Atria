@@ -20,6 +20,7 @@ import "./styles/week-visit.css";
 import "./styles/queue.css";
 import "./styles/desk-booking.css";
 import "./styles/roster.css";
+import "./styles/availability.css";
 // Finishes a Google sign-in when Cognito returns the browser to the app.
 import "aws-amplify/auth/enable-oauth-listener";
 

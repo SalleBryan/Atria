@@ -568,7 +568,8 @@ const appointments: Record<string, unknown>[] = [
  *     &day=free           nobody with them, the next patient here
  *     &day=done           everyone seen
  * An administrator has &day=none, a hospital with no unit yet, and &day=free,
- * one where nothing needs them.
+ * one where nothing needs them. Hospital settings also has &settings=broken,
+ * and Reports has &report=none and &report=broken.
  */
 const visitsShown = new URLSearchParams(window.location.search).get("visits");
 if (visitsShown === "none") {
@@ -797,6 +798,9 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     if (fresh && path === "/clinics") return json(200, { clinics: [], count: 0 });
     if (fresh && path === "/clinicians") return json(200, { clinicians: [], count: 0 });
     if (fresh && path === "/appointment-types") return json(200, { appointmentTypes: [], count: 0 });
+    if (fresh && path === "/patients") return json(200, { results: [], nextCursor: null });
+    if (fresh && path === "/admin/settings")
+      return json(200, { ...settingsOverview(), clinics: [], appointmentTypes: [], feeBands: [], intakeForms: [] });
   }
   if (method === "GET" && path === "/clinicians") return json(200, { clinicians, count: clinicians.length });
   if (method === "GET" && path === "/clinics") return json(200, { clinics, count: clinics.length });
@@ -1615,6 +1619,18 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   }
   const unitReport = path.match(/^\/clinics\/([^/]+)\/report$/);
   if (method === "GET" && (unitReport || path === "/reports")) {
+    const reportShown = new URLSearchParams(window.location.search).get("report");
+    if (reportShown === "broken") return json(503, { code: "unavailable", message: "try again" });
+    if (reportShown === "none")
+      return json(200, {
+        booked: 0,
+        attended: 0,
+        noShow: 0,
+        cancelled: 0,
+        lateCancelled: 0,
+        firstDay: "2026-09-19",
+        ...(unitReport ? {} : { units: [] }),
+      });
     const rawDate = url.searchParams.get("date") ?? url.searchParams.get("week") ?? new Date().toISOString().slice(0, 10);
     const granularity = (url.searchParams.get("granularity") ?? "week").toLowerCase();
     const mult = granularity === "day" ? 0.2 : granularity === "month" ? 4.2 : granularity === "year" ? 52 : 1;
@@ -2083,6 +2099,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     });
   }
   if (path === "/admin/settings") {
+    if (method === "GET" && new URLSearchParams(window.location.search).get("settings") === "broken")
+      return json(503, { code: "unavailable", message: "try again" });
     if (method === "GET") return json(200, settingsOverview());
     if (method === "PATCH") {
       Object.assign(tenant, body as Record<string, unknown>);
@@ -2105,6 +2123,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const created = {
       clinicId,
       name: String(raw.name || "").trim(),
+      address: raw.address ? String(raw.address) : null,
       phone: String(raw.phone || "").trim(),
       description: String(raw.description || "").trim(),
       services: Array.isArray(raw.services) ? raw.services : [],

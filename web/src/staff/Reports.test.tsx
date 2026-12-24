@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -68,12 +68,12 @@ function respond() {
   });
 }
 
-function renderAt(me: Me) {
+function renderAt(me: Me, at = "") {
   const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   render(
     <SessionContext.Provider value={session as never}>
       <LanguageProvider>
-        <MemoryRouter initialEntries={["/console/reports"]}>
+        <MemoryRouter initialEntries={[`/console/reports${at}`]}>
           <Routes>
             {staffRoutes}
             <Route path="*" element={<p>elsewhere</p>} />
@@ -84,20 +84,52 @@ function renderAt(me: Me) {
   );
 }
 
-describe("Weekly report", () => {
-  beforeEach(respond);
+const width = window.innerWidth;
+const statement = () => screen.findByRole("region", { name: "The period in short" });
+const ADMIN = { ...MANAGER, roles: ["TENANT_ADMIN"], clinicId: null } as unknown as Me;
+const HOSPITAL = {
+  ...WEEK,
+  clinicId: undefined,
+  clinicName: undefined,
+  units: [
+    { clinicId: "u-eye", clinicName: "Eye Unit", booked: 0, attended: 0, noShow: 0, cancelled: 0, lateCancelled: 0, attendance: null },
+    { clinicId: "u-med", clinicName: "Medical Unit", booked: 10, attended: 6, noShow: 2, cancelled: 1, lateCancelled: 1, attendance: 0.75 },
+  ],
+};
+const EMPTY = { booked: 0, attended: 0, noShow: 0, cancelled: 0, lateCancelled: 0, firstDay: "2026-09-19", units: [] };
+/** The administrator's reading of the hospital, and of the one unit there is. */
+function respondHospital(hospital: unknown = HOSPITAL) {
+  const unit = api.getMockImplementation()!;
+  api.mockImplementation(async (path: string) => {
+    if (!path.startsWith("/reports")) return unit(path);
+    asked.push(path);
+    return hospital;
+  });
+}
+
+describe("Reports", () => {
+  beforeEach(() => {
+    respond();
+    // Wide enough for the charts and the detail side by side.
+    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true, writable: true });
+  });
+  afterEach(() => Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true }));
 
   it("shows the unit's week (FR-MSR-01)", async () => {
     renderAt(MANAGER);
-    const tiles = await screen.findByRole("region", { name: "The week in numbers" });
-    expect(within(tiles).getByText("75%")).toBeInTheDocument();
-    expect(within(tiles).getByText("Late cancelled")).toBeInTheDocument();
+    const said = await statement();
+    expect(within(said).getByText("6 of 8 patients came")).toBeInTheDocument();
+    expect(within(said).getByText("75% attendance")).toBeInTheDocument();
+    expect(within(said).getByText("10 visits booked")).toBeInTheDocument();
+    const ended = screen.getByRole("region", { name: "How visits ended" });
+    expect(within(ended).getByText("Late cancelled")).toBeInTheDocument();
+    expect(within(ended).getByText("No-show")).toBeInTheDocument();
     expect(asked.some((p) => p.startsWith("/clinics/u-med/report?week="))).toBe(true);
   });
 
   it("breaks attendance down by channel and reminder (FR-MSR-02)", async () => {
     renderAt(MANAGER);
-    expect(await screen.findByText("By phone")).toBeInTheDocument();
+    expect(within(await screen.findByRole("region", { name: "By how they booked" })).getByText("By phone")).toBeInTheDocument();
     expect(screen.getByText("Reminder failed")).toBeInTheDocument();
   });
 
@@ -106,11 +138,11 @@ describe("Weekly report", () => {
     const card = await screen.findByRole("region", { name: "Who booked" });
     expect(within(card).getByText("The patient")).toBeInTheDocument();
     expect(within(card).getByText("A clinician")).toBeInTheDocument();
-    expect(within(card).getByText("4 booked · 2 came · 1 did not")).toBeInTheDocument();
+    expect(within(card).getByText("4 booked, 2 came, 1 did not")).toBeInTheDocument();
   });
 
   it("shows the ledger as a record and claims no saving (FR-MSR-04, FR-MSR-07)", async () => {
-    renderAt(MANAGER);
+    renderAt(MANAGER, "?show=fees");
     expect(await screen.findByText("Partial refund")).toBeInTheDocument();
     expect(screen.getByText(/No money moves through Atria/)).toBeInTheDocument();
     expect(document.body.textContent?.toLowerCase()).not.toMatch(/sav(ed|ing)/);
@@ -146,10 +178,9 @@ describe("Weekly report", () => {
       throw new Error(`unexpected ${path}`);
     });
     renderAt(MANAGER);
-    await screen.findByRole("region", { name: "The week in numbers" });
-    await userEvent.setup().click(screen.getByRole("button", { name: /Compare/ }));
-    await userEvent.setup().click(await screen.findByRole("option", { name: /previous week/ }));
-    const card = await screen.findByRole("region", { name: "The week in numbers" });
+    await statement();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Compare with the week before" }));
+    const card = await screen.findByRole("region", { name: "Beside the week before" });
     expect(await within(card).findByText("was 8, up 2")).toBeInTheDocument();
     expect(within(card).getByText("was 63%, up 12.5 points")).toBeInTheDocument();
     expect(asked.some((p) => p.includes("&before=2026-"))).toBe(true);
@@ -184,7 +215,7 @@ describe("Weekly report", () => {
       }
       throw new Error(`unexpected ${path}`);
     });
-    renderAt(MANAGER);
+    renderAt(MANAGER, "?show=queue");
     const card = await screen.findByRole("region", { name: "The general queue" });
     expect(within(card).getByText("1 h 15 min")).toBeInTheDocument();
     expect(within(card).getByText("7 of 10 who arrived in it")).toBeInTheDocument();
@@ -195,8 +226,103 @@ describe("Weekly report", () => {
 
   it("shows no queue card for a unit with no queue", async () => {
     renderAt(MANAGER);
-    await screen.findByRole("region", { name: "The week in numbers" });
+    await statement();
+    expect(screen.queryByRole("button", { name: "Queue" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "The general queue" })).not.toBeInTheDocument();
+  });
+
+  it("asks for the day, month and year the address names", async () => {
+    renderAt(MANAGER, "?period=month&date=2026-10-14&compare=1");
+    await statement();
+    expect(asked).toContain("/clinics/u-med/report?date=2026-10-01&granularity=month&before=2026-09-01");
+    expect(screen.getByRole("heading", { name: "Monthly report" })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Year" }));
+    await waitFor(() => expect(asked.at(-1)).toBe("/clinics/u-med/report?date=2026-01-01&granularity=year&before=2025-01-01"));
+  });
+
+  it("stops at the hospital's first day and at today, which the service would refuse to pass", async () => {
+    renderAt(MANAGER, "?period=month&date=2026-09-20");
+    await statement();
+    expect(screen.getByRole("button", { name: "Previous period" })).toBeDisabled();
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Week" }));
+    renderAt(MANAGER, "?date=2999-01-01");
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Next period" }).at(-1)).toBeDisabled());
+    expect(asked.some((p) => p.includes("2999"))).toBe(false);
+  });
+
+  it("keeps a manager to their own unit, whatever the address says", async () => {
+    renderAt(MANAGER, "?clinic=u-other");
+    await statement();
+    expect(screen.queryByRole("button", { name: /^Unit/ })).not.toBeInTheDocument();
+    expect(asked.some((p) => p.includes("u-other"))).toBe(false);
+  });
+
+  it("opens a unit's report from the hospital's (FR-MSR-01)", async () => {
+    respondHospital();
+    renderAt(ADMIN);
+    const units = await screen.findByRole("list", { name: "Units" });
+    expect(within(units).getByText("No visits")).toBeInTheDocument();
+    await userEvent.setup().click(within(units).getByRole("button", { name: /Medical Unit/ }));
+    await waitFor(() => expect(asked.at(-1)).toMatch(/^\/clinics\/u-med\/report\?week=/));
+    expect(await screen.findByRole("button", { name: "Unit: Medical Unit" })).toBeInTheDocument();
+  });
+
+  it("reads a unit that is not there as every unit", async () => {
+    respondHospital();
+    renderAt(ADMIN, "?clinic=u-gone");
+    expect(await screen.findByRole("button", { name: "Unit: Every unit" })).toBeInTheDocument();
+    await waitFor(() => expect(asked.at(-1)).toMatch(/^\/reports\?week=/));
+  });
+
+  it("has the charts as the first tab where there is no room beside them", async () => {
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true, writable: true });
+    renderAt(MANAGER);
+    await statement();
+    expect(screen.queryByRole("region", { name: "Who booked" })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Attendance" }));
+    expect(screen.getByRole("region", { name: "Who booked" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "The period in short" })).not.toBeInTheDocument();
+  });
+
+  it("says an empty period is empty, with no zeros and nothing to download", async () => {
+    respondHospital(EMPTY);
+    renderAt(ADMIN, "?period=day&date=2026-10-14");
+    expect(await screen.findByText(/^No visits, Wednesday,? 14 October 2026/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Download report" })).not.toBeInTheDocument();
+    expect(screen.queryByText("0")).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "See the day before" }));
+    await waitFor(() => expect(asked.at(-1)).toBe("/reports?date=2026-10-13&granularity=day"));
+  });
+
+  it("says when the report cannot be read, and tries again", async () => {
+    let broken = true;
+    const working = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string) => {
+      if (broken && path.includes("/report?")) throw new Error("offline");
+      return working(path);
+    });
+    renderAt(MANAGER);
+    expect(await screen.findByText("The report could not be loaded")).toBeInTheDocument();
+    broken = false;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    expect(await statement()).toBeInTheDocument();
+  });
+
+  it("offers the three files", async () => {
+    renderAt(MANAGER);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Download report" }));
+    const menu = await screen.findByRole("menu", { name: "Download report" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["PDFTo print or share", "ExcelSummary, units, channels, fees", "CSVPlain rows for any spreadsheet"]);
+  });
+
+  it("asks for nothing when a manager has no unit yet, and says why", async () => {
+    renderAt({ ...MANAGER, clinicId: null } as unknown as Me);
+    expect(await screen.findByText("You are not in a unit yet")).toBeInTheDocument();
+    expect(asked.some((p) => p.includes("/report"))).toBe(false);
   });
 
   it("is not the front desk's", async () => {

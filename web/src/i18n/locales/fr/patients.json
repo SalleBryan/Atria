@@ -1,0 +1,174 @@
+{
+  "title": "Patients",
+  "unnamed": "Patient sans nom",
+  "noPhone": "Pas de téléphone",
+  "noNumber": "Pas de numéro de patient",
+  "years_one": "{{count}} an",
+  "years_other": "{{count}} ans",
+  "under1": "Moins d'un an",
+  "add": "Nouveau patient",
+  "addShort": "Nouveau",
+  "search": "Nom, mobile ou numéro de patient",
+  "loading": "Chargement du registre",
+  "list": "Patients trouvés",
+  "shown_one": "{{count}} patient",
+  "shown_other": "{{count}} patients",
+  "capped": "Les {{max}} premiers. Précisez votre recherche.",
+  "tab": {
+    "all": "Tous",
+    "leaving": "En suppression"
+  },
+  "register": {
+    "label": "Le registre",
+    "count_one": "{{count}} patient",
+    "count_other": "{{count}} patients",
+    "leaving_one": "{{count}} est en cours de suppression",
+    "leaving_other": "{{count}} sont en cours de suppression",
+    "note": "Chaque recherche et chaque dossier ouvert figurent au journal d'audit.",
+    "book": "Réserver une visite"
+  },
+  "none": {
+    "title": "Les patients seront listés ici",
+    "body": "Chacun apparaît avec son numéro de patient, son mobile et son âge."
+  },
+  "noMatch": {
+    "title": "Personne ne correspond à « {{words}} »",
+    "body": "Vérifiez l'orthographe ou cherchez par numéro de mobile.",
+    "add": "Ajouter comme nouveau patient"
+  },
+  "more": {
+    "title": "Tapez encore une lettre",
+    "body": "La recherche commence à deux lettres ou chiffres."
+  },
+  "broken": {
+    "title": "Le registre n'a pas pu être chargé"
+  },
+  "leavingNone": {
+    "title": "Aucune suppression en cours",
+    "body": "Un compte supprimé attend ici 30 jours et peut être restauré.",
+    "do": "Afficher tout le monde"
+  },
+  "said": {
+    "added": "{{name}} est au registre sous le numéro {{number}}.",
+    "deleted_one": "{{count}} compte supprimé. Les visites à venir ont été annulées.",
+    "deleted_other": "{{count}} comptes supprimés. Les visites à venir ont été annulées.",
+    "deletedSome": "{{done}} supprimés, {{failed}} en échec. Les visites à venir ont été annulées.",
+    "restored_one": "{{count}} patient restauré. Il peut se connecter et réserver à nouveau.",
+    "restored_other": "{{count}} patients restaurés. Ils peuvent se connecter et réserver à nouveau.",
+    "restoredSome": "{{done}} restaurés, {{failed}} en échec.",
+    "imported_one": "{{count}} patient enregistré.",
+    "imported_other": "{{count}} patients enregistrés."
+  },
+  "deletion": {
+    "title": "Supprimer le compte de {{name}} ?",
+    "titleMany_one": "Supprimer le compte de {{count}} patient ?",
+    "titleMany_other": "Supprimer les comptes de {{count}} patients ?",
+    "lede": "Le patient est déconnecté, ne peut plus se connecter et l'accueil ne le trouve plus.",
+    "ledeMany": "Chacun est déconnecté, ne peut plus se connecter et l'accueil ne le trouve plus.",
+    "visits": "Les visites à venir sont annulées par l'hôpital, le remboursement reste donc entier.",
+    "restore": "Vous pouvez restaurer le compte depuis le dossier pendant 30 jours.",
+    "erase": "Après 30 jours, les coordonnées et l'accès sont effacés. Les visites passées restent sans nom.",
+    "do": "Supprimer le compte",
+    "doMany_one": "Supprimer {{count}} compte",
+    "doMany_other": "Supprimer {{count}} comptes"
+  },
+  "new": {
+    "lede": "Un nom et un numéro de mobile suffisent. Le patient pourra créer un compte plus tard avec le même numéro.",
+    "given": "Prénom",
+    "family": "Nom de famille",
+    "phone": "Numéro de mobile",
+    "phoneHint": "Les rappels y sont envoyés par SMS.",
+    "born": "Date de naissance, si connue",
+    "wrongGiven": "Saisissez le prénom.",
+    "wrongFamily": "Saisissez le nom de famille.",
+    "wrongPhone": "Saisissez un numéro de mobile, par exemple 6 70 00 00 00.",
+    "wrongBorn": "Saisissez une date réelle, par exemple 02/04/1990, ou laissez vide.",
+    "shared_one": "Un patient a déjà ce numéro. Une famille partage souvent un téléphone : si c'est la même personne, ouvrez son dossier.",
+    "shared_other": "{{count}} patients ont déjà ce numéro. Une famille partage souvent un téléphone : si c'est l'un d'eux, ouvrez son dossier.",
+    "someoneElse": "C'est une autre personne qui partage ce numéro",
+    "saveOnly": "Enregistrer seulement",
+    "saveBook": "Enregistrer et réserver",
+    "save": "Enregistrer le patient"
+  },
+  "record": {
+    "title": "Dossier du patient",
+    "back": "Retour aux patients",
+    "loading": "Chargement du dossier",
+    "broken": "Le dossier n'a pas pu être chargé",
+    "gone": "Ce patient n'est pas au registre",
+    "goneBody": "Le lien est peut-être ancien, ou le compte a été supprimé.",
+    "toRegister": "Ouvrir le registre",
+    "book": "Réserver une visite",
+    "erased_one": "Supprimé. Effacé dans {{count}} jour, sauf si vous le restaurez.",
+    "erased_other": "Supprimé. Effacé dans {{count}} jours, sauf si vous le restaurez.",
+    "saidDeleted": "Compte supprimé. Les visites à venir ont été annulées.",
+    "saidRestored": "Compte restauré. Le patient peut se connecter et réserver à nouveau.",
+    "account": "le compte de {{name}}",
+    "privacy": "Ce qu'un patient écrit avant une visite n'est jamais affiché ici. L'ouverture de ce dossier figure au journal d'audit."
+  },
+  "fact": {
+    "mobile": "Mobile",
+    "email": "E-mail",
+    "born": "Date de naissance",
+    "account": "Compte",
+    "registered": "Inscription",
+    "verified": "Vérifié",
+    "unverified": "Non vérifié",
+    "none": "Aucun",
+    "notGiven": "Non renseignée",
+    "signsIn": "Se connecte à Atria",
+    "noAccount": "Pas encore de compte",
+    "DESK": "À l'accueil",
+    "SELF": "En ligne"
+  },
+  "show": {
+    "coming": "À venir",
+    "history": "Historique",
+    "details": "Coordonnées"
+  },
+  "visits": {
+    "label": "Visites",
+    "own": "Vos visites avec ce patient",
+    "clinic": "Visites dans votre unité",
+    "tenant": "Toutes les visites à l'hôpital",
+    "none": "Ses visites seront listées ici",
+    "noneBody": {
+      "own": "Une visite réservée avec vous apparaît ici avec son jour, son heure et son état.",
+      "clinic": "Une visite réservée dans votre unité apparaît ici avec son jour, son heure et son médecin.",
+      "tenant": "Une visite réservée par une unité apparaît ici avec son jour, son heure et son médecin."
+    },
+    "noComing": "Aucune visite à venir",
+    "noComingBody": "Les visites passées sont dans l'historique.",
+    "noHistory": "Aucune visite passée",
+    "noHistoryBody": "Une visite arrive ici une fois terminée ou annulée."
+  },
+  "state": {
+    "REQUESTED": "Demandée",
+    "DECLINED": "Refusée",
+    "BOOKED": "Réservée",
+    "CONFIRMED": "Confirmée par le patient",
+    "RESCHEDULED": "Déplacée",
+    "DISRUPTED": "Nouvel horaire requis",
+    "ARRIVED": "Arrivé",
+    "IN_CONSULTATION": "Avec le médecin",
+    "COMPLETED": "Venu",
+    "AWAITING_FEEDBACK": "Venu",
+    "CLINIC_CANCELLED": "Annulée par l'hôpital",
+    "PATIENT_CANCELLED": "Annulée par le patient",
+    "NO_SHOW": "Non venu"
+  },
+  "import": {
+    "title": "Importer des patients",
+    "lede": "Enregistrez plusieurs patients à la fois depuis un tableur.",
+    "templateBody": "Il a une colonne pour chaque nom, le numéro de mobile et la date de naissance.",
+    "check": "Vérifiez les patients",
+    "do_one": "Enregistrer {{count}} patient",
+    "do_other": "Enregistrer {{count}} patients",
+    "running": "Enregistrement des patients",
+    "finished_one": "{{count}} patient enregistré",
+    "finished_other": "{{count}} patients enregistrés",
+    "finishedBody": "Chacun a un numéro de patient et peut avoir une visite dès maintenant.",
+    "failed_one": "{{count}} patient n'a pas pu être enregistré",
+    "failed_other": "{{count}} patients n'ont pas pu être enregistrés"
+  }
+}

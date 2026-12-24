@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -128,12 +128,12 @@ function respond(
   });
 }
 
-function renderAccounts(me: Me = ADMIN) {
+function renderAccounts(me: Me = ADMIN, at = "/console/staff") {
   const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   render(
     <SessionContext.Provider value={session as never}>
       <LanguageProvider>
-        <MemoryRouter initialEntries={["/console/staff"]}>
+        <MemoryRouter initialEntries={[at]}>
           <Routes>
             {staffRoutes}
             <Route path="*" element={<p>elsewhere</p>} />
@@ -150,10 +150,21 @@ async function openForm() {
   return { user, sheet: screen.getByRole("dialog", { name: "Create staff account" }) };
 }
 
-async function person(user: ReturnType<typeof userEvent.setup>, sheet: HTMLElement) {
+type User = ReturnType<typeof userEvent.setup>;
+const next = (user: User, sheet: HTMLElement) => user.click(within(sheet).getByRole("button", { name: "Next" }));
+
+/** From the role, through who they are. */
+async function person(user: User, sheet: HTMLElement) {
+  await next(user, sheet);
   await user.type(within(sheet).getByRole("textbox", { name: "Given name" }), "Kofi");
   await user.type(within(sheet).getByRole("textbox", { name: "Family name" }), "Boateng");
   await user.type(within(sheet).getByRole("textbox", { name: "Mobile" }), "+1 202 555 0177");
+}
+
+async function unit(user: User, sheet: HTMLElement) {
+  await next(user, sheet);
+  await user.click(within(sheet).getByRole("button", { name: /^Unit:/ }));
+  await user.click(screen.getByRole("option", { name: "Medical Outpatient Unit" }));
 }
 
 describe("Staff accounts", () => {
@@ -170,8 +181,16 @@ describe("Staff accounts", () => {
     respond();
     renderAccounts();
     const { user, sheet } = await openForm();
-    await user.click(within(sheet).getByRole("button", { name: "Create account" }));
+    await next(user, sheet);
+    await next(user, sheet);
     expect(sheet).toHaveTextContent("Enter their given name.");
+    expect(sheet).toHaveTextContent("Step 2 of 3");
+    await user.type(within(sheet).getByRole("textbox", { name: "Given name" }), "Kofi");
+    expect(sheet).not.toHaveTextContent("Enter their given name.");
+    await user.type(within(sheet).getByRole("textbox", { name: "Family name" }), "Boateng");
+    await user.type(within(sheet).getByRole("textbox", { name: "Mobile" }), "+1 202 555 0177");
+    await next(user, sheet);
+    await user.click(within(sheet).getByRole("button", { name: "Create account" }));
     expect(sheet).toHaveTextContent("Choose the unit they work in.");
     expect(api).not.toHaveBeenCalledWith("/admin/staff", expect.anything());
   });
@@ -187,8 +206,7 @@ describe("Staff accounts", () => {
     renderAccounts();
     const { user, sheet } = await openForm();
     await person(user, sheet);
-    await user.click(within(sheet).getByRole("button", { name: /^Unit:/ }));
-    await user.click(screen.getByRole("option", { name: "Medical Outpatient Unit" }));
+    await unit(user, sheet);
     await user.click(within(sheet).getByRole("button", { name: "Create account" }));
     expect(create).toHaveBeenCalledWith({
       givenName: "Kofi",
@@ -209,8 +227,7 @@ describe("Staff accounts", () => {
     const { user, sheet } = await openForm();
     await user.click(within(sheet).getByRole("radio", { name: "Clinician" }));
     await person(user, sheet);
-    await user.click(within(sheet).getByRole("button", { name: /^Unit:/ }));
-    await user.click(screen.getByRole("option", { name: "Medical Outpatient Unit" }));
+    await unit(user, sheet);
     await user.click(within(sheet).getByRole("button", { name: "Create account" }));
     expect(sheet).toHaveTextContent("Enter their specialty.");
     expect(sheet).toHaveTextContent("Choose at least one language they consult in.");
@@ -235,8 +252,8 @@ describe("Staff accounts", () => {
     respond(create);
     renderAccounts();
     const { user, sheet } = await openForm();
-    await user.click(within(sheet).getByRole("radio", { name: "Tenant administrator" }));
-    expect(within(sheet).queryByRole("button", { name: /^Unit:/ })).not.toBeInTheDocument();
+    await user.click(within(sheet).getByRole("radio", { name: "Administrator" }));
+    expect(sheet).toHaveTextContent("Step 1 of 2");
     await person(user, sheet);
     await user.click(within(sheet).getByRole("button", { name: "Create account" }));
     expect(sheet).toHaveTextContent("An administrator signs in with an email address.");
@@ -251,10 +268,10 @@ describe("Staff accounts", () => {
     renderAccounts();
     const { user, sheet } = await openForm();
     const allowed = () => within(sheet).getByRole("list", { name: "What this role can do" });
-    expect(allowed()).toHaveTextContent("Read intake answers or care context: no");
+    expect(allowed()).toHaveTextContent("Read what patients write before a visit: no");
     await user.click(within(sheet).getByRole("radio", { name: "Clinician" }));
-    expect(allowed()).toHaveTextContent("Read intake answers or care context: yes");
-    expect(allowed()).toHaveTextContent("View their own calendar: yes");
+    expect(allowed()).toHaveTextContent("Read what patients write before a visit: yes");
+    expect(allowed()).toHaveTextContent("See their own calendar: yes");
   });
 
   it("says why nothing was created", async () => {
@@ -264,24 +281,27 @@ describe("Staff accounts", () => {
     renderAccounts();
     const { user, sheet } = await openForm();
     await person(user, sheet);
-    await user.click(within(sheet).getByRole("button", { name: /^Unit:/ }));
-    await user.click(screen.getByRole("option", { name: "Medical Outpatient Unit" }));
+    await unit(user, sheet);
     await user.click(within(sheet).getByRole("button", { name: "Create account" }));
     expect(
-      await within(sheet).findByText("That phone number or email is already in use. Nothing was created; check the details and try again."),
+      await within(sheet).findByText("That phone number or email is already in use. Nothing was created. Check the details and try again."),
     ).toBeInTheDocument();
   });
 
-  it("fr_acc_04: lists every account with its group and status", async () => {
+  it("fr_acc_04: lists every account with its role, and how it stands when not active", async () => {
     respond();
     renderAccounts();
-    const list = await screen.findByRole("region", { name: "Staff accounts" });
-    expect(await within(list).findByText("Nadine Fotso")).toBeInTheDocument();
-    expect(screen.getByText("5 users")).toBeInTheDocument();
-    expect(within(list).getByText("ADMIN")).toBeInTheDocument();
-    expect(within(list).getByText("Awaiting first sign-in")).toBeInTheDocument();
-    expect(within(list).getByText("Suspended")).toBeInTheDocument();
-    expect(list).toHaveTextContent("1 account has a temporary password");
+    const list = await screen.findByRole("list", { name: "Staff accounts" });
+    const [joyce, kofi, nadine, sandrine] = ["Joyce Ebolo", "Kofi Ngassa", "Nadine Fotso", "Sandrine Eyenga"].map(
+      (name) => within(list).getByText(name).closest("li") as HTMLElement,
+    );
+    expect(screen.getByText("5 accounts")).toBeInTheDocument();
+    expect(sandrine).toHaveTextContent("Administrator · Every unit");
+    expect(sandrine).toHaveTextContent("You");
+    expect(kofi).toHaveTextContent("Not signed in yet");
+    expect(joyce).toHaveTextContent("Suspended");
+    expect(nadine).toHaveTextContent("Receptionist · Medical Outpatient Unit");
+    expect(nadine).not.toHaveTextContent("Active");
   });
 
   it("nfr_perf_04: asks for one page at a time, and searches on the server", async () => {
@@ -289,19 +309,85 @@ describe("Staff accounts", () => {
     renderAccounts();
     await screen.findByText("Nadine Fotso");
     expect(api).toHaveBeenCalledWith("/admin/staff?limit=50");
-    await userEvent.setup().type(screen.getByRole("combobox", { name: "Search accounts" }), "kofi");
-    expect(await screen.findByText("1 of 5 users")).toBeInTheDocument();
+    await userEvent.setup().type(screen.getByRole("combobox", { name: "Name, email, mobile or role" }), "kofi");
+    expect(await screen.findByText("1 of 5 accounts")).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith("/admin/staff?limit=50&q=kofi");
   });
 
-  it("filters to those awaiting their first sign-in", async () => {
+  it("filters to those who have not signed in yet", async () => {
     respond();
     renderAccounts();
     await screen.findByText("Nadine Fotso");
-    await userEvent.setup().click(screen.getByRole("radio", { name: "Awaiting first sign-in" }));
-    expect(await screen.findByText("1 of 5 users")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Not signed in yet/ }));
+    expect(await screen.findByText("1 of 5 accounts")).toBeInTheDocument();
     expect(screen.getByText("Kofi Ngassa")).toBeInTheDocument();
     expect(screen.queryByText("Nadine Fotso")).not.toBeInTheDocument();
+  });
+
+  it("opens from the dashboard's links: the form, and those still to sign in", async () => {
+    respond();
+    renderAccounts(ADMIN, "/console/staff?create=1");
+    expect(await screen.findByRole("dialog", { name: "Create staff account" })).toBeInTheDocument();
+    cleanup();
+    renderAccounts(ADMIN, "/console/staff?status=awaiting");
+    expect(await screen.findByText("Kofi Ngassa")).toBeInTheDocument();
+    expect(api).toHaveBeenLastCalledWith("/admin/staff?limit=50&status=awaiting");
+  });
+
+  it("says what will be here when only the administrator is", async () => {
+    respond();
+    const only = { ...listing("/admin/staff?limit=1&role=TENANT_ADMIN"), total: 1 };
+    const others = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: unknown) => (path.startsWith("/admin/staff?") ? only : others(path, init)));
+    renderAccounts();
+    expect(await screen.findByText("Your colleagues will be listed here")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("says what each empty list means, and leads back to everyone", async () => {
+    respond();
+    renderAccounts(ADMIN, "/console/staff?status=deleted");
+    expect(await screen.findByText("No account is being deleted")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Show every account" }));
+    expect(await screen.findByText("Nadine Fotso")).toBeInTheDocument();
+    await user.type(screen.getByRole("combobox"), "nobody");
+    expect(await screen.findByText("No account matches “nobody”")).toBeInTheDocument();
+  });
+
+  it("says when the accounts could not be read, and tries again", async () => {
+    respond();
+    const working = api.getMockImplementation()!;
+    let down = true;
+    api.mockImplementation(async (path: string, init?: unknown) => {
+      if (down && path.startsWith("/admin/staff?")) throw new ApiError(500, "down");
+      return working(path, init);
+    });
+    renderAccounts();
+    expect(await screen.findByText("The accounts could not be loaded")).toBeInTheDocument();
+    down = false;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Nadine Fotso")).toBeInTheDocument();
+  });
+
+  it("gives the chosen accounts new passwords, shown once each", async () => {
+    respond();
+    const others = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: unknown) =>
+      path.endsWith("/temporary-password")
+        ? { signInName: path.includes("s-new") ? "k@x.cm" : "n@x.cm", temporaryPassword: "Tmp-once", email: null, phoneE164: null }
+        : others(path, init),
+    );
+    renderAccounts();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Select" }));
+    expect(screen.getByRole("checkbox", { name: "Select Sandrine Eyenga" })).toBeDisabled();
+    for (const name of ["Nadine Fotso", "Kofi Ngassa", "Joyce Ebolo"])
+      await user.click(screen.getByRole("checkbox", { name: `Select ${name}` }));
+    await user.click(screen.getByRole("button", { name: "New passwords" }));
+    // Joyce is suspended, so none is given there.
+    await user.click(within(screen.getByRole("dialog", { name: /for 2 accounts/ })).getByRole("button", { name: "Issue passwords" }));
+    expect(await screen.findAllByText("Tmp-once")).toHaveLength(2);
   });
 
   it("fr_acc_18: moves the front desk to unit manager, from the next sign-in", async () => {
@@ -324,7 +410,7 @@ describe("Staff accounts", () => {
     await user.click(await screen.findByRole("button", { name: "Actions for Esther Mbarga" }));
     await user.click(screen.getByRole("menuitem", { name: "Change role" }));
     const dialog = screen.getByRole("dialog", { name: "Change Esther Mbarga's role" });
-    expect(dialog).toHaveTextContent("Create one for the new role, then suspend this one.");
+    expect(dialog).toHaveTextContent("Create a new account for the new role, then suspend this one.");
     expect(within(dialog).queryByRole("button", { name: "Change role" })).not.toBeInTheDocument();
   });
 

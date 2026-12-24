@@ -16,6 +16,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import "../i18n";
 import { Close, Filter } from "./icons";
 
 export type FilterOption = {
@@ -294,6 +296,7 @@ export function FilterMenu({
   onClear: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation("common");
   const { place, admin } = useMenu({ open, onClose, anchor, panel, width: 380, align: "end" });
 
   if (!open) return null;
@@ -304,7 +307,7 @@ export function FilterMenu({
       <div ref={panel} className="filter-menu" role="dialog" aria-modal="true" aria-label={title} style={place}>
         <div className="filter-menu-head">
           <h2>{title}</h2>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close filters">
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t("filters.close")}>
             <Close size={16} />
           </button>
         </div>
@@ -337,7 +340,7 @@ export function FilterMenu({
         </div>
         <div className="filter-menu-foot">
           <button type="button" className="link-button" onClick={onClear} disabled={!set}>
-            Clear all
+            {t("filters.clear")}
           </button>
           <button type="button" className="button button-primary filter-menu-done" onClick={onClose}>
             {results}

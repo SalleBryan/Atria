@@ -6,7 +6,9 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
+import "../i18n";
 import { ChevronLeft, ChevronRight } from "./icons";
 
 /** A page's length everywhere: past this many rows, a list turns pages. */
@@ -64,22 +66,27 @@ export function Pager({
   note?: string;
   noun?: string;
 }) {
+  const { t } = useTranslation("common");
   const more = hasNext ?? page < pages - 1;
   return (
     <div className="pager">
       <span className="pager-count" aria-live="polite">
-        {busy && !total ? "" : total ? `${first} to ${last} of ${total}` : `No ${noun} to show`}
+        {busy && !total ? "" : total ? t("pager.range", { first, last, total }) : `No ${noun} to show`}
         {note && <span className="pager-note"> · {note}</span>}
       </span>
       {pages > 1 && (
         <span className="pager-pages">
-          <span className="pager-of">
-            Page {page + 1} of {pages}
-          </span>
-          <button type="button" className="square-button" aria-label="Previous page" disabled={page === 0 || busy} onClick={onPrevious}>
+          <span className="pager-of">{t("pager.page", { page: page + 1, pages })}</span>
+          <button
+            type="button"
+            className="square-button"
+            aria-label={t("pager.previous")}
+            disabled={page === 0 || busy}
+            onClick={onPrevious}
+          >
             <ChevronLeft size={16} />
           </button>
-          <button type="button" className="square-button" aria-label="Next page" disabled={!more || busy} onClick={onNext}>
+          <button type="button" className="square-button" aria-label={t("pager.next")} disabled={!more || busy} onClick={onNext}>
             <ChevronRight size={16} />
           </button>
         </span>

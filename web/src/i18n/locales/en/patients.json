@@ -1,0 +1,174 @@
+{
+  "title": "Patients",
+  "unnamed": "Unnamed patient",
+  "noPhone": "No phone",
+  "noNumber": "No patient number",
+  "years_one": "{{count}} year",
+  "years_other": "{{count}} years",
+  "under1": "Under 1",
+  "add": "New patient",
+  "addShort": "New",
+  "search": "Name, mobile or patient number",
+  "loading": "Loading the register",
+  "list": "Patients found",
+  "shown_one": "{{count}} patient",
+  "shown_other": "{{count}} patients",
+  "capped": "The first {{max}}. Type more to narrow it.",
+  "tab": {
+    "all": "Everyone",
+    "leaving": "Being deleted"
+  },
+  "register": {
+    "label": "The register",
+    "count_one": "{{count}} patient",
+    "count_other": "{{count}} patients",
+    "leaving_one": "{{count}} is being deleted",
+    "leaving_other": "{{count}} are being deleted",
+    "note": "Every search and every record opened is in the audit log.",
+    "book": "Book a visit"
+  },
+  "none": {
+    "title": "Patients will be listed here",
+    "body": "Each one appears with their patient number, mobile and age."
+  },
+  "noMatch": {
+    "title": "Nobody matches “{{words}}”",
+    "body": "Check the spelling, or search by mobile number.",
+    "add": "Add as a new patient"
+  },
+  "more": {
+    "title": "Type one more letter",
+    "body": "A search starts at two letters or digits."
+  },
+  "broken": {
+    "title": "The register could not be loaded"
+  },
+  "leavingNone": {
+    "title": "Nobody is being deleted",
+    "body": "A deleted account waits here for 30 days and can be restored.",
+    "do": "Show everyone"
+  },
+  "said": {
+    "added": "{{name}} is on the register as {{number}}.",
+    "deleted_one": "{{count}} account deleted. Upcoming visits were cancelled.",
+    "deleted_other": "{{count}} accounts deleted. Upcoming visits were cancelled.",
+    "deletedSome": "{{done}} deleted, {{failed}} could not be. Upcoming visits were cancelled.",
+    "restored_one": "{{count}} patient restored. They can sign in and book again.",
+    "restored_other": "{{count}} patients restored. They can sign in and book again.",
+    "restoredSome": "{{done}} restored, {{failed}} could not be.",
+    "imported_one": "{{count}} patient registered.",
+    "imported_other": "{{count}} patients registered."
+  },
+  "deletion": {
+    "title": "Delete {{name}}'s account?",
+    "titleMany_one": "Delete {{count}} patient's account?",
+    "titleMany_other": "Delete {{count}} patients' accounts?",
+    "lede": "They are signed out and cannot sign in, and receptionists no longer find them.",
+    "ledeMany": "Each is signed out and cannot sign in, and receptionists no longer find them.",
+    "visits": "Their upcoming visits are cancelled by the hospital, so they keep a full refund.",
+    "restore": "You can restore the account from the record for 30 days.",
+    "erase": "After 30 days their details and sign-in are erased. Past visits stay without a name.",
+    "do": "Delete account",
+    "doMany_one": "Delete {{count}} account",
+    "doMany_other": "Delete {{count}} accounts"
+  },
+  "new": {
+    "lede": "A name and a mobile number are enough. They can create an account later with the same number.",
+    "given": "Given name",
+    "family": "Family name",
+    "phone": "Mobile number",
+    "phoneHint": "Reminders go here by text message.",
+    "born": "Date of birth, if known",
+    "wrongGiven": "Enter their given name.",
+    "wrongFamily": "Enter their family name.",
+    "wrongPhone": "Enter a mobile number, such as 6 70 00 00 00.",
+    "wrongBorn": "Enter a real date, such as 02/04/1990, or leave it empty.",
+    "shared_one": "A patient already has this number. Families often share a phone: if this is the same person, open their record.",
+    "shared_other": "{{count}} patients already have this number. Families often share a phone: if this is one of them, open their record.",
+    "someoneElse": "This is someone else sharing the number",
+    "saveOnly": "Save only",
+    "saveBook": "Save and book",
+    "save": "Save patient"
+  },
+  "record": {
+    "title": "Patient record",
+    "back": "Back to patients",
+    "loading": "Loading the record",
+    "broken": "The record could not be loaded",
+    "gone": "This patient is not on the register",
+    "goneBody": "The link may be old, or the account may have been deleted.",
+    "toRegister": "Open the register",
+    "book": "Book a visit",
+    "erased_one": "Deleted. Erased in {{count}} day unless you restore it.",
+    "erased_other": "Deleted. Erased in {{count}} days unless you restore it.",
+    "saidDeleted": "Account deleted. Upcoming visits were cancelled.",
+    "saidRestored": "Account restored. They can sign in and book again.",
+    "account": "{{name}}'s account",
+    "privacy": "What a patient writes ahead of a visit is never shown here. Opening this record is in the audit log."
+  },
+  "fact": {
+    "mobile": "Mobile",
+    "email": "Email",
+    "born": "Date of birth",
+    "account": "Account",
+    "registered": "Registered",
+    "verified": "Verified",
+    "unverified": "Not verified",
+    "none": "None",
+    "notGiven": "Not given",
+    "signsIn": "Signs in to Atria",
+    "noAccount": "No account yet",
+    "DESK": "At the desk",
+    "SELF": "Online"
+  },
+  "show": {
+    "coming": "Coming",
+    "history": "History",
+    "details": "Details"
+  },
+  "visits": {
+    "label": "Visits",
+    "own": "Your visits with them",
+    "clinic": "Visits in your unit",
+    "tenant": "Every visit at the hospital",
+    "none": "Their visits will be listed here",
+    "noneBody": {
+      "own": "A visit booked with you appears here with its day, time and state.",
+      "clinic": "A visit booked in your unit appears here with its day, time and doctor.",
+      "tenant": "A visit booked by any unit appears here with its day, time and doctor."
+    },
+    "noComing": "No visit is coming",
+    "noComingBody": "Earlier visits are under History.",
+    "noHistory": "No earlier visit",
+    "noHistoryBody": "A visit moves here once it is over or cancelled."
+  },
+  "state": {
+    "REQUESTED": "Requested",
+    "DECLINED": "Declined",
+    "BOOKED": "Booked",
+    "CONFIRMED": "Patient confirmed",
+    "RESCHEDULED": "Moved",
+    "DISRUPTED": "New time needed",
+    "ARRIVED": "Arrived",
+    "IN_CONSULTATION": "With the doctor",
+    "COMPLETED": "Attended",
+    "AWAITING_FEEDBACK": "Attended",
+    "CLINIC_CANCELLED": "Cancelled by the hospital",
+    "PATIENT_CANCELLED": "Cancelled by the patient",
+    "NO_SHOW": "Did not come"
+  },
+  "import": {
+    "title": "Import patients",
+    "lede": "Register many patients at once from a spreadsheet.",
+    "templateBody": "It has a column for each name, the mobile number and the date of birth.",
+    "check": "Check the patients",
+    "do_one": "Register {{count}} patient",
+    "do_other": "Register {{count}} patients",
+    "running": "Registering patients",
+    "finished_one": "{{count}} patient registered",
+    "finished_other": "{{count}} patients registered",
+    "finishedBody": "Each has a patient number and can be booked now.",
+    "failed_one": "{{count}} patient could not be registered",
+    "failed_other": "{{count}} patients could not be registered"
+  }
+}

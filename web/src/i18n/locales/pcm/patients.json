@@ -1,0 +1,175 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Patient dem",
+  "unnamed": "Patient wey no get name",
+  "noPhone": "No phone",
+  "noNumber": "No patient number",
+  "years_one": "{{count}} year",
+  "years_other": "{{count}} years",
+  "under1": "Under 1 year",
+  "add": "New patient",
+  "addShort": "New",
+  "search": "Name, mobile or patient number",
+  "loading": "Dey load di register",
+  "list": "Patient dem wey we find",
+  "shown_one": "{{count}} patient",
+  "shown_other": "{{count}} patients",
+  "capped": "Di first {{max}}. Type more to find di correct one.",
+  "tab": {
+    "all": "Everybody",
+    "leaving": "Dey delete"
+  },
+  "register": {
+    "label": "Di register",
+    "count_one": "{{count}} patient",
+    "count_other": "{{count}} patients",
+    "leaving_one": "{{count}} dey delete",
+    "leaving_other": "{{count}} dey delete",
+    "note": "Any search and any record wey yu open dey for di audit log.",
+    "book": "Book visit"
+  },
+  "none": {
+    "title": "Patient dem go show here",
+    "body": "Each one go show with dia patient number, mobile and age."
+  },
+  "noMatch": {
+    "title": "Nobody match “{{words}}”",
+    "body": "Check di spelling, or search with di mobile number.",
+    "add": "Add as new patient"
+  },
+  "more": {
+    "title": "Type one more letter",
+    "body": "Search dey start from two letter or number."
+  },
+  "broken": {
+    "title": "We no fit load di register"
+  },
+  "leavingNone": {
+    "title": "Nobody dey delete",
+    "body": "Account wey yu delete go wait here for 30 days, and yu fit bring am back.",
+    "do": "Show everybody"
+  },
+  "said": {
+    "added": "{{name}} don enter register as {{number}}.",
+    "deleted_one": "{{count}} account don delete. Visit wey dey come don cancel.",
+    "deleted_other": "{{count}} accounts don delete. Visit wey dey come don cancel.",
+    "deletedSome": "{{done}} don delete, {{failed}} no work. Visit wey dey come don cancel.",
+    "restored_one": "{{count}} patient don come back. E fit sign in and book again.",
+    "restored_other": "{{count}} patients don come back. Dem fit sign in and book again.",
+    "restoredSome": "{{done}} don come back, {{failed}} no work.",
+    "imported_one": "{{count}} patient don register.",
+    "imported_other": "{{count}} patients don register."
+  },
+  "deletion": {
+    "title": "Delete {{name}} account?",
+    "titleMany_one": "Delete {{count}} patient account?",
+    "titleMany_other": "Delete {{count}} patients account?",
+    "lede": "Dem go sign out and no fit sign in, and reception no go find dem again.",
+    "ledeMany": "Each one go sign out and no fit sign in, and reception no go find dem again.",
+    "visits": "Hospital go cancel di visit wey dey come, so dem go get all dia money back.",
+    "restore": "Yu fit bring back di account from di record for 30 days.",
+    "erase": "After 30 days dia details and sign-in go clean. Old visit go stay without name.",
+    "do": "Delete account",
+    "doMany_one": "Delete {{count}} account",
+    "doMany_other": "Delete {{count}} accounts"
+  },
+  "new": {
+    "lede": "Name and mobile number don do. Dem fit create account later with di same number.",
+    "given": "First name",
+    "family": "Family name",
+    "phone": "Mobile number",
+    "phoneHint": "Reminder go come here by SMS.",
+    "born": "Birthday, if yu know am",
+    "wrongGiven": "Put dia first name.",
+    "wrongFamily": "Put dia family name.",
+    "wrongPhone": "Put mobile number, like 6 70 00 00 00.",
+    "wrongBorn": "Put correct date, like 02/04/1990, or leave am empty.",
+    "shared_one": "One patient get dis number already. Family dey share phone: if na di same person, open dia record.",
+    "shared_other": "{{count}} patients get dis number already. Family dey share phone: if na one of dem, open dia record.",
+    "someoneElse": "Na another person wey dey share di number",
+    "saveOnly": "Save only",
+    "saveBook": "Save and book",
+    "save": "Save patient"
+  },
+  "record": {
+    "title": "Patient record",
+    "back": "Go back to patient dem",
+    "loading": "Dey load di record",
+    "broken": "We no fit load di record",
+    "gone": "Dis patient no dey for register",
+    "goneBody": "Di link fit old, or di account don delete.",
+    "toRegister": "Open di register",
+    "book": "Book visit",
+    "erased_one": "Don delete. E go clean inside {{count}} day if yu no bring am back.",
+    "erased_other": "Don delete. E go clean inside {{count}} days if yu no bring am back.",
+    "saidDeleted": "Account don delete. Visit wey dey come don cancel.",
+    "saidRestored": "Account don come back. Dem fit sign in and book again.",
+    "account": "{{name}} account",
+    "privacy": "Wetin patient write before visit no dey show here. Say yu open dis record dey for di audit log."
+  },
+  "fact": {
+    "mobile": "Mobile",
+    "email": "Email",
+    "born": "Birthday",
+    "account": "Account",
+    "registered": "Registered",
+    "verified": "Don verify",
+    "unverified": "Never verify",
+    "none": "None",
+    "notGiven": "Dem no give am",
+    "signsIn": "Dey sign in to Atria",
+    "noAccount": "No account yet",
+    "DESK": "For reception",
+    "SELF": "Online"
+  },
+  "show": {
+    "coming": "Dey come",
+    "history": "Before",
+    "details": "Details"
+  },
+  "visits": {
+    "label": "Visit dem",
+    "own": "Yua visit with dem",
+    "clinic": "Visit for yua unit",
+    "tenant": "All visit for di hospital",
+    "none": "Dia visit go show here",
+    "noneBody": {
+      "own": "Visit wey dem book with yu go show here with di day and time.",
+      "clinic": "Visit wey dem book for yua unit go show here with di day, time and doctor.",
+      "tenant": "Visit wey any unit book go show here with di day, time and doctor."
+    },
+    "noComing": "No visit dey come",
+    "noComingBody": "Old visit dem dey for Before.",
+    "noHistory": "No old visit",
+    "noHistoryBody": "Visit go move here when e finish or cancel."
+  },
+  "state": {
+    "REQUESTED": "Dem ask for am",
+    "DECLINED": "Dem refuse",
+    "BOOKED": "Don book",
+    "CONFIRMED": "Patient don confirm",
+    "RESCHEDULED": "Don move",
+    "DISRUPTED": "Need new time",
+    "ARRIVED": "Don come",
+    "IN_CONSULTATION": "Dey with doctor",
+    "COMPLETED": "E come",
+    "AWAITING_FEEDBACK": "E come",
+    "CLINIC_CANCELLED": "Hospital cancel am",
+    "PATIENT_CANCELLED": "Patient cancel am",
+    "NO_SHOW": "E no come"
+  },
+  "import": {
+    "title": "Import patient dem",
+    "lede": "Register plenty patient one time from Excel.",
+    "templateBody": "E get column for each name, mobile number and birthday.",
+    "check": "Check di patient dem",
+    "do_one": "Register {{count}} patient",
+    "do_other": "Register {{count}} patients",
+    "running": "Dey register patient dem",
+    "finished_one": "{{count}} patient don register",
+    "finished_other": "{{count}} patients don register",
+    "finishedBody": "Each one get patient number and yu fit book dem now.",
+    "failed_one": "{{count}} patient no fit register",
+    "failed_other": "{{count}} patients no fit register"
+  }
+}

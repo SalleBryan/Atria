@@ -40,6 +40,11 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
 
+      # The version comes from packageManager in web/package.json.
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -64,6 +69,6 @@ jobs:
       - name: Publish the web client
         run: |
           pip install boto3
-          (cd web && npm ci)
+          (cd web && pnpm install --frozen-lockfile)
           python tools/web_env.py
           python tools/deploy_web.py

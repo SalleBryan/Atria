@@ -8,6 +8,7 @@
  * cannot be mistaken; the first sign-in steps close the document.
  */
 
+import { clock } from "../patient/data";
 import { TENANT } from "../tenant";
 import { AtriaPdf } from "./export/pdf";
 import { fileName, madeAt } from "./export/tokens";
@@ -73,8 +74,5 @@ export function downloadSingleStaffPdf(credential: StaffCredential) {
 }
 
 export function downloadBatchStaffPdf(credentials: StaffCredential[]) {
-  return credentialsPdf(
-    credentials,
-    fileName(["Staff credentials", `${credentials.length} accounts`, new Date().toISOString().slice(0, 10)], "pdf"),
-  );
+  return credentialsPdf(credentials, fileName(["Staff credentials", `${credentials.length} accounts`, clock.isoDate(new Date())], "pdf"));
 }

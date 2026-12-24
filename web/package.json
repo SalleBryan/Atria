@@ -13,7 +13,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "aws-amplify": "^6.22.2",
+    "aws-amplify": "^6.22.3",
     "country-flag-icons": "^1.6.20",
     "exceljs": "^4.4.0",
     "i18next": "26.5.11",

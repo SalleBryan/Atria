@@ -248,3 +248,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Shared: the date pickers and the Snackbar follow the language on every page that uses them. The unused `WeekHours` editor and 188 lines of old styles are gone.
 - Checked: the full web set, 12 sizes, French on 3, Pidgin on 1, every empty and failed state. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.
 - Next: requests, after the owner's notes.
+
+## 2026-12-24 (web dependency updates)
+- Branch `chore/web-updates`: i18next 27.2.16, vitest 5.1.2, aws-amplify 6.22.3, in place of three Dependabot PRs that could not pass. Dependabot updates only `web/pnpm-lock.yaml`, while CI and the deployment install with `npm ci` from `web/package-lock.json`, so every web update it opens fails until both files are brought in step.
+- i18next 27 changes the defaults of `fallbackLng` and `returnEmptyString`; `fallbackLng` was already set here. The full web set passes.
+- Still open: one lock file for the web client, and the Dependabot security alerts.

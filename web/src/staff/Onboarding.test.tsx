@@ -46,12 +46,12 @@ function respond(patients: unknown[]) {
   });
 }
 
-function renderAt(me: Me) {
+function renderAt(me: Me, at = "") {
   const session = { state: { status: "signed-in", me, audience: "staff" }, refresh: vi.fn(), signOut: vi.fn() };
   render(
     <SessionContext.Provider value={session as never}>
       <LanguageProvider>
-        <MemoryRouter initialEntries={["/console/onboarding"]}>
+        <MemoryRouter initialEntries={[`/console/onboarding${at}`]}>
           <Routes>
             {staffRoutes}
             <Route path="*" element={<p>elsewhere</p>} />
@@ -65,22 +65,79 @@ function renderAt(me: Me) {
 describe("Set up a unit (B4)", () => {
   it("shows a finished unit as done", async () => {
     respond([{ patientProfileId: "pp-1" }]);
-    renderAt(ADMIN);
-    const steps = await screen.findByRole("region", { name: "Steps" });
-    expect(await screen.findByText(/5 of 5 steps done for Medical Unit/)).toBeInTheDocument();
+    renderAt(ADMIN, "?unit=u-med");
+    const steps = await screen.findByRole("list", { name: "Steps" });
+    expect(await screen.findByText("Everything is set up")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 }).closest("section")).toHaveAccessibleName("Medical Unit");
+    expect(screen.getByRole("meter", { name: "Steps done" })).toHaveAttribute("aria-valuenow", "100");
     expect(within(steps).getAllByText("Done")).toHaveLength(5);
   });
 
-  it("says what a new unit still needs", async () => {
+  it("opens on a unit that still needs something, and says what", async () => {
     respond([]);
     renderAt(ADMIN);
-    await screen.findByRole("region", { name: "Steps" });
-    await userEvent.setup().click(screen.getByRole("button", { name: /Unit/ }));
-    await userEvent.setup().click(await screen.findByRole("option", { name: "New Unit" }));
-    expect(await screen.findByText(/0 of 5 steps done for New Unit/)).toBeInTheDocument();
+    const steps = await screen.findByRole("list", { name: "Steps" });
+    expect(screen.getByText("0 of 5 steps done")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "New Unit" })).toHaveTextContent("Not ready for bookings yet");
     expect(screen.getByText("Nothing can be booked here until a visit type is offered.")).toBeInTheDocument();
     expect(screen.getByText("Offer a visit type first.")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Open Staff accounts" })).toHaveLength(1);
+    expect(within(steps).getAllByRole("link", { name: /Open Staff accounts/ })).toHaveLength(1);
+  });
+
+  it("changes unit from the menu", async () => {
+    respond([]);
+    const user = userEvent.setup();
+    renderAt(ADMIN);
+    await screen.findByRole("list", { name: "Steps" });
+    await user.click(screen.getByRole("button", { name: /^Unit/ }));
+    await user.click(await screen.findByRole("option", { name: /Medical Unit/ }));
+    expect(await screen.findByText("4 of 5 steps done")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Medical Unit" })).toHaveTextContent("Patients can book here");
+  });
+
+  it("sends each step to the very thing to change", async () => {
+    respond([]);
+    renderAt(ADMIN, "?unit=u-new");
+    const steps = await screen.findByRole("list", { name: "Steps" });
+    expect(within(steps).getByRole("link", { name: /Unit details/ })).toHaveAttribute("href", "/console/settings?section=units&edit=u-new");
+    expect(within(steps).getByRole("link", { name: /^Visit types/ })).toHaveAttribute("href", "/console/settings?section=types&edit=new");
+  });
+
+  it("does not call an unread register empty", async () => {
+    const answers = (path: string) => {
+      if (path === "/patients") throw new Error("offline");
+      if (path === "/clinics") return { clinics: [COMPLETE] };
+      return { clinicians: [], appointmentTypes: [] };
+    };
+    api.mockImplementation(async (path: string) => answers(path));
+    renderAt(ADMIN);
+    expect(await screen.findByText("Not checked")).toBeInTheDocument();
+    expect(screen.getByText(/The register could not be read/)).toBeInTheDocument();
+  });
+
+  it("offers the first unit in a new hospital", async () => {
+    api.mockImplementation(async (path: string) =>
+      path === "/patients" ? { results: [] } : { clinics: [], clinicians: [], appointmentTypes: [] },
+    );
+    renderAt(ADMIN);
+    expect(await screen.findByText("No units yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add the first unit" })).toHaveAttribute("href", "/console/settings?section=units&edit=new");
+  });
+
+  it("says when the units cannot be read, and tries again", async () => {
+    let broken = true;
+    respond([]);
+    const working = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string) => {
+      if (broken) throw new Error("offline");
+      return working(path);
+    });
+    const user = userEvent.setup();
+    renderAt(ADMIN);
+    expect(await screen.findByText("The units could not be loaded")).toBeInTheDocument();
+    broken = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("list", { name: "Steps" })).toBeInTheDocument();
   });
 
   it("is the administrator's", async () => {

@@ -1,0 +1,185 @@
+{
+  "title": {
+    "day": "Daily report",
+    "week": "Weekly report",
+    "month": "Monthly report",
+    "year": "Annual report"
+  },
+  "span": {
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year"
+  },
+  "period": "Period",
+  "to": "to",
+  "previous": "Previous period",
+  "next": "Next period",
+  "pick": "{{period}}. Choose another date",
+  "unit": "Unit",
+  "every": "Every unit",
+  "download": "Download report",
+  "file": {
+    "pdf": "To print or share",
+    "xlsx": "Summary, units, channels, fees",
+    "csv": "Plain rows for any spreadsheet"
+  },
+  "loading": "Loading the report",
+  "broken": {
+    "title": "The report could not be loaded",
+    "body": "Check your connection and try again.",
+    "again": "Try again"
+  },
+  "none": {
+    "title": "No visits, {{period}}",
+    "body": "How visits ended, how they were booked and their fees appear here once there are some.",
+    "back": {
+      "day": "See the day before",
+      "week": "See the week before",
+      "month": "See the month before",
+      "year": "See the year before"
+    }
+  },
+  "noUnit": {
+    "title": "You are not in a unit yet",
+    "body": "Your unit's report appears here once an administrator adds you to one."
+  },
+  "statement": "The period in short",
+  "came_one": "{{attended, number}} of {{count, number}} patient came",
+  "came_other": "{{attended, number}} of {{count, number}} patients came",
+  "booked_one": "{{count, number}} visit booked",
+  "booked_other": "{{count, number}} visits booked",
+  "rate": "{{percent}}% attendance",
+  "notDue": "No visit was due yet",
+  "notYet": "Not yet",
+  "attendance": "Attendance",
+  "bookedLabel": "Booked",
+  "bookings": "Bookings",
+  "minutes": "{{n}} min",
+  "hoursMinutes": "{{hours}} h {{minutes}} min",
+  "tabs": "Parts of the report",
+  "tab": {
+    "charts": "Charts",
+    "units": "Units",
+    "attendance": "Attendance",
+    "queue": "Queue",
+    "fees": "Fees"
+  },
+  "compare": {
+    "day": "Compare with the day before",
+    "week": "Compare with the week before",
+    "month": "Compare with the month before",
+    "year": "Compare with the year before",
+    "title": {
+      "day": "Beside the day before",
+      "week": "Beside the week before",
+      "month": "Beside the month before",
+      "year": "Beside the year before"
+    },
+    "note": "A difference is shown, not a reason for it.",
+    "was": "was {{before}}, {{change}}",
+    "up": "up {{by}}",
+    "down": "down {{by}}",
+    "same": "no change",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "nothing": "No earlier figure to compare",
+    "before": "Before",
+    "now": "This period"
+  },
+  "ended": {
+    "title": "How visits ended",
+    "note": "Every visit booked, including those not closed yet."
+  },
+  "ending": {
+    "attended": "Attended",
+    "cancelled": "Cancelled",
+    "lateCancelled": "Late cancelled",
+    "noShow": "No-show",
+    "open": "Still open"
+  },
+  "channels": {
+    "title": "How patients booked",
+    "note": "How the bookings reached the unit."
+  },
+  "channel": {
+    "ONLINE": "Online",
+    "WALK_IN": "At the desk",
+    "PHONE": "By phone",
+    "REFERRAL": "Referred"
+  },
+  "bookedBy": {
+    "PATIENT": "The patient",
+    "RECEPTIONIST": "A receptionist",
+    "CLINICIAN": "A clinician",
+    "CLINIC_MANAGER": "A unit manager",
+    "TENANT_ADMIN": "An administrator"
+  },
+  "reminder": {
+    "SENT": "Reminder sent",
+    "FAILED": "Reminder failed",
+    "NOT_SENT": "No reminder"
+  },
+  "volumes": {
+    "title": "Visits by unit",
+    "note": "Choose a unit to open its report."
+  },
+  "units": {
+    "none": "No unit had visits",
+    "noneBody": "Each unit with visits in the period is listed here.",
+    "quiet": "No visits"
+  },
+  "counts": "{{booked}} booked, {{attended}} came, {{noShow}} did not",
+  "rateOf": "{{name}} attendance",
+  "attendanceNone": {
+    "title": "No attendance yet",
+    "body": "Who came, by how they booked, appears here."
+  },
+  "by": {
+    "channel": "By how they booked",
+    "channelNote": "Online, at the desk, by phone or referred.",
+    "bookedBy": "Who booked",
+    "bookedByNote": "The patient, or staff on their behalf.",
+    "reminder": "By reminder",
+    "reminderNote": "Shown side by side, not as cause and effect."
+  },
+  "queue": {
+    "title": "The general queue",
+    "note": "What the queue measured, not why. Late is against the arrival window as last sent to the patient.",
+    "kept": "Seen within their arrival window",
+    "keptOf_one": "{{kept}} of {{count}} who arrived in it",
+    "keptOf_other": "{{kept}} of {{count}} who arrived in it",
+    "keptNone": "Nobody arrived in theirs",
+    "unknown": "Not available here",
+    "tickets": "Places in the queue",
+    "seen": "Seen by a doctor",
+    "wait": "Typical wait after arriving",
+    "consultation": "Typical consultation",
+    "breach": "Typical time past the window, when late",
+    "longestBreach": "Longest time past the window",
+    "idle": "Doctor free while someone waited",
+    "bypassed": "Places passed over once or more",
+    "urgent": "Places marked urgent",
+    "late": "Places that arrived late",
+    "taken": {
+      "ONLINE": "Taken online",
+      "WALK_IN": "Taken at the desk",
+      "PHONE": "Taken by phone",
+      "REFERRAL": "Taken by referral"
+    }
+  },
+  "fees": {
+    "note": "A record of each closed visit's fee and refund. No money moves through Atria.",
+    "none": "No visits closed yet",
+    "noneBody": "Each visit's fee is recorded here when it closes.",
+    "refunds": "Refunds",
+    "bands": "By fee",
+    "visits_one": "{{count, number}} visit",
+    "visits_other": "{{count, number}} visits"
+  },
+  "refund": {
+    "FULL": "Full refund",
+    "PARTIAL": "Partial refund",
+    "NONE": "No refund"
+  }
+}

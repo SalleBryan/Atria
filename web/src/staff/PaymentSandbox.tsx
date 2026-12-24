@@ -1,27 +1,22 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { ApiError, api } from "../api/client";
 import { Button, Notice } from "../components/controls";
+import { Info } from "../components/icons";
+import { Group, Row } from "./settingsParts";
 
 interface PaymentAttempt {
   checkoutUrl?: string;
-  status: keyof typeof statusLabel;
+  status: Status;
 }
 
-const statusLabel = {
-  CREATED: "Awaiting payment",
-  PENDING: "Payment pending",
-  SUCCESSFUL: "Payment simulated successfully",
-  FAILED: "Payment failed",
-  EXPIRED: "Link expired",
-  INITIATING: "Creating checkout",
-  INITIATION_UNKNOWN: "Checkout creation unconfirmed",
-  INITIATION_REJECTED: "Checkout creation refused",
-};
+type Status = "CREATED" | "PENDING" | "SUCCESSFUL" | "FAILED" | "EXPIRED" | "INITIATING" | "INITIATION_UNKNOWN" | "INITIATION_REJECTED";
 
-const finished = new Set(["SUCCESSFUL", "EXPIRED", "INITIATION_REJECTED"]);
+const finished = new Set<Status>(["SUCCESSFUL", "EXPIRED", "INITIATION_REJECTED"]);
 
 export function PaymentSandbox() {
+  const { t } = useTranslation("settings");
   const [id, setId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<PaymentAttempt | null>(null);
   const [busy, setBusy] = useState<"create" | "status" | null>(null);
@@ -34,9 +29,9 @@ export function PaymentSandbox() {
       setAttempt(await api<PaymentAttempt>(`/admin/payment-sandbox/${attemptId}`, action === "create" ? { method: "POST" } : undefined));
     } catch (failure) {
       if (action === "status" && failure instanceof ApiError && failure.status === 404) {
-        setError("This checkout attempt could not be found. Retry creation with the same attempt.");
+        setError(t("sandbox.lost"));
       } else {
-        setError(failure instanceof Error ? failure.message : "The sandbox request failed.");
+        setError(failure instanceof Error ? failure.message : t("sandbox.failed"));
       }
     } finally {
       setBusy(null);
@@ -51,40 +46,36 @@ export function PaymentSandbox() {
   }
 
   return (
-    <section className="glass accounts-card settings-card" aria-labelledby="payment-sandbox-heading">
-      <div className="settings-row">
-        <div className="settings-row-text">
-          <h2 className="settings-row-title" id="payment-sandbox-heading">
-            Fapshi payment sandbox
-          </h2>
-          <p className="settings-row-help">Create a 500 XAF test checkout. Use Fapshi’s sandbox numbers to simulate a payment.</p>
-        </div>
-        <div className="settings-row-control">
+    <>
+      <p className="set-note">
+        <Info size={20} />
+        <span>{t("sandbox.lede")}</span>
+      </p>
+      <Group>
+        <Row title={t("sandbox.title")} help={t("sandbox.help")}>
           <Button busy={busy === "create"} disabled={busy !== null || Boolean(attempt && !finished.has(attempt.status))} onClick={create}>
-            {id && !attempt ? "Retry checkout creation" : "Create test checkout"}
+            {t(id && !attempt ? "sandbox.retry" : "sandbox.create")}
           </Button>
-        </div>
-      </div>
-      {error && <Notice tone="error">{error}</Notice>}
-      {id && (
-        <div className="settings-row">
-          <div className="settings-row-text">
-            <p className="settings-row-title" role="status">
-              {attempt ? statusLabel[attempt.status] : "Checkout status unavailable"}
-            </p>
-            {attempt?.checkoutUrl && !finished.has(attempt.status) && (
-              <a href={attempt.checkoutUrl} target="_blank" rel="noopener noreferrer">
-                Open test checkout
-              </a>
-            )}
-          </div>
-          <div className="settings-row-control">
+        </Row>
+        {id && (
+          <Row
+            title={attempt ? t(`sandbox.status.${attempt.status}`) : t("sandbox.unknown")}
+            help={
+              attempt?.checkoutUrl &&
+              !finished.has(attempt.status) && (
+                <a href={attempt.checkoutUrl} target="_blank" rel="noopener noreferrer">
+                  {t("sandbox.open")}
+                </a>
+              )
+            }
+          >
             <Button variant="secondary" busy={busy === "status"} disabled={busy !== null} onClick={() => void send(id, "status")}>
-              Check status
+              {t("sandbox.check")}
             </Button>
-          </div>
-        </div>
-      )}
-    </section>
+          </Row>
+        )}
+      </Group>
+      {error && <Notice tone="error">{error}</Notice>}
+    </>
   );
 }

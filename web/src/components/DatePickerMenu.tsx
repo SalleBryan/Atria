@@ -122,7 +122,6 @@ export function DatePickerMenu({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={label}
-        title={label}
         onClick={toggle}
       >
         <Calendar size={16} />

@@ -1,0 +1,64 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Set up unit",
+  "unit": "Unit",
+  "units": "Unit dem",
+  "loading": "Dey load di unit dem",
+  "progress": "{{done}} of {{all}} don do",
+  "done_one": "{{done}} of {{count}} step don do",
+  "done_other": "{{done}} of {{count}} step don do",
+  "ready": "Everything don set",
+  "share": "Step wey don do",
+  "notYet": "E never ready for booking",
+  "open": "Patient fit book here",
+  "steps": "Step dem",
+  "state": {
+    "done": "Don do",
+    "todo": "For do",
+    "checking": "Dey check",
+    "unread": "We no check am"
+  },
+  "broken": {
+    "title": "We no fit load di unit dem",
+    "body": "Check yu network and try again.",
+    "again": "Try again"
+  },
+  "none": {
+    "title": "No unit yet",
+    "body": "When yu add unit, wetin e still need go show here.",
+    "do": "Add di first unit"
+  },
+  "details": {
+    "title": "Unit details",
+    "about": "Address, phone and opening hour, as patient go read am.",
+    "do": "Complete di details"
+  },
+  "types": {
+    "title": "Visit type dem",
+    "offered_one": "{{count}} dey for dis unit.",
+    "offered_other": "{{count}} dey for dis unit.",
+    "none": "Nobody fit book here until visit type dey.",
+    "do": "Add visit type"
+  },
+  "fees": {
+    "title": "Fee wey dem see before booking",
+    "first": "Add visit type first.",
+    "missing_one": "{{count}} of {{all}} visit type no get fee.",
+    "missing_other": "{{count}} of {{all}} visit type no get fee.",
+    "all": "Every visit type dey show dia fee.",
+    "do": "Choose di fee"
+  },
+  "doctors": {
+    "title": "Doctor dem",
+    "here_one": "{{count}} dey wey dem fit book.",
+    "here_other": "{{count}} dey wey dem fit book.",
+    "none": "Create account one by one, or import staff workbook.",
+    "do": "Open Staff accounts"
+  },
+  "patients": {
+    "title": "Patient dem",
+    "about": "Di hospital register. Import workbook, or make patient create dia own account.",
+    "unread": "We no fit read di register. Open Patients for see am.",
+    "do": "Open Patients"
+  }
+}

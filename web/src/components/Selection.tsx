@@ -1,19 +1,20 @@
 /**
- * Choosing rows of a paged list to act on together (2026-09-30): a box on
- * each row that may be acted on, one in the header that takes every such row
- * on the page shown, and a bar saying how many are chosen with what can be
- * done to them. The choice is the page's own: moving to another page, or
- * searching, starts again, so nothing unseen is ever included.
- *
- * The boxes are the platform's checkbox (controls.tsx) without a label of
- * their own; the row's name is their accessible name.
+ * Choosing cards of a paged list to act on together (2026-09-30), as phones do
+ * it: "Select" turns every card into one that is chosen by pressing it, and a
+ * bar says how many are chosen and what can be done to them. The choice is
+ * the page's own: moving to another page, or searching, starts again, so
+ * nothing unseen is ever included.
  */
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-import { CheckMark, Close, Trash, Undo } from "./icons";
+import i18n from "../i18n";
+import { RippleButton } from "./controls";
+import { Close, Trash, Undo } from "./icons";
 
 export function useSelection(selectable: string[], resetKey: unknown) {
+  const [on, setOn] = useState(false);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set());
   // Another page, search or filter: nothing carries over.
   useEffect(() => setChosen(new Set()), [resetKey]);
@@ -24,10 +25,16 @@ export function useSelection(selectable: string[], resetKey: unknown) {
   return useMemo(() => {
     const all = selectable.length > 0 && selectable.every((id) => chosen.has(id));
     return {
+      /** Whether the list is being chosen from. */
+      on,
+      start: () => setOn(true),
+      stop: () => {
+        setOn(false);
+        setChosen(new Set());
+      },
       chosen,
       count: chosen.size,
       all,
-      some: chosen.size > 0 && !all,
       has: (id: string) => chosen.has(id),
       toggle: (id: string) =>
         setChosen((c) => {
@@ -37,83 +44,46 @@ export function useSelection(selectable: string[], resetKey: unknown) {
           return next;
         }),
       toggleAll: () => setChosen(all ? new Set() : new Set(selectable)),
-      clear: () => setChosen(new Set()),
     };
-  }, [chosen, selectable]);
+  }, [on, chosen, selectable]);
 }
 
-/** One row's box, or the header's (then [mixed] when only some are chosen). */
-export function SelectBox({
-  checked,
-  mixed = false,
-  label,
-  onChange,
-  disabled = false,
-}: {
-  checked: boolean;
-  mixed?: boolean;
-  label: string;
-  onChange: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <label className={`checkbox select-box${mixed ? " select-box-mixed" : ""}${disabled ? " checkbox-off" : ""}`}>
-      <input
-        type="checkbox"
-        aria-label={label}
-        checked={checked}
-        disabled={disabled}
-        ref={(el) => {
-          if (el) el.indeterminate = mixed;
-        }}
-        onChange={onChange}
-      />
-      <span className="checkbox-box" aria-hidden="true">
-        {mixed ? <span className="select-box-dash" /> : <CheckMark size={13} />}
-      </span>
-    </label>
-  );
-}
-
-/** "3 selected", with Delete, Restore and Clear; shown only while something is chosen. */
+/** "3 selected", with what can be done to them; shown while the list is being chosen from. */
 export function SelectionBar({
-  count,
-  noun,
+  selection,
   onDelete,
   onRestore,
-  onClear,
   children,
 }: {
-  count: number;
-  noun: [string, string];
+  selection: ReturnType<typeof useSelection>;
   onDelete?: () => void;
   onRestore?: () => void;
-  onClear: () => void;
   /** A page's own batch action, before Restore and Delete. */
   children?: ReactNode;
 }) {
-  if (!count) return null;
+  const { t } = useTranslation("people");
   return (
-    <div className="selection-bar" role="region" aria-label="Selected">
-      <span className="selection-count" aria-live="polite">
-        {count} {count === 1 ? noun[0] : noun[1]} selected
-      </span>
+    <div className="people-bar" role="region" aria-label={t("select.region")}>
+      <RippleButton className="icon-button" aria-label={t("select.stop")} onClick={selection.stop}>
+        <Close size={19} />
+      </RippleButton>
+      <b aria-live="polite">{selection.count ? t("select.count", { count: selection.count }) : t("select.none")}</b>
+      <RippleButton className="people-pill" onClick={selection.toggleAll}>
+        {selection.all ? t("select.noneAll") : t("select.all")}
+      </RippleButton>
       {children}
       {onRestore && (
-        <button type="button" className="selection-restore" onClick={onRestore}>
-          <Undo size={15} />
-          Restore
-        </button>
+        <RippleButton className="people-pill people-pill-main" onClick={onRestore}>
+          <Undo size={16} />
+          {t("restore")}
+        </RippleButton>
       )}
       {onDelete && (
-        <button type="button" className="selection-delete" onClick={onDelete}>
-          <Trash size={15} />
-          Delete
-        </button>
+        <RippleButton className="people-pill people-pill-danger" onClick={onDelete}>
+          <Trash size={16} />
+          {t("delete")}
+        </RippleButton>
       )}
-      <button type="button" className="square-button" aria-label="Clear the selection" title="Clear" onClick={onClear}>
-        <Close size={15} />
-      </button>
     </div>
   );
 }
@@ -133,6 +103,6 @@ export async function forEach(ids: string[], one: (id: string) => Promise<unknow
       failed += 1;
     }
   }
-  if (!done && failed) throw new Error(failed === 1 ? "That could not be deleted." : "None of those could be deleted.");
+  if (!done && failed) throw new Error(i18n.t("people:select.failed", { count: failed }));
   return { done, failed };
 }

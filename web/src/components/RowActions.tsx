@@ -9,6 +9,7 @@
 
 import { type ComponentType, type CSSProperties, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 import { useMenu } from "./FilterMenu";
 import { Close, Dots } from "./icons";
@@ -24,6 +25,7 @@ export interface RowAction {
 }
 
 export function RowActions({ label, actions }: { label: string; actions: RowAction[] }) {
+  const { t } = useTranslation("people");
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -45,7 +47,6 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
         type="button"
         className="square-button row-actions-button"
         aria-label={label}
-        title="Actions"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((shown) => !shown)}
@@ -58,8 +59,8 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
             <div className="menu-scrim menu-scrim-clear" onClick={close} aria-hidden="true" />
             <div ref={panel} className="filter-menu choice-menu" role="menu" aria-label={label} style={place}>
               <div className="filter-menu-head">
-                <h2>Actions</h2>
-                <button type="button" className="icon-button" onClick={close} aria-label="Close">
+                <h2>{t("actions")}</h2>
+                <button type="button" className="icon-button" onClick={close} aria-label={t("close")}>
                   <Close size={16} />
                 </button>
               </div>

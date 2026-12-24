@@ -1,0 +1,288 @@
+{
+  "title": "Queue",
+  "loading": "Loading the queue",
+  "failed": "That did not go through. Try again.",
+  "tryAgain": "Try again",
+  "cancel": "Cancel",
+  "working": "Working",
+  "today": "Today",
+  "views": "Sessions of the day, or all of them",
+  "list": "Today's queue",
+  "filters": "Show",
+  "search": "Name, place or reference",
+  "patient": "Patient",
+  "aPatient": "A patient",
+  "place": "Place",
+  "window": "{{from}} to {{to}}",
+  "withDoctor": "With {{name}}",
+  "sawDoctor": "Seen by {{name}}",
+  "openVisit": "Open visit",
+  "finish": "Done",
+  "part": {
+    "MORNING": "Morning",
+    "AFTERNOON": "Afternoon",
+    "EVENING": "Evening"
+  },
+  "broken": {
+    "sessions": "The sessions could not be loaded",
+    "queue": "The queue could not be loaded"
+  },
+  "none": {
+    "title": "No session today",
+    "publish": "Publish one and patients can take a place in its queue, online or at the desk.",
+    "wait": "The queue opens here once the unit's manager publishes a session.",
+    "coming": "See coming sessions"
+  },
+  "nobody": {
+    "title": "Nobody has a place yet",
+    "body": "Online bookings and walk-ins line up here, in the order they take their places.",
+    "closed": "This session closed with no places taken."
+  },
+  "noMatch": {
+    "title": "No one here matches \"{{words}}\"",
+    "body": "Only this session is searched. Someone without a place can be added as a walk-in."
+  },
+  "empty": {
+    "line": {
+      "title": "Nobody left to call",
+      "body": "New bookings and walk-ins will show up here."
+    },
+    "here": {
+      "title": "Nobody is waiting here",
+      "body": "Press Arrived when a patient reaches the desk, and they can be called."
+    },
+    "with": {
+      "title": "Nobody is with a doctor",
+      "body": "Whoever is called next shows here until their consultation is done."
+    },
+    "done": {
+      "title": "Nobody has been seen yet",
+      "body": "Finished consultations collect here through the session."
+    }
+  },
+  "show": {
+    "line": "To call",
+    "here": "Here",
+    "with": "With a doctor",
+    "done": "Finished",
+    "session": "Session"
+  },
+  "now": {
+    "label": "What to do next",
+    "call": "Next to call",
+    "urgent": "Urgent, call now",
+    "absent": "Next expected, not here yet",
+    "held_one": "Doctor held, {{count}} min left",
+    "held_other": "Doctor held, {{count}} min left",
+    "heldEnding": "The hold is ending",
+    "heldFor": "Place {{place}}. Booked, and has not arrived.",
+    "phone": "Phone them before calling someone else.",
+    "here": "Place {{place}}, here now. {{channel}}.",
+    "expected": "Place {{place}}, expected {{from}} to {{to}}",
+    "passes": "Goes ahead of {{names}}, who is not here yet and is called next on arrival.",
+    "passesMany": "Goes ahead of {{names}}, who are not here yet and are called next as they arrive.",
+    "passed": "{{name}} (place {{place}}, window ends {{at}})",
+    "passedPlain": "{{name}} (place {{place}})",
+    "breach_one": "A consultation takes about {{count}} min, longer than their window has left.",
+    "breach_other": "A consultation takes about {{count}} min, longer than their window has left.",
+    "finished": "This session",
+    "finishedTitle": "Everyone has been called",
+    "finishedBody": "Someone who takes a place now goes straight to the top.",
+    "finishedClosed": "This session is closed."
+  },
+  "mine": {
+    "label": "With you now"
+  },
+  "call": {
+    "next": "Call next patient",
+    "mine": "Call my next patient",
+    "anyway": "Call anyway"
+  },
+  "doctor": {
+    "label": "Doctor",
+    "choose": "Which doctor is free?",
+    "none": "No doctor works in this unit",
+    "free": "Free",
+    "with": "With {{name}}"
+  },
+  "invite": {
+    "go": "Invite to come earlier",
+    "can_one": "Nobody is here. {{count}} patient can be asked to arrive within {{minutes}} min; saying no costs them nothing.",
+    "can_other": "Nobody is here. {{count}} patients can be asked to arrive within {{minutes}} min; saying no costs them nothing.",
+    "out_one": "{{count}} invitation is out. Whoever arrives can be called.",
+    "out_other": "{{count}} invitations are out. Whoever arrives can be called.",
+    "cannot": "Nobody can be invited now: every doctor is busy, everyone was asked already, or invitations are off."
+  },
+  "channel": {
+    "ONLINE": "Online",
+    "WEB": "Online",
+    "APP": "In the app",
+    "PHONE": "By phone",
+    "WALK_IN": "At the desk",
+    "REFERRAL": "By referral"
+  },
+  "fee": {
+    "free": "Free",
+    "amount": "Fee {{amount}}"
+  },
+  "mark": {
+    "next": "Next",
+    "here": "Here",
+    "urgent": "Urgent",
+    "late": "Late",
+    "absent": "Not here yet",
+    "passed": "Passed over",
+    "open": "Invited",
+    "accepted": "Coming",
+    "coming": "Coming by {{at}}",
+    "declined": "Said no",
+    "expired": "Invite ended"
+  },
+  "state": {
+    "COMPLETED": "Seen",
+    "AWAITING_FEEDBACK": "Seen",
+    "NO_SHOW": "Did not come",
+    "PATIENT_CANCELLED": "Cancelled by patient",
+    "CLINIC_CANCELLED": "Cancelled by the hospital",
+    "DISRUPTED": "New time needed"
+  },
+  "act": {
+    "arrived": "Arrived",
+    "arrivedNamed": "{{name}} has arrived",
+    "urgent": "Urgent",
+    "urgentNamed": "Mark {{name}} urgent",
+    "clear": "Not urgent",
+    "clearNamed": "{{name}} is no longer urgent",
+    "finishNamed": "{{name}} is done"
+  },
+  "urgent": {
+    "title": "Mark {{name}} urgent",
+    "lede": "An urgent patient is called before anyone else who is here. The reason is kept with your name and the time.",
+    "go": "Mark urgent"
+  },
+  "override": {
+    "title": "Call someone else anyway",
+    "lede": "The doctor is held for a booked patient who has not arrived. The reason is kept on the consultation."
+  },
+  "breach": {
+    "title": "Call now, and risk making them wait?",
+    "lede_one": "A consultation takes about {{count}} min, longer than the booked patient's window has left. They are called next when they arrive.",
+    "lede_other": "A consultation takes about {{count}} min, longer than the booked patient's window has left. They are called next when they arrive.",
+    "go": "Call now"
+  },
+  "reason": {
+    "label": "Reason",
+    "missing": "Say why, in a few words."
+  },
+  "progress": {
+    "label": "The session so far",
+    "seen_one": "{{seen}} of {{count}} seen",
+    "seen_other": "{{seen}} of {{count}} seen",
+    "seen": "Seen",
+    "with": "With a doctor",
+    "here": "Here",
+    "waiting": "Not here yet",
+    "pace": "{{pace}} an hour so far, {{plan}} planned",
+    "early": "{{plan}} an hour planned. The real pace shows after the first quarter of an hour."
+  },
+  "rules": {
+    "today": "Rules for today",
+    "unit": "Queue rules",
+    "unitBody": "Holding, lateness and invitations, for every session",
+    "unitTitle": "Queue rules for {{unit}}",
+    "thisUnit": "this unit",
+    "sessionTitle": "Queue rules for this session",
+    "unitLede": "They apply to every session of the unit, unless one is set differently for the day.",
+    "sessionLede": "They apply to this session only. A rule left alone follows the unit's.",
+    "inherit": "Use the default",
+    "now": "Now: {{value}}, set by {{by}}.",
+    "by": {
+      "default": "the built-in default",
+      "tenant": "the hospital's defaults",
+      "unit": "the unit's rules",
+      "session": "this session",
+      "above": "the level above"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "short": {
+      "holdMinutes": "Doctor held for",
+      "lateGraceMinutes": "Late after",
+      "maxBypass": "Can be passed over"
+    },
+    "save": "Save the rules",
+    "saving": "Saving",
+    "nothing": "Nothing was changed.",
+    "broken": "The rules could not be loaded."
+  },
+  "sessions": {
+    "tab": "Sessions",
+    "none": "No sessions in the next two weeks",
+    "today": "Today, {{day}}",
+    "hours": "{{from}} to {{to}}",
+    "doctors_one": "{{count}} doctor",
+    "doctors_other": "{{count}} doctors",
+    "taken_one": "{{taken}} of {{count}} place taken",
+    "taken_other": "{{taken}} of {{count}} places taken",
+    "planned": "{{plan}} an hour per doctor, planned",
+    "achieved": "{{pace}} an hour per doctor, {{plan}} planned",
+    "OPEN": "Open",
+    "RUNNING": "Running",
+    "CLOSED": "Closed",
+    "close": "Close",
+    "closeNamed": "Close {{part}}, {{day}}"
+  },
+  "close": {
+    "title": "Close {{name}}?",
+    "lede": "Arrival times stop being updated, and its pace is used to size the next sessions. It cannot be opened again.",
+    "go": "Close the session"
+  },
+  "publish": {
+    "open": "Publish a session",
+    "short": "Publish",
+    "lede": "How many places it has is worked out from the hours, the doctors and the pace earlier sessions kept.",
+    "day": "Day",
+    "doctors": "Doctors",
+    "count_one": "{{count}} doctor",
+    "count_other": "{{count}} doctors",
+    "from": "From",
+    "until": "Until",
+    "backwards": "This is not after the start.",
+    "go": "Publish",
+    "going": "Publishing",
+    "nothing": "Nothing was published."
+  },
+  "walkIn": {
+    "open": "Add a walk-in",
+    "short": "Add",
+    "title": "Add to the queue",
+    "lede": "They take the next number, in the same line as online bookings.",
+    "find": "Name, mobile or patient number",
+    "found": "Matching patients",
+    "noMatch": "No patient matches \"{{words}}\"",
+    "noMatchBody": "New here? Register them first, then give them a place.",
+    "register": "Register a patient",
+    "change": "Change",
+    "how": "How they reached you",
+    "fee": "Fee {{amount}}, asked for at the hospital.",
+    "free": "This visit is free.",
+    "go": "Give a place",
+    "adding": "Adding",
+    "nothing": "No place was taken."
+  },
+  "said": {
+    "called": "The next patient is called in.",
+    "arrived": "{{name}} is here and can be called.",
+    "finished": "{{name}} has been seen.",
+    "urgent": "{{name}} is marked urgent.",
+    "cleared": "{{name}} is no longer urgent.",
+    "invited_one": "{{count}} patient is invited to come earlier.",
+    "invited_other": "{{count}} patients are invited to come earlier.",
+    "added": "{{name}} has place {{place}}.",
+    "published_one": "The session is published with {{count}} place.",
+    "published_other": "The session is published with {{count}} places.",
+    "closed": "The session is closed.",
+    "sessionRules": "The rules for this session are saved.",
+    "unitRules": "The unit's queue rules are saved."
+  }
+}

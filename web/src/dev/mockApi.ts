@@ -304,8 +304,17 @@ interface MockSession {
   issuedTickets: number;
   status: string;
 }
+/**
+ * The outpatient queue in the states the desk meets:
+ *     &queue=none     no session today         &queue=closed  none in the fortnight
+ *     &queue=empty    nobody has a place yet   &queue=done    everyone has been seen
+ *     &queue=absent   nobody is here           &queue=held    the doctor waits for place 4
+ *     &queue=breach   a call runs past place 4's window
+ *     &queue=broken   the queue cannot be read
+ */
+const queueShown = new URLSearchParams(window.location.search).get("queue");
 const opdSessions: MockSession[] = [];
-for (let d = 0; d < 7; d += 1) {
+for (let d = queueShown === "none" ? 1 : 0; d < (queueShown === "closed" ? 0 : 7); d += 1) {
   const date = new Date(Date.now() + OFFSET_MS + d * DAY_MS).toISOString().slice(0, 10);
   const weekday = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
   // Sundays are closed, except today, so the preview always has a queue to show.
@@ -332,7 +341,7 @@ for (let d = 0; d < 7; d += 1) {
       expectedThroughputPerHour: "4.5",
       actualThroughputPerHour: null,
       capacity: Math.floor(hours * Number(rostered) * 4.5),
-      issuedTickets: d === 0 ? 14 : Math.max(0, 9 - d * 2),
+      issuedTickets: d === 0 ? (queueShown === "empty" ? 0 : 14) : Math.max(0, 9 - d * 2),
       status: d === 0 && start === "07:30" ? "RUNNING" : "OPEN",
     });
   }
@@ -471,7 +480,7 @@ const queueNames = Object.keys(patients);
 const todayQueue: Record<string, unknown>[] = [];
 {
   const first = opdSessions[0];
-  if (first) {
+  if (first && queueShown !== "none") {
     for (let n = 1; n <= first.issuedTickets; n += 1) {
       const window = new Date(Date.parse(`${first.sessionDate}T${first.startTime}:00Z`) - OFFSET_MS + (n - 1) * 13 * 60000 - 10 * 60000);
       todayQueue.push({
@@ -500,6 +509,12 @@ const todayQueue: Record<string, unknown>[] = [];
       });
     }
   }
+}
+for (const t of todayQueue) {
+  if (queueShown === "done") t.state = "COMPLETED";
+  if (queueShown === "absent" && t.state === "ARRIVED") t.state = "BOOKED";
+  if (queueShown === "held" && t.position === 4) t.bypassCount = 1;
+  if (queueShown === "breach" && t.position === 4) t.arrivalWindowEnd = iso(new Date(Date.now() + 8 * 60000));
 }
 // Procedure requests waiting in the surgical unit's inbox.
 const requests: Record<string, unknown>[] = [
@@ -1330,6 +1345,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const tickets = [...todayQueue, ...appointments].filter((a) => a.sessionId === session.sessionId);
     if (method === "GET" && !oneSession[2]) return json(200, sessionView(session), 200);
     if (method === "GET" && oneSession[2] === "queue") {
+      if (queueShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);
       const count = (states: string[]) => tickets.filter((t) => states.includes(String(t.state))).length;
       // Seen per hour since the session opened, as the API works it out
       // (services/booking/queue.py); a fixed 11.2 never moved.

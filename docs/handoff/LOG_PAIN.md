@@ -222,3 +222,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Merged by four sessions working at once: week and visit (PR 65), messages and audit log (PR 66), settings, unit set-up and reports (PR 67), patients and staff accounts (PR 68). Each has its own style sheet and translations.
 - Branch `feat/admin-pages-tidy`: about 3,300 lines of styles these pages no longer use are gone from `staff.css` and `tiers.css`, and the visit page's card is no taller than its words.
 - Not verified: real hospital data, a real phone, a screen reader, and the French and Pidgin wording.
+
+## 2026-12-24 pain lane: the queue desk
+
+- Branch `feat/queue-desk`, web only. The page is redesigned and speaks French and Pidgin; no route, rule or permission changed. New on it: a search, tabs by where each patient is, a question before a session is closed, and which doctor is with whom in the doctor list.
+- The invite button now shows only when nobody is here, which is when the server allows it.
+- Checked: the full web set, 12 sizes, French on 5, every empty state, and that no other page's look changed. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.

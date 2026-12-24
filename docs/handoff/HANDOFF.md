@@ -92,7 +92,7 @@ Gotchas (Windows, Git Bash, OneDrive):
 - Prefer DOM measurements over screenshots; screenshots catch animations mid-flight. Use real pointer clicks to test overlays.
 - Set `MSYS_NO_PATHCONV=1` for `/aws/lambda/...` log commands.
 
-## 8. Current state (updated 2026-12-24, pain lane, administrator's pages)
+## 8. Current state (updated 2026-12-24, pain lane, the queue desk)
 
 - **Patient console and every user's menu (branch `feat/patient-home-redesign`; ADR 0025).** The owner asked for a calmer design with the landing page as the reference: no greeting on any screen, patterns people know from phone apps, and clearly different phone and web layouts. Pages are redesigned one at a time and wait for the owner's notes. Done: patient Home, the menus of all users, Account for all users. Next: the receptionist's dashboard.
   - Account, language and Sign out sit at the base of the menu (`components/MenuBase.tsx`). On phones the bar shows up to four places and Account; the rest is under More; language and Sign out are inside Account.
@@ -109,7 +109,8 @@ Gotchas (Windows, Git Bash, OneDrive):
   - Patients and staff accounts (`Patients.tsx`, `StaffAccounts.tsx`; `styles/people.css`).
   - Settings, set up a unit, reports (`Settings.tsx`, `Onboarding.tsx`, `Reports.tsx`; `styles/settings-reports.css`): the open section is in the address (`?section=`). The unit form gained its address field; without it a new unit could never be complete.
   - Preview states: `&day=none` (new hospital), `&day=broken`, `&broken=messages|audit`, `&settings=broken`, `&report=none|broken`.
-  - Still English only: the Snackbar's Dismiss, `DatePickerMenu` and the console menu. Booking for a patient, roster, availability, requests and the queue desk still have the old design. The new French and Pidgin need a speaker's review.
+  - **The queue desk** (`/console/queue`, `staff/Queue.tsx`, `QueueSessions.tsx`, `QueueSheets.tsx`, `styles/queue.css`): one card says what to do next and carries the call. The server still decides who that is; `staff/queueView.ts` only puts `callPreview` into words and is tested. The rules' words come from `settings.json`. Preview states: `&queue=none|closed|empty|done|absent|held|breach|broken`.
+  - Still English only: the Snackbar's Dismiss, `DatePickerMenu` and the console menu. Booking for a patient, roster, availability and requests still have the old design. The new French and Pidgin need a speaker's review.
 - **Status colours stay as they were (owner's decision, 2026-12-24).** The single palette of PR 60 was tried and taken back out: green, amber and red keep their earlier values. Do not bring the `--tone-*` names back.
 - **The unit manager's day (PR 59, web only).** `/console` is `staff/UnitBoard.tsx` for a manager. It opens on what needs them, in the order set by `staff/unitView.ts`: a doctor away with patients still booked, visits whose time was taken away, visits with no arrival recorded, messages that failed today. Beside it are the unit's doctors (the roster endpoint) and the visits. It never says all is well when a source could not be read. The day's header and the desk's visit card moved to `staff/dayParts.tsx`. Only administrators still get `UnitDay`.
 - **The doctor's day (PR 58, web only).** `/console` is `staff/DoctorDay.tsx` for a clinician. One patient at a time: in consultation, else the earliest booked of those here, else the next expected (`staff/doctorView.ts`). Start and Complete are on the page; the patient's answers are read only when opened. A general practitioner between patients is led to the queue. What it shares with the front desk (reading and recording a day, tiles, visit card, statement) is in `staff/dayParts.tsx`.

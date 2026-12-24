@@ -1,0 +1,288 @@
+{
+  "title": "File d'attente",
+  "loading": "Chargement de la file",
+  "failed": "L'action n'a pas abouti. Réessayez.",
+  "tryAgain": "Réessayer",
+  "cancel": "Annuler",
+  "working": "En cours",
+  "today": "Aujourd'hui",
+  "views": "Sessions du jour, ou toutes",
+  "list": "File du jour",
+  "filters": "Afficher",
+  "search": "Nom, place ou référence",
+  "patient": "Patient",
+  "aPatient": "Un patient",
+  "place": "Place",
+  "window": "{{from}} à {{to}}",
+  "withDoctor": "Avec {{name}}",
+  "sawDoctor": "Vu par {{name}}",
+  "openVisit": "Ouvrir la visite",
+  "finish": "Terminé",
+  "part": {
+    "MORNING": "Matin",
+    "AFTERNOON": "Après-midi",
+    "EVENING": "Soir"
+  },
+  "broken": {
+    "sessions": "Les sessions n'ont pas pu être chargées",
+    "queue": "La file n'a pas pu être chargée"
+  },
+  "none": {
+    "title": "Pas de session aujourd'hui",
+    "publish": "Publiez-en une et les patients pourront prendre une place, en ligne ou à l'accueil.",
+    "wait": "La file s'ouvrira ici dès que le responsable de l'unité publiera une session.",
+    "coming": "Voir les prochaines sessions"
+  },
+  "nobody": {
+    "title": "Personne n'a encore de place",
+    "body": "Les réservations en ligne et les patients sur place se rangent ici, dans l'ordre des places prises.",
+    "closed": "Cette session a été clôturée sans aucune place prise."
+  },
+  "noMatch": {
+    "title": "Aucun résultat pour « {{words}} »",
+    "body": "Seule cette session est cherchée. Une personne sans place peut être ajoutée sur place."
+  },
+  "empty": {
+    "line": {
+      "title": "Plus personne à appeler",
+      "body": "Les nouvelles réservations et arrivées apparaîtront ici."
+    },
+    "here": {
+      "title": "Personne n'attend sur place",
+      "body": "Appuyez sur Arrivé quand un patient se présente, et il pourra être appelé."
+    },
+    "with": {
+      "title": "Personne n'est avec un médecin",
+      "body": "Le prochain patient appelé reste ici jusqu'à la fin de sa consultation."
+    },
+    "done": {
+      "title": "Personne n'a encore été vu",
+      "body": "Les consultations terminées s'ajoutent ici au fil de la session."
+    }
+  },
+  "show": {
+    "line": "À appeler",
+    "here": "Sur place",
+    "with": "En consultation",
+    "done": "Terminés",
+    "session": "Session"
+  },
+  "now": {
+    "label": "À faire maintenant",
+    "call": "Prochain à appeler",
+    "urgent": "Urgent, à appeler",
+    "absent": "Prochain attendu, pas encore arrivé",
+    "held_one": "Médecin réservé, encore {{count}} min",
+    "held_other": "Médecin réservé, encore {{count}} min",
+    "heldEnding": "L'attente se termine",
+    "heldFor": "Place {{place}}. A réservé et n'est pas arrivé.",
+    "phone": "Appelez cette personne avant de faire passer quelqu'un d'autre.",
+    "here": "Place {{place}}, déjà sur place. {{channel}}.",
+    "expected": "Place {{place}}, attendu de {{from}} à {{to}}",
+    "passes": "Passe avant {{names}}, pas encore sur place, qui sera appelé dès son arrivée.",
+    "passesMany": "Passe avant {{names}}, pas encore sur place, qui seront appelés dès leur arrivée.",
+    "passed": "{{name}} (place {{place}}, créneau jusqu'à {{at}})",
+    "passedPlain": "{{name}} (place {{place}})",
+    "breach_one": "Une consultation dure environ {{count}} min, plus que le temps restant du créneau.",
+    "breach_other": "Une consultation dure environ {{count}} min, plus que le temps restant du créneau.",
+    "finished": "Cette session",
+    "finishedTitle": "Tout le monde a été appelé",
+    "finishedBody": "Une personne qui prend une place maintenant passe en tête.",
+    "finishedClosed": "Cette session est clôturée."
+  },
+  "mine": {
+    "label": "Avec vous"
+  },
+  "call": {
+    "next": "Appeler le prochain",
+    "mine": "Appeler mon prochain patient",
+    "anyway": "Appeler quand même"
+  },
+  "doctor": {
+    "label": "Médecin",
+    "choose": "Quel médecin est libre ?",
+    "none": "Aucun médecin dans cette unité",
+    "free": "Libre",
+    "with": "Avec {{name}}"
+  },
+  "invite": {
+    "go": "Inviter à venir plus tôt",
+    "can_one": "Personne n'est là. {{count}} patient peut être invité à arriver sous {{minutes}} min ; refuser ne lui coûte rien.",
+    "can_other": "Personne n'est là. {{count}} patients peuvent être invités à arriver sous {{minutes}} min ; refuser ne leur coûte rien.",
+    "out_one": "{{count}} invitation est en cours. Toute personne qui arrive peut être appelée.",
+    "out_other": "{{count}} invitations sont en cours. Toute personne qui arrive peut être appelée.",
+    "cannot": "Personne ne peut être invité : médecins occupés, patients déjà sollicités, ou invitations désactivées."
+  },
+  "channel": {
+    "ONLINE": "En ligne",
+    "WEB": "En ligne",
+    "APP": "Dans l'application",
+    "PHONE": "Par téléphone",
+    "WALK_IN": "À l'accueil",
+    "REFERRAL": "Par orientation"
+  },
+  "fee": {
+    "free": "Gratuit",
+    "amount": "Frais {{amount}}"
+  },
+  "mark": {
+    "next": "Suivant",
+    "here": "Sur place",
+    "urgent": "Urgent",
+    "late": "En retard",
+    "absent": "Pas encore là",
+    "passed": "Dépassé",
+    "open": "Invité",
+    "accepted": "Arrive",
+    "coming": "Arrive avant {{at}}",
+    "declined": "A refusé",
+    "expired": "Invitation expirée"
+  },
+  "state": {
+    "COMPLETED": "Vu",
+    "AWAITING_FEEDBACK": "Vu",
+    "NO_SHOW": "Pas venu",
+    "PATIENT_CANCELLED": "Annulé par le patient",
+    "CLINIC_CANCELLED": "Annulé par l'hôpital",
+    "DISRUPTED": "Nouvelle date à fixer"
+  },
+  "act": {
+    "arrived": "Arrivé",
+    "arrivedNamed": "{{name}} est arrivé",
+    "urgent": "Urgent",
+    "urgentNamed": "Marquer {{name}} urgent",
+    "clear": "Plus urgent",
+    "clearNamed": "{{name}} n'est plus urgent",
+    "finishNamed": "Consultation de {{name}} terminée"
+  },
+  "urgent": {
+    "title": "Marquer {{name}} urgent",
+    "lede": "Un patient urgent passe avant tous les présents. Le motif est conservé avec votre nom et l'heure.",
+    "go": "Marquer urgent"
+  },
+  "override": {
+    "title": "Appeler quelqu'un d'autre",
+    "lede": "Le médecin est réservé pour un patient qui n'est pas arrivé. Le motif est conservé avec la consultation."
+  },
+  "breach": {
+    "title": "Appeler maintenant, au risque de les faire attendre ?",
+    "lede_one": "Une consultation dure environ {{count}} min, plus que le temps restant du créneau réservé. Le patient sera appelé dès son arrivée.",
+    "lede_other": "Une consultation dure environ {{count}} min, plus que le temps restant du créneau réservé. Le patient sera appelé dès son arrivée.",
+    "go": "Appeler maintenant"
+  },
+  "reason": {
+    "label": "Motif",
+    "missing": "Donnez le motif en quelques mots."
+  },
+  "progress": {
+    "label": "La session jusqu'ici",
+    "seen_one": "{{seen}} vus sur {{count}}",
+    "seen_other": "{{seen}} vus sur {{count}}",
+    "seen": "Vus",
+    "with": "En consultation",
+    "here": "Sur place",
+    "waiting": "Pas encore là",
+    "pace": "{{pace}} par heure jusqu'ici, {{plan}} prévus",
+    "early": "{{plan}} par heure prévus. Le rythme réel s'affiche après le premier quart d'heure."
+  },
+  "rules": {
+    "today": "Règles du jour",
+    "unit": "Règles de la file",
+    "unitBody": "Attente, retards et invitations, pour chaque session",
+    "unitTitle": "Règles de la file, {{unit}}",
+    "thisUnit": "cette unité",
+    "sessionTitle": "Règles de la file pour cette session",
+    "unitLede": "Elles valent pour chaque session de l'unité, sauf réglage différent pour la journée.",
+    "sessionLede": "Elles ne valent que pour cette session. Une règle non modifiée suit celle de l'unité.",
+    "inherit": "Valeur par défaut",
+    "now": "Actuellement : {{value}}, fixé par {{by}}.",
+    "by": {
+      "default": "la valeur d'origine",
+      "tenant": "les réglages de l'hôpital",
+      "unit": "les règles de l'unité",
+      "session": "cette session",
+      "above": "le niveau supérieur"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "short": {
+      "holdMinutes": "Attente du médecin",
+      "lateGraceMinutes": "En retard après",
+      "maxBypass": "Dépassements permis"
+    },
+    "save": "Enregistrer",
+    "saving": "Enregistrement",
+    "nothing": "Rien n'a été modifié.",
+    "broken": "Les règles n'ont pas pu être chargées."
+  },
+  "sessions": {
+    "tab": "Sessions",
+    "none": "Aucune session dans les deux semaines",
+    "today": "Aujourd'hui, {{day}}",
+    "hours": "{{from}} à {{to}}",
+    "doctors_one": "{{count}} médecin",
+    "doctors_other": "{{count}} médecins",
+    "taken_one": "{{taken}} place prise sur {{count}}",
+    "taken_other": "{{taken}} places prises sur {{count}}",
+    "planned": "{{plan}} par heure et par médecin, prévu",
+    "achieved": "{{pace}} par heure et par médecin, {{plan}} prévu",
+    "OPEN": "Ouverte",
+    "RUNNING": "En cours",
+    "CLOSED": "Clôturée",
+    "close": "Clôturer",
+    "closeNamed": "Clôturer {{part}}, {{day}}"
+  },
+  "close": {
+    "title": "Clôturer {{name}} ?",
+    "lede": "Les heures d'arrivée ne sont plus mises à jour, et son rythme sert à prévoir les prochaines sessions. Elle ne peut pas être rouverte.",
+    "go": "Clôturer la session"
+  },
+  "publish": {
+    "open": "Publier une session",
+    "short": "Publier",
+    "lede": "Le nombre de places est calculé d'après les heures, les médecins et le rythme des sessions passées.",
+    "day": "Jour",
+    "doctors": "Médecins",
+    "count_one": "{{count}} médecin",
+    "count_other": "{{count}} médecins",
+    "from": "De",
+    "until": "Jusqu'à",
+    "backwards": "Cette heure ne suit pas le début.",
+    "go": "Publier",
+    "going": "Publication",
+    "nothing": "Rien n'a été publié."
+  },
+  "walkIn": {
+    "open": "Ajouter un patient",
+    "short": "Ajouter",
+    "title": "Ajouter à la file",
+    "lede": "Il prend le numéro suivant, dans la même file que les réservations en ligne.",
+    "find": "Nom, mobile ou numéro de patient",
+    "found": "Patients trouvés",
+    "noMatch": "Aucun patient pour « {{words}} »",
+    "noMatchBody": "Nouveau patient ? Enregistrez-le d'abord, puis donnez-lui une place.",
+    "register": "Enregistrer un patient",
+    "change": "Changer",
+    "how": "Comment il vous a joint",
+    "fee": "Frais {{amount}}, à régler à l'hôpital.",
+    "free": "Cette visite est gratuite.",
+    "go": "Donner une place",
+    "adding": "Ajout",
+    "nothing": "Aucune place n'a été prise."
+  },
+  "said": {
+    "called": "Le prochain patient est appelé.",
+    "arrived": "{{name}} est sur place et peut être appelé.",
+    "finished": "{{name}} a été vu.",
+    "urgent": "{{name}} est marqué urgent.",
+    "cleared": "{{name}} n'est plus urgent.",
+    "invited_one": "{{count}} patient est invité à venir plus tôt.",
+    "invited_other": "{{count}} patients sont invités à venir plus tôt.",
+    "added": "{{name}} a la place {{place}}.",
+    "published_one": "La session est publiée avec {{count}} place.",
+    "published_other": "La session est publiée avec {{count}} places.",
+    "closed": "La session est clôturée.",
+    "sessionRules": "Les règles de cette session sont enregistrées.",
+    "unitRules": "Les règles de l'unité sont enregistrées."
+  }
+}

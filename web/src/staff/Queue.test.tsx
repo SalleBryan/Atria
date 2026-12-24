@@ -158,7 +158,7 @@ function respond() {
       };
     if (path === "/clinics/u-opd/queue-policy") return POLICY;
     if (path.endsWith("/policy") || path.endsWith("/queue-policy")) return POLICY;
-    if (path.endsWith("/decline")) return {};
+    if (/\/(decline|arrive|complete)$/.test(path)) return {};
     throw new Error(`unexpected ${path}`);
   });
 }
@@ -186,16 +186,19 @@ describe("The queue and requests", () => {
     renderAt("/console/queue", GP);
     const list = await screen.findByRole("region", { name: "Today's queue" });
     expect(await within(list).findByText("Brice Tagne")).toBeInTheDocument();
-    expect(within(list).getAllByText("Arrived").length).toBeGreaterThan(0);
-    expect(within(list).getAllByText("Waiting").length).toBeGreaterThan(0);
+    const cards = within(within(list).getByRole("list")).getAllByRole("listitem");
+    expect(cards.map((card) => card.textContent)).toEqual([
+      expect.stringMatching(/^Place 1Brice Tagne.*NextHere$/),
+      expect.stringMatching(/^Place 2Chantal Ekambi/),
+    ]);
   });
 
   it("says the Sessions pace is per doctor, while the live queue shows the unit total", async () => {
     renderAt("/console/queue", GP);
-    const live = await screen.findByRole("region", { name: "Today's queue" });
-    expect(await within(live).findByText(/of 8 an hour/)).toBeInTheDocument();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: "Sessions" }));
+    await user.click(await screen.findByRole("button", { name: "Session" }));
+    expect(await screen.findByText(/^8 an hour planned/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sessions" }));
     const sessions = await screen.findByRole("region", { name: "Sessions" });
     expect(await within(sessions).findByText("4 an hour per doctor, planned")).toBeInTheDocument();
   });
@@ -241,7 +244,7 @@ const soon = (minutes: number) => new Date(Date.now() + minutes * 60000).toISOSt
 describe("The desk sees the cost of a call and who is held for (ADR 0022)", () => {
   beforeEach(respond);
 
-  it("says who a call passes over and how long a consultation takes here", async () => {
+  it("says who a call goes ahead of, on the card it is pressed from", async () => {
     queueWith({
       callPreview: {
         candidate: "a-1",
@@ -252,8 +255,9 @@ describe("The desk sees the cost of a call and who is held for (ADR 0022)", () =
       },
     });
     renderAt("/console/queue", GP);
-    expect(await screen.findByText(/passes over/)).toHaveTextContent(/Chantal Ekambi \(place 2/);
-    expect(screen.getByText(/takes about 15 min/)).toBeInTheDocument();
+    expect(await screen.findByText(/Goes ahead of/)).toHaveTextContent(/Chantal Ekambi \(place 2, window ends/);
+    // How long a consultation takes matters once it outlasts the window, and only then.
+    expect(screen.queryByText(/takes about/)).not.toBeInTheDocument();
   });
 
   it("holds the doctor for a booked patient, and the desk may call anyway with a reason", async () => {
@@ -268,11 +272,15 @@ describe("The desk sees the cost of a call and who is held for (ADR 0022)", () =
       },
     });
     renderAt("/console/queue", GP);
-    expect(await screen.findByText(/The doctor is held for Chantal Ekambi/)).toBeInTheDocument();
+    const now = await screen.findByRole("region", { name: "What to do next" });
+    expect(within(now).getByText(/DOCTOR HELD, [34] MIN LEFT/)).toBeInTheDocument();
+    expect(within(now).getByRole("heading", { name: "Chantal Ekambi" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Call my next patient" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Call anyway" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Call anyway" })).toBeDisabled();
+    await user.click(within(dialog).getByRole("button", { name: "Call anyway" }));
+    expect(within(dialog).getByText("Say why, in a few words.")).toBeInTheDocument();
+    expect(sent.some((s) => s.path === "/sessions/se-1/next")).toBe(false);
     await user.type(within(dialog).getByRole("textbox", { name: "Reason" }), "Phoned: not coming today");
     await user.click(within(dialog).getByRole("button", { name: "Call anyway" }));
     const next = sent.find((s) => s.path === "/sessions/se-1/next");
@@ -291,7 +299,8 @@ describe("The desk sees the cost of a call and who is held for (ADR 0022)", () =
       },
     });
     renderAt("/console/queue", GP);
-    await user.click(await screen.findByRole("button", { name: "Call my next patient" }));
+    expect(await screen.findByText(/takes about 20 min/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Call my next patient" }));
     expect(sent.some((s) => s.path === "/sessions/se-1/next")).toBe(false);
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Call now" }));
@@ -328,8 +337,8 @@ describe("The desk sees the fee each place will be asked for", () => {
     });
     renderAt("/console/queue", GP);
     const list = await screen.findByRole("region", { name: "Today's queue" });
-    expect(await within(list).findByText(/Fee 5,000 XAF/)).toBeInTheDocument();
-    expect(within(list).getByText("Free")).toBeInTheDocument();
+    expect(await within(list).findByText("Online · APT-1 · Fee 5,000 XAF")).toBeInTheDocument();
+    expect(within(list).getByText("Online · APT-2 · Free")).toBeInTheDocument();
     expect(within(list).getByText("Online · APT-3")).toBeInTheDocument();
     expect(within(list).queryByText(/Fee 0/)).not.toBeInTheDocument();
   });
@@ -356,9 +365,10 @@ describe("Only the receptionist marks a place urgent (ADR 0022, owner decision)"
   it("gives the receptionist an Urgent button that needs a reason", async () => {
     const user = userEvent.setup();
     renderAt("/console/queue", DESK);
-    await user.click((await screen.findAllByRole("button", { name: "Urgent" }))[0]!);
+    await user.click(await screen.findByRole("button", { name: "Mark Brice Tagne urgent" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Mark urgent" })).toBeDisabled();
+    await user.click(within(dialog).getByRole("button", { name: "Mark urgent" }));
+    expect(sent.some((s) => s.path.endsWith("/urgent"))).toBe(false);
     await user.type(within(dialog).getByRole("textbox", { name: "Reason" }), "Bleeding");
     await user.click(within(dialog).getByRole("button", { name: "Mark urgent" }));
     const marked = sent.find((s) => s.path === "/appointments/a-1/urgent");
@@ -367,8 +377,8 @@ describe("Only the receptionist marks a place urgent (ADR 0022, owner decision)"
 
   it("gives a clinician no Urgent button", async () => {
     renderAt("/console/queue", GP);
-    await screen.findByText("Brice Tagne");
-    expect(screen.queryByRole("button", { name: "Urgent" })).not.toBeInTheDocument();
+    await screen.findAllByText("Brice Tagne");
+    expect(screen.queryByRole("button", { name: /urgent/i })).not.toBeInTheDocument();
   });
 });
 
@@ -381,6 +391,7 @@ describe("The queue rules are set by level (ADR 0022)", () => {
     const user = userEvent.setup();
     queueWith({ policy: POLICY });
     renderAt("/console/queue", DESK);
+    await user.click(await screen.findByRole("button", { name: "Session" }));
     await user.click(await screen.findByRole("button", { name: "Rules for today" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Save the rules" })).toBeDisabled();
@@ -395,17 +406,21 @@ describe("The queue rules are set by level (ADR 0022)", () => {
   it("gives a clinician no rules to set", async () => {
     queueWith({ policy: POLICY });
     renderAt("/console/queue", GP);
-    await screen.findByText("Brice Tagne");
+    await screen.findAllByText("Brice Tagne");
+    await userEvent.click(screen.getByRole("button", { name: "Session" }));
     expect(screen.queryByRole("button", { name: "Rules for today" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Queue rules" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sessions" }));
+    expect(await screen.findByText("Morning", { selector: "li b" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Queue rules/ })).not.toBeInTheDocument();
   });
 
   it("lets a unit manager set their unit's rules, read from the server", async () => {
     const user = userEvent.setup();
     renderAt("/console/queue", MANAGER);
-    await user.click(await screen.findByRole("button", { name: "Queue rules" }));
+    await user.click(await screen.findByRole("button", { name: "Sessions" }));
+    await user.click(await screen.findByRole("button", { name: /^Queue rules/ }));
     const dialog = await screen.findByRole("dialog");
-    expect((await within(dialog).findAllByText(/Now 5 min, set by the built-in default/)).length).toBeGreaterThan(0);
+    expect((await within(dialog).findAllByText(/Now: 5 min, set by the built-in default/)).length).toBeGreaterThan(0);
     expect(sent.some((s) => s.path === "/clinics/u-opd/queue-policy" && (s.init?.method ?? "GET") === "GET")).toBe(true);
     await user.click(within(dialog).getByRole("button", { name: /^Times a booked patient may be passed over/ }));
     await user.click(await screen.findByRole("option", { name: "Twice" }));
@@ -431,15 +446,15 @@ describe("The desk invites booked patients to come earlier (ADR 0022 R4)", () =>
   });
 
   it("is switched off when nobody can be invited now", async () => {
-    queueWith({ invites: { ...INVITES, eligible: [], open: 3 } });
+    queueWith({ invites: { ...INVITES, eligible: [], open: 3 }, appointments: [ticket(2, "BOOKED")] });
     renderAt("/console/queue", DESK);
     expect(await screen.findByRole("button", { name: "Invite to come earlier" })).toBeDisabled();
   });
 
   it("gives a clinician no invite button", async () => {
-    queueWith({ invites: INVITES });
+    queueWith({ invites: INVITES, appointments: [ticket(2, "BOOKED")] });
     renderAt("/console/queue", GP);
-    await screen.findByText("Brice Tagne");
+    await screen.findAllByText("Chantal Ekambi");
     expect(screen.queryByRole("button", { name: "Invite to come earlier" })).not.toBeInTheDocument();
   });
 
@@ -466,14 +481,104 @@ describe("The desk invites booked patients to come earlier (ADR 0022 R4)", () =>
     const user = userEvent.setup();
     queueWith({ policy: POLICY });
     renderAt("/console/queue", DESK);
+    await user.click(await screen.findByRole("button", { name: "Session" }));
     await user.click(await screen.findByRole("button", { name: "Rules for today" }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^Invitations out at once/ }));
     await user.click(await screen.findByRole("option", { name: "5" }));
     await user.click(within(dialog).getByRole("button", { name: /^Who sends invitations/ }));
-    await user.click(await screen.findByRole("option", { name: "Automatically" }));
+    await user.click(await screen.findByRole("option", { name: "Sent by themselves" }));
     await user.click(within(dialog).getByRole("button", { name: "Save the rules" }));
     const saved = sent.find((s) => s.path === "/sessions/se-1/policy");
     expect(saved?.init?.json).toEqual({ inviteFanout: 5, earlyCallInvites: "auto" });
+  });
+});
+
+describe("The one thing to do next, and nothing hidden when there is nothing", () => {
+  beforeEach(respond);
+
+  it("shows a doctor the patient in front of them, and finishes the consultation", async () => {
+    const user = userEvent.setup();
+    queueWith({ appointments: [{ ...ticket(1, "IN_CONSULTATION"), clinicianProfileId: "s-gp" }, ticket(2, "ARRIVED")] });
+    renderAt("/console/queue", GP);
+    const mine = await screen.findByRole("region", { name: "With you now" });
+    expect(within(mine).getByText("Brice Tagne")).toBeInTheDocument();
+    await user.click(within(mine).getByRole("button", { name: "Done" }));
+    expect(sent.some((s) => s.path === "/appointments/a-1/complete" && s.init?.method === "POST")).toBe(true);
+  });
+
+  it("asks the desk which doctor is free before it can call", async () => {
+    renderAt("/console/queue", DESK);
+    expect(await screen.findByRole("button", { name: "Call next patient" })).toBeDisabled();
+  });
+
+  it("records an arrival from the patient's own card", async () => {
+    const user = userEvent.setup();
+    renderAt("/console/queue", DESK);
+    await user.click(await screen.findByRole("button", { name: "Chantal Ekambi has arrived" }));
+    expect(sent.some((s) => s.path === "/appointments/a-2/arrive" && s.init?.method === "POST")).toBe(true);
+    expect(await screen.findByText("Chantal Ekambi is here and can be called.")).toBeInTheDocument();
+  });
+
+  it("finds a place in the session, and says when nobody matches", async () => {
+    const user = userEvent.setup();
+    renderAt("/console/queue", DESK);
+    const box = await screen.findByRole("combobox", { name: "Name, place or reference" });
+    await user.type(box, "Chantal");
+    const list = screen.getByRole("region", { name: "Today's queue" });
+    expect(within(list).getByText("Chantal Ekambi")).toBeInTheDocument();
+    expect(within(list).queryByText("Brice Tagne")).not.toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, "zzz");
+    expect(within(list).getByText(/No one here matches/)).toBeInTheDocument();
+  });
+
+  it("offers a place when nobody has one", async () => {
+    queueWith({ appointments: [] });
+    renderAt("/console/queue", DESK);
+    expect(await screen.findByText("Nobody has a place yet")).toBeInTheDocument();
+  });
+
+  it.each([
+    [MANAGER, true],
+    [DESK, false],
+  ])("tells who publishes when there is no session today", async (me, publishes) => {
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: never) =>
+      path === "/clinics/u-opd/sessions" ? { sessions: [] } : base(path, init),
+    );
+    renderAt("/console/queue", me);
+    expect(await screen.findByText("No session today")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: "Publish a session" }).length > 0).toBe(publishes);
+  });
+
+  it("says the queue could not be read, and reads it again", async () => {
+    const user = userEvent.setup();
+    const base = api.getMockImplementation()!;
+    let broken = true;
+    api.mockImplementation(async (path: string, init?: never) => {
+      if (path === "/sessions/se-1/queue" && broken) throw new Error("down");
+      return base(path, init);
+    });
+    renderAt("/console/queue", DESK);
+    expect(await screen.findByText("The queue could not be loaded")).toBeInTheDocument();
+    broken = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect((await screen.findAllByText("Brice Tagne")).length).toBeGreaterThan(0);
+  });
+
+  it("asks before it closes a session for good", async () => {
+    const user = userEvent.setup();
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: never) => {
+      if (!path.endsWith("/close")) return base(path, init);
+      sent.push({ path, init });
+      return SESSION;
+    });
+    renderAt("/console/queue?view=sessions", MANAGER);
+    await user.click(await screen.findByRole("button", { name: /^Close Morning/ }));
+    expect(sent.some((s) => s.path.endsWith("/close"))).toBe(false);
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close the session" }));
+    expect(sent.some((s) => s.path === "/sessions/se-1/close")).toBe(true);
   });
 });

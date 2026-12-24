@@ -557,45 +557,6 @@
 
   /* Staff accounts on a phone: each account a card, its status and actions
      on a second line. */
-  .accounts-top {
-    flex-wrap: wrap;
-  }
-  .accounts-card {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-  .accounts-page {
-    height: auto;
-  }
-  .accounts-rows {
-    flex: none;
-    overflow: visible;
-  }
-  .accounts-head {
-    display: none;
-  }
-  .account-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 10px;
-    padding: 14px;
-    border-radius: 22px;
-  }
-  .account-who {
-    grid-column: 1 / -1;
-  }
-  .account-row > :nth-child(2) {
-    display: none;
-  }
-  .account-row > :nth-child(3) {
-    grid-column: 1;
-  }
-  .account-actions {
-    grid-column: 2;
-    grid-row: 2;
-  }
 
   /* Cancel (Mobile · Cancel visit, 37:2): a bottom sheet with a grab handle,
      rising from the foot of the screen. Staff cancelling uses it too. */

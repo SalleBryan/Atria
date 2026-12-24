@@ -1,0 +1,138 @@
+/*
+ * Procedure requests (staff/Requests.tsx). The cards, the times and the blue
+ * card are desk-booking.css's; here is how they stand beside the list.
+ */
+
+.rq .rq-beside {
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+}
+.rq-beside .bk-time {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.rq-list {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+}
+.rq .rq-list .bk-list {
+  gap: 10px;
+}
+.rq .rq-list .person {
+  min-height: 92px;
+  padding: 12px 16px;
+  background: #ffffff;
+}
+.rq .rq-beside .person-on {
+  box-shadow: inset 0 0 0 2px var(--blue-700);
+}
+.rq .rq-list .person-on .person-face {
+  background: var(--care-tint);
+}
+.rq-list .rq-what {
+  color: var(--ink-primary);
+}
+.rq .bk-about .people-form {
+  max-width: 420px;
+}
+.rq-note {
+  margin: 0;
+  font-size: 16px;
+  line-height: 23px;
+  overflow-wrap: anywhere;
+  color: var(--ink-primary);
+}
+.rq-ref {
+  white-space: nowrap;
+}
+/* Beside the list, what was just done is said under it, clear of the next request. */
+.rq:has(.rq-beside) {
+  position: relative;
+}
+.rq:has(.rq-beside) .snackbar-slot {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  width: 380px;
+  transform: none;
+}
+.rq-acts {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .rq > .rq-list {
+    overflow-y: auto;
+    margin: 0 -10px;
+    padding: 0 10px 20px;
+  }
+}
+
+/* Beside the list, the doctor stands next to the words, which leaves the times more room. */
+@media (min-width: 1200px) {
+  .rq .bk-about:has(> .people-form) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    column-gap: 24px;
+  }
+  .rq .bk-about > .people-form {
+    grid-row: 1 / 4;
+    grid-column: 2;
+    align-self: center;
+    width: 100%;
+    padding: 0;
+  }
+  .rq .bk-about {
+    gap: 8px 24px;
+    padding: 18px 22px;
+  }
+}
+/* A short window keeps the first times in view: headings that repeat the labels go. */
+@media (min-width: 1200px) and (max-height: 640px) {
+  .rq .bk-when h2,
+  .rq .bk-about h2 {
+    display: none;
+  }
+  .rq .bk-when {
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .rq .bk-about {
+    padding: 14px 22px;
+  }
+}
+@media (max-width: 767px) and (max-height: 760px) {
+  .rq .bk-dock .care-where {
+    display: none;
+  }
+  .rq .bk-steps {
+    gap: 10px;
+  }
+  .rq .bk-steps .bk-when {
+    gap: 6px;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  .rq-list .bk-list {
+    gap: 12px;
+  }
+  .rq .bk-about {
+    padding: 18px 20px 20px;
+    border-radius: 28px;
+    background: #ffffff;
+  }
+  .rq .bk-about .people-form {
+    padding: 0;
+    border-radius: 0;
+  }
+  .rq-acts {
+    flex: 1 0 100%;
+  }
+  .rq .bk-steps .bk-when {
+    flex: 1;
+  }
+}

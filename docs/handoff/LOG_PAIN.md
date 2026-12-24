@@ -253,3 +253,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `chore/web-updates`: i18next 27.2.16, vitest 5.1.2, aws-amplify 6.22.3, in place of three Dependabot PRs that could not pass. Dependabot updates only `web/pnpm-lock.yaml`, while CI and the deployment install with `npm ci` from `web/package-lock.json`, so every web update it opens fails until both files are brought in step.
 - i18next 27 changes the defaults of `fallbackLng` and `returnEmptyString`; `fallbackLng` was already set here. The full web set passes.
 - Still open: one lock file for the web client, and the Dependabot security alerts.
+
+## 2026-12-24 (requests)
+- Branch `feat/requests`, web only. `/console/requests` in the new design, in English, French and Pidgin; no route, rule or permission changed. It was the last console page in the old design; 257 lines of old styles are gone.
+- A lost answer no longer reads "Nothing was placed", which was not known. A refused decline keeps the reason that was typed.
+- Fixed for every blue card, the booking page's included: an error on it was red on blue and could not be read.
+- `useLive` also gives `refresh`, which reads again without emptying the page.
+- Checked: the full web set, 12 sizes, French on 3, Pidgin on 1, every empty and failed state. Not checked: real hospital data, a real phone, a screen reader, a native reading of the French and Pidgin.

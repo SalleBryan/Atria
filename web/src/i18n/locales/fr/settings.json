@@ -371,7 +371,7 @@
   "fees": {
     "none": "Aucun tarif",
     "noneBody": "La grille tarifaire est chargée à la mise en place d'Atria. Chaque montant apparaît ensuite ici.",
-    "note": "Les montants sont notés dans le registre à la fin de chaque visite. Aucun argent ne passe encore par Atria, et une note ne change jamais un tarif.",
+    "note": "Les montants sont notés dans le registre à la fin de chaque visite. L'hôpital fait lui-même les remboursements, et une note ne change jamais un tarif.",
     "uses_one": "{{count}} type de visite",
     "uses_other": "{{count}} types de visite",
     "since": "Depuis le {{date}}",

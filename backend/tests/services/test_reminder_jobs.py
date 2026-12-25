@@ -292,8 +292,66 @@ class TestInsideTheLeadTime:
         assert row["channel"] == "SMS"
         assert row["deliveryState"] == SENT
 
+    def moved(self, repository, clinician, *, email: str):
+        put_appointment(repository, clinician, start=SOON, state="RESCHEDULED")
+        for key, values in (
+            (keys.appointment(TENANT, "a-1"), {"rescheduledByRole": "RECEPTIONIST"}),
+            (keys.person(PERSON), {"email": email}),
+        ):
+            repository.update_existing(key, set_values=values, what="record")
+        run(notices.BOOKING_RESCHEDULED, extra={"channel": "EMAIL"})
+        run(reminders.SCHEDULE, message_id="m-2", extra={"moved": True})
+
+    def test_a_move_on_the_day_is_one_text_not_two(self, world):
+        """ADR 0024: one text for one piece of news."""
+        repository, clinician, fakes = world
+        self.moved(repository, clinician, email="")
+        assert ["deplace" in sms["Message"] for sms in fakes["sns"].published] == [True]
+
+    def test_an_email_about_a_move_and_its_text_say_the_same_thing(self, world):
+        repository, clinician, fakes = world
+        self.moved(repository, clinician, email="patient@atria.invalid")
+        assert len(fakes["ses"].sent) == 1
+        assert ["deplace" in sms["Message"] for sms in fakes["sns"].published] == [True]
+
 
 class TestFiring:
+    def test_a_job_delivered_twice_reminds_once(self, world):
+        """NFR-REL-03: a queue may hand over the same job again."""
+        repository, clinician, fakes = world
+        put_appointment(repository, clinician)
+        run(reminders.SCHEDULE)
+        fire(fakes)
+        assert fire(fakes)["batchItemFailures"] == []
+        assert (len(fakes["sns"].published), len(fakes["ses"].sent)) == (1, 1)
+
+    def test_a_gateway_that_is_down_does_not_cost_the_patient_the_email_too(self, world):
+        repository, clinician, fakes = world
+        put_appointment(repository, clinician)
+        run(reminders.SCHEDULE)
+        fakes["sns"].fail = client_error("InternalError", "Publish")
+        for _try in range(3):
+            assert fire(fakes)["batchItemFailures"] != []
+        assert len(fakes["ses"].sent) == 1
+        fakes["sns"].fail = None
+        fire(fakes)
+        assert (len(fakes["sns"].published), len(fakes["ses"].sent)) == (1, 1)
+
+    def test_a_reminder_that_comes_after_the_visit_stays_in(self, world, monkeypatch):
+        """One put back from the dead letter queue, say."""
+        repository, clinician, fakes = world
+        put_appointment(repository, clinician)
+        run(reminders.SCHEDULE)
+        after = dt.datetime(2026, 3, 4, 10, 0, tzinfo=dt.UTC)
+        monkeypatch.setattr(sender, "_booking", Booking(repository, clock=lambda: after))
+        assert fire(fakes)["batchItemFailures"] == []
+        assert fakes["sns"].published == []
+        (row,) = rows(repository)
+        assert (row["deliveryState"], row["cancelledReason"]) == (
+            CANCELLED,
+            "its time had already passed",
+        )
+
     def test_br_08_the_reminder_is_published_to_the_current_number(self, world):
         repository, clinician, fakes = world
         put_appointment(repository, clinician)
@@ -625,9 +683,14 @@ class TestDispatch:
         jobs = outbox.jobs_due(self.stream(old_state="BOOKED", new_state="DISRUPTED"))
         assert [j["kind"] for j in jobs] == [notices.BOOKING_DISRUPTED, reminders.CANCEL]
 
-    def test_a_new_time_after_a_disruption_is_confirmed_and_reminded(self):
+    def test_a_new_time_after_a_disruption_is_a_move_not_a_first_booking(self):
+        """Its patient was told not to come, so the news must reach them (ADR 0027)."""
         jobs = outbox.jobs_due(self.stream(old_state="DISRUPTED", new_state="BOOKED"))
-        assert [j["kind"] for j in jobs] == [notices.BOOKING_CONFIRMATION, reminders.SCHEDULE]
+        assert [j["kind"] for j in jobs] == [
+            notices.BOOKING_RESCHEDULED,
+            reminders.CANCEL,
+            reminders.SCHEDULE,
+        ]
 
     def test_arrival_owes_nothing(self):
         assert outbox.jobs_due(self.stream(old_state="BOOKED", new_state="ARRIVED")) == []

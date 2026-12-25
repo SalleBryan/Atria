@@ -32,8 +32,9 @@ SCHEDULE = "SCHEDULE_REMINDER"
 CANCEL = "CANCEL_REMINDER"
 
 # The appointment states a reminder is still owed in. Cancelled, completed and
-# no-show appointments are past reminding.
-REMINDABLE = ("BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED")
+# no-show appointments are past reminding, and the patient of a disrupted one
+# was told not to come.
+REMINDABLE = ("BOOKED", "CONFIRMED", "RESCHEDULED")
 
 # EventBridge Scheduler names: letters, digits, hyphen, underscore and full
 # stop, at most 64 characters.

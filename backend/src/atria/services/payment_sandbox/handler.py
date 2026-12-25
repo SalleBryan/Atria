@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import hmac
 import logging
@@ -126,7 +127,31 @@ def _create(
     return saved, True
 
 
+# A direct payment Fapshi has no trace of after this long was never sent to a
+# phone. Fapshi answers in seconds, and the function stops after 20.
+UNSENT_AFTER = dt.timedelta(minutes=3)
+UNSENT = ("INITIATING", "INITIATION_UNKNOWN")
+
+
+def _given_up(row: Item) -> bool:
+    """Expired by our own reckoning, never by Fapshi's word: it names no transaction.
+
+    Another prompt may be sent, and should this one turn up after all, the
+    money is still recorded.
+    """
+    return bool(row["status"] == "EXPIRED" and row.get("directPay") and "transId" not in row)
+
+
+def _never_sent(row: Item) -> bool:
+    if not row.get("directPay") or row["status"] not in UNSENT or not row.get("startedAt"):
+        return False
+    started = dt.datetime.fromisoformat(str(row["startedAt"]).replace("Z", "+00:00"))
+    return dt.datetime.now(dt.UTC) - started > UNSENT_AFTER
+
+
 def _terminal(row: Item) -> bool:
+    if _given_up(row):
+        return False
     # Direct pay is final on failure. Hosted checkouts can still be retried on the same link.
     return row["status"] in TERMINAL or bool(row.get("directPay") and row["status"] == "FAILED")
 
@@ -177,6 +202,8 @@ def _status(repo: Repository, key: Key) -> Item:
     transaction = (
         provider.status(key.pk, trans_id, amount) if trans_id else provider.recover(key.pk, amount)
     )
+    if transaction is None and _never_sent(row):
+        return _save(repo, key, row, {"status": "EXPIRED"})
     return _apply(repo, key, row, transaction)
 
 

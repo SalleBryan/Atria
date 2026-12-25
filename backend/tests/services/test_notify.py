@@ -170,6 +170,7 @@ def stream_record(*, new: dict, old: dict | None = None, event_id="e-1"):
     change: dict = {"NewImage": tagged(new)}
     if old is not None:
         change["OldImage"] = tagged(old)
+    change["SequenceNumber"] = f"seq-{event_id}"
     return {"eventID": event_id, "dynamodb": change}
 
 
@@ -320,7 +321,8 @@ class TestOutbox:
             },
             None,
         )
-        assert result["batchItemFailures"] == [{"itemIdentifier": "e-5"}]
+        # Lambda resumes a stream from a sequence number, not from an event's name.
+        assert result["batchItemFailures"] == [{"itemIdentifier": "seq-e-5"}]
 
 
 class TestSending:
@@ -704,12 +706,42 @@ class TestNoEmailAddress:
         row = Messages(repository).for_day(TENANT, "2026-03-01")[0]
         assert (row["kind"], row["deliveryState"]) == ("BOOKING_DISRUPTED", "FAILED")
 
-    def test_a_visit_staff_placed_is_asked_about_not_called_confirmed(self, wired):
-        repository, clinician, ses = wired
+    def a_procedure(self, repository):
         repository.put(
             keys.appointment_type(TENANT, "at-spec-first"),
             {"type": "APPOINTMENT_TYPE", "serviceLine": "PROCEDURE", "tenantId": TENANT},
         )
+
+    def test_a_procedure_is_asked_about_by_text_where_there_is_no_email(self, phone_only):
+        """It waits for a yes, and nobody can answer what they never heard."""
+        repository, _ses, sns = phone_only
+        self.a_procedure(repository)
+        sender.handler(job(), None)
+        assert ["Repondez dans Atria" in sent["Message"] for sent in sns.sent] == [True]
+
+    def test_a_procedure_moved_by_staff_is_asked_about_again(self, wired):
+        repository, clinician, ses = wired
+        self.a_procedure(repository)
+        put_appointment(repository, clinician)
+        self.change(repository, **self.MOVED)
+        sender.handler(job(notices.BOOKING_RESCHEDULED), None)
+        subject = ses.sent[0]["Content"]["Simple"]["Subject"]["Data"]
+        assert subject.startswith("Merci de confirmer")
+
+    def test_a_cancellation_recorded_after_the_day_tells_nobody_not_to_come(self, phone_only):
+        repository, ses, sns = phone_only
+        self.change(
+            repository,
+            state="CLINIC_CANCELLED",
+            startAt="2020-03-02T08:00:00Z",
+            endAt="2020-03-02T08:30:00Z",
+        )
+        sender.handler(job(notices.BOOKING_CANCELLATION), None)
+        assert (ses.sent, sns.sent) == ([], [])
+
+    def test_a_visit_staff_placed_is_asked_about_not_called_confirmed(self, wired):
+        repository, clinician, ses = wired
+        self.a_procedure(repository)
         put_appointment(repository, clinician)
         sender.handler(job(), None)
         subject = ses.sent[0]["Content"]["Simple"]["Subject"]["Data"]

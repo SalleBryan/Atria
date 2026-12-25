@@ -48,7 +48,7 @@ function renderAccount(signOut = vi.fn(), me: Me = ME, booked = true) {
             startAt: AHEAD,
             endAt: AHEAD,
             state: "BOOKED",
-            createdAt: AHEAD,
+            createdAt: "2026-01-05T08:00:00Z",
           },
         ],
       };

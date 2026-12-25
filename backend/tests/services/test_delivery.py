@@ -311,6 +311,16 @@ class TestDeliveryFigures:
         assert [d["day"] for d in found["days"]][-1] == "2026-03-01"
         assert len(found["days"]) == 7
 
+    def test_a_failed_message_counts_until_its_visit_is_over(self, week):
+        """The administrator is told of the visit to act on, not of today's failures."""
+        found = body_of(get("/messages/delivery", ADMIN, query={"days": "7"}))
+        assert found["unreached"] == {"visits": 1, "day": "2026-03-01"}
+        # A copy that went by another way settles it.
+        send("a-2", "SMS")
+        status.handler(sms_logs(sms_line("sns-0002", ok=True)), None)
+        settled = body_of(get("/messages/delivery", ADMIN, query={"days": "7"}))
+        assert settled["unreached"] == {"visits": 0, "day": None}
+
     def test_a_quiet_day_has_no_rate(self, week):
         found = body_of(get("/messages/delivery", ADMIN, query={"days": "7"}))
         assert found["days"][0]["email"]["deliveryRate"] is None

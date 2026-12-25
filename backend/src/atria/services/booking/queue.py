@@ -39,7 +39,7 @@ from atria.data.catalogue import Catalogue
 from atria.data.ledger import Ledger
 from atria.data.people import People
 from atria.data.sessions import Sessions, window_of
-from atria.http import requests
+from atria.http import audit, requests
 from atria.http.views import appointment_view
 from atria.services.booking.appointments import booking, no_shows, role_used, subject_of
 from atria.services.booking.fees import FeeLookup
@@ -319,6 +319,7 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     if not tenant.get("firstAppointmentAt"):
         data.mark_first_appointment(principal.tenant_id, str(made["createdAt"]))
     fresh = store.session(principal.tenant_id, str(session["sessionId"]))
+    audit.about(patient_id)
     return {**appointment_view(made), **ticket_fields(made, fresh)}
 
 
@@ -764,6 +765,7 @@ def invite(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             detail={"rule": "NOBODY_TO_INVITE"},
         )
     sent = write_invites(principal.tenant_id, targets, policy, by=principal.person_id)
+    audit.about(*(str(t.get("patientProfileId") or "") for t in targets))
     return {"invited": sent, "openMinutes": policy.invite_open_minutes}
 
 

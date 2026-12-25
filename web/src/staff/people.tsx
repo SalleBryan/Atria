@@ -6,7 +6,9 @@
 import { type ComponentType, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
+import type { TFunction } from "i18next";
 
+import { ApiError } from "../api/client";
 import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { Check, CheckMark, Clipboard, Close, Plus, Pulse } from "../components/icons";
@@ -295,6 +297,12 @@ export function Go({
 }
 
 export { useTouched } from "../components/useTouched";
+
+/** A rule about accounts that refused a change, in the reader's language; null when it was something else. */
+export function accountRefusal(t: TFunction, caught: unknown): string | null {
+  const rule = caught instanceof ApiError && (caught.detail as { rule?: string } | undefined)?.rule;
+  return rule === "OWN_ACCOUNT" || rule === "LAST_ADMINISTRATOR" ? t(`people:refused.${rule}`) : null;
+}
 
 /** Why something failed, as a sentence; the API's own words where it gave some. */
 export const reasonOf = (caught: unknown, otherwise: string) =>

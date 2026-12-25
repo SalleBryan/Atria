@@ -30,7 +30,7 @@ import { SelectMenu } from "../components/Pickers";
 import { useTier } from "../layout/fit";
 import { clock, initials } from "../patient/data";
 import { dayShort } from "../patient/homeText";
-import { actionKey, type AuditEntry, byDay, subjectName } from "./auditView";
+import { actionKey, type AuditEntry, byDay, type Change, fieldWords, plain, subjectName } from "./auditView";
 import { mondayOf, noonOf, isDate, roleOf, shiftDate, today, useStaffData } from "./data";
 import { sentence } from "./labels";
 import { Bars, Broken, PageHead, Said, Stepper, useAddress, Views } from "./logParts";
@@ -66,6 +66,16 @@ export const ACTION_LABEL: Record<string, string> = {
   "staff.create": "Created a staff account",
   "staff.update_roles": "Changed a role",
   "staff.suspend": "Suspended an account",
+  "staff.reinstate": "Reinstated an account",
+  "staff.delete": "Deleted a staff account",
+  "staff.restore": "Restored a staff account",
+  "staff.reset_authenticator": "Reset an authenticator",
+  "patient.delete": "Deleted a patient account",
+  "patient.restore": "Restored a patient account",
+  "message.log": "Read the message log",
+  "payment.read": "Checked a payment",
+  "payment.start": "Asked for a payment",
+  "session.doctors": "Changed a session's doctors",
   "appointment.place": "Set a procedure's time",
   "appointment.decline": "Declined a procedure request",
   "care_context.read": "Read intake answers",
@@ -344,6 +354,7 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
                             {t(`kind.${e.kind}`)}
                           </span>
                           {e.reason && <p className="log-reason">{t("reason", { reason: e.reason })}</p>}
+                          <Changed changes={e.changes ?? []} />
                           <p className="log-more">
                             <span className="log-who">
                               {[t(`role.${e.actorRole}`, { defaultValue: t("role.other") }), !inSentence(e) && unitName(e.clinicId)]
@@ -387,6 +398,37 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
   );
 }
 
+const CHANGES_SAID = 3;
+
+/** What was changed, from what to what. */
+function Changed({ changes }: { changes: Change[] }) {
+  const { t } = useTranslation("audit");
+  if (!changes.length) return null;
+  const said = (field: string, value: unknown) => {
+    const words = plain(value);
+    if (words === null) return null;
+    if (words === "") return t("changed.nothing");
+    if (typeof words === "boolean") return t(words ? "changed.yes" : "changed.no");
+    if (field !== "roles" && field !== "status") return String(words);
+    const group = field === "roles" ? "role" : "status";
+    return String(words)
+      .split(", ")
+      .map((id) => t(`${group}.${id}`, { defaultValue: id }))
+      .join(", ");
+  };
+  const lines = changes.slice(0, CHANGES_SAID).map(({ field, before, after }) => {
+    const name = t(`field.${field}`, { defaultValue: fieldWords(field) });
+    const [was, is] = [said(field, before), said(field, after)];
+    return was === null || is === null ? t("changed.only", { field: name }) : t("changed.line", { field: name, before: was, after: is });
+  });
+  return (
+    <p className="log-reason">
+      {lines.join("; ")}
+      {changes.length > CHANGES_SAID && ` ${t("changed.more", { count: changes.length - CHANGES_SAID })}`}
+    </p>
+  );
+}
+
 function Flags({ flags }: { flags: string[] }) {
   const { t } = useTranslation("audit");
   if (!flags.length) return null;
@@ -407,13 +449,24 @@ interface ChangeGroup {
   actorRole: string | null;
   cancellations: number;
   reschedules: number;
+  /** Patients whose visit lost its time to a clinician's time off. */
+  disrupted?: number;
   flagged: number;
-  changes: { auditEntryId: string; occurredAt: string; action: string; appointmentId: string; reason: string | null; flags: string[] }[];
+  changes: {
+    auditEntryId: string;
+    occurredAt: string;
+    action: string;
+    /** None for time off, which may take many visits at once. */
+    appointmentId: string | null;
+    patients?: number;
+    reason: string | null;
+    flags: string[];
+  }[];
 }
 
 /**
- * Every visit staff moved or cancelled in a week, by who did it, the flagged
- * first (FR-STF-13). Read-only, from the audit trail.
+ * Every visit staff moved, cancelled or left without a time in a week, by who
+ * did it, the flagged first (FR-STF-13). Read-only, from the audit trail.
  */
 function WeekChanges({ views }: { views: ReactNode }) {
   const { t, did } = useDid();
@@ -480,6 +533,7 @@ function WeekChanges({ views }: { views: ReactNode }) {
                 parts: [
                   { label: t("week.moved"), color: "var(--blue-700)", value: a.reschedules },
                   { label: t("week.cancelled"), color: "#f59e0b", value: a.cancellations },
+                  { label: t("week.disrupted"), color: "#dc2626", value: a.disrupted ?? 0 },
                 ],
               }))}
             />
@@ -498,6 +552,7 @@ function WeekChanges({ views }: { views: ReactNode }) {
                         t(`role.${group.actorRole}`, { defaultValue: t("role.other") }),
                         group.reschedules > 0 && t("week.movedCount", { count: group.reschedules }),
                         group.cancellations > 0 && t("week.cancelledCount", { count: group.cancellations }),
+                        (group.disrupted ?? 0) > 0 && t("week.disruptedCount", { count: group.disrupted }),
                       ]
                         .filter(Boolean)
                         .join(", ")}
@@ -516,9 +571,13 @@ function WeekChanges({ views }: { views: ReactNode }) {
                         </p>
                         <p className="log-reason">{change.reason ? t("reason", { reason: change.reason }) : t("noReason")}</p>
                         <Flags flags={change.flags} />
-                        <Link className="log-act" to={`/console/visits/${encodeURIComponent(change.appointmentId)}`}>
-                          {t("openVisit")}
-                        </Link>
+                        {change.appointmentId ? (
+                          <Link className="log-act" to={`/console/visits/${encodeURIComponent(change.appointmentId)}`}>
+                            {t("openVisit")}
+                          </Link>
+                        ) : (
+                          <p className="log-more">{t("week.disruptedCount", { count: change.patients ?? 0 })}</p>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -35,6 +35,7 @@ from test_appointment_cancel import (
 
 from atria.data import keys
 from atria.data.catalogue import clinic_listing
+from atria.data.people import People
 from atria.data.settings import Settings
 from atria.services.booking import appointments as service
 from atria.services.directory import clinicians as directory
@@ -373,6 +374,18 @@ class TestCapacity:
         assert found["cliniciansOnShift"] >= 1
         named = [row["clinicName"] for row in found["covered"] + found["uncovered"]]
         assert "Medical Unit" in named
+
+    def test_a_suspended_doctor_with_visits_is_named(self, listed, repository):
+        """Their patients would come for somebody who is not there."""
+        week = {"from": "2026-03-02"}
+        assert body_of(report(ADMIN, resource="/capacity", query=week))["left"] == []
+        People(repository).set_status(tenant_id=TENANT, staff_id=listed, status="SUSPENDED")
+        [gone] = body_of(report(ADMIN, resource="/capacity", query=week))["left"]
+        assert (gone["clinicianProfileId"], gone["booked"]) == (listed, 1)
+        assert (gone["firstStartAt"], gone["clinicName"]) == (
+            "2026-03-04T08:00:00Z",
+            "Medical Unit",
+        )
 
     def test_a_manager_does_not(self, listed):
         assert (

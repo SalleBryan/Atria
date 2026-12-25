@@ -35,7 +35,7 @@ from atria.data.catalogue import Catalogue
 from atria.data.intake import IntakeForms, form_view
 from atria.data.repository import Repository
 from atria.data.settings import Settings
-from atria.http import requests, responses
+from atria.http import audit, requests, responses
 from atria.http.handler import api
 
 TENANT_FIELDS = (
@@ -217,6 +217,7 @@ def change_tenant(principal: Principal, event: dict[str, Any]) -> dict[str, Any]
     pack = store.region_pack(str(tenant["regionPackCode"]))
     changes = rules.tenant_changes(body, tenant=tenant, pack=pack, packs=REGION_PACKS)
     updated = store.update_tenant(principal.tenant_id, changes)
+    audit.compared(pick(tenant, tuple(changes)), pick(updated, tuple(changes)))
     return tenant_view(updated, store.region_pack(str(updated["regionPackCode"])))
 
 
@@ -239,10 +240,12 @@ def change_clinic(principal: Principal, event: dict[str, Any]) -> dict[str, Any]
         principal, "clinic.manage", Subject(tenant_id=principal.tenant_id, clinic_id=clinic_id)
     )
     store = settings()
-    store.clinic(principal.tenant_id, clinic_id)
+    before = store.clinic(principal.tenant_id, clinic_id)
     minutes = int(store.tenant(principal.tenant_id).get("gridUnitMinutes") or 10)
     changes = rules.clinic_changes(requests.json_body(event), minutes=minutes)
-    return {**pick(store.update_clinic(principal.tenant_id, clinic_id, changes), CLINIC_FIELDS)}
+    updated = store.update_clinic(principal.tenant_id, clinic_id, changes)
+    audit.compared(pick(before, tuple(changes)), pick(updated, tuple(changes)))
+    return {**pick(updated, CLINIC_FIELDS)}
 
 
 def delete_clinic(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
@@ -293,7 +296,9 @@ def change_type(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         clinics=clinics,
         intake_forms=forms,
     )
-    return pick(store.update_appointment_type(principal.tenant_id, type_id, fields), TYPE_FIELDS)
+    updated = store.update_appointment_type(principal.tenant_id, type_id, fields)
+    audit.compared(pick(current, TYPE_FIELDS), pick(updated, TYPE_FIELDS))
+    return pick(updated, TYPE_FIELDS)
 
 
 def list_forms(principal: Principal) -> dict[str, Any]:
@@ -323,11 +328,16 @@ def set_band(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     permissions.require(principal, "fee_band.manage", Subject(tenant_id=principal.tenant_id))
     band_id = requests.path_parameter(event, "id")
     store = settings()
+    before = next(
+        (b for b in store.fee_bands(principal.tenant_id) if b.get("feeBandId") == band_id), {}
+    )
     if not store.fee_band_history(principal.tenant_id, band_id):
         # New bands arrive with the tenant's schedule; this changes the amounts.
         raise NotFound("no such fee band")
     fields = rules.fee_band_fields(requests.json_body(event))
-    return pick(store.set_fee_band(principal.tenant_id, band_id, fields), BAND_FIELDS)
+    updated = store.set_fee_band(principal.tenant_id, band_id, fields)
+    audit.compared(pick(before, BAND_FIELDS), pick(updated, BAND_FIELDS))
+    return pick(updated, BAND_FIELDS)
 
 
 @api

@@ -192,6 +192,10 @@ def edit(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
             " phoneE164 or acceptTerms"
         )
 
+    if principal.staff_id and changes.get("phoneE164", person.get("phoneE164")) != person.get(
+        "phoneE164"
+    ):
+        move_sign_in(person, str(changes["phoneE164"]))
     updated = {**person, **changes}
     repo.put(keys.person(principal.person_id), {k: v for k, v in updated.items() if v is not None})
     if principal.patient_profile_id:
@@ -264,6 +268,32 @@ def edit(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         "dateOfBirth": updated.get("dateOfBirth"),
         "preferredLanguage": updated.get("preferredLanguage"),
     }
+
+
+def move_sign_in(person: dict[str, Any], phone: str) -> None:
+    """Change the mobile a staff account signs in with, before the record says so.
+
+    A colleague with no email signs in with their mobile. Changed on the record
+    alone, the sign-in would keep the old number: the list would show a name
+    that does not work. Refused rather than half done.
+    """
+    subject = person.get("cognitoSub")
+    if not subject or not USER_POOL_ID:
+        return
+    attributes = [{"Name": "phone_number", "Value": phone}]
+    if not person.get("email"):
+        # The administrator who made the account vouched for its number, and it
+        # is the only name the account has.
+        attributes.append({"Name": "phone_number_verified", "Value": "true"})
+    try:
+        cognito().admin_update_user_attributes(
+            UserPoolId=USER_POOL_ID, Username=str(subject), UserAttributes=attributes
+        )
+    except Exception as exc:
+        code = (getattr(exc, "response", None) or {}).get("Error", {}).get("Code")
+        if code == "AliasExistsException":
+            raise Conflict("that mobile already signs in to another account") from exc
+        raise AtriaError("the mobile could not be changed; try again") from exc
 
 
 def take_verified_email(principal: Principal) -> dict[str, Any]:

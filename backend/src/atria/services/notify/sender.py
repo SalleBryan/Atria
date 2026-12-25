@@ -47,7 +47,8 @@ logger = Logger(service="atria-sender")
 # sender, so an unset value is a deployment fault and not a runtime choice.
 SENDER = os.environ.get("NOTICE_SENDER", "")
 
-# How the sender reads in an inbox. SES checks the address, not this name.
+# How the sender reads in an inbox until the hospital gives its own name in
+# Settings (emailSenderName). SES checks the address, not this name.
 SENDER_NAME = "Atria"
 
 # The web client's public origin, which an email links into. Empty until the
@@ -311,7 +312,9 @@ def provider_send(notice: notices.Notice, recipient: str, tenant_id: str) -> str
         if notice.html:
             body["Html"] = {"Data": notice.html, "Charset": "UTF-8"}
         request: dict[str, Any] = {
-            "FromEmailAddress": formataddr((SENDER_NAME, SENDER)),
+            "FromEmailAddress": formataddr(
+                (str(booking().tenant(tenant_id).get("emailSenderName") or SENDER_NAME), SENDER)
+            ),
             "Destination": {"ToAddresses": [recipient]},
             "Content": {
                 "Simple": {

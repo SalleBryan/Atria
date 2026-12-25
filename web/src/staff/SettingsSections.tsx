@@ -198,11 +198,6 @@ export function RulesSection({ draft, pack, set }: SectionProps) {
           <Switch label={t("rules.ratings")} checked={false} disabled />
         </Row>
       </Group>
-      <Group title={t("rules.minors")}>
-        <Row title={t("rules.guardian")} help={t("rules.guardianHow")}>
-          <span className="set-value">{t("rules.minorsAge")}</span>
-        </Row>
-      </Group>
     </>
   );
 }

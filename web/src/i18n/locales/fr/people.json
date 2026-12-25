@@ -81,5 +81,9 @@
     "progress": "{{current}} sur {{total}}",
     "another": "Un autre fichier",
     "rows": "Lignes du fichier"
+  },
+  "refused": {
+    "OWN_ACCOUNT": "C'est votre propre compte. Un autre administrateur peut le faire pour vous.",
+    "LAST_ADMINISTRATOR": "C'est le seul administrateur qui peut se connecter. Ajoutez-en un autre, et faites-le se connecter, d'abord."
   }
 }

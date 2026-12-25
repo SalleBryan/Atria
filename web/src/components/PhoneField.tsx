@@ -13,6 +13,7 @@
 
 import { type ComponentType, type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 import { type CountryCode, countries, countryName, dialCode, HOME_COUNTRY, nationalInput } from "../auth/phone";
 import { useMenu } from "./FilterMenu";
@@ -61,6 +62,8 @@ export function PhoneField({
   hint?: string;
   placeholder?: string;
 }) {
+  const { t, i18n } = useTranslation("common");
+  const language = i18n.resolvedLanguage;
   const id = useId();
   const flags = useFlags();
   const button = useRef<HTMLButtonElement>(null);
@@ -74,7 +77,7 @@ export function PhoneField({
   };
   const { place } = useMenu({ open, onClose: close, anchor: button, panel, width: 320, align: "start", roomNeeded: 300 });
 
-  const all = useMemo(() => countries(), []);
+  const all = useMemo(() => countries(language), [language]);
   const words = search.trim().toLowerCase().replace(/^\+/, "");
   const shown = words
     ? all.filter((c) => c.name.toLowerCase().includes(words) || c.dial.slice(1).startsWith(words) || c.code.toLowerCase() === words)
@@ -107,7 +110,7 @@ export function PhoneField({
           className="phone-country"
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label={`Country: ${countryName(country)}. Change`}
+          aria-label={t("phone.change", { country: countryName(country, language) })}
           onClick={() => setOpen((shown) => !shown)}
         >
           <Flag flags={flags} country={country} />
@@ -144,18 +147,18 @@ export function PhoneField({
         createPortal(
           <div className="menu-layer">
             <div className="menu-scrim menu-scrim-clear" onClick={close} aria-hidden="true" />
-            <div ref={panel} className="filter-menu country-menu" role="dialog" aria-label="Choose a country" style={place}>
+            <div ref={panel} className="filter-menu country-menu" role="dialog" aria-label={t("phone.choose")} style={place}>
               <div className="filter-menu-head">
-                <h2>Country</h2>
-                <button type="button" className="icon-button" onClick={close} aria-label="Close">
+                <h2>{t("phone.country")}</h2>
+                <button type="button" className="icon-button" onClick={close} aria-label={t("close")}>
                   <Close size={16} />
                 </button>
               </div>
               <div className="find-search country-search">
                 <Search size={16} />
                 <input
-                  aria-label="Search countries"
-                  placeholder="Country or code"
+                  aria-label={t("phone.search")}
+                  placeholder={t("phone.searchHint")}
                   value={search}
                   autoFocus
                   onChange={(event) => setSearch(event.target.value)}
@@ -167,7 +170,7 @@ export function PhoneField({
                   }}
                 />
               </div>
-              <ul className="country-list" role="listbox" aria-label="Countries">
+              <ul className="country-list" role="listbox" aria-label={t("phone.list")}>
                 {shown.map((c, i) => (
                   <li key={c.code} role="option" aria-selected={c.code === country}>
                     <button
@@ -182,7 +185,7 @@ export function PhoneField({
                     </button>
                   </li>
                 ))}
-                {!shown.length && <li className="empty">No country matches.</li>}
+                {!shown.length && <li className="empty">{t("phone.none")}</li>}
               </ul>
             </div>
           </div>,

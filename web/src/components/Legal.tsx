@@ -170,7 +170,7 @@ export function LegalSections({ doc, anchors = false }: { doc: LegalDoc; anchors
  * They are real links, so they open in a new tab when asked to; a plain click
  * opens the dialog instead, and never reaches a checkbox the words belong to.
  */
-export function LegalText({ text, onOpen }: { text: "agree" | "byCreating"; onOpen: (doc: LegalDoc) => void }) {
+export function LegalText({ onOpen }: { onOpen: (doc: LegalDoc) => void }) {
   const { t } = useTranslation("legal");
   const link = (doc: LegalDoc) => (
     <a
@@ -189,7 +189,7 @@ export function LegalText({ text, onOpen }: { text: "agree" | "byCreating"; onOp
     <Trans
       t={t}
       ns="legal"
-      i18nKey={text}
+      i18nKey="agree"
       values={{ hospital: TENANT.name }}
       components={{ terms: link("terms"), privacy: link("privacy") }}
     />

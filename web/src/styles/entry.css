@@ -1,5 +1,5 @@
 /*
- * Signing in (pages/PatientSignIn.tsx), after the landing page: white, navy
+ * The way in for patients (components/EntryPage.tsx), after the landing page: white, navy
  * and one blue, pill actions that change shape under a finger, and the
  * landing page's own photograph. The fields are people.css's outlined ones.
  *
@@ -179,6 +179,10 @@
   margin-right: -12px;
   border-radius: 22px;
 }
+/* Edge adds an eye of its own beside ours. */
+.entry-form input::-ms-reveal {
+  display: none;
+}
 .entry-aux {
   display: flex;
   flex-wrap: wrap;
@@ -286,6 +290,139 @@
   color: var(--ink-650);
 }
 
+/* ------------------------------------------------------- creating an account */
+
+/* The photograph stays still from one of these pages to the next. */
+.entry-still .entry-photo,
+.entry-still .entry-photo p {
+  animation: none;
+}
+.entry-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+.entry-back {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-left: -12px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 23px;
+  color: var(--ink-800);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--fade-fast),
+    border-radius var(--move-fast);
+}
+.entry-back:hover {
+  background: #eef3fd;
+}
+.entry-back:active {
+  border-radius: 14px;
+  background: #dce8fd;
+}
+.entry-bars {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.entry-bars i {
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: #dce3ef;
+}
+.entry-bars .on {
+  background: var(--blue-700);
+}
+.entry-form .entry-pair {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 14px;
+}
+.entry-form .phone-country,
+.entry-form .input .birth-pick {
+  height: 46px;
+  margin: 0;
+}
+.entry-lede strong {
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+.entry-form .rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 0 14px;
+}
+.entry-form .rule {
+  gap: 7px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.entry-terms .checkbox {
+  align-items: center;
+}
+.entry-terms .field-error {
+  margin: 2px 0 0;
+}
+.entry-form .code {
+  gap: 10px;
+  margin-top: 6px;
+}
+.entry-form .code-box {
+  height: 68px;
+  border: 1.5px solid #8a94a8;
+  border-radius: 20px;
+  font-size: 28px;
+}
+.entry-form .code-box:focus {
+  border-color: var(--blue-700);
+  box-shadow: inset 0 0 0 1px var(--blue-700);
+}
+.entry-form .code-filled:not(:focus) {
+  border-color: var(--ink-650);
+  box-shadow: none;
+}
+.entry-form .code-box[aria-invalid="true"] {
+  border-color: #c0322a;
+}
+button.entry-link {
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  background: none;
+  cursor: pointer;
+}
+button.entry-link:disabled {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  color: var(--ink-650);
+  cursor: default;
+}
+.entry-form > .notice {
+  margin: 0;
+}
+.entry-wait {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  margin-top: 28px;
+}
+a.entry-go {
+  text-decoration: none;
+}
+
 /* ------------------------------------------------------------ upright tablet */
 
 @media (min-width: 768px) and (orientation: portrait) {
@@ -356,15 +493,28 @@
   .entry-main h1 {
     font-size: 40px;
   }
-  .entry-form {
-    flex: 1;
-    grid-template-rows: none;
-    align-content: start;
-  }
   /* The actions take what height is left and sit at its foot. */
   .entry-form {
     display: flex;
+    flex: 1;
     flex-direction: column;
+  }
+  .entry-form .entry-pair {
+    gap: 16px 10px;
+  }
+  .entry-main:not(:last-child) .entry-go:last-child {
+    margin-bottom: 14px;
+  }
+  .entry-main:last-child {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .entry-form .code {
+    gap: 8px;
+  }
+  .entry-form .code-box {
+    height: 60px;
+    border-radius: 18px;
+    font-size: 26px;
   }
   .entry-dock {
     margin-top: auto;

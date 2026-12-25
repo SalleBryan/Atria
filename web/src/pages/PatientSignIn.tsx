@@ -1,10 +1,6 @@
 /**
  * Signing in, for patients (FR-ACC-01, FR-ACC-02).
  *
- * The form is the page. A laptop shows the landing page's photograph beside
- * it, an upright tablet shows it above, and a phone leaves it out and keeps
- * the actions at the foot of the screen, under the thumb.
- *
  * The button is never greyed out: pressed too early, it points at what is
  * missing. It becomes a check mark as soon as the password is accepted, while
  * the account is still being read.
@@ -15,27 +11,21 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import doctorPhone from "../assets/doctor-phone.webp";
-import google from "../assets/google.svg";
 import { configureFor, setPatientPersistence } from "../auth/config";
 import { errorName, messageFor } from "../auth/errors";
 import { useSession } from "../auth/session";
-import { Checkbox, Divider, Field, Notice, RippleButton } from "../components/controls";
-import { CheckMark, Pulse } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
+import { Checkbox, Divider, Field, Notice } from "../components/controls";
+import { EntryPage, GoButton, GoogleButton } from "../components/EntryPage";
+import { isEmail } from "../components/fieldRules";
 import { useTouched } from "../components/useTouched";
-import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
-import { remember } from "../motion/memory";
 import { TENANT } from "../tenant";
 
 const HOSPITAL = { hospital: TENANT.name };
-/** Something, an at sign, and a name with a dot in it; Cognito has the last word. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function PatientSignIn() {
   const { t } = useTranslation("signIn");
   const navigate = useNavigate();
-  const { pathname, state } = useLocation();
+  const { state } = useLocation();
   const { refresh } = useSession();
   const notice = (state as { notice?: string } | null)?.notice;
   const [email, setEmail] = useState("");
@@ -47,14 +37,9 @@ export function PatientSignIn() {
   const sending = useRef(false);
 
   useEffect(() => configureFor("patient"), []);
-  // Create account slides its pill and its content from here (motion/memory.ts).
-  useEffect(() => {
-    remember.screen(pathname, "sign-in");
-    remember.tab(0);
-  }, [pathname]);
 
   const wrong = {
-    email: !email.trim() ? t("missing.email") : EMAIL.test(email.trim()) ? null : t("missing.emailWrong"),
+    email: !email.trim() ? t("missing.email") : isEmail(email) ? null : t("missing.emailWrong"),
     password: password ? null : t("missing.password"),
   };
 
@@ -75,7 +60,7 @@ export function PatientSignIn() {
     sending.current = true;
     setPhase("password");
     setPatientPersistence(keep);
-    const verify = () => navigate("/verify-email", { state: { email: email.trim() } });
+    const verify = () => navigate("/verify-email", { state: { email: email.trim(), earlier: true } });
     try {
       const result = await signIn({ username: email.trim(), password });
       if (result.nextStep.signInStep === "CONFIRM_SIGN_UP") return verify();
@@ -106,105 +91,63 @@ export function PatientSignIn() {
 
   const busy = phase !== "idle";
   return (
-    <div className="entry">
-      <aside className="entry-photo" aria-hidden="true">
-        <img src={doctorPhone} width="1600" height="1067" alt="" />
-        <p className="entry-pitch">{t("pitch")}</p>
-        <p className="entry-pitch-sub">{t("pitchSub")}</p>
-      </aside>
-
-      <div className="entry-side">
-        <header className="entry-bar">
-          <Link className="entry-logo" to="/" aria-label={t("home")}>
-            <span className="entry-mark">
-              <Pulse size={22} />
-            </span>
-            ATRIA
+    <EntryPage title={t("title")} lede={t("lede")} link={{ to: "/staff/sign-in", text: t("staff") }} help={t("help", HOSPITAL)}>
+      <form ref={form} className="people-form entry-form" onSubmit={submit} noValidate>
+        {notice && !error && <Notice tone="success">{notice}</Notice>}
+        {error && <Notice tone="error">{error}</Notice>}
+        <div {...leaving("email")}>
+          <Field
+            label={t("email")}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder=" "
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={said("email", wrong.email)}
+            required
+          />
+        </div>
+        <div {...leaving("password")}>
+          <Field
+            label={t("password")}
+            type="password"
+            autoComplete="current-password"
+            placeholder=" "
+            revealable
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={said("password", wrong.password)}
+            required
+          />
+        </div>
+        <div className="entry-aux">
+          <Checkbox checked={keep} onChange={setKeep}>
+            {t("keep")}
+          </Checkbox>
+          <Link className="entry-link" to="/reset-password" state={{ email }}>
+            {t("forgot")}
           </Link>
-          <Link className="entry-staff" to="/staff/sign-in">
-            {t("staff")}
-          </Link>
-          <LanguageSwitcher className="entry-language" />
-        </header>
-
-        <main className="entry-main">
-          <h1>{t("title")}</h1>
-          <p className="entry-lede">{t("lede")}</p>
-          <form ref={form} className="people-form entry-form" onSubmit={submit} noValidate>
-            {notice && !error && <Notice tone="success">{notice}</Notice>}
-            {error && <Notice tone="error">{error}</Notice>}
-            <div {...leaving("email")}>
-              <Field
-                label={t("email")}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                placeholder=" "
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                error={said("email", wrong.email)}
-                required
-              />
-            </div>
-            <div {...leaving("password")}>
-              <Field
-                label={t("password")}
-                type="password"
-                autoComplete="current-password"
-                placeholder=" "
-                revealable
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                error={said("password", wrong.password)}
-                required
-              />
-            </div>
-            <div className="entry-aux">
-              <Checkbox checked={keep} onChange={setKeep}>
-                {t("keep")}
-              </Checkbox>
-              <Link className="entry-link" to="/reset-password" state={{ email }}>
-                {t("forgot")}
-              </Link>
-            </div>
-            <div className="entry-dock">
-              <RippleButton
-                type="submit"
-                className={`entry-go${phase === "password" || phase === "accepted" ? " entry-go-round" : ""}`}
-                disabled={busy}
-                aria-busy={phase === "password" || undefined}
-                aria-label={phase === "accepted" ? t("done") : phase === "password" ? t("going") : undefined}
-              >
-                {phase === "accepted" ? (
-                  <span className="entry-done">
-                    <CheckMark size={26} />
-                  </span>
-                ) : phase === "password" ? (
-                  <LoadingIndicator size={26} label={t("going")} />
-                ) : (
-                  t("go")
-                )}
-              </RippleButton>
-              <Divider>{t("or")}</Divider>
-              <RippleButton className="entry-google" disabled={busy} aria-busy={phase === "google" || undefined} onClick={withGoogle}>
-                {phase === "google" ? (
-                  <LoadingIndicator size={20} label={t("going")} />
-                ) : (
-                  <img src={google} width="20" height="20" alt="" />
-                )}
-                {t("google")}
-              </RippleButton>
-              <p className="entry-new">
-                {t("new")}{" "}
-                <Link className="entry-link" to="/create-account">
-                  {t("create")}
-                </Link>
-              </p>
-            </div>
-          </form>
-        </main>
-        <p className="entry-help">{t("help", HOSPITAL)}</p>
-      </div>
-    </div>
+        </div>
+        <div className="entry-dock">
+          <GoButton
+            phase={phase === "password" ? "working" : phase === "accepted" ? "done" : "idle"}
+            going={t("going")}
+            done={t("done")}
+            disabled={busy}
+          >
+            {t("go")}
+          </GoButton>
+          <Divider>{t("or")}</Divider>
+          <GoogleButton busy={phase === "google"} disabled={busy} onClick={withGoogle} />
+          <p className="entry-new">
+            {t("new")}{" "}
+            <Link className="entry-link" to="/create-account">
+              {t("create")}
+            </Link>
+          </p>
+        </div>
+      </form>
+    </EntryPage>
   );
 }

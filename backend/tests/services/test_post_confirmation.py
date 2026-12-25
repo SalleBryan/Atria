@@ -11,8 +11,13 @@ record can sign in and be refused by the authoriser with nothing to fix it.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
+from atria.core import terms
+from atria.data import keys
 from atria.data.people import People
 from atria.services.identity import post_confirmation as trigger
 
@@ -85,6 +90,25 @@ class TestSignUp:
         assert person["dateOfBirth"] == "1990-04-02"
         assert person["termsAcceptedAt"]
 
+    def test_the_version_agreed_to_is_kept_with_the_consent(self, wired):
+        """FR-PRV-01: the consent text's version and the time are stored."""
+        trigger.handler(event(), None)
+        person = People(wired).by_cognito_sub(SUBJECT)
+        assert person is not None
+        assert person["termsVersion"] == terms.TERMS_VERSION
+        kept = wired.get(
+            keys.consent_record(person["personId"], person["termsAcceptedAt"], terms.consent_id())
+        )
+        assert kept is not None
+        assert kept["version"] == terms.TERMS_VERSION
+        assert kept["grantedAt"] == person["termsAcceptedAt"]
+
+    def test_the_version_is_the_one_printed_on_the_documents(self):
+        path = Path(__file__).parents[3] / "web/src/i18n/locales/en/legal.json"
+        legal = json.loads(path.read_text(encoding="utf-8"))
+        assert legal["terms"]["version"] == terms.TERMS_VERSION
+        assert legal["privacy"]["version"] == terms.TERMS_VERSION
+
     def test_an_impossible_date_of_birth_is_left_out(self, wired):
         trigger.handler(event(birthdate="2999-01-01"), None)
         person = People(wired).by_cognito_sub(SUBJECT)
@@ -97,6 +121,7 @@ class TestSignUp:
         person = People(wired).by_cognito_sub(SUBJECT)
         assert person is not None
         assert "termsAcceptedAt" not in person
+        assert "termsVersion" not in person
 
     def test_the_phone_is_not_treated_as_verified(self, wired):
         """FR-ACC-09 and the reminder path rely on a one time code for that."""

@@ -29,10 +29,30 @@
     "earlier": "Earlier years",
     "later": "Later years",
     "today": "Today",
-    "close": "Close"
+    "close": "Close",
+    "typed": "DD/MM/YYYY"
   },
   "password": {
     "show": "Show password",
-    "hide": "Hide password"
+    "hide": "Hide password",
+    "rules": {
+      "title": "Password rules",
+      "length": "At least {{count}} characters",
+      "case": "Upper and lower case letters",
+      "number": "A number",
+      "not-temporary": "Not the temporary password you were sent",
+      "met": "met",
+      "unmet": "not met yet"
+    }
+  },
+  "digit": "Digit {{at}} of {{of}}",
+  "phone": {
+    "change": "Country: {{country}}. Change",
+    "choose": "Choose a country",
+    "country": "Country",
+    "search": "Search countries",
+    "searchHint": "Country or code",
+    "list": "Countries",
+    "none": "No country matches. Check the spelling, or try the code."
   }
 }

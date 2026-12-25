@@ -29,10 +29,30 @@
     "earlier": "Années précédentes",
     "later": "Années suivantes",
     "today": "Aujourd'hui",
-    "close": "Fermer"
+    "close": "Fermer",
+    "typed": "JJ/MM/AAAA"
   },
   "password": {
     "show": "Afficher le mot de passe",
-    "hide": "Masquer le mot de passe"
+    "hide": "Masquer le mot de passe",
+    "rules": {
+      "title": "Règles du mot de passe",
+      "length": "Au moins {{count}} caractères",
+      "case": "Majuscules et minuscules",
+      "number": "Un chiffre",
+      "not-temporary": "Différent du mot de passe provisoire reçu",
+      "met": "respecté",
+      "unmet": "pas encore respecté"
+    }
+  },
+  "digit": "Chiffre {{at}} sur {{of}}",
+  "phone": {
+    "change": "Pays : {{country}}. Changer",
+    "choose": "Choisir un pays",
+    "country": "Pays",
+    "search": "Rechercher un pays",
+    "searchHint": "Pays ou indicatif",
+    "list": "Pays",
+    "none": "Aucun pays ne correspond. Vérifiez l'orthographe ou essayez l'indicatif."
   }
 }

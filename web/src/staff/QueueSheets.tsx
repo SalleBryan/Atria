@@ -37,7 +37,6 @@ export function AskSheet({
   lede,
   go,
   reason: needsReason = true,
-  failure = null,
   onClose,
   onGo,
 }: {
@@ -45,8 +44,6 @@ export function AskSheet({
   lede: string;
   go: string;
   reason?: boolean;
-  /** Why it did not go through, when the sheet stays open to try again. */
-  failure?: string | null;
   onClose: () => void;
   onGo: (reason: string) => Promise<void>;
 }) {
@@ -102,7 +99,6 @@ export function AskSheet({
             )}
           </div>
         )}
-        {failure && <Notice tone="error">{failure}</Notice>}
       </form>
     </Sheet>
   );

@@ -9,10 +9,10 @@
  * (FR-ACC-04), and an administrator or unit manager the Audit log (FR-ADM-04).
  */
 
-import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentType, type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
-import { api, type Me } from "../api/client";
+import { type Me } from "../api/client";
 import { useSession } from "../auth/session";
 import { StaffAuthenticatorSetup } from "../pages/StaffAuthenticator";
 import {
@@ -20,7 +20,6 @@ import {
   Chart,
   More as Grid,
   Clock,
-  Inbox,
   ListOrdered,
   Mail,
   Pulse,
@@ -30,7 +29,6 @@ import {
   User,
   Users,
 } from "../components/icons";
-import { offeredAt } from "../patient/data";
 import { runsQueue } from "./Queue";
 import { ConnectionBanner } from "../components/ConnectionBanner";
 import { MenuBase } from "../components/MenuBase";
@@ -97,19 +95,6 @@ function Shell({ me }: { me: Me }) {
       label: "Queue",
       icon: ListOrdered,
       matches: (path) => path.startsWith("/console/queue"),
-    });
-  }
-  // Patients no longer request procedures (ADR 0025). What was asked before
-  // that is answered from here, and the item goes once nothing is waiting.
-  const placesProcedures =
-    (role === "CLINIC_MANAGER" || role === "CLINICIAN") && types.some((t) => t.serviceLine === "PROCEDURE" && offeredAt(t, me.clinicId));
-  const waiting = useRequestsWaiting(placesProcedures ? me.clinicId : null);
-  if (placesProcedures && (waiting || pathname.startsWith("/console/requests"))) {
-    destinations.push({
-      to: "/console/requests",
-      label: "Requests",
-      icon: Inbox,
-      matches: (path) => path.startsWith("/console/requests"),
     });
   }
   if (role === "RECEPTIONIST" || role === "CLINIC_MANAGER") {
@@ -277,22 +262,6 @@ function Shell({ me }: { me: Me }) {
       </nav>
     </div>
   );
-}
-
-/** Whether the unit still has procedure requests to answer; a failure shows no item, not an error. */
-function useRequestsWaiting(clinicId: string | null | undefined): boolean {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!clinicId) return;
-    let live = true;
-    api<{ count: number }>(`/clinics/${encodeURIComponent(clinicId)}/requests`)
-      .then((found) => live && setCount(found.count))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [clinicId]);
-  return count > 0;
 }
 
 function sawFirst(key: string): boolean {

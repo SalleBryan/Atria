@@ -65,7 +65,6 @@ import {
   join,
   past,
   stateLabel,
-  requestSubtitle,
   ticketSubtitle,
   upcoming,
   usePatientData,
@@ -105,13 +104,11 @@ function visitSubtitle(
 ): string {
   const parts = appointment.sessionId
     ? [clinic, ticketSubtitle(appointment)]
-    : appointment.state === "REQUESTED"
-      ? [clinic, requestSubtitle(appointment)]
-      : appointment.state === "DECLINED"
-        ? [clinic, `asked ${clock.day(appointment.createdAt)}`]
-        : ask
-          ? [specialty, clinic]
-          : [specialty, clinic, `${appointment.state.endsWith("CANCELLED") ? "was " : ""}${clock.time(appointment.startAt)}`];
+    : ["REQUESTED", "DECLINED"].includes(appointment.state)
+      ? [clinic, `asked ${clock.day(appointment.createdAt)}`]
+      : ask
+        ? [specialty, clinic]
+        : [specialty, clinic, `${appointment.state.endsWith("CANCELLED") ? "was " : ""}${clock.time(appointment.startAt)}`];
   return parts.filter(Boolean).join(" · ");
 }
 
@@ -606,7 +603,7 @@ function VisitDetail({
     </div>
   );
 
-  // A queue ticket and a procedure request read differently (QueueVisit.tsx).
+  // A queue ticket and an old procedure request read differently (QueueVisit.tsx).
   if (appointment.sessionId) {
     const waiting = ["BOOKED", "CONFIRMED"].includes(appointment.state);
     return (
@@ -635,13 +632,11 @@ function VisitDetail({
       <RequestDetail
         appointment={appointment}
         actions={
-          appointment.state === "DECLINED" ? (
-            <div className="visit-actions">
-              <Link className="dock-button" to="/find-care/queue">
-                Book a consultation
-              </Link>
-            </div>
-          ) : null
+          <div className="visit-actions">
+            <Link className="dock-button" to="/find-care/queue">
+              See a doctor
+            </Link>
+          </div>
         }
       />
     );

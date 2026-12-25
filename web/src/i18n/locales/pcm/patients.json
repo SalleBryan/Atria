@@ -144,7 +144,7 @@
     "noHistoryBody": "Visit go move here when e finish or cancel."
   },
   "state": {
-    "REQUESTED": "Dem ask for am",
+    "REQUESTED": "Don close",
     "DECLINED": "Dem refuse",
     "BOOKED": "Don book",
     "CONFIRMED": "Patient don confirm",

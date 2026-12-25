@@ -143,7 +143,7 @@
     "noHistoryBody": "Une visite arrive ici une fois terminée ou annulée."
   },
   "state": {
-    "REQUESTED": "Demandée",
+    "REQUESTED": "Clôturée",
     "DECLINED": "Refusée",
     "BOOKED": "Réservée",
     "CONFIRMED": "Confirmée par le patient",

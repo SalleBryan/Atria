@@ -33,7 +33,7 @@ VIEW_FIELDS = (
     "position",
     "arrivalWindowStart",
     "arrivalWindowEnd",
-    # A procedure request: what was asked, and why it was declined (FR-BKG-14).
+    # On procedure requests only, which are gone (ADR 0026) but stay readable.
     "requestNote",
     "declineReason",
 )

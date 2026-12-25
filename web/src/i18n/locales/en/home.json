@@ -65,19 +65,16 @@
     "emptyChange": "Move or cancel a visit from here"
   },
   "row": {
-    "procedure": "Procedure request",
     "timeRange": "{{start}} to {{end}}",
     "arrive": "arrive {{time}}",
     "givenBack": "place given back",
-    "asked": "asked {{day}} · time to be set",
-    "theRequest": " the request made on ",
     "theVisit": " the visit on "
   },
   "until": {
     "tomorrow": "Tomorrow"
   },
   "state": {
-    "REQUESTED": "Requested",
+    "REQUESTED": "Closed",
     "DECLINED": "Declined",
     "BOOKED": "Confirmed",
     "CONFIRMED": "Confirmed",

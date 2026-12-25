@@ -59,12 +59,6 @@ class StaffStore extends ChangeNotifier {
   /// Whether the unit runs the outpatient queue (FR-BKG-13).
   bool get runsQueue => directory?.types.any((t) => t.serviceLine == 'GENERAL' && t.offeredAt(me.clinicId)) ?? false;
 
-  /// Whether the unit takes procedure requests (FR-STF-15).
-  bool get takesRequests =>
-      (role == StaffRole.manager || role == StaffRole.clinician) &&
-      (directory?.types.any((t) => t.serviceLine == 'PROCEDURE' && t.patientRequestable && t.offeredAt(me.clinicId)) ??
-          false);
-
   /// Where the list for a span of dates comes from, for the caller's role.
   String? scheduleUrl(String from, [String? to]) {
     if (ownCalendar) return '/clinicians/${me.staffId}/calendar?from=$from&to=${to ?? from}';
@@ -151,7 +145,7 @@ enum StaffTone { booked, confirmed, awaiting, cancelled, neutral }
 
 /// How the console words a state (web: labels.ts).
 (String, StaffTone) staffState(String state) => switch (state) {
-  'REQUESTED' => ('Requested', StaffTone.awaiting),
+  'REQUESTED' => ('Closed', StaffTone.neutral),
   'DECLINED' => ('Declined', StaffTone.cancelled),
   'BOOKED' => ('Confirmed', StaffTone.booked),
   'CONFIRMED' => ('Patient confirmed', StaffTone.booked),

@@ -37,8 +37,8 @@ tags:
     description: The audit trail of staff access to patient data and privileged changes.
   - name: Staff console
     description: The patient register, the roster and priority allowances.
-  - name: Queue and requests
-    description: Sessions and queue tickets on the general line, and procedure requests.
+  - name: Queue
+    description: Sessions and queue tickets on the general line.
   - name: Reports and messages
     description: The weekly report, the fee ledger's totals, the message log and delivery figures.
 
@@ -1127,7 +1127,7 @@ paths:
 
   /appointments/{id}/ticket:
     get:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: getTicketOutlook
       summary: A patient's own live place in a queue
       description: |
@@ -1164,7 +1164,7 @@ paths:
 
   /appointments/{id}/urgent:
     post:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: markUrgent
       summary: The desk marks a queue place urgent, or clears the mark (ADR 0022)
       description: |
@@ -1202,7 +1202,7 @@ paths:
 
   /appointments/{id}/invite-reply:
     post:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: replyToInvite
       summary: Answer an early-call invitation (ADR 0022 R4)
       description: |
@@ -2069,7 +2069,7 @@ paths:
 
   /clinics/{id}/sessions:
     get:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: listSessions
       summary: The unit's sessions, to join or book into (FR-BKG-09)
       description: |
@@ -2105,7 +2105,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: publishSession
       summary: A unit manager publishes a session (FR-BKG-10)
       description: |
@@ -2143,7 +2143,7 @@ paths:
 
   /sessions/{id}:
     get:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: getSession
       summary: One session, with how full it is
       parameters:
@@ -2164,7 +2164,7 @@ paths:
 
   /sessions/{id}/tickets:
     post:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: issueTicket
       summary: A place in the queue, for oneself or at the desk (FR-BKG-11, FR-BKG-13)
       description: |
@@ -2202,7 +2202,7 @@ paths:
 
   /sessions/{id}/queue:
     get:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: liveQueue
       summary: The desk's live queue, in position order (FR-BKG-13)
       description: |
@@ -2292,7 +2292,7 @@ paths:
 
   /sessions/{id}/next:
     post:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: callNext
       summary: A doctor takes the next patient who is here
       description: |
@@ -2333,7 +2333,7 @@ paths:
 
   /clinics/{id}/queue-policy:
     get:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: getUnitQueuePolicy
       summary: The queue rules in force for a unit, and which level set each
       description: Permission queue.read at clinic scope.
@@ -2352,7 +2352,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
     patch:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: setUnitQueuePolicy
       summary: A unit's own queue rules, over the tenant's defaults (ADR 0022)
       description: |
@@ -2385,7 +2385,7 @@ paths:
 
   /sessions/{id}/policy:
     patch:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: setSessionQueuePolicy
       summary: The desk adjusts the queue rules for one session (ADR 0022)
       description: |
@@ -2416,7 +2416,7 @@ paths:
 
   /sessions/{id}/invites:
     post:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: sendEarlyCallInvites
       summary: The desk invites booked patients to come early (ADR 0022 R4)
       description: |
@@ -2462,7 +2462,7 @@ paths:
 
   /sessions/{id}/close:
     post:
-      tags: [Queue and requests]
+      tags: [Queue]
       operationId: closeSession
       summary: Close a session, recording the pace it achieved
       description: |
@@ -2479,89 +2479,6 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Session" }
-        "400": { $ref: "#/components/responses/Invalid" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
-
-  /clinics/{id}/requests:
-    get:
-      tags: [Queue and requests]
-      operationId: listRequests
-      summary: The procedure requests made before ADR 0025 and still waiting (FR-STF-15)
-      description: Permission procedure.size_and_place at clinic scope.
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "200":
-          description: The requests, oldest first, with the patients' names.
-          content:
-            application/json:
-              schema: 
-                type: object
-                properties:
-                  clinicId: { type: string }
-                  count: { type: integer }
-                  appointments: { type: array, items: { $ref: "#/components/schemas/Appointment" } }
-                  patients: { $ref: "#/components/schemas/PatientNames" }
-        "400": { $ref: "#/components/responses/Invalid" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
-  /appointments/{id}/place:
-    post:
-      tags: [Queue and requests]
-      operationId: placeRequest
-      summary: Size and place a request, a clinician and a time (FR-STF-15)
-      description: |
-        Permission procedure.size_and_place. Locks the units in one transaction
-        and moves the request to BOOKED; the patient's own confirmation then
-        makes it CONFIRMED.
-      parameters:
-        - $ref: "#/components/parameters/AppointmentId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [clinicianProfileId, startAt]
-              properties:
-                clinicianProfileId: { type: string }
-                startAt: { type: string, format: date-time }
-                durationUnits: { type: integer, minimum: 1, maximum: 48 }
-      responses:
-        "200": { $ref: "#/components/responses/MovedAppointment" }
-        "400": { $ref: "#/components/responses/Invalid" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
-
-  /appointments/{id}/decline:
-    post:
-      tags: [Queue and requests]
-      operationId: declineRequest
-      summary: Decline a request, with a reason the patient reads
-      description: Permission procedure.size_and_place, staff only. The patient is told.
-      parameters:
-        - $ref: "#/components/parameters/AppointmentId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [reason]
-              properties:
-                reason: { type: string }
-      responses:
-        "200": { $ref: "#/components/responses/MovedAppointment" }
         "400": { $ref: "#/components/responses/Invalid" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3414,7 +3331,7 @@ components:
             [REQUESTED, DECLINED, BOOKED, CONFIRMED, RESCHEDULED, DISRUPTED, ARRIVED,
              IN_CONSULTATION, COMPLETED, AWAITING_FEEDBACK, CLINIC_CANCELLED,
              PATIENT_CANCELLED, NO_SHOW]
-          description: BOOKED on creation. Confirmation is the patient's own act.
+          description: BOOKED on creation. Confirmation is the patient's own act. REQUESTED and DECLINED are on old procedure requests only (ADR 0026); nothing enters them.
         channel:
           type: string
           enum: [ONLINE, WALK_IN, PHONE, REFERRAL]
@@ -3438,10 +3355,10 @@ components:
         arrivalWindowEnd: { type: [string, "null"], format: date-time }
         requestNote:
           type: [string, "null"]
-          description: What the patient wrote when requesting a procedure, before ADR 0025 ended requests.
+          description: On old procedure requests only (ADR 0026), what the patient wrote.
         declineReason:
           type: [string, "null"]
-          description: Why staff declined a procedure request; the patient reads it.
+          description: On old procedure requests only (ADR 0026), why staff declined.
 
     AppointmentRecord:
       allOf:

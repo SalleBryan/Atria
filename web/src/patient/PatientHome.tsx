@@ -149,10 +149,9 @@ function Content({ data, phone }: { data: Loaded; phone: boolean }) {
   const doctor = useDoctor();
   const ahead = upcoming(data.appointments);
   const needTime = needingNewTime(data.appointments);
-  // The statement is the next visit with a time. A procedure request has none
-  // yet: its "start" is when it was asked (audit 2026-10-06). Nor is it a
-  // visit whose time no longer works, which is asked about above.
-  const next = ahead.find((a) => a.state !== "REQUESTED" && a.state !== "DISRUPTED");
+  // The statement is the next visit, but not one whose time no longer works,
+  // which is asked about above.
+  const next = ahead.find((a) => a.state !== "DISRUPTED");
   // A visit the hospital called off stays in view until its day has gone.
   const calledOff = data.appointments.filter((a) => a.state === "CLINIC_CANCELLED" && new Date(a.startAt) > new Date());
   const others = [...ahead.filter((a) => a !== next && a.state !== "DISRUPTED"), ...calledOff].sort((a, b) =>
@@ -320,15 +319,11 @@ function VisitRow({ visit, data }: { visit: Appointment; data: Loaded }) {
   const status = useStatus();
   const doctor = useDoctor();
   const { start, layer } = useRipples();
-  const { clinician, clinic, type } = join(data, visit);
-  const requested = visit.state === "REQUESTED";
+  const { clinician, clinic } = join(data, visit);
   const label = status(visit.state);
-  // A request has no time, a queue place an arrival, as My visits words them.
-  const when = requested
-    ? t("row.asked", { day: dayShort(visit.startAt, lng) })
-    : visit.sessionId && ticketWaits(visit.state)
-      ? t("row.arrive", { time: clock.time(visit.startAt) })
-      : clock.time(visit.startAt);
+  // A queue place has an arrival, as My visits words it.
+  const when =
+    visit.sessionId && ticketWaits(visit.state) ? t("row.arrive", { time: clock.time(visit.startAt) }) : clock.time(visit.startAt);
   return (
     <li>
       <Link className="care-row" to={`/visits/${visit.appointmentId}`} onPointerDown={start}>
@@ -338,16 +333,10 @@ function VisitRow({ visit, data }: { visit: Appointment; data: Loaded }) {
           <span>{clock.date(visit.startAt)}</span>
         </span>
         <span className="care-row-text">
-          <span className="care-row-name">
-            {visit.sessionId
-              ? t("hero.queue", { place: visit.position ?? "" })
-              : requested
-                ? (type?.name ?? t("row.procedure"))
-                : doctor(clinician)}
-          </span>
+          <span className="care-row-name">{visit.sessionId ? t("hero.queue", { place: visit.position ?? "" }) : doctor(clinician)}</span>
           <span className="care-row-sub">{[when, clinic?.name].filter(Boolean).join(" · ")}</span>
           <span className="visually-hidden">
-            {requested ? t("row.theRequest") : t("row.theVisit")}
+            {t("row.theVisit")}
             {dayLong(visit.startAt, lng)}
           </span>
         </span>

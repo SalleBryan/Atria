@@ -65,19 +65,16 @@
     "emptyChange": "Déplacez ou annulez une visite d'ici"
   },
   "row": {
-    "procedure": "Demande d'acte",
     "timeRange": "{{start}} à {{end}}",
     "arrive": "arrivée {{time}}",
     "givenBack": "place rendue",
-    "asked": "demandé {{day}} · horaire à fixer",
-    "theRequest": " la demande faite le ",
     "theVisit": " la visite du "
   },
   "until": {
     "tomorrow": "Demain"
   },
   "state": {
-    "REQUESTED": "Demandé",
+    "REQUESTED": "Clôturé",
     "DECLINED": "Refusé",
     "BOOKED": "Confirmé",
     "CONFIRMED": "Confirmé",

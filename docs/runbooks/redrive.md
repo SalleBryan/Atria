@@ -9,6 +9,10 @@ alarms topic as soon as one message arrives in any of them.
 | `outbox-dlq.fifo` | a notice or reminder job | the sender failed it five times |
 | `reminder-failures` | a reminder job | EventBridge Scheduler could not put it on the outbox within the hour |
 | `stream-failures` | a pointer to a range of stream records | the dispatcher could not turn a table change into jobs |
+| `delivery-report-failures` | an SES report about a sent email | the message log could not take it for two hours |
+
+The hourly closing and the daily erasure have no queue: what they could not do
+stays due, the next run takes it up again, and an alarm says so meanwhile.
 
 ## Procedure
 
@@ -38,6 +42,9 @@ alarms topic as soon as one message arrives in any of them.
    dispatcher. A stream keeps records 24 hours; an older pointer is reported
    and left on the queue, and the appointments in that range are checked by
    hand in the staff console.
+
+   Delivery reports are handed to the function that writes them to the log.
+   For an environment other than development add `--env <name>`.
 6. **Confirm** the queue is empty (`python tools/redrive.py`) and the alarm
    returns to OK.
 

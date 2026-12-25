@@ -76,7 +76,7 @@ describe("the public terms and privacy pages (FR-PRV-01)", () => {
   it("say they are drafts, with a version and a date", () => {
     open("/privacy");
     expect(screen.getByRole("note")).toHaveTextContent(/draft.*review by .* and by a lawyer/i);
-    expect(screen.getByText(/Draft version 0\.1, 22 December 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Draft version 0\.2, 25 December 2026/)).toBeInTheDocument();
   });
 
   it("mark every unsettled passage as one", () => {
@@ -98,7 +98,7 @@ describe("the public terms and privacy pages (FR-PRV-01)", () => {
     await i18n.changeLanguage("fr");
     open("/terms");
     expect(screen.getByRole("heading", { level: 1, name: "Terms of use" }).closest("[lang]")).toHaveAttribute("lang", "en");
-    expect(screen.getByText(/22 December 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/25 December 2026/)).toBeInTheDocument();
   });
 });
 

@@ -6,8 +6,10 @@ Run once a day by an EventBridge schedule. For each deletion that is due
     patient  the Cognito user is deleted; the person keeps no name, email,
              mobile, date of birth or sign-in; the register entries go; the
              profile is marked deleted; the message log keeps that a message
-             went and what became of it, not where to. Visits stay, for the hospital's
-             records and the fee ledger, with nobody named on them.
+             went and what became of it, not where to; the browsers that
+             showed their notices are forgotten. Visits stay, for the hospital's
+             records and the fee ledger, with nobody named on them and no
+             number to call back.
     staff    the membership is ENDED and the Cognito user deleted. The person
              is erased too, unless they are also a patient or hold another
              membership.
@@ -26,9 +28,12 @@ from typing import Any
 from aws_lambda_powertools import Logger
 
 from atria.data import keys
+from atria.data.booking import PATIENT_INDEX
 from atria.data.deletions import Deletions
+from atria.data.keys import Key
 from atria.data.messages import Messages
 from atria.data.people import People
+from atria.data.push import Subscriptions
 from atria.data.register import Register
 from atria.data.repository import Repository
 from atria.services.identity.deletion import USER_POOL_ID, cognito, username_of
@@ -84,6 +89,15 @@ def purge_patient(entry: dict[str, Any], *, at: str) -> None:
     Messages(repo).forget_recipient(
         tenant_id, str(person["personId"]), since=str(person.get("createdAt") or at), until=at
     )
+    for visit in repo.query_index(PATIENT_INDEX, "patientProfileId", profile_id):
+        if visit.get("tenantId") == tenant_id and visit.get("callbackPhone"):
+            repo.update_existing(
+                Key(str(visit["pk"]), str(visit["sk"])),
+                set_values={"callbackPhone": ""},
+                what="appointment",
+            )
+    for subscription in Subscriptions(repo).of(str(person["personId"])):
+        repo.delete(Key(str(subscription["pk"]), str(subscription["sk"])))
     Register(repo).remove(tenant_id, profile_id)
     profile = repo.get(keys.patient_profile(tenant_id, profile_id)) or {}
     if profile:

@@ -2,12 +2,13 @@
 
 The version is the one printed on the documents themselves, which are data in
 web/src/i18n/locales/en/legal.json; a test holds the two together, so a record
-of consent always names a text that can be read again.
+of consent always names a text that can be read again. One number names both, so
+a change to either moves the two together.
 """
 
 from __future__ import annotations
 
-TERMS_VERSION = "0.1"
+TERMS_VERSION = "0.2"
 
 
 def consent(granted_at: str) -> dict[str, str]:

@@ -15,8 +15,8 @@
   "fullPage": "Open as a page",
   "newTab": "(opens in a new tab)",
   "terms": {
-    "version": "0.1",
-    "date": "2026-12-22",
+    "version": "0.2",
+    "date": "2026-12-25",
     "title": "Terms of use",
     "lede": "What you can expect from Atria, and what Atria expects from you.",
     "summary": [
@@ -144,8 +144,8 @@
     ]
   },
   "privacy": {
-    "version": "0.1",
-    "date": "2026-12-22",
+    "version": "0.2",
+    "date": "2026-12-25",
     "title": "Privacy notice",
     "lede": "What Atria knows about you, who sees it, and what you can do about it.",
     "summary": [
@@ -294,17 +294,17 @@
               },
               {
                 "name": "Messages, payments and record of access",
-                "text": "Kept, also after you delete your account. The list of messages still holds the number or address each one went to."
+                "text": "Payments and the record of access are kept, also after you delete your account. The list of messages is kept for a year. When your account is erased, the number or address each message went to is removed from it."
               },
               {
                 "name": "Notifications",
-                "text": "Until you turn them off on your device. Turn them off before you delete your account."
+                "text": "Until you turn them off on your device, or until your account is erased."
               },
               { "name": "Backup copies", "text": "Deleted data can stay in backups for up to 35 days." }
             ]
           },
           {
-            "gap": "How long visits, messages, payments and the record of access are kept. No end date has been decided, and Atria does not delete them on its own yet."
+            "gap": "How long visits, payments and the record of access are kept. No end date has been decided, and Atria does not delete them on its own yet."
           }
         ]
       },

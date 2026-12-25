@@ -785,10 +785,22 @@ class TestAsyncStack:
 class TestObservabilityStack:
     def test_alarms_cover_errors_latency_and_the_authoriser(self, synthesised):
         template = template_for(synthesised, "observability")
-        # The API's three, errors for twelve functions, one for throttles in any
+        # The API's three, errors for every other function (below), one for throttles in any
         # function, four table throttles, four dead letter queues, SES bounces
         # and SMS spend.
-        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 12 + 1 + 4 + 4 + 2)
+        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 17 + 1 + 4 + 4 + 2)
+
+    def test_every_function_that_atria_runs_has_an_errors_alarm(self, synthesised):
+        """A function left out fails with nobody told, as the hourly closing once could."""
+        watched = json.dumps(
+            template_for(synthesised, "observability").find_resources("AWS::CloudWatch::Alarm")
+        )
+        for stack in ("identity", "api", "async"):
+            for logical_id, function in (
+                template_for(synthesised, stack).find_resources("AWS::Lambda::Function").items()
+            ):
+                if str(function["Properties"].get("Handler", "")).startswith("atria."):
+                    assert logical_id in watched, f"{logical_id} has no alarm"
 
     def test_one_alarm_watches_throttles_in_every_function(self, synthesised):
         """No FunctionName: Lambda then sums the metric over every function."""

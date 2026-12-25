@@ -305,3 +305,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - API: `POST /admin/staff/{id}/reinstate`, `POST /admin/staff/{id}/authenticator`, `GET /admin/staff/{id}/visits`; rules OWN_ACCOUNT, LAST_ADMINISTRATOR, ROLE_NEEDS_MORE, UNIT_IN_USE; `/capacity` adds `left`, `/messages/delivery` adds `unreached`, `/audit` takes `role` and entries carry `changes`.
 - Creating staff in a unit that does not exist is now refused, so seeds and tests must create the unit first.
 - Left for the owner: what happens to a departing doctor's visits, help for a hospital whose only administrator is locked out, guardian consent for minors.
+
+## 2026-12-25 (access, erasure and alarms)
+- Branch `fix/access-and-alarms`: first batch from the check of every built feature, not only the redesigned ones.
+- A suspended account, or a role taken away, counts at once on every route; role changes end the sessions; two administrators who each got a new password can no longer remove the last one.
+- Erasure removes the call-back number on visits and the push subscriptions, and blanks the provider's reason on messages. New message rows expire after 365 days (the rows already there do not).
+- Alarms added: closing, the three sign-in triggers, payment, SMS provider reports. The closing job now ends in an error when a visit could not be closed. The payments table has point-in-time recovery. `tools/redrive.py` knows the delivery report queue and takes `--env`.
+- Coming next from the same check: messages and payments, the desk and queue, the patient pages, the rest of administration.

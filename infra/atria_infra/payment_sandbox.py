@@ -52,12 +52,16 @@ class PaymentSandbox(Construct):
             partition_key=dynamodb.Attribute(name="pk", type=dynamodb.AttributeType.STRING),
             sort_key=dynamodb.Attribute(name="sk", type=dynamodb.AttributeType.STRING),
             billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            # Atria's only record of who paid (NFR-REL-02: every table).
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
             removal_policy=RemovalPolicy.DESTROY
             if settings.payment_sandbox_enabled
             else RemovalPolicy.RETAIN,
             deletion_protection=not settings.payment_sandbox_enabled,
         )
-        service = service_function(
+        service = self.service = service_function(
             self,
             "FapshiSandbox",
             settings=settings,

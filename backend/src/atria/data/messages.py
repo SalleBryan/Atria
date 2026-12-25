@@ -45,6 +45,9 @@ POINTER_LIFE = dt.timedelta(days=30)
 # How long a day's SMS total is kept: long enough to look back over a quarter.
 SPEND_LIFE = dt.timedelta(days=100)
 
+# How long a message stays on the log (SRS, retention): a year.
+LOG_LIFE = dt.timedelta(days=365)
+
 # A provider error can be long and can quote the recipient back. Enough to
 # diagnose, not enough to turn the log into a copy of the message.
 MAX_REASON = 300
@@ -135,7 +138,7 @@ class Messages:
         )
         return self._repo.put(
             keys.message_log(tenant_id, at.strftime("%Y-%m-%d"), sent_at, message_log_id),
-            item,
+            {**item, "expiresAt": int((at + LOG_LIFE).timestamp())},
         )
 
     def sent(self, log: Item, *, provider_message_id: str) -> Item:
@@ -279,6 +282,8 @@ class Messages:
     def forget_recipient(self, tenant_id: str, person_id: str, *, since: str, until: str) -> int:
         """Blank the address on every message sent to a person who has been erased.
 
+        A provider's reason for a failure goes with it: some quote the address.
+
         The rows stay: that a message went, when and what became of it is the
         hospital's record. They are filed by day and by nobody's name, so the
         days are read one by one, which only the daily erasure has to do.
@@ -289,7 +294,12 @@ class Messages:
             for row in self.for_day(tenant_id, day.isoformat()):
                 if row.get("recipientPersonId") == person_id and row.get("recipient"):
                     self._repo.update_existing(
-                        self._key_of(row), set_values={"recipient": ""}, what="message"
+                        self._key_of(row),
+                        set_values={
+                            "recipient": "",
+                            **({"failureReason": ""} if row.get("failureReason") else {}),
+                        },
+                        what="message",
                     )
                     done += 1
             day += dt.timedelta(days=1)

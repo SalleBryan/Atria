@@ -215,20 +215,22 @@ def require_another_administrator(
     """Refuse a change that would leave the hospital with no working administrator.
 
     `accounts` are the tenant's memberships; `keeps` says the account stays an
-    active administrator after the change. An invited administrator has never
-    signed in, so it does not count.
+    active administrator after the change. An invited administrator may never
+    sign in, so it does not count as the one who stays; but it may also be a
+    working one who was just given a new password, so removing it is checked too.
     """
 
-    def works(account: dict[str, object]) -> bool:
-        roles = account.get("roles")
-        return (
-            account.get("status") == "ACTIVE"
-            and isinstance(roles, list | tuple)
+    def administrators(*statuses: str) -> set[str]:
+        return {
+            str(a.get("staffMembershipId"))
+            for a in accounts
+            if a.get("status") in statuses
+            and isinstance(roles := a.get("roles"), list | tuple)
             and "TENANT_ADMIN" in roles
-        )
+        }
 
-    working = {str(a.get("staffMembershipId")) for a in accounts if works(a)}
-    if keeps or staff_id not in working:
+    working = administrators("ACTIVE")
+    if keeps or staff_id not in administrators("ACTIVE", "INVITED"):
         return
     if not working - {staff_id}:
         raise Conflict(

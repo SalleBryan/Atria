@@ -27,7 +27,7 @@ from atria.core import permissions
 from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid, NotFound
 from atria.data.keys import Key
 from atria.data.repository import Item, Repository
-from atria.http import audit, requests, responses
+from atria.http import access, audit, requests, responses
 from atria.services.payment_sandbox.fapshi import (
     TRANSACTION_ID,
     Credentials,
@@ -227,6 +227,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
         if route == ("POST", WEBHOOK_PATH):
             return _webhook(event, repo)
+        access.hold_to_record(event, audit.audit_log().repository)
         principal = requests.principal_from(event)
         if appointment_route:
             # Imported here: the appointment flow builds on this module's helpers.

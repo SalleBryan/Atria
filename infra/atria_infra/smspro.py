@@ -45,7 +45,7 @@ class SmsproReports(Construct):
         environment: dict[str, str],
     ) -> None:
         super().__init__(scope, construct_id)
-        reports = service_function(
+        reports = self.service = service_function(
             self,
             "Function",
             settings=settings,

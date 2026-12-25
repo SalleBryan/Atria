@@ -300,8 +300,8 @@ paths:
       description: |
         Permission staff.suspend. Sets the membership to SUSPENDED and calls
         Cognito's global sign out for the account, so it cannot sign in or
-        renew a session. A page already open may work for up to an hour, until
-        its token expires, though it can change no staff account. The reply
+        renew a session, and every request it makes from then on is refused,
+        whatever its token says. The reply
         adds `sessionsEnded`, false when the sign out could not be done, and
         `visitsAhead`, the visits still booked with a clinician. Refused (409)
         for the caller's own account (OWN_ACCOUNT) and for the only

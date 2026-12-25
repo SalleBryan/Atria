@@ -26,6 +26,7 @@ from test_appointment_cancel import (
 from atria.data import keys
 from atria.data.deletions import Deletions
 from atria.data.people import People
+from atria.data.push import Subscriptions
 from atria.data.register import Register, entries
 from atria.services.booking import appointments as booking_service
 from atria.services.identity import deletion, purge
@@ -207,6 +208,11 @@ class TestThePurge:
     def test_after_30_days_the_person_is_erased_and_the_visits_kept(self, world):
         repository, clinician, pool = world
         visit = book(clinician)
+        key = keys.appointment(TENANT, visit["appointmentId"])
+        repository.update_existing(key, set_values={"callbackPhone": "+237600000009"}, what="visit")
+        Subscriptions(repository).add(
+            "p-patient", "https://push.test/1", "k", "a", label=None, at=NOW
+        )
         call(identity.handler, "DELETE", "/me", patient_context())
         assert purge.purge(dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=31)) == {
             "purged": 1,
@@ -217,7 +223,9 @@ class TestThePurge:
         for erased in ("email", "phoneE164", "cognitoSub"):
             assert erased not in person
         assert Register(repository).entries_of(TENANT, PATIENT) == []
-        assert repository.get(keys.appointment(TENANT, visit["appointmentId"]))
+        # The visit stays, without the number it was to be called back on.
+        assert repository.get(key)["callbackPhone"] == ""
+        assert Subscriptions(repository).of("p-patient") == []
         assert ("admin_delete_user", "user-sub-amina") in pool.calls
 
     def test_a_run_that_stopped_half_way_is_finished_the_next_day(self, world, monkeypatch):
@@ -248,7 +256,8 @@ class TestThePurge:
                 "sentAt": sent,
                 "recipientPersonId": "p-patient",
                 "recipient": "amina@example.com",
-                "deliveryState": "SENT",
+                "deliveryState": "FAILED",
+                "failureReason": "no mailbox amina@example.com",
             },
         )
         person = repository.get(keys.person("p-patient"))
@@ -256,7 +265,7 @@ class TestThePurge:
         call(identity.handler, "DELETE", "/me", patient_context())
         purge.purge(dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=31))
         row = repository.get(key)
-        assert (row["recipient"], row["deliveryState"]) == ("", "SENT")
+        assert (row["recipient"], row["failureReason"], row["deliveryState"]) == ("", "", "FAILED")
 
     def test_an_erasure_that_fails_raises_the_alarm(self, monkeypatch):
         monkeypatch.setattr(purge, "purge", lambda _now: {"purged": 0, "failed": 1})

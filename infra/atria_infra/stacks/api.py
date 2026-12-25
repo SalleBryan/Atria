@@ -658,8 +658,10 @@ class ApiStack(Stack):
                 authorization_type=apigateway.AuthorizationType.CUSTOM,
             )
 
+        # Functions only some environments have, by the name their alarm carries.
+        self.optional_services: dict[str, lambda_.IFunction] = {}
         if settings.fapshi_payments_enabled:
-            PaymentSandbox(
+            payment = PaymentSandbox(
                 self,
                 "PaymentSandbox",
                 settings=settings,
@@ -670,8 +672,9 @@ class ApiStack(Stack):
                 main_table=data.main_table,
                 main_key=data.main_key,
             )
+            self.optional_services["payment"] = payment.service
         if settings.smspro_enabled:
-            SmsproReports(
+            smspro = SmsproReports(
                 self,
                 "SmsproReports",
                 settings=settings,
@@ -681,6 +684,7 @@ class ApiStack(Stack):
                 main_table=data.main_table,
                 environment=common_environment,
             )
+            self.optional_services["smspro-reports"] = smspro.service
 
     def _service(
         self,

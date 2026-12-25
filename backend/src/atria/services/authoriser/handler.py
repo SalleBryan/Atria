@@ -33,6 +33,11 @@ AUDIENCES = tuple(a for a in os.environ.get("COGNITO_CLIENT_IDS", "").split(",")
 # lives a day; this holds the staff client to the same for an administrator.
 ADMIN_SESSION_SECONDS = 24 * 3600
 
+# Everybody else on the staff signs in once a working day. Their own client's
+# refresh token lives as long; this holds a sign-in through the patients' page,
+# whose session lasts a month, to the same.
+STAFF_SESSION_SECONDS = 12 * 3600
+
 
 def bearer_token(event: dict[str, Any]) -> str:
     """Pull the token out of the Authorization header, whatever its casing."""
@@ -104,6 +109,13 @@ def admin_session_expired(claims: token_module.Claims, now: float) -> bool:
     return now - claims.auth_time > ADMIN_SESSION_SECONDS
 
 
+def acting_roles(claims: token_module.Claims, now: float) -> tuple[str, ...]:
+    """The token's roles, without a staff role whose working day is over."""
+    if claims.auth_time is None or now - claims.auth_time <= STAFF_SESSION_SECONDS:
+        return claims.roles
+    return tuple(r for r in claims.roles if r in ("PATIENT", "TENANT_ADMIN"))
+
+
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     """API Gateway request authoriser."""
     method_arn = str(event.get("methodArn", ""))
@@ -111,11 +123,15 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         claims = token_module.verify(bearer_token(event), issuer=ISSUER, audiences=AUDIENCES)
         # The staff membership, its clinic and the patient profile reach the
         # token through the pre-token trigger, which reads them from the person
-        # record (ADR 0017). Nothing is looked up on the request path.
+        # record (ADR 0017). The service holds a staff caller to the record as it
+        # is now (http.access).
+        roles = acting_roles(claims, time.time())
+        if not roles:
+            raise Unauthenticated("the staff session has ended; sign in again")
         principal = Principal(
             person_id=claims.person_id,
             tenant_id=claims.tenant_id,
-            roles=claims.roles,
+            roles=roles,
             staff_id=claims.staff_id,
             clinic_id=claims.clinic_id,
             patient_profile_id=claims.patient_profile_id,

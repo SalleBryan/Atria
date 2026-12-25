@@ -76,6 +76,7 @@ def main() -> cdk.App:
         api=api,
         async_=async_stack,
         data=data,
+        identity=identity,
         env=target,
     )
     CostGuardStack(app, env.stack_name("cost-guard"), settings=env, env=target)

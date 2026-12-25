@@ -20,10 +20,13 @@ deletion of an account, and did not say what a changed value had been.
 - **Somebody can always run the hospital.** Nobody suspends, deletes or changes the
   role of their own account (`OWN_ACCOUNT`), and the only administrator who can
   sign in cannot be removed by anyone (`LAST_ADMINISTRATOR`).
-- **A suspended colleague cannot touch other accounts.** Their token may live for
-  up to an hour, so the staff service checks the record before every change to an
-  account. Everywhere else a page already open may work until the token expires,
-  and the screens say so plainly.
+- **A suspended colleague is out at once.** Their token may live for up to an hour,
+  so the API reads the staff record of every staff caller before anything else
+  (`http/access.py`) and passes on only the roles the record still holds. That is
+  one small read for each staff request. Somebody who is also a patient goes on as
+  a patient. A role change ends every session, so the new role arrives at once too.
+- **A staff sign-in lasts a working day** through whichever page it was made: 12
+  hours, and 24 for an administrator.
 - **A role needs what it needs.** A clinician must have a specialty, a year and an
   Ordre number, an administrator an email, everyone else a unit that exists
   (`ROLE_NEEDS_MORE`). Losing the clinician role takes the person out of the

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
+import "../i18n";
 import { clock, PatientDataProvider } from "./data";
 import { FindCare } from "./FindCare";
 
@@ -56,10 +57,22 @@ const place = (days: number, remaining: number) => ({
   status: "OPEN",
 });
 
+const FORM = {
+  intakeFormId: "f-1",
+  name: "First visit",
+  version: 1,
+  fields: [{ id: "why", kind: "text", label: "What brings you in", required: false }],
+};
+let intakeForm: typeof FORM | null = null;
+let slotsDown = false;
+/** A colleague free at the very hour that was taken. */
+let colleagueToo = false;
+
 function respond(book: (body: unknown, init: RequestInit) => unknown, sessions: () => unknown[] = () => []) {
   api.mockImplementation(async (path: string, init: RequestInit & { json?: unknown } = {}) => {
     if (path.startsWith("/patients/me/appointments")) return { appointments: [] };
-    if (path === "/clinicians") return { clinicians: CLINICIANS };
+    if (path === "/clinicians")
+      return { clinicians: colleagueToo ? CLINICIANS.map((c) => ({ ...c, specialty: "Cardiology" })) : CLINICIANS };
     if (path === "/clinics")
       return {
         clinics: [{ clinicId: "c-akwa", name: "Medical Outpatient Unit", address: "Example Town", phone: null, openingHours: null }],
@@ -75,6 +88,8 @@ function respond(book: (body: unknown, init: RequestInit) => unknown, sessions: 
             durationUnits: 3,
             bookableBy: "BOTH",
             maxAdvanceDays: 60,
+            cancellationWindowMinutes: 1440,
+            intakeForm,
           },
           {
             appointmentTypeId: "at-general",
@@ -88,6 +103,7 @@ function respond(book: (body: unknown, init: RequestInit) => unknown, sessions: 
     }
     if (path === "/clinics/c-akwa/sessions") return { sessions: sessions() };
     if (path.includes("/slots")) {
+      if (slotsDown) throw new Error("down");
       const ask = new URLSearchParams(path.split("?")[1]);
       const date = ask.get("date");
       if (!date) return { days: { [START.slice(0, 10)]: [{ startAt: START, endAt: END }] } };
@@ -124,7 +140,94 @@ async function chooseTheTime() {
 }
 
 describe("FindCare", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    intakeForm = null;
+    slotsDown = false;
+    colleagueToo = false;
+  });
+
+  it("fr_bkg_05: says until when a visit can be cancelled before it is booked", async () => {
+    respond(() => ({}));
+    renderFindCare();
+    expect(await screen.findByText(/Cancelling is free until 24 hours before the visit/)).toBeInTheDocument();
+    await chooseTheTime();
+    const until = new Date(Date.parse(START) - DAY);
+    expect(screen.getByText(`Cancel free of charge until ${clock.day(until)}, ${clock.time(until)}`)).toBeInTheDocument();
+  });
+
+  it("fr_dir_07: shows the year on the register and the qualifications", async () => {
+    respond(() => ({}));
+    renderFindCare();
+    expect(await screen.findByText(/On the medical register since 2008/)).toBeInTheDocument();
+  });
+
+  it("does not call a week it could not read empty", async () => {
+    respond(() => ({}));
+    slotsDown = true;
+    renderFindCare();
+    expect(await screen.findByText(/The free times could not be read/)).toBeInTheDocument();
+    expect(screen.queryByText("None")).not.toBeInTheDocument();
+    slotsDown = false;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("radio", { name: /^\d\d:\d\d$/ })).toBeInTheDocument();
+  });
+
+  it("fr_bkg_06: says which visit is in the way, not that somebody took the time", async () => {
+    const { ApiError } = await import("../api/client");
+    respond(() => {
+      throw new ApiError(409, "the patient already has a visit at that time", {
+        rule: "PATIENT_HAS_VISIT",
+        startAt: START,
+        reference: "APT-7",
+      });
+    });
+    renderFindCare();
+    const user = await chooseTheTime();
+    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    expect(await screen.findByText(/You already have a visit at that time: APT-7/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Someone took that slot." })).not.toBeInTheDocument();
+  });
+
+  it("does not send a patient after another time while their booking is still being made", async () => {
+    const { ApiError } = await import("../api/client");
+    respond(() => {
+      throw new ApiError(409, "still being processed", { rule: "STILL_PROCESSING" });
+    });
+    renderFindCare();
+    const user = await chooseTheTime();
+    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    expect(await screen.findByText(/Your booking is still being made/)).toBeInTheDocument();
+  });
+
+  it("fr_bkg_15: a taken time keeps the answers, and offers a colleague free at the same hour", async () => {
+    const { ApiError } = await import("../api/client");
+    intakeForm = FORM;
+    colleagueToo = true;
+    let calls = 0;
+    const book = vi.fn((_body: unknown) => {
+      calls += 1;
+      if (calls === 1) throw new ApiError(409, "that time has just been taken");
+      return { appointmentId: "a-new", startAt: START, endAt: END, state: "BOOKED" };
+    });
+    respond(book);
+    renderFindCare();
+    const user = await chooseTheTime();
+    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    const dialog = await screen.findByRole("dialog", { name: "Before your visit" });
+    await user.type(within(dialog).getByRole("textbox", { name: /What brings you in/ }), "Cough");
+    await user.click(within(dialog).getByRole("checkbox"));
+    await user.click(within(dialog).getByRole("button", { name: "Share and book" }));
+    await screen.findByRole("heading", { name: "Someone took that slot." });
+    await user.click(await screen.findByRole("radio", { name: /Dr Jean-Paul Nkoulou/ }));
+    await user.click(screen.getByRole("button", { name: "Hold this slot" }));
+    expect(await screen.findByTestId("landed")).toHaveTextContent("/booked/a-new");
+    expect(book.mock.calls[1]?.[0]).toMatchObject({
+      clinicianProfileId: "s-nkoulou",
+      startAt: START,
+      intake: { answers: { why: "Cough" }, consent: true },
+    });
+  });
 
   it("lists the directory and offers only specialist visits a patient can book", async () => {
     respond(() => ({}));

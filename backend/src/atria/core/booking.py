@@ -9,9 +9,9 @@ Two things the appointment type owns are applied here rather than in the form,
 because a form can be skipped and this cannot: the notice and advance window a
 type may be booked within, and who may book it at all (D-05).
 
-Availability is deliberately not checked here. The locks are what stop two
-patients holding one unit; whether the clinician works that hour is the
-schedule's question and is enforced where availability lives.
+Availability is not checked here. The locks are what stop two patients holding
+one unit; whether the clinician works that hour is read from the schedule, by
+atria.services.booking.free_time, before any unit is locked.
 
 The clinic is not part of a request. It comes from the chosen clinician's
 membership, because the clinic decides which staff scope reaches the record and
@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from atria.core import lifecycle
-from atria.core.errors import Invalid
+from atria.core.errors import Conflict, Invalid
 
 # DynamoDB hands every number back as a Decimal, so a check against int alone
 # would refuse the tenant's own configuration.
@@ -258,12 +258,15 @@ def cancellation(
     start_at: dt.datetime,
     now: dt.datetime,
     cancellation_window_minutes: int,
+    disrupted: bool = False,
 ) -> Cancellation:
     """Which terminal state a cancellation lands in, and the entitlement band.
 
     A clinic cancellation is always FULL, because the clinic caused it. A
     patient cancellation is FULL inside the type's notice window and PARTIAL
-    after it, which is the only thing that window decides (D-07).
+    after it, which is the only thing that window decides (D-07). A visit whose
+    clinician went away is never late, however close it is: the notice asked the
+    patient to choose a new time or to cancel at no cost (ADR 0003).
 
     The band is computed and recorded on the event. Writing a fee ledger entry
     and settling it belong with the money, which is later work.
@@ -276,11 +279,29 @@ def cancellation(
             outcome="CLINIC_CANCELLED",
             entitlement=ENTITLEMENTS["CLINIC_CANCELLED"],
         )
-    late = now > start_at - dt.timedelta(minutes=max(0, cancellation_window_minutes))
+    window = dt.timedelta(minutes=max(0, cancellation_window_minutes))
+    late = not disrupted and now > start_at - window
     outcome = "CANCELLED_LATE" if late else "CANCELLED_IN_WINDOW"
     return Cancellation(
         state="PATIENT_CANCELLED", outcome=outcome, entitlement=ENTITLEMENTS[outcome]
     )
+
+
+def require_not_started(appointment: dict[str, object], *, now: dt.datetime, action: str) -> None:
+    """A patient changes a visit before it, not after missing it.
+
+    Once a visit has started, whether they came is for the desk to record. A
+    place in the queue is still theirs to give up until its arrival window has
+    passed. One whose clinician went away has no time that could have started.
+    """
+    if appointment.get("state") == "DISRUPTED":
+        return
+    ends_on = "endAt" if appointment.get("sessionId") else "startAt"
+    if now >= parse_instant(appointment.get(ends_on), name=ends_on):
+        raise Conflict(
+            f"that visit has already started, so it can no longer be {action}",
+            detail={"rule": "VISIT_STARTED"},
+        )
 
 
 def validate(

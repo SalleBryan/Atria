@@ -72,7 +72,13 @@ def world(monkeypatch, repository):
     for clinic in (DOUALA, YAOUNDE):
         repository.put(
             keys.clinic(TENANT, clinic),
-            {"type": "CLINIC", "clinicId": clinic, "tenantId": TENANT, "name": clinic},
+            {
+                "type": "CLINIC",
+                "clinicId": clinic,
+                "tenantId": TENANT,
+                "name": clinic,
+                "openingHours": {str(d): {"start": "00:00", "end": "23:50"} for d in range(7)},
+            },
         )
     repository.put(
         keys.appointment_type(TENANT, TYPE_ID),

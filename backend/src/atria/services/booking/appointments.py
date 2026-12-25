@@ -35,6 +35,7 @@ from atria.data.repository import Repository
 from atria.http import audit, paging, requests, responses
 from atria.http.handler import api
 from atria.http.views import appointment_view, event_view
+from atria.services.booking import free_time
 
 logger = Logger(service="atria-booking")
 
@@ -221,13 +222,12 @@ def one(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     ]
     # The reminders as they went, so the timeline says sent, failed or not
     # sent rather than working it out from the visit's time.
-    start = rules.parse_instant(appointment["startAt"], name="startAt")
     shown["reminders"] = [
         reminder_view(row, staff=caller.is_staff)
-        for row in Messages(data.repository).reminders_for(
-            principal.tenant_id, appointment_id, start
-        )
+        for row in Messages(data.repository).reminders_for(principal.tenant_id, appointment)
     ]
+    if caller.is_staff:
+        shown.update(desk_facts(data, caller, appointment))
     ledger = Ledger(data.repository)
     if permissions.allows(caller, "fee_ledger.read", subject):
         shown["ledger"] = entry_view(ledger.entry(principal.tenant_id, appointment_id))
@@ -240,6 +240,40 @@ def one(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             # A type since removed: the visit still reads, without a preview.
             shown["cancellationPreview"] = None
     return shown
+
+
+def desk_facts(data: Booking, caller: Principal, appointment: dict[str, Any]) -> dict[str, Any]:
+    """What staff need beside the visit: how to reach the patient, and who sent them.
+
+    The number a phone booking left and the referral are what the desk wrote
+    down for later (FR-STF-14). A referral's note says why the patient was
+    sent, so only the clinician they were sent to reads it.
+    """
+    facts: dict[str, Any] = {"callbackPhone": appointment.get("callbackPhone")}
+    subject = subject_of(appointment)
+    if permissions.allows(caller, "patient.read", subject):
+        # A patient since erased leaves the visit readable, with nobody to reach.
+        profile = (
+            data.repository.get(
+                keys.patient_profile(caller.tenant_id, str(appointment["patientProfileId"]))
+            )
+            or {}
+        )
+        person = data.repository.get(keys.person(str(profile.get("personId")))) or {}
+        facts["patientPhone"] = person.get("phoneE164") or None
+        facts["patientHasEmail"] = bool(person.get("email"))
+    if appointment.get("referralId"):
+        kept = (
+            data.repository.get(keys.referral(caller.tenant_id, str(appointment["appointmentId"])))
+            or {}
+        )
+        facts["referral"] = {
+            "referringFacility": kept.get("referringFacility"),
+            "referringClinicianName": kept.get("referringClinicianName") or None,
+        }
+        if caller.staff_id and caller.staff_id == appointment.get("clinicianProfileId"):
+            facts["referral"]["referralNote"] = kept.get("referralNote") or None
+    return facts
 
 
 def reminder_view(row: dict[str, Any], *, staff: bool) -> dict[str, Any]:
@@ -268,7 +302,11 @@ def cancellation_preview(
     window = int(kind.get("cancellationWindowMinutes") or 0)
     start = rules.parse_instant(appointment["startAt"], name="startAt")
     decided = rules.cancellation(
-        cancelled_by="PATIENT", start_at=start, now=data.now(), cancellation_window_minutes=window
+        cancelled_by="PATIENT",
+        start_at=start,
+        now=data.now(),
+        cancellation_window_minutes=window,
+        disrupted=appointment.get("state") == "DISRUPTED",
     )
     _key, entry = ledger.entry_for(
         tenant_id=tenant_id,
@@ -312,6 +350,7 @@ def cancel(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     else:
         # A patient cannot declare that the clinic cancelled.
         cancelled_by = "PATIENT"
+        rules.require_not_started(appointment, now=data.now(), action="cancelled")
 
     appointment_type = data.appointment_type(
         principal.tenant_id, str(appointment["appointmentTypeId"])
@@ -321,6 +360,7 @@ def cancel(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         start_at=rules.parse_instant(appointment["startAt"], name="startAt"),
         now=data.now(),
         cancellation_window_minutes=int(appointment_type.get("cancellationWindowMinutes") or 0),
+        disrupted=appointment.get("state") == "DISRUPTED",
     )
 
     flag_self_benefit(caller, appointment, data)
@@ -442,6 +482,19 @@ def create(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         buffer_units=int(appointment_type.get("bufferUnits") or 0),
         minutes=minutes,
     )
+    free_time.require_working(
+        data,
+        tenant_id=caller.tenant_id,
+        clinician_id=request.clinician_profile_id,
+        clinic_id=clinic_id,
+        occupancy=occupancy,
+    )
+    free_time.require_patient_free(
+        data,
+        tenant_id=caller.tenant_id,
+        patient_profile_id=request.patient_profile_id,
+        occupancy=occupancy,
+    )
     lifecycle.require("appointment", None, "BOOKED")
 
     appointment, _event = data.book_specialist(
@@ -504,7 +557,7 @@ def book(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             # right answer; returning a half finished booking is not.
             raise Conflict(
                 "a request with that Idempotency-Key is still being processed",
-                detail={"idempotencyKey": key},
+                detail={"rule": "STILL_PROCESSING", "idempotencyKey": key},
             )
         logger.info("idempotent replay", extra={"idempotencyKey": key})
         return responses.created(held.get("response"), headers={"Idempotency-Replayed": "true"})
@@ -569,7 +622,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
 
 
 # The states a visit is still to come in, and so can be called off.
-STILL_AHEAD = ("BOOKED", "CONFIRMED", "RESCHEDULED")
+STILL_AHEAD = ("BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED")
 
 
 def cancel_ahead(
@@ -605,7 +658,9 @@ def cancel_ahead(
         ticket = bool(appointment.get("sessionId"))
         ends = rules.parse_instant(appointment["endAt"], name="endAt")
         starts = rules.parse_instant(appointment["startAt"], name="startAt")
-        if (ticket and ends < now) or (not ticket and starts <= now):
+        over = ends < now if ticket else starts <= now
+        # One needing a new time is still open until its day ends, whatever its old time was.
+        if over and appointment.get("state") != "DISRUPTED":
             continue
         kind = data.appointment_type(tenant_id, str(appointment["appointmentTypeId"]))
         decided = rules.cancellation(
@@ -613,6 +668,7 @@ def cancel_ahead(
             start_at=rules.parse_instant(appointment["startAt"], name="startAt"),
             now=now,
             cancellation_window_minutes=int(kind.get("cancellationWindowMinutes") or 0),
+            disrupted=appointment.get("state") == "DISRUPTED",
         )
         entry = Ledger(data.repository).entry_for(
             tenant_id=tenant_id,

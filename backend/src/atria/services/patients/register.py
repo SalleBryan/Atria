@@ -242,8 +242,10 @@ def record(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         "preferredLanguage": person.get("preferredLanguage"),
         # Whether they can sign in, and what has been proven, for the desk's checks.
         "hasAccount": bool(person.get("cognitoSub")),
-        "phoneVerified": bool(person.get("phoneVerified")),
-        "emailVerified": bool(person.get("emailVerified")),
+        "phoneVerified": bool(person.get("phoneVerifiedAt")),
+        # An account exists only once the code sent to its address came back, and
+        # a new address is written only after its own code (POST /me/email).
+        "emailVerified": bool(person.get("cognitoSub") and person.get("email")),
         "source": profile.get("source") or "SELF",
         "createdAt": profile.get("createdAt"),
         "visitScope": scope,

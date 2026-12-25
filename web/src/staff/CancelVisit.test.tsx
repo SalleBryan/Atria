@@ -17,7 +17,7 @@ vi.mock("../api/client", async (original) => ({
 const HOUR = 3600 * 1000;
 const at = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
 
-function visit(hoursAhead: number): Appointment {
+function visit(hoursAhead: number, more: Partial<Appointment> = {}): Appointment {
   return {
     appointmentId: "a-1",
     reference: "APT-1",
@@ -32,16 +32,17 @@ function visit(hoursAhead: number): Appointment {
     bookedByRole: null,
     createdAt: at(-72),
     version: 1,
+    ...more,
   };
 }
 
 const TYPE = { appointmentTypeId: "at-1", name: "Follow-up", cancellationWindowMinutes: 1440 } as AppointmentType;
 
-function open(hoursAhead = 72) {
+function open(hoursAhead = 72, more: Partial<Appointment> = {}) {
   const onCancelled = vi.fn();
   render(
     <CancelVisit
-      appointment={visit(hoursAhead)}
+      appointment={visit(hoursAhead, more)}
       patient={{ givenName: "Ama", familyName: "Darko" }}
       clinician={undefined}
       type={TYPE}
@@ -72,13 +73,34 @@ describe("Cancelling from the desk", () => {
       method: "DELETE",
       json: { cancelledBy: "CLINIC", reason: "Clinician unavailable" },
     });
-    expect(onCancelled).toHaveBeenCalledWith(expect.stringContaining("Ama Darko has been emailed"));
+    expect(onCancelled).toHaveBeenCalledWith(expect.stringContaining("Ama Darko is told by email"));
   });
 
   it("warns that a patient's cancellation inside the window is late", async () => {
     const { dialog, user } = open(10);
     await user.click(within(dialog).getByRole("radio", { name: "Patient called to cancel" }));
     expect(dialog).toHaveTextContent("inside the 24 hour window, so it counts as a late cancellation");
+  });
+
+  it("cx_4: promises a text, not an email, to a patient with no address", async () => {
+    const { dialog, onCancelled, user } = open(72, { patientHasEmail: false, patientPhone: "+237600000001" });
+    await user.click(within(dialog).getByRole("radio", { name: "Clinician unavailable" }));
+    expect(dialog).toHaveTextContent("Cancellation text");
+    expect(dialog).not.toHaveTextContent("Cancellation email");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel visit" }));
+    expect(onCancelled).toHaveBeenCalledWith(expect.stringContaining("so they are told by text"));
+  });
+
+  it("cx_4: says when Atria has no way to tell them", async () => {
+    const { dialog } = open(72, { patientHasEmail: false, patientPhone: null });
+    expect(dialog).toHaveTextContent("Atria cannot tell them");
+  });
+
+  it("d_07: a time the hospital took away is never a late cancellation", async () => {
+    const { dialog, user } = open(1, { state: "DISRUPTED" });
+    await user.click(within(dialog).getByRole("radio", { name: "Patient called to cancel" }));
+    expect(dialog).toHaveTextContent("keeps a full refund whoever cancels it");
+    expect(dialog).not.toHaveTextContent("late cancellation");
   });
 
   it("keeps the note box closed until Other is chosen", async () => {

@@ -35,16 +35,17 @@ import {
   join,
   type Loaded,
   past,
+  reminderAt,
   stateLabel,
   ticketWaits,
   upcoming,
   usePatientData,
 } from "./data";
+import { askOf } from "./answers";
 import { dayLong, dayNear, dayShort, monthTile } from "./homeText";
 import { NewTimeNeeded, needingNewTime } from "./NewTimeNeeded";
 import { SeeDoctor } from "./SeeDoctor";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Visits listed before the rest are left to My visits. */
 const ROWS = 4;
 /** A visit in one of these states is going ahead, so its row needs no label. */
@@ -59,9 +60,12 @@ function useDoctor() {
 /** The state's words in the active language, with its tone from the shared table. */
 function useStatus() {
   const { t } = useTranslation("home");
-  return (state: string) => {
-    const { label, tone } = stateLabel(state);
-    return { label: t(`state.${state}`, { defaultValue: label }), tone };
+  return (visit: Appointment, data: Loaded) => {
+    const { label, tone } = stateLabel(visit.state);
+    // A time the unit set is not confirmed until the patient says so (answers.ts).
+    if (askOf(visit, join(data, visit).type) === "confirm-time")
+      return { label: t("state.confirmTime"), tone: "awaiting" as const, asks: true };
+    return { label: t(`state.${visit.state}`, { defaultValue: label }), tone, asks: false };
   };
 }
 
@@ -212,24 +216,25 @@ function NextVisit({ visit, data }: { visit: Appointment; data: Loaded }) {
   const doctor = useDoctor();
   const joined = join(data, visit);
   const { clinician, clinic } = joined;
-  const reminderAt = new Date(new Date(visit.startAt).getTime() - DAY_MS);
+  const standing = status(visit, data);
+  const reminder = ["ARRIVED", "IN_CONSULTATION"].includes(visit.state) ? undefined : reminderAt(visit, data.reminderLeadHours);
 
   return (
     <section className="care-next" aria-label={t("hero.label")}>
-      <p className="care-eyebrow">{t("hero.tag", { status: status(visit.state).label.toUpperCase() })}</p>
+      <p className="care-eyebrow">{t("hero.tag", { status: standing.label.toUpperCase() })}</p>
       <h2>{t("hero.when", { day: dayNear(t, visit.startAt, lng), time: clock.time(visit.startAt) })}</h2>
       {/* A queue place reads as the other lists put it: the queue and the place. */}
       <p className="care-who">{visit.sessionId ? t("hero.queue", { place: visit.position ?? "" }) : doctor(clinician)}</p>
       <p className="care-where">{[clinician?.specialty, clinic?.name].filter(Boolean).join(" · ")}</p>
-      {reminderAt > new Date() && (
+      {reminder && reminder > new Date() && (
         <p className="care-reminder">
           <Bell size={15} />
-          {t("hero.reminder", { day: dayShort(reminderAt, lng), time: clock.time(reminderAt) })}
+          {t("hero.reminder", { day: dayShort(reminder, lng), time: clock.time(reminder) })}
         </p>
       )}
       <div className="care-actions">
         <Link className="care-action care-action-main" to={`/visits/${visit.appointmentId}`}>
-          {t("hero.details")}
+          {t(standing.asks ? "hero.confirm" : "hero.details")}
         </Link>
         {clinic?.address && (
           <a className="care-action" href={directionsTo(clinic)} target="_blank" rel="noreferrer">
@@ -320,7 +325,7 @@ function VisitRow({ visit, data }: { visit: Appointment; data: Loaded }) {
   const doctor = useDoctor();
   const { start, layer } = useRipples();
   const { clinician, clinic } = join(data, visit);
-  const label = status(visit.state);
+  const label = status(visit, data);
   // A queue place has an arrival, as My visits words it.
   const when =
     visit.sessionId && ticketWaits(visit.state) ? t("row.arrive", { time: clock.time(visit.startAt) }) : clock.time(visit.startAt);
@@ -340,7 +345,7 @@ function VisitRow({ visit, data }: { visit: Appointment; data: Loaded }) {
             {dayLong(visit.startAt, lng)}
           </span>
         </span>
-        {!AS_PLANNED.includes(visit.state) && <span className={`chip chip-${label.tone}`}>{label.label}</span>}
+        {(label.asks || !AS_PLANNED.includes(visit.state)) && <span className={`chip chip-${label.tone}`}>{label.label}</span>}
         <ChevronRight size={18} />
       </Link>
     </li>

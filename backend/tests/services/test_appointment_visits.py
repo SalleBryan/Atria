@@ -111,6 +111,30 @@ class TestReschedule:
         assert result["statusCode"] == 409
         assert all(repository.get(keys.slot_lock(TENANT, clinician, u)) for u in units(START))
 
+    def test_a_moved_visit_can_be_confirmed_at_its_new_time(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)["appointmentId"]
+        act(booked, "confirm")
+        assert body_of(act(booked, "reschedule", body={"startAt": LATER}))["state"] == "RESCHEDULED"
+        confirmed = act(booked, "confirm")
+        assert confirmed["statusCode"] == 200, confirmed["body"]
+        assert body_of(confirmed)["state"] == "CONFIRMED"
+
+    def test_a_visit_cannot_be_moved_outside_working_hours(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)["appointmentId"]
+        result = act(booked, "reschedule", body={"startAt": "2026-03-05T22:00:00Z"})
+        assert result["statusCode"] == 409
+        assert body_of(result)["detail"]["rule"] == "CLINICIAN_NOT_WORKING"
+
+    def test_a_patient_cannot_move_a_visit_that_has_started(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)["appointmentId"]
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 8, 5, tzinfo=dt.UTC)
+        result = act(booked, "reschedule", body={"startAt": LATER})
+        assert result["statusCode"] == 409
+        assert body_of(result)["detail"]["rule"] == "VISIT_STARTED"
+
     def test_it_can_be_moved_twice(self, wired):
         _repo, clinician = wired
         booked = book(clinician)

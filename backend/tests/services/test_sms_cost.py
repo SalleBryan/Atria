@@ -111,7 +111,7 @@ class TestOneTextPerPieceOfNews:
     def test_a_place_taken_on_the_day_is_still_confirmed_by_text(self, ticket):
         repository, fakes = ticket
         deliver(None, repository.get(TICKET), "e-1")
-        assert ["confirme" in p["Message"] for p in fakes["sns"].published] == [True]
+        assert ["dans la file" in p["Message"] for p in fakes["sns"].published] == [True]
 
     def test_a_queue_move_days_ahead_still_moves_the_reminder(self, ticket):
         repository, fakes = ticket

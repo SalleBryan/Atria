@@ -55,6 +55,7 @@ const LEAVE = {
 
 type Sent = { method?: string; json?: Record<string, unknown> };
 let found: Availability;
+let inside: number;
 let clinicians: typeof CLINICIANS;
 let answer: (path: string, sent: Sent) => unknown;
 const sent = (method: string) =>
@@ -64,6 +65,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   tier.now = "desktop";
   found = OWN;
+  inside = 0;
   clinicians = CLINICIANS;
   answer = () => ({ disrupted: [] });
   api.mockImplementation(async (path: string, init?: Sent) => {
@@ -71,6 +73,7 @@ beforeEach(() => {
     if (path === "/clinicians") return { clinicians };
     if (path === "/clinics") return { clinics: [{ clinicId: "c-med", name: "Medical Outpatient Unit" }] };
     if (path === "/appointment-types") return { appointmentTypes: [] };
+    if (path.includes("/availability?")) return { ...found, visitsInside: inside };
     if (path.endsWith("/availability")) return found;
     throw new Error(`unexpected ${path}`);
   });
@@ -232,16 +235,43 @@ describe("time off", () => {
     expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("look under Time off before trying again");
   });
 
-  it("fr_dir_05: gives leave back once that is confirmed; time marked unavailable is not offered", async () => {
+  it("fr_dir_05: gives leave back once that is confirmed, and so with time marked unavailable", async () => {
     found = { ...OWN, timeOff: [LEAVE, { ...LEAVE, groupId: "x-2", kind: "UNAVAILABLE", reason: "Emergency" }] };
     const user = open(TABI);
     const back = await screen.findAllByRole("button", { name: "Give back" });
-    expect(back).toHaveLength(1);
+    expect(back).toHaveLength(2);
     await user.click(back[0] as HTMLElement);
     expect(sent("DELETE")).toEqual([]);
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Give back" }));
     expect(sent("DELETE")[0]?.path).toBe("/clinicians/s-tabi/time-off/x-1");
     expect(await screen.findByText(/Time given back/)).toBeInTheDocument();
+  });
+
+  it("fr_stf_08: the desk takes back what it marked, and only that", async () => {
+    found = { ...OWN, timeOff: [LEAVE, { ...LEAVE, groupId: "x-2", kind: "UNAVAILABLE", reason: "Wrong name picked" }] };
+    const user = open(DESK);
+    await user.click(await screen.findByRole("button", { name: "Give back" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Give back" }));
+    expect(sent("DELETE")[0]?.path).toBe("/clinicians/s-bello/time-off/x-2");
+  });
+
+  it("fr_stf_08: says how many visits the time holds before it is taken", async () => {
+    inside = 2;
+    const user = open(DESK);
+    await user.click(await screen.findByRole("button", { name: "Mark unavailable" }));
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByText(/2 visits are booked in this time\. Those patients will be asked/)).toBeInTheDocument();
+    expect(sent("POST")).toEqual([]);
+  });
+
+  it("names the visits it could not change", async () => {
+    answer = () => ({ disrupted: [{}], unchanged: [{}] });
+    const user = open(DESK);
+    await user.click(await screen.findByRole("button", { name: "Mark unavailable" }));
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: "Reason" }), "Emergency");
+    await user.click(within(dialog).getByRole("button", { name: "Take the time" }));
+    expect(await screen.findByText(/1 patient is asked to choose a new time\. 1 visit changed while this was saved/)).toBeInTheDocument();
   });
 });
 

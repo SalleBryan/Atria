@@ -33,6 +33,7 @@ these updates the record in the same pull request.
 | [0024](0024-texts-cost-what-they-must.md) | Texts cost what they must, and no more (proposed) | project |
 | [0025](0025-staff-book-procedures.md) | Staff book procedures; patients do not request them (accepted) | project |
 | [0026](0026-no-procedure-requests.md) | Procedure requests are gone for every role (accepted) | project |
+| [0027](0027-what-a-visit-owes-after-a-change.md) | What a visit owes its patient after a change (accepted) | project |
 | [0030](0030-commercial-scope-moves-into-phase-3.md) | Commercial scope moves into Phase 3 (proposed) | project, business lane |
 | [0031](0031-usage-metering-reads-the-message-log.md) | Usage metering reads the message log | project, business lane |
 

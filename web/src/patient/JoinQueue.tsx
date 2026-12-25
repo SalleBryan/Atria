@@ -20,7 +20,7 @@ import { FailureNotice } from "../components/FailureNotice";
 import { ArrowLeft, ChevronRight, Clock, Info, Users } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
-import { type Appointment, clock, feeText, usePatientData } from "./data";
+import { type Appointment, type AppointmentType, clock, feeText, hoursText, useContact, usePatientData } from "./data";
 import { nextPlaces, PART, queueUnit, sessionWhen, useQueueSessions } from "./queueSessions";
 
 function sentence(text: string): string {
@@ -36,7 +36,9 @@ function sentence(text: string): string {
  * known only once a ticket exists, so this says where it would appear and
  * never promises it (ADR 0023).
  */
-function QueueFacts({ fee }: { fee: string | null }) {
+function QueueFacts({ type }: { type: AppointmentType | undefined }) {
+  const fee = feeText(type);
+  const { phone } = useContact();
   const [open, setOpen] = useState(false);
   const { start, layer } = useRipples();
   const id = useId();
@@ -64,9 +66,16 @@ function QueueFacts({ fee }: { fee: string | null }) {
         <ul>
           <li>
             <Users size={17} />
-            Take a place in a session. You are told when to arrive, and a doctor sees you in the order places were taken. We text you if the
-            queue moves.
+            Take a place in a session. You are told when to arrive, and a doctor sees you in the order places were taken.{" "}
+            {phone ? "We text you if the queue moves." : "Your ticket shows if the queue moves."}
           </li>
+          {type?.cancellationWindowMinutes ? (
+            <li>
+              <Clock size={17} />
+              You can give up your place free of charge until {hoursText(type.cancellationWindowMinutes)} before your arrival time. After
+              that it is recorded as late.
+            </li>
+          ) : null}
           <li>
             <Info size={17} />
             You can pay the fee at the hospital. If this hospital takes mobile money, you will see that choice on your ticket after you take
@@ -137,7 +146,7 @@ export function JoinQueue() {
             <p>{unit ? `A general consultation at the ${unit.name}` : "A general consultation"}</p>
           </div>
         </header>
-        {unit && <QueueFacts fee={feeText(found?.type)} />}
+        {unit && <QueueFacts type={found?.type} />}
 
         {state.status === "failed" ? (
           <FailureNotice message={state.message} onRetry={() => void reload()} />

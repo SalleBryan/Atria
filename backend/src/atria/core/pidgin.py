@@ -87,6 +87,35 @@ TEXT: dict[str, dict[str, Sequence[Sequence[str]]]] = {
         "app fo choose new time, or fo cancel am for free. Abeg no kam fo di old time.",
         "action": "Choose new time",
     },
+    "PROCEDURE_QUESTION": {
+        "subject": "Abeg confam yu appointment, reference {reference}",
+        "preheader": "{date} fo {time}, {clinic}. Yu fit kam?",
+        "tag": "Wi de wait yu answer",
+        "heading": "Yu fit kam fo dis appointment?",
+        "rows": (
+            ("Date", "{date}"),
+            ("Time", "{time}"),
+            ("Place", "{clinic}"),
+            ("Doctor", "{clinician}"),
+        ),
+        "closing": "Di hospital don plan dis time fo yu. Open yu appointment inside Atria "
+        "app fo tell wi say yu go kam, or fo choose anoda time.",
+        "action": "Answer now",
+    },
+    "HOSPITAL_CANCELLATION": {
+        "subject": "Di hospital don cancel yu appointment, reference {reference}",
+        "preheader": "{date} fo {time}, {clinic}. Abeg no kam.",
+        "tag": "Hospital don cancel",
+        "heading": "Di hospital don cancel yu appointment",
+        "rows": (
+            ("Date", "{date}"),
+            ("Time", "{time}"),
+            ("Place", "{clinic}"),
+        ),
+        "closing": "Abeg no kam fo dis appointment. Dem no go count am against yu. Yu fit "
+        "book anoda one inside Atria app or fo di desk.",
+        "action": "Book again",
+    },
     "TICKET_CONFIRMATION": {
         "subject": "Yu place inside di queue, reference {reference}",
         "preheader": "{date}, arrive between {time} and {until}, {clinic}.",
@@ -142,6 +171,20 @@ SMS_TEXT: dict[str, str] = {
     "{clinician}. Ref {reference}.{fee} Cancel fo Atria.",
     "BOOKING_CONFIRMATION": "Atria: visit don confam {date} fo {time}, {clinic}, "
     "{clinician}. Ref {reference}.{fee} Cancel fo Atria.",
+    "TICKET_CONFIRMATION": "Atria: yu get place {position} fo di queue {date}. Arrive between "
+    "{time} and {until}, {clinic}. Ref {reference}.{fee}",
+    "APPOINTMENT_REMINDER_TICKET": "Atria reminder: queue {date}, place {position}. Arrive "
+    "between {time} and {until}, {clinic}. Ref {reference}.{fee}",
+    "PROCEDURE_QUESTION": "Atria: dem plan visit {date} fo {time}, {clinic}, {clinician}. "
+    "Ref {reference}.{fee} Abeg answer fo Atria.",
+    "BOOKING_CANCELLATION": "Atria: yu visit {date} fo {time}, {clinic}, don cancel. "
+    "Ref {reference}.",
+    "HOSPITAL_CANCELLATION": "Atria: di hospital don cancel yu visit {date} fo {time}, {clinic}. "
+    "Abeg no kam. Ref {reference}.",
+    "BOOKING_RESCHEDULED": "Atria: yu visit don move go {date} fo {time}, {clinic}, "
+    "{clinician}. Ref {reference}.",
+    "BOOKING_DISRUPTED": "Atria: {clinician} no go de {date} fo {time}. No kam dat time. "
+    "New time: Atria app or di desk. Ref {reference}.",
     "EARLY_CALL_INVITE": "Atria: doctor fit see yu early. Yu fit reach {clinic} in {minutes} min? "
     "Open yu ticket fo Atria, tap Yes. Ref {reference}.",
     "QUEUE_MOVED": "Atria: di queue don move. Arrive {date} between {time} and {until}, "

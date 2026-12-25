@@ -35,7 +35,8 @@
     "AWAITING_FEEDBACK": "Attended",
     "CLINIC_CANCELLED": "Cancelled by the hospital",
     "PATIENT_CANCELLED": "Cancelled by patient",
-    "NO_SHOW": "No-show"
+    "NO_SHOW": "No-show",
+    "unconfirmed": "Not confirmed yet"
   },
   "unrecorded": "The visit is over and no arrival was recorded.",
   "ask": "Did {{name}} come?",
@@ -53,8 +54,8 @@
     "start": "Consultation started.",
     "complete": "Visit completed.",
     "missed": "{{name}} is recorded as not having come.",
-    "moved": "{{reference}} moved to {{day}}, {{time}}. {{name}} has been emailed.",
-    "cancelled": "{{reference}} cancelled. The time is free again and {{name}} has been emailed."
+    "moved": "{{reference}} moved to {{day}}, {{time}}. {{told}}",
+    "cancelled": "{{reference}} cancelled. The time is free again. {{told}}"
   },
   "facts": {
     "unit": "Unit",
@@ -64,7 +65,11 @@
     "how": "Channel",
     "reminder": "Text reminder",
     "unnamed": "Not named",
-    "unknown": "Not recorded"
+    "unknown": "Not recorded",
+    "phone": "Patient's phone",
+    "callback": "Call back on",
+    "referred": "Referred by",
+    "referralNote": "Referral note"
   },
   "by": {
     "PATIENT": "The patient",
@@ -83,7 +88,8 @@
   "reminder": {
     "at": "Goes out {{at}}",
     "due": "Was due {{at}}, not on record yet",
-    "none": "None, booked inside 24 hours",
+    "wasDue": "Was due {{at}}",
+    "none": "None, booked after it was due",
     "title": "SMS reminder",
     "confirmed": "Confirmed by SMS"
   },
@@ -124,7 +130,7 @@
     "COMPLETED": "Visit completed",
     "NO_SHOW": "Recorded as not attended",
     "closed": "Closed as not attended",
-    "freed": "The time was freed and the patient emailed"
+    "freed": "The time was freed"
   },
   "message": {
     "SMS": "SMS reminder {{state}}",
@@ -188,12 +194,15 @@
     "unchanged": "{{why}} Nothing was changed; try again.",
     "keep": "Keep appointment",
     "do": "Cancel visit",
-    "doing": "Cancelling"
+    "doing": "Cancelling",
+    "text": "Cancellation text",
+    "textBody": "Sent by SMS once the visit is cancelled, because they have no email address",
+    "disrupted": "The hospital took this time away, so the patient keeps a full refund whoever cancels it."
   },
   "move": {
     "title": "Move this visit",
     "close": "Close",
-    "ledeStaff": "The new time is held and the old one freed in one step. The patient is emailed the new time and their reminder moves with it.",
+    "ledeStaff": "The new time is held and the old one freed in one step, and the reminder moves with it. {{told}}",
     "ledePatient": "Your reference stays the same. We hold the new time, free the old one, and move your reminder.",
     "bookedFor": "Booked for {{time}}",
     "day": "NEW DAY",
@@ -225,5 +234,25 @@
     "noneWeek": "No free times this week. Try the next one.",
     "finding": "Finding free times",
     "broken": "Free times could not be loaded. Check your connection and try again."
+  },
+  "told": {
+    "email": "{{name}} is told by email.",
+    "text": "{{name}} has no email address, so they are told by text.",
+    "none": "{{name}} has no email address, so no notice goes out. They asked for this themselves.",
+    "nobody": "{{name}} has no email address or phone number here, so Atria cannot tell them. Please find another way."
+  },
+  "refused": {
+    "patient": {
+      "PATIENT_HAS_VISIT": "You already have a visit at that time: {{reference}}, {{at}}. Choose another time, or move that visit first.",
+      "CLINICIAN_NOT_WORKING": "The clinician is not seeing patients at that time any more. Choose another time.",
+      "VISIT_STARTED": "This visit has already started, so it cannot be changed here. Speak to the desk.",
+      "STILL_PROCESSING": "Your booking is still being made. Look in My visits in a moment before you try again."
+    },
+    "staff": {
+      "PATIENT_HAS_VISIT": "This patient already has a visit at that time: {{reference}}, {{at}}. Choose another time, or move that visit first.",
+      "CLINICIAN_NOT_WORKING": "The clinician is not working at that time any more. Choose another time.",
+      "VISIT_STARTED": "This visit has already started.",
+      "STILL_PROCESSING": "This booking is still being made. Look at the patient's visits in a moment before you try again."
+    }
   }
 }

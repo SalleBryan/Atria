@@ -130,6 +130,22 @@ describe("Visits", () => {
     expect(dialog).toHaveTextContent("inside the 24 hour cancellation window, so it will be recorded as a late cancellation");
   });
 
+  it("d_07: a time the hospital took away is never shown as late, and can be given up after it passes", async () => {
+    respond([visit("lost", 2, "DISRUPTED")]);
+    renderVisits("/visits/lost?cancel=1");
+    const dialog = await screen.findByRole("dialog", { name: "Cancel this visit?" });
+    expect(dialog).toHaveTextContent("nothing is recorded against you, whenever you cancel");
+    expect(dialog).not.toHaveTextContent("late cancellation");
+    expect(dialog).toHaveTextContent("Full refund");
+  });
+
+  it("keeps someone who has just checked in under Upcoming", async () => {
+    respond([{ ...visit("here", 0, "ARRIVED"), sessionId: "se-1", position: 4, startAt: at(-0.1), endAt: at(0.4) }]);
+    renderVisits("/visits");
+    const list = await screen.findByRole("list", { name: "Upcoming visits" });
+    expect(within(list).getByRole("link")).toHaveTextContent("Checked in");
+  });
+
   it("offers no cancel for a visit that is over", async () => {
     respond([visit("before", -300, "COMPLETED")]);
     renderVisits("/visits/before");

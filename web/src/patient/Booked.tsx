@@ -3,9 +3,9 @@
  *
  * It covers the whole app, as the frame does, over the shell that stays
  * mounted beneath it. What happens next is what Atria actually does: the
- * confirmation email goes now, and the text reminder a day before the visit,
- * or a confirmation text straight away when the visit is sooner than that
- * (FR-REM-06). The frame's "Remind me 2h before instead" is a reminder
+ * confirmation email goes now if there is an address, and the text reminder at
+ * the hospital's own lead time, or a confirmation text straight away when the
+ * visit is sooner than that (FR-REM-06). The frame's "Remind me 2h before instead" is a reminder
  * preference, which is Phase 2, so the first action is to see the visit; and
  * the ticket shows the visit's kind where the frame shows a fee.
  */
@@ -13,15 +13,14 @@
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 
 import { Calendar, CheckMark, Clock, Mail, User } from "../components/icons";
-import { type Appointment, clinicianName, clock, initials, join, stateLabel, usePatientData } from "./data";
+import { type Appointment, clinicianName, clock, initials, join, reminderAt, stateLabel, useContact, usePatientData } from "./data";
 import { AddToCalendar } from "./AddToCalendar";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function Booked() {
   const { id } = useParams();
   const location = useLocation();
   const { state } = usePatientData();
+  const contact = useContact();
   const passed = (location.state as { appointment?: Appointment } | null)?.appointment;
   if (state.status !== "ready") return null;
   const appointment = state.data.appointments.find((a) => a.appointmentId === id) ?? passed;
@@ -29,8 +28,8 @@ export function Booked() {
 
   const joined = join(state.data, appointment);
   const minutes = (joined.type?.durationUnits ?? 0) * state.data.gridUnitMinutes;
-  const reminderAt = new Date(Date.parse(appointment.startAt) - DAY_MS);
-  const remindedLater = reminderAt.getTime() > Date.now();
+  const lead = state.data.reminderLeadHours;
+  const reminder = reminderAt(appointment, lead);
 
   return (
     <div className="booked-screen" role="dialog" aria-labelledby="booked-title">
@@ -44,30 +43,34 @@ export function Booked() {
           <CheckMark size={40} />
         </span>
         <h1 id="booked-title">You are booked.</h1>
-        <p className="booked-lede">A confirmation is on its way to your email address.</p>
+        <p className="booked-lede">
+          {contact.email ? "A confirmation is on its way to your email address." : `Keep your reference: ${appointment.reference}.`}
+        </p>
 
         <div className="booked-next">
           <p className="booked-next-title">What happens next</p>
           <ol>
-            <li>
-              <span className="booked-dot dot-done">
-                <Mail size={12} />
-              </span>
-              <span>
-                <span className="booked-step">Confirmation email</span>
-                <span className="booked-step-sub">Sent now, with your reference {appointment.reference}</span>
-              </span>
-            </li>
+            {contact.email && (
+              <li>
+                <span className="booked-dot dot-done">
+                  <Mail size={12} />
+                </span>
+                <span>
+                  <span className="booked-step">Confirmation email</span>
+                  <span className="booked-step-sub">Sent now, with your reference {appointment.reference}</span>
+                </span>
+              </li>
+            )}
             <li>
               <span className="booked-dot dot-amber">
                 <Clock size={12} />
               </span>
               <span>
-                <span className="booked-step">{remindedLater ? "SMS reminder" : "SMS confirmation"}</span>
+                <span className="booked-step">{reminder ? "SMS reminder" : "SMS confirmation"}</span>
                 <span className="booked-step-sub">
-                  {remindedLater
-                    ? `${clock.day(reminderAt)}, ${clock.time(reminderAt)} · 24 hours before`
-                    : "Sent now, as the visit is less than a day away"}
+                  {reminder
+                    ? `${clock.day(reminder)}, ${clock.time(reminder)} · ${lead} ${lead === 1 ? "hour" : "hours"} before`
+                    : `Sent now, as the visit is less than ${lead} hours away`}
                 </span>
               </span>
             </li>

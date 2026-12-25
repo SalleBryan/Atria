@@ -15,7 +15,7 @@ describe("PayFee, the patient's side", () => {
 
   it("sends only the phone and attempt ID, then polls for verified payment", async () => {
     api.mockResolvedValueOnce(NONE).mockResolvedValueOnce(STARTED).mockResolvedValueOnce(PAID);
-    render(<PayFee appointmentId="a-1" />);
+    render(<PayFee asks appointmentId="a-1" />);
     const pay = await screen.findByRole("button", { name: "Pay 1,500 XAF with mobile money" });
     expect(pay).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox", { name: "Mobile money number" }), { target: { value: "+237 670000000" } });
@@ -41,7 +41,7 @@ describe("PayFee, the patient's side", () => {
 
   it("says what is paid for and that the hospital takes it too", async () => {
     api.mockResolvedValueOnce(NONE);
-    render(<PayFee appointmentId="a-1" service="General consultation" />);
+    render(<PayFee asks appointmentId="a-1" service="General consultation" />);
     const section = await screen.findByRole("region", { name: "Visit fee" });
     expect(section).toHaveTextContent("General consultation1,500 XAF");
     expect(section).toHaveTextContent("Not paid");
@@ -50,45 +50,69 @@ describe("PayFee, the patient's side", () => {
 
   it("lets the payer start a new attempt after failure", async () => {
     api.mockResolvedValueOnce({ ...STARTED, status: "FAILED" });
-    render(<PayFee appointmentId="a-1" />);
+    render(<PayFee asks appointmentId="a-1" />);
     expect(await screen.findByRole("status")).toHaveTextContent("You can try again");
     expect(screen.getByRole("textbox", { name: "Mobile money number" })).toBeEnabled();
   });
 
   it("stays out of the way where the sandbox is not there", async () => {
     api.mockRejectedValueOnce(new Error("forbidden"));
-    const { container } = render(<PayFee appointmentId="a-1" />);
+    const { container } = render(<PayFee asks appointmentId="a-1" />);
     await Promise.resolve();
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows a small fee as paid, but offers no prompt the provider would refuse", async () => {
     api.mockResolvedValueOnce({ ...NONE, amount: 50 });
-    const { container, unmount } = render(<PayFee appointmentId="a-1" />);
+    const { container, unmount } = render(<PayFee asks appointmentId="a-1" />);
     await Promise.resolve();
     expect(container).toBeEmptyDOMElement();
     unmount();
     api.mockResolvedValueOnce({ ...PAID, amount: 50 });
-    render(<PayFee appointmentId="a-1" />);
+    render(<PayFee asks appointmentId="a-1" />);
     expect(await screen.findByText(/Fee paid, 50 XAF/)).toBeInTheDocument();
   });
 
   it("offers nothing for a visit with no fee", async () => {
     api.mockResolvedValueOnce({ ...NONE, amount: null, currency: null });
-    const { container } = render(<PayFee appointmentId="a-1" />);
+    const { container } = render(<PayFee asks appointmentId="a-1" />);
     await Promise.resolve();
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("PayFee, once the visit is not going ahead", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("asks for nothing", async () => {
+    api.mockResolvedValueOnce(NONE);
+    const { container } = render(<PayFee asks={false} appointmentId="a-1" />);
+    await act(async () => undefined);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("still shows a payment that was made", async () => {
+    api.mockResolvedValueOnce(PAID);
+    render(<PayFee asks={false} appointmentId="a-1" />);
+    expect(await screen.findByText(/Fee paid, 1,500 XAF/)).toBeInTheDocument();
   });
 });
 
 describe("FeePayment, the desk's side", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("does not call a fee owed for a visit that did not happen", async () => {
+    api.mockResolvedValueOnce(NONE);
+    const { container } = render(<FeePayment appointmentId="a-1" state="DISRUPTED" />);
+    await act(async () => undefined);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("confirms the full amount was paid", async () => {
     api.mockResolvedValueOnce(PAID);
     render(
       <dl>
-        <FeePayment appointmentId="a-1" />
+        <FeePayment appointmentId="a-1" state="BOOKED" />
       </dl>,
     );
     expect(await screen.findByText("Paid in full, 1,500 XAF by mobile money (6.. ... 000)")).toBeInTheDocument();
@@ -99,7 +123,7 @@ describe("FeePayment, the desk's side", () => {
     api.mockResolvedValueOnce(STARTED).mockResolvedValueOnce(PAID);
     render(
       <dl>
-        <FeePayment appointmentId="a-1" />
+        <FeePayment appointmentId="a-1" state="BOOKED" />
       </dl>,
     );
     expect(await screen.findByText("Waiting for the payer to approve")).toBeInTheDocument();
@@ -111,7 +135,7 @@ describe("FeePayment, the desk's side", () => {
     api.mockResolvedValueOnce(NONE);
     render(
       <dl>
-        <FeePayment appointmentId="a-1" />
+        <FeePayment appointmentId="a-1" state="BOOKED" />
       </dl>,
     );
     expect(await screen.findByText("Not paid, 1,500 XAF owed")).toBeInTheDocument();

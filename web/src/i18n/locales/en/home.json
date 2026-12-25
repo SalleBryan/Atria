@@ -16,12 +16,13 @@
     "calendar": "Add to calendar",
     "emptyTag": "NO VISIT BOOKED",
     "emptyTitle": "Find a time that suits you.",
-    "emptyBody": "Choose a clinician, pick a day and hold a time. A text reminds you the day before.",
+    "emptyBody": "Choose a clinician, pick a day and hold a time. A text reminds you before it.",
     "findCare": "Find care",
     "today": "Today",
     "when": "{{day}}, {{time}}",
     "reminder": "We will text you {{day}} at {{time}}",
-    "directions": "Directions"
+    "directions": "Directions",
+    "confirm": "Confirm the time"
   },
   "newTime": {
     "title_one": "Your visit needs a new time",
@@ -61,7 +62,7 @@
     "title": "Coming up",
     "empty": "Your visits will be listed here",
     "emptyWho": "Who you are seeing, where and when",
-    "emptyReminder": "A text the day before each visit",
+    "emptyReminder": "A text before each visit",
     "emptyChange": "Move or cancel a visit from here"
   },
   "row": {
@@ -86,7 +87,8 @@
     "AWAITING_FEEDBACK": "Attended",
     "CLINIC_CANCELLED": "Cancelled by the hospital",
     "PATIENT_CANCELLED": "Cancelled",
-    "NO_SHOW": "Missed"
+    "NO_SHOW": "Missed",
+    "confirmTime": "Confirm the time"
   },
   "services": {
     "label": "Get care",
@@ -95,6 +97,7 @@
   },
   "openings": {
     "title": "Free today",
-    "label": "{{doctor}}, {{specialty}}, next free at {{time}}"
+    "label": "{{doctor}}, {{specialty}}, next free at {{time}}",
+    "unread": "Free times today could not be read."
   }
 }

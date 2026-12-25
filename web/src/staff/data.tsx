@@ -23,7 +23,9 @@ import {
   type Clinic,
   type Clinician,
   clock,
+  DEFAULT_LEAD_HOURS,
   offeredAt,
+  reminderAt,
   ZONE,
 } from "../patient/data";
 
@@ -33,11 +35,13 @@ export interface PatientName {
 }
 
 /** GET /clinics/{id}/day and GET /clinicians/{id}/calendar, as the console uses them. */
-/** Still holding its time 30 minutes after its end: staff are asked whether the patient came (FR-STF-05). */
+/**
+ * Still holding its time 30 minutes after its end: staff are asked whether the
+ * patient came (FR-STF-05). Not one the hospital disrupted: that patient was
+ * told not to come, and waits for a new time.
+ */
 export function noShowDue(appointment: Appointment, now = Date.now()): boolean {
-  return (
-    ["BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED"].includes(appointment.state) && now >= Date.parse(appointment.endAt) + 30 * 60 * 1000
-  );
+  return ["BOOKED", "CONFIRMED", "RESCHEDULED"].includes(appointment.state) && now >= Date.parse(appointment.endAt) + 30 * 60 * 1000;
 }
 
 export interface Schedule {
@@ -49,6 +53,8 @@ interface Directory {
   clinicians: Clinician[];
   clinics: Clinic[];
   types: AppointmentType[];
+  /** How long before a visit its reminder goes: the hospital's own setting (FR-REM-01). */
+  reminderLeadHours: number;
 }
 
 type State = { status: "loading" } | { status: "ready"; data: Directory } | { status: "failed"; message: string };
@@ -63,13 +69,21 @@ export function StaffDataProvider({ children }: { children: ReactNode }) {
     Promise.all([
       apiAll<{ clinicians: Clinician[]; nextCursor?: string | null }>("/clinicians", "clinicians"),
       apiAll<{ clinics: Clinic[]; nextCursor?: string | null }>("/clinics", "clinics"),
-      apiAll<{ appointmentTypes: AppointmentType[]; nextCursor?: string | null }>("/appointment-types", "appointmentTypes"),
+      apiAll<{ appointmentTypes: AppointmentType[]; reminderLeadHours?: number; nextCursor?: string | null }>(
+        "/appointment-types",
+        "appointmentTypes",
+      ),
     ])
       .then(([directory, clinics, types]) => {
         if (live) {
           setState({
             status: "ready",
-            data: { clinicians: directory.clinicians, clinics: clinics.clinics, types: types.appointmentTypes },
+            data: {
+              clinicians: directory.clinicians,
+              clinics: clinics.clinics,
+              types: types.appointmentTypes,
+              reminderLeadHours: types.reminderLeadHours ?? DEFAULT_LEAD_HOURS,
+            },
           });
         }
       })
@@ -168,27 +182,20 @@ export const CANCELLED_STATES: readonly string[] = ["PATIENT_CANCELLED", "CLINIC
 export const minutesOf = (appointment: Appointment) =>
   Math.round((Date.parse(appointment.endAt) - Date.parse(appointment.startAt)) / 60000);
 
-/**
- * The reminder's lead time (FR-REM-01, default 24 hours). A booking made
- * inside it gets no reminder; its confirmation goes by SMS at once instead
- * (FR-REM-06).
- */
-export const REMINDER_LEAD_MS = 24 * 60 * 60 * 1000;
-
-export function reminderAt(appointment: Appointment): Date | undefined {
-  const fires = Date.parse(appointment.startAt) - REMINDER_LEAD_MS;
-  return Date.parse(appointment.createdAt) <= fires ? new Date(fires) : undefined;
+/** When a visit's text reminder goes, at the hospital's own lead time. */
+export function useReminderAt(): (visit: Appointment) => Date | undefined {
+  const { state } = useStaffData();
+  const lead = state.status === "ready" ? state.data.reminderLeadHours : DEFAULT_LEAD_HOURS;
+  return (visit) => reminderAt(visit, lead);
 }
 
-/** The figures on the four tiles above the day. */
+/** How many of these visits are booked, still ahead and cancelled. */
 export function tally(appointments: readonly Appointment[], now = Date.now()) {
   const live = appointments.filter((a) => !CANCELLED_STATES.includes(a.state));
-  const active = appointments.filter((a) => ACTIVE_STATES.includes(a.state));
   return {
     booked: live.length,
-    ahead: active.filter((a) => Date.parse(a.startAt) > now).length,
+    ahead: live.filter((a) => ACTIVE_STATES.includes(a.state) && Date.parse(a.startAt) > now).length,
     cancelled: appointments.length - live.length,
-    reminders: active.filter((a) => (reminderAt(a)?.getTime() ?? 0) > now).length,
   };
 }
 

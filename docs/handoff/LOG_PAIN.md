@@ -286,3 +286,11 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `fix/sign-in-roles`. The token's roles, hospital and person come only from the person record; the fallback to `custom:` attributes is gone from the trigger and the authoriser (ADR 0017). All 119 real development accounts have a record; only the five smoke accounts relied on the fallback, and `devkit.ensure_account` now writes theirs.
 - A name longer than 60 letters at sign-up is cut, so it can no longer stop the record being written.
 - Backend tests take about half the time: the AWS service descriptions are read once for the whole run (`tests/conftest.py`).
+
+## 2026-12-25 (visits and messages against the SRS)
+- Branch `fix/visits-and-messages`, backend and web; ADR 0027 has the rules. Found by the workflow checks, not reported by users.
+- Lifecycle: `RESCHEDULED` to `CONFIRMED` and to `DISRUPTED`. Before this, a moved visit was skipped when its clinician became unavailable, and its patient was never told.
+- A visit that did not happen (no-show, needs a new time) refuses a payment prompt and is not shown as a fee owed. A payment already made still shows.
+- The seniority band is worked out from the registration year when read, so it no longer goes stale.
+- Web: a week of free times that could not be read is no longer shown as empty; a taken time keeps the answers already typed; someone checked in stays under Upcoming until the day is over.
+- The app shares the backend rules but its screens were not touched (Flutter is deferred), so it words the new refusals as before.

@@ -670,6 +670,9 @@ class Booking:
             "clinicId": clinic_id,
             "clinicDay": f"{clinic_id}#{local_day}",
             "rescheduledAt": occurred_at,
+            # Who moved it, None for the patient: the notice of a move the
+            # patient made themselves is not worth a text (notify/sender).
+            "rescheduledByRole": actor_role,
             "version": int(appointment.get("version", 1)) + 1,
         }
         creates: list[tuple[keys.Key, Item]] = [

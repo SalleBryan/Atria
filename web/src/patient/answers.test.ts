@@ -1,4 +1,4 @@
-import { askOf, choosesOwnTime } from "./answers";
+import { askOf, choosesOwnTime, unconfirmed } from "./answers";
 import type { Appointment, AppointmentType } from "./data";
 
 const NOW = Date.parse("2026-11-13T08:00:00Z");
@@ -22,6 +22,13 @@ describe("What a visit asks of the patient", () => {
     expect(askOf(visit("BOOKED"), PROCEDURE, NOW)).toBe("confirm-time");
     expect(askOf(visit("CONFIRMED"), PROCEDURE, NOW)).toBeNull();
     expect(askOf(visit("BOOKED", { startAt: "2026-11-13T07:00:00Z" }), PROCEDURE, NOW)).toBeNull();
+  });
+
+  it("asks again when staff move a procedure to another time", () => {
+    expect(askOf(visit("RESCHEDULED"), PROCEDURE, NOW)).toBe("confirm-time");
+    expect(unconfirmed(visit("RESCHEDULED"), PROCEDURE)).toBe(true);
+    expect(unconfirmed(visit("CONFIRMED"), PROCEDURE)).toBe(false);
+    expect(unconfirmed(visit("BOOKED"), SPECIALIST)).toBe(false);
   });
 
   it("asks nothing of any other visit", () => {

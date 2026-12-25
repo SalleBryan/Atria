@@ -21,6 +21,7 @@ import { api } from "../api/client";
 import { Notice } from "../components/controls";
 import { Alert, Calendar, Info, Mail } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
+import { toldText } from "../components/MoveVisit";
 import { CANCEL_REASONS, type Side, type VisitReason } from "../components/visitReasons";
 import { type Appointment, type AppointmentType, type Clinician, clock, initials } from "../patient/data";
 import { dayLong } from "../patient/homeText";
@@ -60,7 +61,9 @@ export function CancelVisit({
 
   const by = reason?.by ?? other;
   const windowHours = (type?.cancellationWindowMinutes ?? 1440) / 60;
-  const late = (Date.parse(appointment.startAt) - Date.now()) / 3600000 < windowHours;
+  // The hospital took this time away, so it is never the patient's late cancellation.
+  const disrupted = appointment.state === "DISRUPTED";
+  const late = !disrupted && (Date.parse(appointment.startAt) - Date.now()) / 3600000 < windowHours;
   const name = fullName(patient, t("patient"));
 
   async function cancel(event: FormEvent) {
@@ -74,7 +77,7 @@ export function CancelVisit({
         method: "DELETE",
         json: { cancelledBy: by, reason: written },
       });
-      onCancelled(t("said.cancelled", { reference: appointment.reference, name }));
+      onCancelled(t("said.cancelled", { reference: appointment.reference, told: toldText(t, appointment, by, name) }));
     } catch (caught) {
       setFailure(t("cancel.unchanged", { why: sentence(caught instanceof Error ? caught.message : t("cancel.failed")) }));
       setBusy(false);
@@ -165,27 +168,33 @@ export function CancelVisit({
             <div className={`dialog-note${by === "PATIENT" && late ? " dialog-note-late" : " dialog-note-calm"}`}>
               {by === "PATIENT" && late ? <Alert size={15} /> : <Info size={15} />}
               <p>
-                {by === "CLINIC"
-                  ? t("cancel.byHospital")
-                  : late
-                    ? t("cancel.late", { hours: windowHours })
-                    : t("cancel.inTime", { hours: windowHours })}
+                {disrupted
+                  ? t("cancel.disrupted")
+                  : by === "CLINIC"
+                    ? t("cancel.byHospital")
+                    : late
+                      ? t("cancel.late", { hours: windowHours })
+                      : t("cancel.inTime", { hours: windowHours })}
               </p>
             </div>
           )}
 
           <div className="tell-box">
             <p className="tell-title">{t("cancel.tell")}</p>
-            <div className="tell-row">
-              <span className="activity-icon tone-blue" aria-hidden="true">
-                <Mail size={16} />
-              </span>
-              <span className="setting-text">
-                <span className="timeline-title">{t("cancel.email")}</span>
-                <span className="timeline-sub">{t("cancel.emailBody")}</span>
-              </span>
-              <span className="chip chip-booked">{t("cancel.always")}</span>
-            </div>
+            {appointment.patientHasEmail !== false || (by !== "PATIENT" && appointment.patientPhone) ? (
+              <div className="tell-row">
+                <span className="activity-icon tone-blue" aria-hidden="true">
+                  <Mail size={16} />
+                </span>
+                <span className="setting-text">
+                  <span className="timeline-title">{t(appointment.patientHasEmail !== false ? "cancel.email" : "cancel.text")}</span>
+                  <span className="timeline-sub">{t(appointment.patientHasEmail !== false ? "cancel.emailBody" : "cancel.textBody")}</span>
+                </span>
+                <span className="chip chip-booked">{t("cancel.always")}</span>
+              </div>
+            ) : (
+              <p className="timeline-sub">{toldText(t, appointment, by ?? "CLINIC", name)}</p>
+            )}
           </div>
 
           {failure && <Notice tone="error">{failure}</Notice>}

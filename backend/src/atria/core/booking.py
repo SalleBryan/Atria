@@ -288,9 +288,9 @@ def cancellation(
 
 
 def require_not_started(appointment: dict[str, object], *, now: dt.datetime, action: str) -> None:
-    """A patient changes a visit before it, not after missing it.
+    """A visit is changed before it, by its patient or by staff (ADR 0027).
 
-    Once a visit has started, whether they came is for the desk to record. A
+    Once it has started, whether they came is for the desk to record. A
     place in the queue is still theirs to give up until its arrival window has
     passed. One whose clinician went away has no time that could have started.
     """

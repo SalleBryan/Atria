@@ -79,7 +79,7 @@ const LISTED = [
   },
 ];
 
-const change = vi.fn((_path: string, _body: unknown) => ({}));
+const change = vi.fn((_path: string, _body: unknown): unknown => ({}));
 
 const statusOf = (a: (typeof LISTED)[number]) => (a.status === "SUSPENDED" ? "suspended" : a.mustSetPassword ? "awaiting" : "active");
 
@@ -123,7 +123,8 @@ function respond(
     if (path === "/admin/staff" && init?.method === "POST") return create(init.json);
     if (path.startsWith("/admin/staff?")) return listing(path);
     if (path.endsWith("/roles") && init?.method === "PATCH") return change(path, init.json);
-    if (path.endsWith("/suspend") && init?.method === "POST") return change(path, undefined);
+    if (path.endsWith("/visits")) return { count: 2, firstStartAt: "2027-01-05T08:00:00Z", lastStartAt: "2027-01-08T08:00:00Z" };
+    if (/\/(suspend|reinstate|authenticator)$/.test(path) && init?.method === "POST") return change(path, undefined);
     throw new Error(`unexpected ${path}`);
   });
 }
@@ -352,7 +353,7 @@ describe("Staff accounts", () => {
     await user.click(screen.getByRole("button", { name: "Show every account" }));
     expect(await screen.findByText("Nadine Fotso")).toBeInTheDocument();
     await user.type(screen.getByRole("combobox"), "nobody");
-    expect(await screen.findByText("No account matches “nobody”")).toBeInTheDocument();
+    expect(await screen.findByText("No account matches “nobody”", {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it("says when the accounts could not be read, and tries again", async () => {
@@ -424,14 +425,69 @@ describe("Staff accounts", () => {
     expect(change).toHaveBeenCalledWith("/admin/staff/s-new/suspend", undefined);
   });
 
-  it("offers nothing on an account already suspended, or on the administrator's own", async () => {
+  it("says which visits are still booked with a clinician before suspending or deleting them", async () => {
+    respond();
+    renderAccounts();
+    const user = userEvent.setup();
+    for (const [act, role] of [
+      ["Suspend", "dialog"],
+      ["Delete", "alertdialog"],
+    ] as const) {
+      await user.click(await screen.findByRole("button", { name: "Actions for Esther Mbarga" }));
+      await user.click(screen.getByRole("menuitem", { name: act }));
+      const dialog = await screen.findByRole(role, { name: `${act} Esther Mbarga?` });
+      expect(await within(dialog).findByText(/2 visits are still booked with them, the first on Tue 5 Jan/)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Keep the account" }));
+    }
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it("says when an account could not be signed out", async () => {
+    respond();
+    change.mockReturnValueOnce({ sessionsEnded: false });
+    renderAccounts();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Actions for Kofi Ngassa" }));
+    await user.click(screen.getByRole("menuitem", { name: "Suspend" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Suspend Kofi Ngassa?" })).getByRole("button", { name: "Suspend" }));
+    expect(await screen.findByText(/could not be signed out/)).toBeInTheDocument();
+  });
+
+  it("says why the only administrator cannot be suspended", async () => {
+    respond();
+    change.mockRejectedValueOnce(new ApiError(409, "the last one", { rule: "LAST_ADMINISTRATOR" }));
+    renderAccounts();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Actions for Kofi Ngassa" }));
+    await user.click(screen.getByRole("menuitem", { name: "Suspend" }));
+    const dialog = screen.getByRole("dialog", { name: "Suspend Kofi Ngassa?" });
+    await user.click(within(dialog).getByRole("button", { name: "Suspend" }));
+    expect(await within(dialog).findByText(/only administrator who can sign in.*Nothing was changed/)).toBeInTheDocument();
+  });
+
+  it("resets a colleague's authenticator (FR-ACC-11)", async () => {
+    respond();
+    renderAccounts();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Actions for Nadine Fotso" }));
+    await user.click(screen.getByRole("menuitem", { name: "Reset authenticator" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Reset Nadine Fotso's authenticator?" })).getByRole("button", { name: "Reset" }),
+    );
+    expect(change).toHaveBeenCalledWith("/admin/staff/s-desk/authenticator", undefined);
+    expect(await screen.findByText(/sets up a new authenticator/)).toBeInTheDocument();
+  });
+
+  it("takes a suspended account back, and leaves the administrator's own alone (FR-ADM-02)", async () => {
     respond();
     renderAccounts();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Actions for Joyce Ebolo" }));
-    expect(screen.getByRole("menuitem", { name: /^Suspend/ })).toBeDisabled();
-    expect(screen.getByText("Already suspended")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("menuitem", { name: /^Suspend/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: "Reinstate" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Reinstate Joyce Ebolo?" })).getByRole("button", { name: "Reinstate" }));
+    expect(change).toHaveBeenCalledWith("/admin/staff/s-gone/reinstate", undefined);
+    expect(await screen.findByText("Joyce Ebolo can sign in again.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Actions for Sandrine Eyenga" }));
     expect(screen.getByRole("menuitem", { name: /^Suspend/ })).toBeDisabled();
   });

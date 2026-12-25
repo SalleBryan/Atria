@@ -35,7 +35,7 @@
   "about": {
     "hospital": "Name, region, {{grid}} calendar step",
     "messages": "Reminder {{lead}} before visit",
-    "rules": "Visit wey dem miss, feedback, pikin dem",
+    "rules": "Visit wey dem miss, feedback",
     "rulesOn_one": "Booking get limit after {{count}} miss",
     "rulesOn_other": "Booking get limit after {{count}} miss",
     "queue": "Hold, late, invitation dem",
@@ -94,7 +94,7 @@
     "budgetHelp": "When di money finish, text go stop for dat day. Messages go show di ones wey no go, so di desk fit call.",
     "senders": "Who di message come from",
     "smsName": "SMS sender name",
-    "smsNameHint": "3 to 11 letter and number. Each network dey register am by itself.",
+    "smsNameHint": "3 to 11 letter and number. Only SMS service wey allow name go use am, after each network don register am.",
     "emailName": "Email sender name"
   },
   "rules": {
@@ -110,11 +110,7 @@
     "feedbackHelp": "We go ask patient how di visit be, after e finish.",
     "ratings": "Join rating with fee",
     "ratingsHelp": "If doctor rating fit change fee.",
-    "ratingsNever": "{{code}} region pack no allow am: rating no dey ever change fee.",
-    "minors": "Pikin dem",
-    "guardian": "Guardian consent",
-    "guardianHow": "Dem dey give am for desk, or for di guardian own account.",
-    "minorsAge": "Under 18"
+    "ratingsNever": "{{code}} region pack no allow am: rating no dey ever change fee."
   },
   "queue": {
     "levels": "Dis na default for every unit. Unit manager fit set dia own, and front desk fit change one session for di day.",
@@ -267,10 +263,17 @@
     "removed": "{{name}} don comot.",
     "removeTitle": "Delete {{name}}?",
     "removeBody": "Patient no go fit choose am again. Yu no fit undo am.",
-    "removeFirst": "Close dia session dem first. Unit wey get session no go delete.",
     "removeDo": "Delete unit",
     "setup": "Set up unit",
-    "setupBody": "See wetin unit still need before e fit take booking."
+    "setupBody": "See wetin unit still need before e fit take booking.",
+    "inUse": "Dis unit still dey work: {{what}}. Nothing delete.",
+    "holds": {
+      "staff": "staff dey work inside",
+      "types": "visit type dey inside",
+      "visits": "visit don book inside",
+      "sessions": "e get session"
+    },
+    "removeFirst": "Only empty unit fit delete: no staff, no visit type, no session, no visit wey book."
   },
   "unit": {
     "new": "Add unit",

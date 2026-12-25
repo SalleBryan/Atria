@@ -17,14 +17,15 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { type CountryCode, HOME_COUNTRY, normalisePhone, PACK } from "../auth/phone";
 import { Field, Notice, RippleButton } from "../components/controls";
-import { CheckMark, Close, Download, Key, Lock, Repeat, Star, User } from "../components/icons";
+import { CheckMark, Close, Download, Key, Lock, Repeat, Shield, Star, Undo, User } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { PhoneField } from "../components/PhoneField";
 import { SelectMenu } from "../components/Pickers";
 import { MATRIX, REQUIRED_ON_CREATE, type Role } from "../generated/permissions";
 import { downloadBatchStaffPdf, downloadSingleStaffPdf, type StaffCredential } from "../utils/credentialPdf";
 import { ROLE_LABEL, useStaffData } from "./data";
-import { Go, reasonOf, Secret, Sheet, useFocusInside, useTouched } from "./people";
+import { dayShort } from "../patient/homeText";
+import { accountRefusal, Go, reasonOf, Secret, Sheet, useFocusInside, useTouched } from "./people";
 import { type Professional, PROFESSIONAL, type ProfessionalField, ProfessionalFields, wrongProfessional } from "./ProfessionalFields";
 
 export type StaffRole = Exclude<Role, "PATIENT">;
@@ -566,14 +567,15 @@ function useSend(onDone: Done) {
   const { t } = useTranslation("people");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const send = async (path: string, init: { method: string; json?: unknown }, said: string) => {
+  /** `said` may read the reply, for a change that can be done only in part. */
+  const send = async <T,>(path: string, init: { method: string; json?: unknown }, said: string | ((reply: T) => string)) => {
     setBusy(true);
     setFailure(null);
     try {
-      await api(path, init);
-      onDone(said);
+      const reply = await api<T>(path, init);
+      onDone(typeof said === "string" ? said : said(reply));
     } catch (caught) {
-      setFailure(t("nothingChanged", { reason: reasonOf(caught, t("unknown")) }));
+      setFailure(t("nothingChanged", { reason: accountRefusal(t, caught) ?? reasonOf(caught, t("unknown")) }));
       setBusy(false);
     }
   };
@@ -632,11 +634,98 @@ export function ChangeRole({ account, name, onClose, onDone }: Acting) {
   );
 }
 
+/**
+ * The visits still booked with a clinician, said before their account stops
+ * (GET /admin/staff/{id}/visits): stopping it moves nobody. Nothing is said of
+ * an account no patient is booked with.
+ */
+export function VisitsAhead({ account }: { account: StaffListed }) {
+  const { t, i18n } = useTranslation("staffAccounts");
+  const clinician = account.roles.includes("CLINICIAN");
+  const [found, setFound] = useState<{ count: number; firstStartAt: string | null } | "loading" | "failed">("loading");
+  useEffect(() => {
+    if (!clinician) return;
+    let live = true;
+    api<{ count: number; firstStartAt: string | null }>(`/admin/staff/${encodeURIComponent(account.staffId)}/visits`)
+      .then((reply) => live && setFound(reply))
+      .catch(() => live && setFound("failed"));
+    return () => {
+      live = false;
+    };
+  }, [clinician, account.staffId]);
+  if (!clinician) return null;
+  if (found === "loading") return <Notice>{t("ahead.checking")}</Notice>;
+  if (found === "failed") return <Notice tone="error">{t("ahead.unknown")}</Notice>;
+  if (!found.count || !found.firstStartAt) return null;
+  const day = dayShort(found.firstStartAt, i18n.resolvedLanguage ?? i18n.language);
+  return <Notice>{t("ahead.count", { count: found.count, day })}</Notice>;
+}
+
+/** FR-ADM-02: a suspended account is taken back, as it was. */
+export function Reinstate({ account, name, onClose, onDone }: Acting) {
+  const { t } = useTranslation(["staffAccounts", "people"]);
+  const { busy, failure, send } = useSend(onDone);
+  return (
+    <SmallDialog
+      icon={Undo}
+      title={t("reinstate.title", { name })}
+      lede={t("reinstate.lede")}
+      busy={busy}
+      failure={failure}
+      onClose={onClose}
+    >
+      <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
+        {t("reinstate.keep")}
+      </button>
+      <DialogGo
+        text={t("act.reinstate")}
+        busyText={t("reinstate.busy")}
+        busy={busy}
+        onClick={() => void send(`/admin/staff/${account.staffId}/reinstate`, { method: "POST" }, t("said.reinstated", { name }))}
+      />
+    </SmallDialog>
+  );
+}
+
+/** FR-ACC-11: a colleague whose phone is lost sets up a new authenticator. */
+export function ResetAuthenticator({ account, name, onClose, onDone }: Acting) {
+  const { t } = useTranslation(["staffAccounts", "people"]);
+  const { busy, failure, send } = useSend(onDone);
+  return (
+    <SmallDialog
+      icon={Shield}
+      title={t("authenticator.title", { name })}
+      lede={t("authenticator.lede")}
+      busy={busy}
+      failure={failure}
+      onClose={onClose}
+    >
+      <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
+        {t("authenticator.keep")}
+      </button>
+      <DialogGo
+        text={t("authenticator.do")}
+        busyText={t("authenticator.busy")}
+        busy={busy}
+        onClick={() => void send(`/admin/staff/${account.staffId}/authenticator`, { method: "POST" }, t("said.authenticator", { name }))}
+      />
+    </SmallDialog>
+  );
+}
+
 export function Suspend({ account, name, onClose, onDone }: Acting) {
   const { t } = useTranslation(["staffAccounts", "people"]);
   const { busy, failure, send } = useSend(onDone);
   return (
-    <SmallDialog icon={Lock} title={t("suspend.title", { name })} lede={t("suspend.lede")} busy={busy} failure={failure} onClose={onClose}>
+    <SmallDialog
+      icon={Lock}
+      title={t("suspend.title", { name })}
+      lede={t("suspend.lede")}
+      busy={busy}
+      failure={failure}
+      onClose={onClose}
+      body={<VisitsAhead account={account} />}
+    >
       <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
         {t("suspend.keep")}
       </button>
@@ -645,7 +734,11 @@ export function Suspend({ account, name, onClose, onDone }: Acting) {
         text={t("act.suspend")}
         busyText={t("suspend.busy")}
         busy={busy}
-        onClick={() => void send(`/admin/staff/${account.staffId}/suspend`, { method: "POST" }, t("said.suspended", { name }))}
+        onClick={() =>
+          void send<{ sessionsEnded?: boolean }>(`/admin/staff/${account.staffId}/suspend`, { method: "POST" }, (reply) =>
+            t(reply.sessionsEnded === false ? "said.stillIn" : "said.suspended", { name }),
+          )
+        }
       />
     </SmallDialog>
   );

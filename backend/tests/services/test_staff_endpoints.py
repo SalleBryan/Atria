@@ -10,6 +10,7 @@ rollback are exercised rather than mocked away.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 
 import boto3
@@ -48,6 +49,11 @@ def wired(monkeypatch, repository, pool):
     """Point the service at the moto table and the moto pool."""
     monkeypatch.setattr(service, "USER_POOL_ID", pool)
     monkeypatch.setattr(service, "_people", People(repository))
+    for tenant in (TENANT, "t-other"):
+        repository.put(
+            keys.clinic(tenant, CLINIC),
+            {"type": "CLINIC", "tenantId": tenant, "clinicId": CLINIC, "name": "Medical Unit"},
+        )
     return repository
 
 
@@ -213,7 +219,8 @@ class TestSuspend:
         assert result["statusCode"] == 200
         suspended = body_of(result)
         assert suspended["status"] == "SUSPENDED"
-        assert "revoked" in str(suspended["note"]).lower()
+        assert suspended["sessionsEnded"] is True
+        assert suspended["visitsAhead"] == 0
 
     def test_a_suspended_account_no_longer_resolves_to_its_roles(self, wired, pool):
         created = body_of(service.handler(admin_event("POST", "/admin/staff", BODY), None))
@@ -232,6 +239,192 @@ class TestSuspend:
         event = admin_event("POST", "/admin/staff/{id}/suspend", id=str(created["staffId"]))
         event["requestContext"]["authorizer"]["roles"] = "CLINIC_MANAGER"
         assert service.handler(event, None)["statusCode"] == 403
+
+
+def make(body=None, **overrides) -> str:
+    made = service.handler(
+        admin_event("POST", "/admin/staff", {**(body or BODY), **overrides}), None
+    )
+    assert made["statusCode"] == 201, made["body"]
+    return str(body_of(made)["staffId"])
+
+
+def act(staff_id: str, what: str, *, as_staff: str = "s-admin", body: object = None):
+    method = "PATCH" if what == "roles" else "GET" if what == "visits" else "POST"
+    event = admin_event(method, f"/admin/staff/{{id}}/{what}", body, id=staff_id)
+    event["requestContext"]["authorizer"]["staffId"] = as_staff
+    return service.handler(event, None)
+
+
+ADMIN_BODY = {
+    "givenName": "Paul",
+    "familyName": "Etoga",
+    "phoneE164": "+237600000002",
+    "email": "paul@example.com",
+    "roles": ["TENANT_ADMIN"],
+}
+DOCTOR_BODY = {
+    **BODY,
+    "phoneE164": "+237600000009",
+    "roles": ["CLINICIAN"],
+    "specialty": "Cardiology",
+    "registrationYear": 2010,
+    "ordreNumber": "4821",
+    "languages": ["fr"],
+}
+
+
+class TestReinstating:
+    """FR-ADM-02: an account is suspended, and can be taken back."""
+
+    def test_an_account_comes_back_as_it_was(self, wired):
+        staff_id = make()
+        People(wired).activate(tenant_id=TENANT, staff_id=staff_id)
+        act(staff_id, "suspend")
+        back = act(staff_id, "reinstate")
+        assert (back["statusCode"], body_of(back)["status"]) == (200, "ACTIVE")
+
+    def test_one_that_never_signed_in_still_must(self, wired):
+        staff_id = make()
+        act(staff_id, "suspend")
+        assert body_of(act(staff_id, "reinstate"))["status"] == "INVITED"
+
+    def test_only_a_suspended_account_is_reinstated(self, wired):
+        assert act(make(), "reinstate")["statusCode"] == 409
+
+    def test_an_account_is_suspended_once(self, wired):
+        staff_id = make()
+        act(staff_id, "suspend")
+        assert act(staff_id, "suspend")["statusCode"] == 409
+
+    def test_a_clinician_returns_to_the_directory(self, wired):
+        staff_id = make(DOCTOR_BODY)
+        people = People(wired)
+        act(staff_id, "suspend")
+        assert people.clinicians(TENANT) == []
+        act(staff_id, "reinstate")
+        assert [c["clinicianProfileId"] for c in people.clinicians(TENANT)] == [staff_id]
+
+
+class TestSomebodyIsLeftToRunTheHospital:
+    def test_nobody_suspends_or_changes_their_own_account(self, wired):
+        mine = make(ADMIN_BODY)
+        for what, body in (
+            ("suspend", None),
+            ("authenticator", None),
+            ("roles", {"roles": ["RECEPTIONIST"]}),
+        ):
+            refused = act(mine, what, as_staff=mine, body=body)
+            assert (refused["statusCode"], body_of(refused)["detail"]["rule"]) == (
+                409,
+                "OWN_ACCOUNT",
+            )
+
+    def test_two_administrators_cannot_remove_each_other(self, wired):
+        people = People(wired)
+        first = make(ADMIN_BODY)
+        second = make(ADMIN_BODY, phoneE164="+237600000003", email="rose@example.com")
+        for staff_id in (first, second):
+            people.activate(tenant_id=TENANT, staff_id=staff_id)
+        assert act(second, "suspend", as_staff=first)["statusCode"] == 200
+        # The second still holds a token for up to an hour, and may not use it.
+        assert act(first, "suspend", as_staff=second)["statusCode"] == 403
+
+    def test_the_last_working_administrator_stays(self, wired):
+        people = People(wired)
+        only = make(ADMIN_BODY)
+        people.activate(tenant_id=TENANT, staff_id=only)
+        # Invited, so never signed in: not somebody who can run the hospital yet.
+        make(ADMIN_BODY, phoneE164="+237600000003", email="rose@example.com")
+        refused = act(only, "suspend")
+        assert (refused["statusCode"], body_of(refused)["detail"]["rule"]) == (
+            409,
+            "LAST_ADMINISTRATOR",
+        )
+
+
+class TestARoleAnAccountCanCarry:
+    def test_a_receptionist_without_a_registration_is_not_made_a_clinician(self, wired):
+        refused = act(make(), "roles", body={"roles": ["CLINICIAN"]})
+        assert refused["statusCode"] == 400
+        assert "specialty" in body_of(refused)["detail"]["missing"]
+
+    def test_an_administrator_needs_an_email(self, wired):
+        refused = act(make(), "roles", body={"roles": ["TENANT_ADMIN"]})
+        assert body_of(refused)["detail"]["missing"] == ["email"]
+
+    def test_a_unit_that_does_not_exist_is_refused(self, wired):
+        made = service.handler(
+            admin_event("POST", "/admin/staff", {**BODY, "clinicId": "c-nowhere"}), None
+        )
+        assert made["statusCode"] == 404
+
+    def test_a_clinician_given_another_role_leaves_the_directory(self, wired):
+        staff_id = make(DOCTOR_BODY)
+        assert act(staff_id, "roles", body={"roles": ["CLINIC_MANAGER"]})["statusCode"] == 200
+        assert People(wired).clinicians(TENANT) == []
+
+
+class TestVisitsAhead:
+    def visit(self, repository, staff_id: str, days: int, state: str = "BOOKED") -> None:
+        at = dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=days)
+        repository.put(
+            keys.appointment(TENANT, f"a-{days}"),
+            {
+                "type": "APPOINTMENT",
+                "appointmentId": f"a-{days}",
+                "tenantId": TENANT,
+                "clinicianProfileId": staff_id,
+                "clinicId": CLINIC,
+                "startAt": at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "state": state,
+            },
+        )
+
+    def test_the_administrator_is_told_who_is_left_waiting(self, wired):
+        staff_id = make(DOCTOR_BODY)
+        self.visit(wired, staff_id, -2)
+        self.visit(wired, staff_id, 3)
+        self.visit(wired, staff_id, 9, "CONFIRMED")
+        self.visit(wired, staff_id, 12, "CANCELLED")
+        ahead = body_of(act(staff_id, "visits"))
+        assert ahead["count"] == 2
+        assert ahead["firstStartAt"] < ahead["lastStartAt"]
+        assert body_of(act(staff_id, "suspend"))["visitsAhead"] == 2
+
+
+class TestTheAuthenticator:
+    """FR-ACC-11: a way back from a lost phone."""
+
+    def test_the_next_sign_in_sets_up_a_new_one(self, wired, monkeypatch):
+        asked: dict[str, object] = {}
+        client = service.cognito()
+
+        class Pool:
+            def __getattr__(self, name: str) -> object:
+                if name == "admin_set_user_mfa_preference":
+                    return lambda **kw: asked.update(kw)
+                return getattr(client, name)
+
+        monkeypatch.setattr(service, "cognito", Pool)
+        done = act(make(ADMIN_BODY), "authenticator")
+        assert (done["statusCode"], body_of(done)["sessionsEnded"]) == (200, True)
+        assert asked["SoftwareTokenMfaSettings"] == {"Enabled": False, "PreferredMfa": False}
+
+    def test_a_suspended_account_comes_back_first(self, wired):
+        staff_id = make()
+        act(staff_id, "suspend")
+        assert act(staff_id, "authenticator")["statusCode"] == 409
+
+
+class TestAChangedMobile:
+    def test_a_new_password_finds_the_sign_in_by_its_fixed_identifier(self, wired):
+        staff_id = make()
+        people = People(wired)
+        person_id = people.staff(TENANT, staff_id)["personId"]
+        person = people.person_record(person_id)
+        wired.put(keys.person(person_id), {**person, "phoneE164": "+237600000077"})
+        assert act(staff_id, "temporary-password")["statusCode"] == 200
 
 
 class TestTemporaryPassword:
@@ -418,6 +611,10 @@ class TestListingAccounts:
         assert body_of(self.listing({"q": "front desk"}))["count"] == 2
 
     def test_filters_narrow_by_role_clinic_and_status(self, wired):
+        wired.put(
+            keys.clinic(TENANT, "c-other"),
+            {"type": "CLINIC", "tenantId": TENANT, "clinicId": "c-other", "name": "Eye Unit"},
+        )
         self.create(phoneE164="+12025550171")
         manager = self.create(
             givenName="Rodrigue",

@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from atria_spec import roles as spec
 
-from atria.core.errors import Invalid
+from atria.core.errors import Conflict, Invalid
 
 # Roles a staff account may carry. PATIENT is held through a patient profile,
 # never through a staff membership (ADR 0010).
@@ -191,6 +191,50 @@ def validate_roles_change(body: dict[str, object]) -> tuple[str, ...]:
     if len(set(roles)) != len(roles):
         raise Invalid("a role is listed twice")
     return roles
+
+
+def require_carriable(roles: tuple[str, ...], held: dict[str, object]) -> None:
+    """The account holds everything its new roles ask for, as at creation.
+
+    `held` is what the records already say, by the names the creation form
+    uses. A clinician without a specialty or an Order registration would be on
+    no directory, and an administrator without an email could never sign in
+    (FR-ACC-04, FR-ACC-18).
+    """
+    missing = [name for name in required_fields(roles) if not held.get(name)]
+    if missing:
+        raise Invalid(
+            "this account cannot carry that role: required fields are missing",
+            detail={"missing": missing, "roles": list(roles), "rule": "ROLE_NEEDS_MORE"},
+        )
+
+
+def require_another_administrator(
+    accounts: list[dict[str, object]], *, staff_id: str, keeps: bool = False
+) -> None:
+    """Refuse a change that would leave the hospital with no working administrator.
+
+    `accounts` are the tenant's memberships; `keeps` says the account stays an
+    active administrator after the change. An invited administrator has never
+    signed in, so it does not count.
+    """
+
+    def works(account: dict[str, object]) -> bool:
+        roles = account.get("roles")
+        return (
+            account.get("status") == "ACTIVE"
+            and isinstance(roles, list | tuple)
+            and "TENANT_ADMIN" in roles
+        )
+
+    working = {str(a.get("staffMembershipId")) for a in accounts if works(a)}
+    if keeps or staff_id not in working:
+        return
+    if not working - {staff_id}:
+        raise Conflict(
+            "the hospital would have no administrator",
+            detail={"rule": "LAST_ADMINISTRATOR"},
+        )
 
 
 # What an administrator may correct on a clinician after creation. The name,

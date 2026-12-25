@@ -270,6 +270,22 @@ class TestUnits:
         assert result["statusCode"] == 400
 
 
+class TestRemovingAUnit:
+    def remove(self, unit: str = DOUALA):
+        return call("DELETE", "/admin/clinics/{id}", path={"id": unit})
+
+    def test_an_empty_unit_goes(self, configured):
+        made = body_of(call("POST", "/admin/clinics", body={"name": "Eye Unit"}))
+        assert self.remove(made["clinicId"])["statusCode"] in (200, 204)
+
+    def test_a_unit_people_work_or_book_in_stays(self, configured):
+        refused = self.remove()
+        assert refused["statusCode"] == 409
+        detail = json.loads(refused["body"])["detail"]
+        assert detail["rule"] == "UNIT_IN_USE"
+        assert "staff" in detail["holds"]
+
+
 TYPE = {
     "name": "Antenatal visit",
     "serviceLine": "SPECIALIST",

@@ -20,6 +20,7 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import io
+import json
 from typing import Any
 
 from atria.core import permissions, schedule
@@ -52,6 +53,7 @@ EXPORT_COLUMNS = (
     "Unit ID",
     "Patient IDs",
     "Reason",
+    "Before and after",
     "Flags",
     "IP address",
     "Device",
@@ -90,6 +92,17 @@ ACTION_LABEL = {
     "queue.read": "Viewed the queue",
     "queue.ticket": "Gave a queue place",
     "queue.call_next": "Called the next patient",
+    "queue.ticket_read": "Opened a queue place",
+    "queue.invite": "Invited patients to come early",
+    "queue.policy_unit": "Changed a unit's queue rules",
+    "queue.policy_session": "Changed a session's queue rules",
+    "appointment.urgent": "Marked a patient urgent",
+    "appointment.invite_reply": "Recorded an invitation's answer",
+    "message.log": "Read the message log",
+    "payment.read": "Checked a payment",
+    "payment.start": "Asked for a payment",
+    "patient.delete": "Deleted a patient account",
+    "patient.restore": "Restored a patient account",
     "request.inbox": "Viewed procedure requests",
     "schedule.day": "Viewed a unit's day",
     "schedule.calendar": "Viewed a calendar",
@@ -98,6 +111,7 @@ ACTION_LABEL = {
     "availability.give_back": "Gave back time off",
     "session.publish": "Published a session",
     "session.close": "Closed a session",
+    "session.doctors": "Changed a session's doctors",
     "settings.tenant": "Changed hospital settings",
     "settings.unit": "Changed a unit",
     "settings.unit_create": "Added a unit",
@@ -110,6 +124,10 @@ ACTION_LABEL = {
     "staff.create": "Created a staff account",
     "staff.update_roles": "Changed a role",
     "staff.suspend": "Suspended an account",
+    "staff.reinstate": "Reinstated an account",
+    "staff.delete": "Deleted a staff account",
+    "staff.restore": "Restored a staff account",
+    "staff.reset_authenticator": "Reset an authenticator",
     "staff.priority_allowance": "Changed a priority allowance",
     "staff.reset_password": "Issued a temporary password",
     "staff.update_profile": "Corrected clinician details",
@@ -124,6 +142,7 @@ SUBJECT_LABEL = {
     "CLINICIAN": "Clinician",
     "FEE_BAND": "Fee",
     "INTAKE_FORM": "Intake form",
+    "MESSAGES": "Message log",
     "PATIENT": "Patient record",
     "REGISTER": "Patient register",
     "SESSION": "Queue session",
@@ -135,6 +154,17 @@ SUBJECT_LABEL = {
 def _when(instant: object) -> str:
     """2026-10-07T14:09:31Z as 2026-10-07 14:09:31: a spreadsheet reads it as a time."""
     return str(instant or "").replace("T", " ").rstrip("Z")
+
+
+def _value(value: object) -> str:
+    """One recorded value, in words a spreadsheet can hold."""
+    if value is None or value == "":
+        return "nothing"
+    if isinstance(value, list | tuple):
+        return ", ".join(_value(v) for v in value) or "nothing"
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    return str(value)
 
 
 def log() -> AuditLog:
@@ -167,8 +197,17 @@ def in_scope(principal: Principal, entries: list[Item]) -> list[Item]:
     return []
 
 
-def matches(entry: Item, *, actor: str | None, action: str | None, kind: str | None = None) -> bool:
+def matches(
+    entry: Item,
+    *,
+    actor: str | None,
+    action: str | None,
+    kind: str | None = None,
+    role: str | None = None,
+) -> bool:
     if kind and entry.get("kind") != kind:
+        return False
+    if role and entry.get("actorRole") != role:
         return False
     if actor and actor not in (entry.get("actorPersonId"), entry.get("actorStaffId")):
         return False
@@ -201,7 +240,10 @@ def selected(principal: Principal, event: dict[str, Any]) -> tuple[dict[str, Any
     kind = (requests.query_parameter(event, "kind") or "").upper() or None
     if kind not in (None, READ, WRITE):
         raise Invalid("unknown value for kind", detail={"allowed": [READ, WRITE]})
-    chosen = [e for e in reachable if matches(e, actor=actor, action=action, kind=kind)]
+    role = (requests.query_parameter(event, "role") or "").upper() or None
+    if role is not None and role not in ROLE_LABEL:
+        raise Invalid("unknown value for role", detail={"allowed": list(ROLE_LABEL)})
+    chosen = [e for e in reachable if matches(e, actor=actor, action=action, kind=kind, role=role)]
     return {
         "from": first.isoformat(),
         "to": last.isoformat(),
@@ -224,6 +266,8 @@ def entry_view(entry: Item, named: dict[str, str]) -> dict[str, Any]:
         "clinicId": entry.get("clinicId"),
         "patientCount": len(entry.get("patientProfileIds") or []),
         "reason": entry.get("reason"),
+        # What a role, a fee or a setting was, and what it became.
+        "changes": list(entry.get("changes") or []),
         "flags": list(entry.get("flags") or []),
         "source": {"ip": (entry.get("source") or {}).get("ip", "")},
     }
@@ -289,6 +333,10 @@ def export(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
                 e.get("clinicId") or "",
                 " ".join(e.get("patientProfileIds") or []),
                 e.get("reason") or "",
+                "; ".join(
+                    f"{c.get('field')}: {_value(c.get('before'))} to {_value(c.get('after'))}"
+                    for c in e.get("changes") or []
+                ),
                 " ".join(e.get("flags") or []),
                 source.get("ip", ""),
                 source.get("userAgent", ""),
@@ -308,6 +356,8 @@ def export(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
 
 # FR-STF-13: what the weekly list is made of.
 CHANGES = ("appointment.cancel", "appointment.reschedule")
+# Time off that took patients' times away: one entry, however many it touched.
+DISRUPTS = "availability.time_off"
 
 
 def weekly_changes(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
@@ -330,7 +380,11 @@ def weekly_changes(principal: Principal, event: dict[str, Any]) -> dict[str, Any
             for e in in_scope(
                 principal, store.entries(principal.tenant_id, monday, min(sunday, today))
             )
-            if e.get("action") in CHANGES and e.get("kind") == WRITE
+            if e.get("kind") == WRITE
+            and (
+                e.get("action") in CHANGES
+                or (e.get("action") == DISRUPTS and e.get("patientProfileIds"))
+            )
         ]
         if monday <= today
         else []
@@ -349,18 +403,26 @@ def weekly_changes(principal: Principal, event: dict[str, Any]) -> dict[str, Any
                 "actorRole": e.get("actorRole"),
                 "cancellations": 0,
                 "reschedules": 0,
+                "disrupted": 0,
                 "flagged": 0,
                 "changes": [],
             },
         )
-        group["cancellations" if e.get("action") == "appointment.cancel" else "reschedules"] += 1
+        touched = len(e.get("patientProfileIds") or [])
+        if e.get("action") == DISRUPTS:
+            group["disrupted"] += touched
+        else:
+            group[
+                "cancellations" if e.get("action") == "appointment.cancel" else "reschedules"
+            ] += 1
         group["flagged"] += 1 if e.get("flags") else 0
         group["changes"].append(
             {
                 "auditEntryId": e.get("auditEntryId"),
                 "occurredAt": e.get("occurredAt"),
                 "action": e.get("action"),
-                "appointmentId": e.get("subjectId"),
+                "appointmentId": None if e.get("action") == DISRUPTS else e.get("subjectId"),
+                "patients": touched,
                 "reason": e.get("reason"),
                 "flags": list(e.get("flags") or []),
             }
@@ -369,7 +431,7 @@ def weekly_changes(principal: Principal, event: dict[str, Any]) -> dict[str, Any
         groups.values(),
         key=lambda g: (
             -int(g["flagged"]),
-            -(int(g["cancellations"]) + int(g["reschedules"])),
+            -(int(g["cancellations"]) + int(g["reschedules"]) + int(g["disrupted"])),
             g["actorName"],
         ),
     )
@@ -379,7 +441,10 @@ def weekly_changes(principal: Principal, event: dict[str, Any]) -> dict[str, Any
         "week": monday.isoformat(),
         "to": sunday.isoformat(),
         "actors": ordered,
-        "total": len(entries),
+        # Visits, not entries: one stretch of time off may take several.
+        "total": sum(
+            int(g["cancellations"]) + int(g["reschedules"]) + int(g["disrupted"]) for g in ordered
+        ),
         "flagged": sum(1 for e in entries if e.get("flags")),
     }
 

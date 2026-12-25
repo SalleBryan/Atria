@@ -22,9 +22,29 @@ export interface AuditEntry {
   clinicId: string | null;
   patientCount: number;
   reason: string | null;
+  /** What a role, a fee or a setting was, and what it became (FR-ACC-18). */
+  changes?: Change[];
   flags: string[];
   source: { ip: string };
 }
+export interface Change {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
+/** A recorded value short enough to read in a sentence; null for anything built of parts, which the export holds. */
+export function plain(value: unknown): string | number | boolean | null {
+  if (value === null || value === undefined || value === "") return "";
+  if (Array.isArray(value)) return value.every((v) => typeof v === "string") ? value.join(", ") : null;
+  return typeof value === "object" ? null : (value as string | number | boolean);
+}
+
+/** A field's name in words when the translations have none: queueHoldMinutes reads as queue hold minutes. */
+export const fieldWords = (field: string) => {
+  const words = field.replace(/([A-Z])/g, " $1").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /** Entries by day, in the order they came: the newest day first. */
 export function byDay(entries: readonly AuditEntry[]): { day: string; entries: AuditEntry[] }[] {

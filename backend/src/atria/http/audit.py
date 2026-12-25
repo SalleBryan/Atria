@@ -1,8 +1,8 @@
 """Recording staff access to patient data, in one place for every route.
 
 The API wrapper (handler.api) calls `after` with each successful response.
-Which requests are recorded is decided by the ROUTES table below rather than
-by each service remembering to, because a route that forgot would be a gap in
+Which requests are recorded is decided by the ROUTES table (core.audited)
+rather than by each service remembering to, because a route that forgot would be a gap in
 a legal record that nobody would notice (FR-PRV-06).
 
 What is recorded:
@@ -27,18 +27,23 @@ moments ago, showing nobody new, is not written again (VIEWING_GAP). The
 server decides this from what it has recorded, never from the request, so a
 client cannot ask for a read to go unrecorded.
 
-A service adds what only it knows, such as a flag, through `note`.
+A service adds what only it knows: a flag through `note`, a patient the reply
+does not name through `about`, and what a setting or a role was before and is
+now through `changed`.
+
+Every route is either in ROUTES or, with its reason, in UNRECORDED, and a test
+holds the two against the API's own list, so a new route cannot be forgotten.
 """
 
 from __future__ import annotations
 
 import contextvars
 import json
-from dataclasses import dataclass
 from typing import Any
 
 from aws_lambda_powertools import Logger
 
+from atria.core.audited import READ, ROUTES, Route
 from atria.core.principal import Principal
 from atria.data import audit as store
 from atria.data.repository import Repository
@@ -53,151 +58,15 @@ MAX_AGENT = 200
 ROLE_ORDER = ("TENANT_ADMIN", "CLINIC_MANAGER", "CLINICIAN", "RECEPTIONIST")
 
 
-@dataclass(frozen=True, slots=True)
-class Route:
-    action: str
-    kind: str
-    subject_type: str
-    subject_param: str | None = None
-    """The path parameter naming the subject; None when the response names it."""
-    subject_field: str | None = None
-    """The response field naming the subject, for a create."""
-    patient_data: bool = True
-    """Recorded only when patients other than the actor are on it."""
-    refreshes: bool = False
-    """Read by a screen that refreshes itself: recorded once per viewing."""
-
-
-READ, WRITE = store.READ, store.WRITE
-
-VISIT_ACTIONS = (
-    "reschedule",
-    "confirm",
-    "arrive",
-    "start",
-    "complete",
-    "no-show",
-    "urgent",
-    "invite-reply",
-)
-
-ROUTES: dict[tuple[str, str], Route] = {
-    ("GET", "/appointments/{id}"): Route("appointment.read", READ, "APPOINTMENT", "id"),
-    ("DELETE", "/appointments/{id}"): Route("appointment.cancel", WRITE, "APPOINTMENT", "id"),
-    ("POST", "/appointments"): Route(
-        "appointment.create", WRITE, "APPOINTMENT", subject_field="appointmentId"
-    ),
-    **{
-        ("POST", f"/appointments/{{id}}/{name}"): Route(
-            f"appointment.{name.replace('-', '_')}", WRITE, "APPOINTMENT", "id"
-        )
-        for name in VISIT_ACTIONS
-    },
-    # Care context (FR-PRV-10): a clinician reading a patient's answers is a
-    # read of patient data like any other, and recorded as one.
-    ("GET", "/appointments/{id}/care-context"): Route(
-        "care_context.read", READ, "APPOINTMENT", "id"
-    ),
-    ("PUT", "/appointments/{id}/care-context"): Route(
-        "care_context.write", WRITE, "APPOINTMENT", "id"
-    ),
-    ("GET", "/appointments/{id}/ticket"): Route(
-        "queue.ticket_read", READ, "APPOINTMENT", "id", refreshes=True
-    ),
-    ("GET", "/sessions/{id}/queue"): Route("queue.read", READ, "SESSION", "id", refreshes=True),
-    ("POST", "/sessions/{id}/tickets"): Route("queue.ticket", WRITE, "SESSION", "id"),
-    ("POST", "/sessions/{id}/next"): Route("queue.call_next", WRITE, "SESSION", "id"),
-    ("POST", "/sessions/{id}/invites"): Route("queue.invite", WRITE, "SESSION", "id"),
-    ("POST", "/clinics/{id}/sessions"): Route(
-        "session.publish", WRITE, "CLINIC", "id", patient_data=False
-    ),
-    ("PATCH", "/clinics/{id}/queue-policy"): Route(
-        "queue.policy_unit", WRITE, "CLINIC", "id", patient_data=False
-    ),
-    ("PATCH", "/sessions/{id}/policy"): Route(
-        "queue.policy_session", WRITE, "SESSION", "id", patient_data=False
-    ),
-    ("POST", "/sessions/{id}/close"): Route(
-        "session.close", WRITE, "SESSION", "id", patient_data=False
-    ),
-    ("GET", "/patients"): Route("patient.search", READ, "REGISTER"),
-    ("GET", "/patients/{id}"): Route("patient.read", READ, "PATIENT", "id"),
-    ("POST", "/patients"): Route(
-        "patient.create", WRITE, "PATIENT", subject_field="patientProfileId"
-    ),
-    ("GET", "/clinicians/{id}/calendar"): Route("schedule.calendar", READ, "CLINICIAN", "id"),
-    ("GET", "/clinics/{id}/day"): Route("schedule.day", READ, "CLINIC", "id"),
-    ("PUT", "/clinicians/{id}/hours"): Route(
-        "availability.hours", WRITE, "CLINICIAN", "id", patient_data=False
-    ),
-    ("POST", "/clinicians/{id}/time-off"): Route(
-        "availability.time_off", WRITE, "CLINICIAN", "id", patient_data=False
-    ),
-    ("DELETE", "/clinicians/{id}/time-off/{groupId}"): Route(
-        "availability.give_back", WRITE, "CLINICIAN", "id", patient_data=False
-    ),
-    ("POST", "/admin/staff"): Route(
-        "staff.create", WRITE, "STAFF", subject_field="staffId", patient_data=False
-    ),
-    ("PATCH", "/admin/staff/{id}/roles"): Route(
-        "staff.update_roles", WRITE, "STAFF", "id", patient_data=False
-    ),
-    ("PUT", "/admin/staff/{id}/priority-allowance"): Route(
-        "staff.priority_allowance", WRITE, "STAFF", "id", patient_data=False
-    ),
-    ("POST", "/admin/staff/{id}/suspend"): Route(
-        "staff.suspend", WRITE, "STAFF", "id", patient_data=False
-    ),
-    ("GET", "/admin/staff/{id}/clinician"): Route(
-        "staff.update_profile", READ, "STAFF", "id", patient_data=False
-    ),
-    ("PATCH", "/admin/staff/{id}/clinician"): Route(
-        "staff.update_profile", WRITE, "STAFF", "id", patient_data=False
-    ),
-    ("POST", "/admin/staff/{id}/temporary-password"): Route(
-        "staff.reset_password", WRITE, "STAFF", "id", patient_data=False
-    ),
-    ("PATCH", "/admin/settings"): Route("settings.tenant", WRITE, "TENANT", patient_data=False),
-    ("POST", "/admin/clinics"): Route(
-        "settings.unit_create", WRITE, "CLINIC", subject_field="clinicId", patient_data=False
-    ),
-    ("PATCH", "/admin/clinics/{id}"): Route(
-        "settings.unit", WRITE, "CLINIC", "id", patient_data=False
-    ),
-    ("DELETE", "/admin/clinics/{id}"): Route(
-        "settings.unit_delete", WRITE, "CLINIC", "id", patient_data=False
-    ),
-    ("POST", "/admin/appointment-types"): Route(
-        "settings.type_create",
-        WRITE,
-        "APPOINTMENT_TYPE",
-        subject_field="appointmentTypeId",
-        patient_data=False,
-    ),
-    ("POST", "/admin/intake-forms"): Route(
-        "settings.form_create",
-        WRITE,
-        "INTAKE_FORM",
-        subject_field="intakeFormId",
-        patient_data=False,
-    ),
-    ("PUT", "/admin/intake-forms/{id}"): Route(
-        "settings.form_change", WRITE, "INTAKE_FORM", "id", patient_data=False
-    ),
-    ("PATCH", "/admin/appointment-types/{id}"): Route(
-        "settings.type_change", WRITE, "APPOINTMENT_TYPE", "id", patient_data=False
-    ),
-    ("PUT", "/admin/fee-bands/{id}"): Route(
-        "settings.fee_band", WRITE, "FEE_BAND", "id", patient_data=False
-    ),
-    ("GET", "/audit/export"): Route("audit.export", READ, "AUDIT_LOG", patient_data=False),
-}
-
 # Response fields that carry appointments, each naming its patient.
-LIST_FIELDS = ("appointments", "disrupted", "results")
+LIST_FIELDS = ("appointments", "disrupted", "results", "messages")
 
 _log: store.AuditLog | None = None
 _flags: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar("audit_flags", default=())
+_about: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar("audit_about", default=())
+_changes: contextvars.ContextVar[tuple[dict[str, Any], ...]] = contextvars.ContextVar(
+    "audit_changes", default=()
+)
 
 
 def audit_log() -> store.AuditLog:
@@ -218,9 +87,28 @@ def note(*flags: str) -> None:
     _flags.set(tuple(dict.fromkeys((*_flags.get(), *flags))))
 
 
+def about(*patient_profile_ids: str) -> None:
+    """Name the patients this request touched, where its reply does not."""
+    _about.set(tuple(dict.fromkeys((*_about.get(), *(p for p in patient_profile_ids if p)))))
+
+
+def changed(field: str, before: Any, after: Any) -> None:
+    """Record what one field was and what it is now, when it did change."""
+    if before != after:
+        _changes.set((*_changes.get(), {"field": field, "before": before, "after": after}))
+
+
+def compared(before: dict[str, Any], after: dict[str, Any]) -> None:
+    """Record every field that differs between a record as it was and as it is."""
+    for field in after:
+        changed(field, before.get(field), after.get(field))
+
+
 def begin() -> None:
     """Forget the last invocation's notes. A warm container runs many."""
     _flags.set(())
+    _about.set(())
+    _changes.set(())
 
 
 def route_for(event: dict[str, Any]) -> Route | None:
@@ -246,8 +134,14 @@ def patients_in(body: Any) -> list[str]:
         found.append(str(body["patientProfileId"]))
     for field in LIST_FIELDS:
         for item in body.get(field) or []:
-            if isinstance(item, dict) and item.get("patientProfileId"):
-                found.append(str(item["patientProfileId"]))
+            if not isinstance(item, dict):
+                continue
+            # A message names its patient through the visit it is about.
+            named = item.get("patientProfileId") or (item.get("visit") or {}).get(
+                "patientProfileId"
+            )
+            if named:
+                found.append(str(named))
     return list(dict.fromkeys(found))
 
 
@@ -307,7 +201,11 @@ def entry_for(event: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]
     except (TypeError, json.JSONDecodeError):
         body = None
 
-    patients = [p for p in patients_in(body) if p != principal.patient_profile_id]
+    patients = [
+        p
+        for p in dict.fromkeys((*patients_in(body), *_about.get()))
+        if p != principal.patient_profile_id
+    ]
     if route.patient_data and not patients:
         # Nobody else's data was on it: an empty day, or the actor's own visit.
         return None
@@ -336,6 +234,7 @@ def entry_for(event: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]
         flags=list(_flags.get()),
         source=source_of(event),
         status=status,
+        changes=list(_changes.get()),
     )
 
 

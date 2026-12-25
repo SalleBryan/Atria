@@ -30,6 +30,8 @@ ARCHITECTURE = lambda_.Architecture.X86_64
 
 # The partitions audit entries live in (atria.data.keys.audit_entry).
 AUDIT_PARTITIONS = "TENANT#*#AUDIT#*"
+# Where a screen that refreshes itself is remembered, so one viewing is one entry.
+VIEWING_PARTITIONS = "TENANT#*#VIEWING#*"
 
 
 class PlatformStack(Stack):
@@ -144,12 +146,14 @@ def grant_table_write(table: dynamodb.ITable, function: lambda_.IFunction) -> No
 
 
 def grant_audit_write(table: dynamodb.ITable, function: lambda_.IFunction) -> None:
-    """Let a read only function add audit entries, and write nothing else."""
+    """Let a read only function add audit entries and note a viewing, and write nothing else."""
     function.add_to_role_policy(
         iam.PolicyStatement(
             actions=["dynamodb:PutItem"],
             resources=[table.table_arn],
-            conditions={"ForAllValues:StringLike": {"dynamodb:LeadingKeys": [AUDIT_PARTITIONS]}},
+            conditions={
+                "ForAllValues:StringLike": {"dynamodb:LeadingKeys": [AUDIT_PARTITIONS, VIEWING_PARTITIONS]}
+            },
         )
     )
 

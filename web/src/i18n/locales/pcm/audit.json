@@ -102,11 +102,11 @@
     "noneBody": "When dem do am, each one go show here with who do am and why.",
     "before": "See last week",
     "now": "Go back for dis week",
-    "total_one": "{{count, number}} visit move or cancel",
-    "total_other": "{{count, number}} visit move or cancel",
+    "total_one": "{{count, number}} visit wey staff change",
+    "total_other": "{{count, number}} visit wey staff change",
     "flagged_one": "{{count}} need check",
     "flagged_other": "{{count}} need check",
-    "said": "Na staff do am, no be patient. Di one wey need check dey first.",
+    "said": "Move, cancel, or lose time because doctor no dey. No be patient do am. Di one wey need check dey first.",
     "why": "Need check mean say di person get e own visit with di same doctor, one day before or after. Ask am before yu judge.",
     "chart": "By person",
     "chartNote": "Touch any bar for see e number",
@@ -115,7 +115,10 @@
     "movedCount_one": "{{count}} move",
     "movedCount_other": "{{count}} move",
     "cancelledCount_one": "{{count}} cancel",
-    "cancelledCount_other": "{{count}} cancel"
+    "cancelledCount_other": "{{count}} cancel",
+    "disrupted": "Need new time",
+    "disruptedCount_one": "{{count}} patient need new time",
+    "disruptedCount_other": "{{count}} patient need new time"
   },
   "did": {
     "appointment_read": "open one visit",
@@ -178,6 +181,40 @@
     "settings_form_create": "add one intake form",
     "settings_form_change": "change one intake form",
     "settings_fee_band": "change one price",
-    "audit_export": "export di audit log"
+    "audit_export": "export di audit log",
+    "staff_reinstate": "bring back staff account",
+    "staff_delete": "delete staff account",
+    "staff_restore": "bring back staff account wey delete",
+    "staff_reset_authenticator": "reset person authenticator",
+    "patient_delete": "delete patient account",
+    "patient_restore": "bring back patient account wey delete",
+    "message_log": "read di message log",
+    "payment_read": "check visit payment",
+    "payment_start": "ask for visit payment",
+    "session_doctors": "change di doctor dem for one session"
+  },
+  "changed": {
+    "line": "{{field}}: {{before}}, now {{after}}",
+    "only": "{{field}} change",
+    "more_one": "and {{count}} more, for di export",
+    "more_other": "and {{count}} more, for di export",
+    "nothing": "nothing",
+    "yes": "on",
+    "no": "off"
+  },
+  "field": {
+    "roles": "Role",
+    "status": "Status",
+    "name": "Name",
+    "amount": "Price",
+    "phoneE164": "Phone",
+    "active": "Dey offer",
+    "durationMinutes": "Minutes"
+  },
+  "status": {
+    "ACTIVE": "active",
+    "INVITED": "never sign in",
+    "SUSPENDED": "suspended",
+    "DELETION_PENDING": "deleted"
   }
 }

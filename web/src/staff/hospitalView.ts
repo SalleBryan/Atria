@@ -2,9 +2,10 @@
  * What the hospital asks of its administrator, and in what order (tested in
  * AdminOverview.test.tsx). Each is a fact with someone to help, never a score:
  *
+ *   left      a doctor's account stopped while patients are still booked with them
  *   leave     a doctor is away next week with patients already booked
  *   cover     a unit is open next week on a day none of its doctors work
- *   messages  messages that failed today, so the patient may not know
+ *   messages  visits still to come whose patient a message did not reach
  *   setup     a unit patients cannot book at yet, and what it lacks
  *   accounts  staff who have not signed in for the first time
  *
@@ -23,10 +24,14 @@ export interface Channel {
 }
 export interface Delivery {
   days: { day: string; email: Channel; sms: Channel }[];
+  /** Visits still to come whose message failed and nothing else got through, and the last day one did. */
+  unreached?: { visits: number; day: string | null };
 }
 export interface Capacity {
   leave: { clinicianProfileId: string; clinicianName: string; clinicId: string; from: string; to: string; booked: number }[];
   uncovered: { clinicId: string; clinicName: string; dates: string[] }[];
+  /** Clinicians suspended, deleted or given another role, with visits still booked with them. */
+  left?: { clinicianProfileId: string; clinicianName: string; clinicId: string; booked: number; firstStartAt: string }[];
 }
 export interface UnitFigures {
   clinicId: string;
@@ -60,47 +65,47 @@ export function lacksOf(unit: Clinic, { clinicians, types }: Omit<HospitalDirect
 
 export type Leave = Capacity["leave"][number];
 export type Gap = Capacity["uncovered"][number];
+export type Left = NonNullable<Capacity["left"]>[number];
 export type HospitalNeed =
+  | { id: "left"; left: Left }
   | { id: "leave"; leave: Leave }
   | { id: "cover"; units: Gap[] }
-  | { id: "messages"; count: number }
+  | { id: "messages"; count: number; day: string | null }
   | { id: "setup"; units: { unit: Clinic; lacks: Lack[] }[] }
   | { id: "accounts"; count: number };
 
 export function hospitalNeeds({
   capacity,
-  failedToday,
+  unreached,
   directory,
   awaiting,
 }: {
   capacity: Capacity | null;
-  failedToday: number;
+  unreached: Delivery["unreached"] | null;
   directory: HospitalDirectory | null;
   awaiting: number;
 }): HospitalNeed[] {
-  const needs: HospitalNeed[] = (capacity?.leave ?? [])
-    .filter((leave) => leave.booked > 0)
-    .sort((a, b) => b.booked - a.booked)
-    .map((leave) => ({ id: "leave", leave }));
+  const needs: HospitalNeed[] = [
+    ...(capacity?.left ?? []).map((left) => ({ id: "left" as const, left })),
+    ...(capacity?.leave ?? [])
+      .filter((leave) => leave.booked > 0)
+      .sort((a, b) => b.booked - a.booked)
+      .map((leave) => ({ id: "leave" as const, leave })),
+  ];
   if (capacity?.uncovered.length) needs.push({ id: "cover", units: capacity.uncovered });
-  if (failedToday) needs.push({ id: "messages", count: failedToday });
+  if (unreached?.visits) needs.push({ id: "messages", count: unreached.visits, day: unreached.day });
   const unready = (directory?.clinics ?? []).map((unit) => ({ unit, lacks: lacksOf(unit, directory!) })).filter((u) => u.lacks.length);
   if (unready.length) needs.push({ id: "setup", units: unready });
   if (awaiting) needs.push({ id: "accounts", count: awaiting });
   return needs;
 }
 
-/** Messages sent and failed from one day on, both channels together. */
-export function messagesSince(delivery: Delivery | null, from: string): { sent: number; failed: number } {
-  return (delivery?.days ?? [])
-    .filter((d) => d.day >= from)
-    .reduce(
-      (sum, d) => ({
-        sent: sum.sent + d.email.attempted + d.sms.attempted,
-        failed: sum.failed + d.email.failed + d.sms.failed,
-      }),
-      { sent: 0, failed: 0 },
-    );
+/** How many messages were sent over the days read, and the share that arrived, both channels together (FR-ADM-01). */
+export function deliveredOf(delivery: Delivery | null): { sent: number; share: number } | null {
+  const days = delivery?.days ?? [];
+  const sent = days.reduce((sum, d) => sum + d.email.attempted + d.sms.attempted, 0);
+  const arrived = days.reduce((sum, d) => sum + d.email.delivered + d.sms.delivered, 0);
+  return sent ? { sent, share: arrived / sent } : null;
 }
 
 /** How the visits booked in a period ended; what is left is still to come, or was never closed. */

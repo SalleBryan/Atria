@@ -18,7 +18,8 @@ from typing import Any
 
 from atria.core.errors import Conflict
 from atria.data import catalogue, keys
-from atria.data.people import new_id
+from atria.data.booking import AHEAD_DAYS, AHEAD_STATES, Booking
+from atria.data.people import People, new_id
 from atria.data.repository import Item, Repository
 
 FEE = "FEE"
@@ -82,11 +83,58 @@ class Settings:
         return item
 
     def delete_clinic(self, tenant_id: str, clinic_id: str) -> None:
+        """Remove a unit nobody works in, books in or offers a visit in.
+
+        Anything left would point at a unit that is not there: a colleague who
+        can open nothing, a visit whose reminder cannot name the place.
+        """
         self.clinic(tenant_id, clinic_id)
+        types = [
+            t
+            for t in self.appointment_types(tenant_id)
+            if t.get("active") and clinic_id in (t.get("clinicIds") or [])
+        ]
+        staff = [
+            m
+            for m in People(self._repo).memberships(tenant_id)
+            if m.get("clinicId") == clinic_id and m.get("status") != "ENDED"
+        ]
+        held = [
+            name
+            for name, found in (
+                ("staff", staff),
+                ("types", types),
+                ("visits", self._booked_ahead(tenant_id, clinic_id)),
+            )
+            if found
+        ]
+        if held:
+            raise Conflict(
+                "this unit still has staff, visit types or visits",
+                detail={"rule": "UNIT_IN_USE", "holds": held},
+            )
         session_partition = keys.session_listing(tenant_id, clinic_id, "", "", "").pk
         if self._repo.query_partition(session_partition):
-            raise Conflict("Cannot delete unit: scheduled sessions exist for this unit.")
+            raise Conflict(
+                "this unit still has sessions",
+                detail={"rule": "UNIT_IN_USE", "holds": ["sessions"]},
+            )
         self._repo.delete(keys.clinic(tenant_id, clinic_id))
+
+    def _booked_ahead(self, tenant_id: str, clinic_id: str) -> bool:
+        """Whether a visit is still booked in the unit, as far ahead as one can be."""
+        booking = Booking(self._repo)
+        today = booking.now().astimezone(booking.zone(tenant_id)).date()
+        furthest = max(
+            (int(t.get("maxAdvanceDays") or 0) for t in self.appointment_types(tenant_id)),
+            default=0,
+        )
+        days = (today + dt.timedelta(days=n) for n in range(min(furthest, AHEAD_DAYS) + 1))
+        return any(
+            visit.get("state") in AHEAD_STATES
+            for day in days
+            for visit in booking.clinic_day(tenant_id, clinic_id, day.isoformat())
+        )
 
     # ------------------------------------------------------- appointment types
     def appointment_types(self, tenant_id: str) -> list[Item]:

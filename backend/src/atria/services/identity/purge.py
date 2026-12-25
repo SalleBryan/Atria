@@ -5,14 +5,17 @@ Run once a day by an EventBridge schedule. For each deletion that is due
 
     patient  the Cognito user is deleted; the person keeps no name, email,
              mobile, date of birth or sign-in; the register entries go; the
-             profile is marked deleted. Visits stay, for the hospital's
+             profile is marked deleted; the message log keeps that a message
+             went and what became of it, not where to. Visits stay, for the hospital's
              records and the fee ledger, with nobody named on them.
     staff    the membership is ENDED and the Cognito user deleted. The person
              is erased too, unless they are also a patient or hold another
              membership.
 
 Each deletion is finished on its own; one that fails stays due and is tried
-again the next day.
+again the next day, whatever step it had reached. The run then ends in an
+error, which raises an alarm: details somebody asked to have erased are still
+here, and nobody would know (FR-PRV-04).
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from aws_lambda_powertools import Logger
 
 from atria.data import keys
 from atria.data.deletions import Deletions
+from atria.data.messages import Messages
 from atria.data.people import People
 from atria.data.register import Register
 from atria.data.repository import Repository
@@ -46,8 +50,22 @@ def people() -> People:
 
 def erase_sign_in(person: dict[str, Any]) -> None:
     username = username_of(person)
-    if username:
+    if not username:
+        return
+    try:
         cognito().admin_delete_user(UserPoolId=USER_POOL_ID, Username=username)
+    except Exception as exc:
+        # Gone already: an earlier run got this far and then stopped.
+        if _code(exc) != "UserNotFoundException":
+            raise
+
+
+def _code(exc: Exception) -> str:
+    return str((getattr(exc, "response", None) or {}).get("Error", {}).get("Code") or "")
+
+
+class PurgeIncompleteError(RuntimeError):
+    """Some accounts that were due are not erased yet."""
 
 
 def erase_person(person: dict[str, Any], *, at: str) -> None:
@@ -63,6 +81,9 @@ def purge_patient(entry: dict[str, Any], *, at: str) -> None:
     tenant_id, profile_id = str(entry["tenantId"]), str(entry["subjectId"])
     person = people().person_record(str(entry["personId"]))
     erase_sign_in(person)
+    Messages(repo).forget_recipient(
+        tenant_id, str(person["personId"]), since=str(person.get("createdAt") or at), until=at
+    )
     Register(repo).remove(tenant_id, profile_id)
     profile = repo.get(keys.patient_profile(tenant_id, profile_id)) or {}
     if profile:
@@ -116,4 +137,7 @@ def purge(now: dt.datetime) -> dict[str, int]:
 
 
 def handler(_event: dict[str, Any], _context: Any) -> dict[str, int]:
-    return purge(dt.datetime.now(tz=dt.UTC))
+    result = purge(dt.datetime.now(tz=dt.UTC))
+    if result["failed"]:
+        raise PurgeIncompleteError(f"{result['failed']} accounts could not be erased")
+    return result

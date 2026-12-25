@@ -101,11 +101,11 @@
     "noneBody": "When they do, each one is listed here with who did it and why.",
     "before": "See last week",
     "now": "Back to this week",
-    "total_one": "{{count, number}} visit moved or cancelled",
-    "total_other": "{{count, number}} visits moved or cancelled",
+    "total_one": "{{count, number}} visit changed by staff",
+    "total_other": "{{count, number}} visits changed by staff",
     "flagged_one": "{{count}} flagged for review",
     "flagged_other": "{{count}} flagged for review",
-    "said": "By staff, not by patients. The flagged come first.",
+    "said": "Moved, cancelled, or left without a time by a doctor's time off. Not by patients. The flagged come first.",
     "why": "Flagged means the person has a visit of their own with the same clinician within a day of it. Ask them before you judge.",
     "chart": "By person",
     "chartNote": "Point at a bar or tap it for its figures",
@@ -114,7 +114,10 @@
     "movedCount_one": "{{count}} moved",
     "movedCount_other": "{{count}} moved",
     "cancelledCount_one": "{{count}} cancelled",
-    "cancelledCount_other": "{{count}} cancelled"
+    "cancelledCount_other": "{{count}} cancelled",
+    "disrupted": "Need a new time",
+    "disruptedCount_one": "{{count}} patient needs a new time",
+    "disruptedCount_other": "{{count}} patients need a new time"
   },
   "did": {
     "appointment_read": "opened a visit",
@@ -177,6 +180,40 @@
     "settings_form_create": "added an intake form",
     "settings_form_change": "changed an intake form",
     "settings_fee_band": "changed a fee",
-    "audit_export": "exported the audit log"
+    "audit_export": "exported the audit log",
+    "staff_reinstate": "reinstated a staff account",
+    "staff_delete": "deleted a staff account",
+    "staff_restore": "restored a deleted staff account",
+    "staff_reset_authenticator": "reset a colleague's authenticator",
+    "patient_delete": "deleted a patient account",
+    "patient_restore": "restored a deleted patient account",
+    "message_log": "read the message log",
+    "payment_read": "checked a visit's payment",
+    "payment_start": "asked for a visit's payment",
+    "session_doctors": "changed the doctors of a queue session"
+  },
+  "changed": {
+    "line": "{{field}}: {{before}}, now {{after}}",
+    "only": "{{field}} changed",
+    "more_one": "and {{count}} more, in the export",
+    "more_other": "and {{count}} more, in the export",
+    "nothing": "nothing",
+    "yes": "on",
+    "no": "off"
+  },
+  "field": {
+    "roles": "Role",
+    "status": "Status",
+    "name": "Name",
+    "amount": "Fee",
+    "phoneE164": "Phone",
+    "active": "Offered",
+    "durationMinutes": "Minutes"
+  },
+  "status": {
+    "ACTIVE": "active",
+    "INVITED": "not signed in yet",
+    "SUSPENDED": "suspended",
+    "DELETION_PENDING": "deleted"
   }
 }

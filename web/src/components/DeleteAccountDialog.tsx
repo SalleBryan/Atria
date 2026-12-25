@@ -19,11 +19,17 @@ export function DeleteAccountDialog({
   lede,
   points,
   confirmLabel,
+  before,
+  refusal,
   onConfirm,
   onClose,
 }: {
   title: string;
   lede: ReactNode;
+  /** What to know first, such as the visits still booked with them. */
+  before?: ReactNode;
+  /** A refusal this account's page can put better than the general words. */
+  refusal?: (caught: unknown) => string | null;
   /** What happens at once, each a short sentence. */
   points: string[];
   confirmLabel: string;
@@ -48,7 +54,7 @@ export function DeleteAccountDialog({
     try {
       await onConfirm();
     } catch (caught) {
-      setFailure(messageFor(caught));
+      setFailure(refusal?.(caught) ?? messageFor(caught));
       setBusy(false);
     }
   }
@@ -68,6 +74,7 @@ export function DeleteAccountDialog({
         </span>
         <h2 id="delete-title">{title}</h2>
         <p className="dialog-lede">{lede}</p>
+        {before}
         <ul className="delete-points">
           {points.map((point) => (
             <li key={point}>{point}</li>

@@ -114,7 +114,10 @@
     "inside_other": "{{count}} visits are booked in this time. Those patients will be asked to choose a new time.",
     "insideBlock_one": "{{count}} visit is booked in this time. Move or cancel it first.",
     "insideBlock_other": "{{count}} visits are booked in this time. Move or cancel them first.",
-    "insideNone": "No visits are booked in this time."
+    "insideNone": "No visits are booked in this time.",
+    "here_one": "{{count}} patient is here already and waits for them.",
+    "here_other": "{{count}} patients are here already and wait for them.",
+    "already": "This time is already taken off."
   },
   "give": {
     "open": "Give back",
@@ -130,8 +133,8 @@
     "disrupted_one": "Time off recorded. {{count}} patient is asked to choose a new time.",
     "disrupted_other": "Time off recorded. {{count}} patients are asked to choose a new time.",
     "given": "Time given back. It can be booked again.",
-    "unchanged_one": "{{count}} visit changed while this was saved and was left as it is. Look at the day.",
-    "unchanged_other": "{{count}} visits changed while this was saved and were left as they are. Look at the day."
+    "unchanged_one": "{{count}} patient is already here or has just changed. Tell them yourself.",
+    "unchanged_other": "{{count}} patients are already here or have just changed. Tell them yourself."
   },
   "unsure": {
     "hours": "The answer did not arrive, so the hours may have been saved. Saving again is safe.",

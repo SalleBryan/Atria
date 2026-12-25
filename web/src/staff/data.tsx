@@ -274,10 +274,13 @@ export function useSchedules(urls: string[] | undefined) {
   const [state, setState] = useState<Loading<Schedule>>({ status: "loading" });
   const [fresh, setFresh] = useState(0);
   const shown = useRef<string | undefined>(undefined);
+  // As for one day: a quiet reload that fails keeps the week on screen.
+  const quiet = useRef(false);
 
   useEffect(() => {
     if (!key) return;
     let live = true;
+    if (shown.current !== key) quiet.current = false;
     if (shown.current !== key) setState({ status: "loading" });
     shown.current = key;
     Promise.all(key.split("|").map((url) => apiAll<Schedule & { nextCursor?: string | null }>(url, "appointments")))
@@ -293,17 +296,21 @@ export function useSchedules(urls: string[] | undefined) {
       .catch(
         (error: unknown) =>
           live &&
-          setState({
-            status: "failed",
-            message: error instanceof Error ? error.message : "The week could not be loaded.",
-          }),
+          setState((now) =>
+            quiet.current && now.status === "ready"
+              ? now
+              : { status: "failed", message: error instanceof Error ? error.message : "The week could not be loaded." },
+          ),
       );
     return () => {
       live = false;
     };
   }, [key, fresh]);
 
-  const reload = useCallback(() => setFresh((n) => n + 1), []);
+  const reload = useCallback((quietly = false) => {
+    quiet.current = quietly;
+    setFresh((n) => n + 1);
+  }, []);
   return { state, reload };
 }
 

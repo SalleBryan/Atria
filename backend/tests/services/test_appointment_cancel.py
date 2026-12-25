@@ -372,7 +372,8 @@ class TestAfterTheStart:
         assert result["statusCode"] == 409
         assert body_of(result)["detail"]["rule"] == "VISIT_STARTED"
 
-    def test_the_desk_still_can(self, wired):
+    def test_nor_can_the_desk(self, wired):
+        """What happened to it is recorded instead; the page never offered it (2026-12-25)."""
         _repo, clinician = wired
         booked = book(clinician)
         CLOCK["now"] = dt.datetime(2026, 3, 4, 8, 10, tzinfo=dt.UTC)
@@ -381,7 +382,8 @@ class TestAfterTheStart:
             context=staff_context(),
             body={"cancelledBy": "CLINIC", "reason": "the clinician was called away"},
         )
-        assert result["statusCode"] == 200, result["body"]
+        assert result["statusCode"] == 409, result["body"]
+        assert body_of(result)["detail"]["rule"] == "VISIT_STARTED"
 
 
 class TestOneVisitAtATime:

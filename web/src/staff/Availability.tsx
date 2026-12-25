@@ -686,12 +686,15 @@ function TakeSheet({
     backwards || tooLong
       ? null
       : new URLSearchParams({ from, to: leave ? to : from, ...(part ? { startTime: times.start, endTime: times.end } : {}) }).toString();
-  const [inside, setInside] = useState<{ asked: string; count: number } | null>(null);
+  const [inside, setInside] = useState<{ asked: string; count: number; here: number } | null>(null);
   useEffect(() => {
     if (!asked) return;
     let live = true;
-    api<{ visitsInside?: number }>(`/clinicians/${encodeURIComponent(clinicianId)}/availability?${asked}`)
-      .then((found) => live && setInside(found.visitsInside === undefined ? null : { asked, count: found.visitsInside }))
+    api<{ visitsInside?: number; patientsHere?: number }>(`/clinicians/${encodeURIComponent(clinicianId)}/availability?${asked}`)
+      .then(
+        (found) =>
+          live && setInside(found.visitsInside === undefined ? null : { asked, count: found.visitsInside, here: found.patientsHere ?? 0 }),
+      )
       // Unread, nothing is said about it: the time can still be taken.
       .catch(() => live && setInside(null));
     return () => {
@@ -699,6 +702,7 @@ function TakeSheet({
     };
   }, [clinicianId, asked]);
   const count = inside && inside.asked === asked ? inside.count : null;
+  const here = count === null ? 0 : (inside?.here ?? 0);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -727,6 +731,8 @@ function TakeSheet({
         // It may have been recorded, and sending it again would record it twice.
         onUnsure();
         setFailure({ text: t("unsure.off") });
+      } else if (caught instanceof ApiError && (caught.detail as { rule?: string } | undefined)?.rule === "ALREADY_OFF") {
+        setFailure({ text: t("take.already") });
       } else if (caught instanceof ApiError && caught.status === 409 && kind === "BLOCK") {
         setFailure({ text: t("take.holds"), look: true });
       } else setFailure({ text: `${reasonOf(caught, t("failed"))} ${t("nothingChanged")}` });
@@ -810,9 +816,10 @@ function TakeSheet({
           />
         )}
         {count !== null && (
-          <p className={`people-note${count ? " av-inside" : ""}`} role="status">
-            {count ? t(kind === "BLOCK" ? "take.insideBlock" : "take.inside", { count }) : t("take.insideNone")}{" "}
-            {count > 0 && (
+          <p className={`people-note${count || here ? " av-inside" : ""}`} role="status">
+            {here > 0 && `${t("take.here", { count: here })} `}
+            {count ? t(kind === "BLOCK" ? "take.insideBlock" : "take.inside", { count }) : here ? "" : t("take.insideNone")}{" "}
+            {(count > 0 || here > 0) && (
               <Link to={`/console?date=${from}${name ? `&clinician=${encodeURIComponent(clinicianId)}` : ""}`}>{t("take.look")}</Link>
             )}
           </p>

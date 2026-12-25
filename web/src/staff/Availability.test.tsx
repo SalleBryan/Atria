@@ -271,7 +271,7 @@ describe("time off", () => {
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Reason" }), "Emergency");
     await user.click(within(dialog).getByRole("button", { name: "Take the time" }));
-    expect(await screen.findByText(/1 patient is asked to choose a new time\. 1 visit changed while this was saved/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 patient is asked to choose a new time\. 1 patient is already here/)).toBeInTheDocument();
   });
 });
 

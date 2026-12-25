@@ -26,11 +26,22 @@ still waiting with a place in a queue that would never move.
   The places and the arrival times follow, and everyone whose time moves past the
   tenant's threshold is told. A place already given is never taken back. With no
   doctor left the session is closed instead.
-- **Closing tells everyone.** During its hours a session is not closed on people
-  who are here (`PATIENTS_HERE`). Everyone still waiting is cancelled by the
+- **Closing tells everyone.** At no hour is a session closed on people who are
+  here (`PATIENTS_HERE`): closed, they could be neither called nor finished. Nor
+  does anybody arrive in a closed one (`SESSION_CLOSED`). Everyone still waiting is cancelled by the
   hospital, keeps the full entitlement and is told. Somebody already late did not
   come, and is recorded as any other visit is at the end of the day. Closing again
   finishes a closing that was interrupted.
+- **A visit is opened and closed by its own clinician**, or by the unit's manager
+  (`ANOTHER_CLINICIANS_VISIT`). A specialist takes a patient in under the same two
+  conditions as the queue: here, and with nobody else.
+- **The pace is learnt from hours really worked.** Each change of the number of
+  doctors is kept with its time (`doctorChanges`), and a session that ran over is
+  measured to its last patient. Two doctors of whom one left at ten no longer read
+  as two slow ones, which made the next sessions too small.
+- **Patients already here are named when their doctor goes.** They are not sent a
+  message; the desk is told how many wait and speaks to them.
+- **A walk-in joins today's queue.** For a later day it is a phone call.
 - **An arrival window that has opened does not move.** Moved, its patient could
   never be late. Someone already late is nobody's turn, so others are not told to
   expect them first.

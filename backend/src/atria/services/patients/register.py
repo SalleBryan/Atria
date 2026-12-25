@@ -30,7 +30,7 @@ from atria.core.principal import Principal
 from atria.data import keys
 from atria.data.booking import FUTURE_YEARS, HISTORY_YEARS, Booking
 from atria.data.people import People
-from atria.data.register import Register, view
+from atria.data.register import MAX_RESULTS, Register, view
 from atria.data.repository import Repository
 from atria.http import requests, responses
 from atria.http.handler import api
@@ -107,10 +107,16 @@ def search(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     found = [
         e
         for e in Register(repository()).search(
-            principal.tenant_id, query, dial_code=str(pack_for(principal.tenant_id)["dialCode"])
+            principal.tenant_id,
+            query,
+            dial_code=str(pack_for(principal.tenant_id)["dialCode"]),
+            limit=MAX_RESULTS + 1,
         )
         if shown(e)
     ]
+    # More match than are shown: the desk types more, and is told so.
+    more = len(found) > MAX_RESULTS
+    found = found[:MAX_RESULTS]
     if sort == "name_asc":
         found.sort(
             key=lambda e: (
@@ -134,6 +140,7 @@ def search(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         "q": query,
         "sort": sort,
         "count": len(found),
+        "more": more,
         "nextCursor": None,
         "results": [view(e) for e in found],
     }
@@ -201,8 +208,21 @@ def create(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         # Families share a phone; the desk decides, having seen who holds it.
         raise Conflict(
             "a patient already has that number",
-            detail={"patients": [view(e) for e in already]},
+            detail={"rule": "SAME_NUMBER", "patients": [view(e) for e in already]},
         )
+    if born is not None and not body.get("samePersonConfirmed"):
+        # A new number for somebody already here would split their history in two.
+        seen = {str(e["patientProfileId"]) for e in already}
+        same = [
+            e
+            for e in register.by_name_and_birth(principal.tenant_id, given, family, str(born))
+            if str(e["patientProfileId"]) not in seen
+        ]
+        if same:
+            raise Conflict(
+                "a patient with that name was born the same day",
+                detail={"rule": "SAME_PERSON", "patients": [view(e) for e in same]},
+            )
     _person, profile = People(repository()).create_desk_patient(
         tenant_id=principal.tenant_id,
         given_name=given,

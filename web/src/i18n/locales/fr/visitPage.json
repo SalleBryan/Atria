@@ -261,7 +261,8 @@
       "DOCTOR_HAS_PATIENT": "Ce médecin est encore avec un patient ({{reference}}). Terminez cette visite, ou choisissez un autre médecin.",
       "HELD_FOR_BOOKED_PATIENT": "Le médecin attend la place {{place}}, qui n'est pas arrivée. Appelez cette personne, ou faites entrer quelqu'un d'autre avec un motif.",
       "PATIENTS_HERE_one": "{{count}} patient est sur place. Recevez-le avant de fermer la session.",
-      "PATIENTS_HERE_other": "{{count}} patients sont sur place. Recevez-les avant de fermer la session."
+      "PATIENTS_HERE_other": "{{count}} patients sont sur place. Recevez-les avant de fermer la session.",
+      "SESSION_CLOSED": "Cette session est clôturée. Donnez au patient une place dans la prochaine."
     },
     "lost": "Aucune réponse reçue : l'action a peut-être abouti. Regardez ce qui est affiché avant de réessayer."
   },

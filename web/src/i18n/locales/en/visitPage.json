@@ -261,7 +261,8 @@
       "DOCTOR_HAS_PATIENT": "That doctor still has a patient ({{reference}}). Finish that visit first, or choose another doctor.",
       "HELD_FOR_BOOKED_PATIENT": "The doctor is held for place {{place}}, who has not arrived. Phone them, or call someone else with a reason.",
       "PATIENTS_HERE_one": "{{count}} patient is here. See them before closing the session.",
-      "PATIENTS_HERE_other": "{{count}} patients are here. See them before closing the session."
+      "PATIENTS_HERE_other": "{{count}} patients are here. See them before closing the session.",
+      "SESSION_CLOSED": "This session has closed. Give the patient a place in the next one."
     },
     "lost": "We did not hear back, so it may have gone through. Look at what is shown now before you try again."
   },

@@ -45,6 +45,10 @@
   background: none;
   cursor: pointer;
 }
+/* Another doctor's patient: read here, and opened by those who may. */
+.qd-still {
+  cursor: default;
+}
 .qd-place {
   display: grid;
   place-items: center;

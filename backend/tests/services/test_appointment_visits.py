@@ -273,6 +273,34 @@ class TestTheVisit:
         act(booked["appointmentId"], "arrive", context=staff_context())
         assert act(booked["appointmentId"], "start", context=staff_context())["statusCode"] == 403
 
+    def test_a_visit_is_opened_and_closed_by_its_own_clinician_or_the_manager(self, wired):
+        """Any clinician of the unit could finish it for good (2026-12-25)."""
+        _repo, clinician = wired
+        booked = book(clinician)
+        CLOCK["now"] = ON_THE_DAY
+        appointment_id = booked["appointmentId"]
+        act(appointment_id, "arrive", context=staff_context())
+        other = clinician_context("s-other", personId="p-other")
+        assert act(appointment_id, "start", context=other)["statusCode"] == 403
+        act(appointment_id, "start", context=clinician_context(clinician))
+        assert act(appointment_id, "complete", context=other)["statusCode"] == 403
+        manager = staff_context(personId="p-mgr", roles="CLINIC_MANAGER", staffId="s-mgr")
+        assert act(appointment_id, "complete", context=manager)["statusCode"] == 200
+
+    def test_nobody_is_called_in_to_a_doctor_who_is_away(self, wired):
+        repository, clinician = wired
+        booked = book(clinician)
+        CLOCK["now"] = ON_THE_DAY
+        act(booked["appointmentId"], "arrive", context=staff_context())
+        day = ON_THE_DAY.date().isoformat()
+        repository.put(
+            keys.availability_exception(TENANT, clinician, f"{day}#x-1"),
+            {"type": "AVAILABILITY_EXCEPTION", "kind": "UNAVAILABLE", "exceptionDate": day},
+        )
+        refused = act(booked["appointmentId"], "start", context=clinician_context(clinician))
+        assert refused["statusCode"] == 409
+        assert body_of(refused)["detail"]["rule"] == "CLINICIAN_AWAY"
+
     def test_a_consultation_cannot_start_before_arrival(self, wired):
         _repo, clinician = wired
         booked = book(clinician)

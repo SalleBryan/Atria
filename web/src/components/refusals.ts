@@ -26,6 +26,7 @@ const RULES = [
   "DOCTOR_HAS_PATIENT",
   "HELD_FOR_BOOKED_PATIENT",
   "PATIENTS_HERE",
+  "SESSION_CLOSED",
 ] as const;
 export type Refusal = (typeof RULES)[number];
 

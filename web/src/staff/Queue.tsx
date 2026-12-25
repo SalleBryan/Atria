@@ -30,7 +30,7 @@ import { rank } from "../components/SearchSuggest";
 import { MATRIX } from "../generated/permissions";
 import { useTier } from "../layout/fit";
 import { clock, feeText, offeredAt } from "../patient/data";
-import { doctor, fullName, patientName, roleOf, useStaffData } from "./data";
+import { doctor, fullName, noShowDue, patientName, roleOf, useStaffData } from "./data";
 import { phoneShown } from "./Patients";
 import { Broken, PeopleHead, PeopleSearch } from "./people";
 import { QueueRulesDialog, useRuleWords } from "./QueueRules";
@@ -379,6 +379,13 @@ function Live({
       {tunes && <RulesNow queue={queue} onChange={() => ask({ kind: "session-rules" })} />}
     </>
   );
+  // A clinician reads their own patients' visits only (appointment.read), so
+  // the others' cards open nothing rather than a page that says no.
+  const readable = (ticket: Ticket) => !iAmDoctor || ticket.clinicianProfileId === me.staffId;
+  const openable = (appointmentId: string) => {
+    const ticket = places.all.find((a) => a.appointmentId === appointmentId);
+    return !ticket || readable(ticket);
+  };
   const open = (ticket: Ticket) => navigate(`/console/visits/${ticket.appointmentId}?date=${session.sessionDate}`);
   const finish = (ticket: Ticket) =>
     void step(
@@ -439,7 +446,7 @@ function Live({
                       doctor={doctorOf(ticket)}
                       next={next.kind === "call" && next.ticket === ticket}
                       busy={busy}
-                      onOpen={() => open(ticket)}
+                      onOpen={readable(ticket) ? () => open(ticket) : undefined}
                       onArrive={
                         ["BOOKED", "CONFIRMED"].includes(ticket.state)
                           ? () =>
@@ -461,7 +468,18 @@ function Live({
                                 : ask({ kind: "urgent", appointmentId: ticket.appointmentId, name: named(ticket) })
                           : undefined
                       }
-                      onFinish={closes && ticket.state === "IN_CONSULTATION" ? () => finish(ticket) : undefined}
+                      onFinish={closes && ticket.state === "IN_CONSULTATION" && readable(ticket) ? () => finish(ticket) : undefined}
+                      onAbsent={
+                        can(role, "appointment.mark_no_show") && noShowDue(ticket, now)
+                          ? () =>
+                              void step(
+                                `/appointments/${ticket.appointmentId}/no-show`,
+                                t("said.absent", { name: named(ticket) }),
+                                undefined,
+                                settled(ticket, "NO_SHOW"),
+                              )
+                          : undefined
+                      }
                       onInvited={
                         answers && ticket.invite?.status === "open" && ["BOOKED", "CONFIRMED"].includes(ticket.state)
                           ? (answer) =>
@@ -519,7 +537,7 @@ function Live({
               queue={queue}
               now={now}
               nameOf={nameOf}
-              openVisit={(id) => `/console/visits/${id}?date=${session.sessionDate}`}
+              openVisit={(id) => (openable(id) ? `/console/visits/${id}?date=${session.sessionDate}` : null)}
               invites={
                 can(role, "queue.invite") && session.status !== "CLOSED" && queue.invites ? (
                   <Invite
@@ -622,6 +640,8 @@ function Live({
       {asking?.kind === "walk-in" && (
         <WalkInSheet
           sessionId={sessionId}
+          today={session.sessionDate <= clock.isoDate(new Date(now))}
+          registers={can(role, "patient.create")}
           fee={queue.walkInFee ? (feeOf(queue.walkInFee) ?? t("fee.free")) : null}
           onClose={() => ask(null)}
           onDone={onDone}
@@ -653,13 +673,15 @@ function Now({
   queue: LiveQueue;
   now: number;
   nameOf: (appointmentId: string) => string;
-  openVisit: (appointmentId: string) => string;
+  /** Where a visit opens, or nothing for one this person may not read. */
+  openVisit: (appointmentId: string) => string | null;
   /** Asking someone to come earlier, for those who may. */
   invites: ReactNode;
   /** The call itself. */
   children: ReactNode;
 }) {
   const { t } = useTranslation("queue");
+  const heldVisit = next.kind === "held" ? openVisit(next.appointmentId) : null;
   if (next.kind === "finished" || next.kind === "nobody")
     return (
       <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
@@ -692,9 +714,11 @@ function Now({
         </p>
         <div className="care-actions">
           {children}
-          <Link className="care-action" to={openVisit(next.appointmentId)}>
-            <b>{t("openVisit")}</b>
-          </Link>
+          {heldVisit && (
+            <Link className="care-action" to={heldVisit}>
+              <b>{t("openVisit")}</b>
+            </Link>
+          )}
         </div>
       </section>
     );
@@ -767,6 +791,7 @@ function Place({
   onArrive,
   onUrgent,
   onFinish,
+  onAbsent,
   onInvited,
 }: {
   ticket: Ticket;
@@ -774,49 +799,62 @@ function Place({
   doctor: string | null;
   next: boolean;
   busy: string | null;
-  onOpen: () => void;
+  /** Nothing for a visit this person may not read. */
+  onOpen?: () => void;
   onArrive?: () => void;
   onUrgent?: () => void;
   onFinish?: () => void;
+  /** Nobody came, once the grace after their time has passed. */
+  onAbsent?: () => void;
   /** They were asked to come earlier, and told the desk rather than the page. */
   onInvited?: (answer: "YES" | "NO") => void;
 }) {
   const { t } = useTranslation("queue");
   const group = groupOf(ticket);
   const fee = ticket.fee ? (feeOf(ticket.fee) ? t("fee.amount", { amount: feeOf(ticket.fee) }) : t("fee.free")) : null;
+  const card = (inside: ReactNode) =>
+    onOpen ? (
+      <RippleButton className="qd-open" onClick={onOpen}>
+        {inside}
+      </RippleButton>
+    ) : (
+      <div className="qd-open qd-still">{inside}</div>
+    );
   return (
     <li className={`desk-card qd-card${next ? " desk-card-on" : ""}${group === "done" ? " desk-card-done" : ""}`}>
-      <RippleButton className="qd-open" onClick={onOpen}>
-        <span className="qd-place">
-          <span className="visually-hidden">{t("place")} </span>
-          {ticket.position}
-        </span>
-        <span className="qd-who">
-          <b>{name}</b>
-          <span>
-            {group === "waiting" || group === "here"
-              ? t("window", span(ticket))
-              : seenBy
-                ? t(group === "with" ? "withDoctor" : "sawDoctor", { name: seenBy })
-                : t("window", span(ticket))}
+      {card(
+        <>
+          <span className="qd-place">
+            <span className="visually-hidden">{t("place")} </span>
+            {ticket.position}
           </span>
-          <span>{[t(`channel.${ticket.channel ?? "ONLINE"}`), ticket.reference, fee].filter(Boolean).join(" · ")}</span>
-        </span>
-        <span className="qd-marks">
-          {next && <span className="desk-standing desk-standing-booked">{t("mark.next")}</span>}
-          {group === "here" && <span className="desk-standing desk-standing-confirmed">{t("mark.here")}</span>}
-          {group === "done" && (
-            <span className="desk-standing desk-standing-neutral">
-              {t(`state.${ticket.state}`, { defaultValue: t("state.COMPLETED") })}
+          <span className="qd-who">
+            <b>{name}</b>
+            <span>
+              {group === "waiting" || group === "here"
+                ? t("window", span(ticket))
+                : seenBy
+                  ? t(group === "with" ? "withDoctor" : "sawDoctor", { name: seenBy })
+                  : t("window", span(ticket))}
             </span>
-          )}
-          {marksOf(ticket).map(({ key, tone }) => (
-            <span key={key} className={`desk-standing desk-standing-${tone}`}>
-              {key === "accepted" && ticket.invite?.eta ? t("mark.coming", { at: clock.time(ticket.invite.eta) }) : t(`mark.${key}`)}
-            </span>
-          ))}
-        </span>
-      </RippleButton>
+            <span>{[t(`channel.${ticket.channel ?? "ONLINE"}`), ticket.reference, fee].filter(Boolean).join(" · ")}</span>
+          </span>
+          <span className="qd-marks">
+            {next && <span className="desk-standing desk-standing-booked">{t("mark.next")}</span>}
+            {group === "here" && <span className="desk-standing desk-standing-confirmed">{t("mark.here")}</span>}
+            {group === "done" && (
+              <span className="desk-standing desk-standing-neutral">
+                {t(`state.${ticket.state}`, { defaultValue: t("state.COMPLETED") })}
+              </span>
+            )}
+            {marksOf(ticket).map(({ key, tone }) => (
+              <span key={key} className={`desk-standing desk-standing-${tone}`}>
+                {key === "accepted" && ticket.invite?.eta ? t("mark.coming", { at: clock.time(ticket.invite.eta) }) : t(`mark.${key}`)}
+              </span>
+            ))}
+          </span>
+        </>,
+      )}
       {onInvited && (
         <span className="qd-acts qd-asked" role="group" aria-label={t("act.invited", { name })}>
           <span>{t("act.askedEarlier")}</span>
@@ -828,7 +866,7 @@ function Place({
           </RippleButton>
         </span>
       )}
-      {(onArrive || onUrgent || onFinish) && (
+      {(onArrive || onUrgent || onFinish || onAbsent) && (
         <span className="qd-acts">
           {onUrgent && (
             <RippleButton
@@ -838,6 +876,16 @@ function Place({
               onClick={onUrgent}
             >
               {t(ticket.urgent ? "act.clear" : "act.urgent")}
+            </RippleButton>
+          )}
+          {onAbsent && (
+            <RippleButton
+              className="desk-answer qd-quiet"
+              disabled={busy !== null}
+              aria-label={t("act.absentNamed", { name })}
+              onClick={onAbsent}
+            >
+              {t("act.absent")}
             </RippleButton>
           )}
           {onArrive && (

@@ -260,8 +260,9 @@ class TestEditingOneself:
     def test_the_desk_finds_the_new_name(self, amina):
         from atria.data.register import Register
 
-        self.call("PATCH", "/me", {"givenName": "Aminatou"})
-        found = Register(amina).search("t-cm-001", "aminatou")
+        # A name the old one is not the start of: the search matches how words begin.
+        self.call("PATCH", "/me", {"givenName": "Mariam"})
+        found = Register(amina).search("t-cm-001", "mariam")
         assert [e["patientProfileId"] for e in found] == ["pp-1"]
         assert Register(amina).search("t-cm-001", "amina ngo") == []
 

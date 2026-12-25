@@ -7,8 +7,10 @@ is checked against it, and the booking table and fee ledger are only read.
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
+import time
 from unittest.mock import Mock
 
 import boto3
@@ -244,6 +246,26 @@ class TestPayingAnAppointment:
             body={"attemptId": "9d1c0f5e-7b2a-4c3d-8e9f-0a1b2c3d4e5f", "phone": "670000000"},
         )
         assert (code, view["status"]) == (201, "PENDING")
+
+    def test_a_prompt_that_never_left_does_not_block_paying_for_ever(
+        self, world, provider, monkeypatch
+    ):
+        """Fapshi did not answer, and later has no trace of it: another may be sent."""
+        provider.return_value.getresponse.side_effect = TimeoutError
+        assert start()[0] == 502
+        provider.return_value.getresponse.side_effect = None
+        reply(provider, [])
+        assert call("GET", PATIENT_CALLER)[1]["status"] == "INITIATION_UNKNOWN"
+        monkeypatch.setattr(handler, "UNSENT_AFTER", dt.timedelta(0))
+        now = time.time()
+        monkeypatch.setattr(handler.time, "time", lambda: now + 60)
+        assert call("GET", PATIENT_CALLER)[1]["status"] == "EXPIRED"
+        # Should it turn up after all, the money is recorded and not asked for twice.
+        monkeypatch.setattr(handler.time, "time", lambda: now + 120)
+        reply(provider, [paid()])
+        other = {"attemptId": "9d1c0f5e-7b2a-4c3d-8e9f-0a1b2c3d4e5f", "phone": "670000000"}
+        assert call("POST", PATIENT_CALLER, body=other)[0] == 409
+        assert call("GET", DESK)[1]["paid"] is True
 
     def test_the_desk_sees_the_full_amount_paid(self, world, provider):
         reply(provider, PROMPTED)

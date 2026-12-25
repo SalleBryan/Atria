@@ -328,7 +328,7 @@ export async function exportReportPdf(f: ReportFigures, context: ReportContext) 
       t.queue,
     );
   }
-  pdf.heading(next(), "Fee ledger", "A record of each closed visit's fee and refund. No money moves through Atria.");
+  pdf.heading(next(), "Fee ledger", "A record of each closed visit's fee and refund. The hospital makes the refunds itself.");
   pdf.table(
     [
       { label: "Refund", width: 3 },
@@ -460,7 +460,7 @@ export async function exportReportExcel(f: ReportFigures, context: ReportContext
   }
 
   const fees = book.sheet("Fee ledger", [30, 13, 20]);
-  fees.heading("06", "Fee ledger", "A record of each closed visit's fee and refund. No money moves through Atria.");
+  fees.heading("06", "Fee ledger", "A record of each closed visit's fee and refund. The hospital makes the refunds itself.");
   const feeColumns = (label: string) =>
     [
       { label, width: 30 },

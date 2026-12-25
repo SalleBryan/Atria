@@ -1,20 +1,42 @@
 {
   "title": "Messages",
   "views": "Messages views",
-  "view": { "log": "Sent", "delivery": "Delivery", "usage": "Usage" },
+  "view": {
+    "log": "Sent",
+    "delivery": "Delivery",
+    "usage": "Usage"
+  },
   "unit": "Unit",
   "every": "All units",
   "today": "Today",
   "period": "Period",
   "month": "Month",
-  "step": { "back": "Previous day", "next": "Next day", "pick": "Pick a day" },
+  "step": {
+    "back": "Previous day",
+    "next": "Next day",
+    "pick": "Pick a day"
+  },
   "summary": "In short",
   "list": "Messages sent",
   "loading": "Loading the messages",
   "broken": "The messages could not be loaded",
-  "show": { "all": "All", "charts": "Charts" },
-  "state": { "FAILED": "Failed", "DELIVERED": "Delivered", "SENT": "Sent", "CANCELLED": "Not sent" },
-  "channel": { "label": "Sent by", "every": "Text and email", "SMS": "Text", "EMAIL": "Email", "VOICE": "Voice call" },
+  "show": {
+    "all": "All",
+    "charts": "Charts"
+  },
+  "state": {
+    "FAILED": "Failed",
+    "DELIVERED": "Delivered",
+    "SENT": "Sent",
+    "CANCELLED": "Not sent"
+  },
+  "channel": {
+    "label": "Sent by",
+    "every": "Text and email",
+    "SMS": "Text",
+    "EMAIL": "Email",
+    "VOICE": "Voice call"
+  },
   "total_one": "message",
   "total_other": "messages",
   "chart": {
@@ -84,7 +106,10 @@
     "unreadable": "The message could not be put together. Tell your administrator.",
     "network": "The network did not deliver it. The phone may be off or out of reach.",
     "failed": "It could not be sent.",
-    "said": "The service said: {{words}}"
+    "said": "The service said: {{words}}",
+    "neverWent": "The reminder was due and did not go out. Phone the patient.",
+    "tooLate": "Held back: its time had already passed.",
+    "budget": "The day's budget for texts was used up."
   },
   "call": "Call {{number}}",
   "callNamed": "Call {{name}} on {{number}}",

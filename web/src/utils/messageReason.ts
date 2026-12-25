@@ -5,7 +5,22 @@
  */
 
 export type Reason =
-  | { id: "noAddress" | "cancelled" | "sandbox" | "system" | "refused" | "unknownAddress" | "busy" | "unreadable" | "network" | "failed" }
+  | {
+      id:
+        | "noAddress"
+        | "cancelled"
+        | "sandbox"
+        | "system"
+        | "refused"
+        | "unknownAddress"
+        | "busy"
+        | "unreadable"
+        | "network"
+        | "failed"
+        | "neverWent"
+        | "tooLate"
+        | "budget";
+    }
   | { id: "moved"; state: string };
 
 /** What the provider's text comes down to. Each screen puts it in its reader's language. */
@@ -14,6 +29,9 @@ export function reasonOf(reason: string | null, channel: string): Reason | null 
   const text = reason.toLowerCase();
   if (text.startsWith("no sms address") || text.startsWith("no email address")) return { id: "noAddress" };
   if (text.includes("cancelled before the reminder")) return { id: "cancelled" };
+  if (text.includes("did not go out")) return { id: "neverWent" };
+  if (text.includes("already passed")) return { id: "tooLate" };
+  if (text.includes("sms budget")) return { id: "budget" };
   const moved = /^the appointment is (\w+)/.exec(text);
   if (moved?.[1]) return { id: "moved", state: moved[1].toUpperCase() };
   if (text.includes("sandbox")) return { id: "sandbox" };
@@ -34,6 +52,9 @@ export function plainReason(reason: string | null, channel: string): string | nu
   return {
     noAddress: `No ${address} on file.`,
     cancelled: "Not sent: the visit was cancelled.",
+    neverWent: "The reminder was due and did not go out. Phone the patient.",
+    tooLate: "Not sent: its time had already passed.",
+    budget: "The day's budget for texts was used up.",
     sandbox: "Not sent: the test system only reaches approved numbers and addresses.",
     system: "The system could not send it. Tell your administrator.",
     refused: `The ${address} refused it.`,

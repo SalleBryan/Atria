@@ -30,14 +30,23 @@ import boto3
 from aws_lambda_powertools import Logger
 
 from atria.core import booking as rules
-from atria.core import permissions, schedule
+from atria.core import permissions, reminders, schedule
 from atria.core import usage as usage_rules
 from atria.core.errors import Invalid
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
 from atria.data.booking import Booking
-from atria.data.messages import BOUNCE, COMPLAINT, DELIVERED, FAILED, SENT, Messages
+from atria.data.catalogue import Catalogue
+from atria.data.messages import (
+    BOUNCE,
+    COMPLAINT,
+    DELIVERED,
+    FAILED,
+    SCHEDULED,
+    SENT,
+    Messages,
+)
 from atria.data.repository import Item
 from atria.http import requests
 
@@ -89,6 +98,46 @@ def rows_between(
     return by_day
 
 
+# A reminder this long past its time is not going by itself: the scheduler gives
+# up an hour after it was due, and the queue's own tries end soon after.
+OVERDUE = dt.timedelta(minutes=90)
+NEVER_WENT = "the reminder did not go out"
+
+
+def overdue(
+    data: Booking, tenant_id: str, clinic_ids: Iterable[str], first: dt.date, last: dt.date
+) -> list[Item]:
+    """Reminders that were due on a day in [first, last] and never went (FR-MSG-05).
+
+    Nothing settled their rows, so no index files them: the visits a reminder
+    could have been about are read instead. Shown as failed, because the
+    patient has not been told and the desk is who can still tell them."""
+    zone = data.zone(tenant_id)
+    until = data.now() - OVERDUE
+    due: dict[tuple[str, str], str] = {}
+    units = list(clinic_ids)
+    day = first
+    while day <= last + dt.timedelta(hours=reminders.MAX_LEAD_HOURS):
+        for clinic_id in units:
+            for visit in data.clinic_day(tenant_id, clinic_id, day.isoformat()):
+                for prefix in ("reminder", "secondReminder"):
+                    at, logged = visit.get(f"{prefix}ScheduledFor"), visit.get(f"{prefix}LoggedAt")
+                    if not at or not logged or str(at) > rules.instant(until):
+                        continue
+                    if first.isoformat() <= local_day(str(at), zone) <= last.isoformat():
+                        key = keys.message_log(
+                            tenant_id, str(logged)[:10], str(logged), str(visit[f"{prefix}LogId"])
+                        )
+                        due[(key.pk, key.sk)] = str(at)
+        day += dt.timedelta(days=1)
+    rows = data.repository.get_many([keys.Key(*key) for key in due]) if due else {}
+    return [
+        {**row, "deliveryState": FAILED, "failureReason": NEVER_WENT, "settledAt": due[key]}
+        for key, row in rows.items()
+        if row.get("deliveryState") == SCHEDULED
+    ]
+
+
 def today(data: Booking, tenant_id: str) -> dt.date:
     return data.now().astimezone(data.zone(tenant_id)).date()
 
@@ -105,6 +154,7 @@ def unit_log(principal: Principal, event: dict[str, Any], *, data: Booking) -> d
     rows = rows_between(data, principal.tenant_id, day, day, clinic_id=clinic_id).get(
         day.isoformat(), []
     )
+    rows += overdue(data, principal.tenant_id, [clinic_id], day, day)
     return {
         "clinicId": clinic_id,
         "clinicName": clinic.get("name"),
@@ -121,6 +171,7 @@ def every_unit_log(principal: Principal, event: dict[str, Any], *, data: Booking
     raw = requests.query_parameter(event, "day")
     day = schedule.parse_date(raw, name="day") if raw else today(data, principal.tenant_id)
     rows = rows_between(data, principal.tenant_id, day, day).get(day.isoformat(), [])
+    rows += overdue(data, principal.tenant_id, units_of(data, principal.tenant_id), day, day)
     found = _listed(data, principal.tenant_id, rows)
     names = {
         clinic_id: data.clinic(principal.tenant_id, clinic_id).get("name")
@@ -129,6 +180,10 @@ def every_unit_log(principal: Principal, event: dict[str, Any], *, data: Booking
     for message in found["messages"]:
         message["clinicName"] = names.get(str(message.get("clinicId")))
     return {"clinicId": None, "clinicName": None, "day": day.isoformat()} | found
+
+
+def units_of(data: Booking, tenant_id: str) -> list[str]:
+    return [str(c["clinicId"]) for c in Catalogue(data.repository).clinics(tenant_id)]
 
 
 def _listed(data: Booking, tenant_id: str, rows: list[Item]) -> dict[str, Any]:
@@ -206,12 +261,14 @@ def delivery(principal: Principal, event: dict[str, Any], *, data: Booking) -> d
         "senders": senders(),
         "sms": sms_account(),
         "totals": figures([r for rows in by_day.values() for r in rows]),
-        "unreached": unreached(data, principal.tenant_id, by_day),
+        "unreached": unreached(data, principal.tenant_id, by_day, today=last),
         "days": per_day,
     }
 
 
-def unreached(data: Booking, tenant_id: str, by_day: dict[str, list[Item]]) -> dict[str, Any]:
+def unreached(
+    data: Booking, tenant_id: str, by_day: dict[str, list[Item]], *, today: dt.date
+) -> dict[str, Any]:
     """Visits still to come whose patient a message failed to reach, and the last day one failed.
 
     Counted by visit, not by message or by day: a text that failed on Friday
@@ -227,6 +284,12 @@ def unreached(data: Booking, tenant_id: str, by_day: dict[str, list[Item]]) -> d
                 failed[about] = max(day, failed.get(about, day))
             elif row.get("deliveryState") in (SENT, DELIVERED):
                 went.add(about)
+    # A reminder that never went is about a visit at most the widest lead ahead.
+    recent = today - dt.timedelta(hours=reminders.MAX_LEAD_HOURS)
+    zone = data.zone(tenant_id)
+    for row in overdue(data, tenant_id, units_of(data, tenant_id), recent, today):
+        about = (str(row.get("appointmentId")), str(row.get("kind")))
+        failed.setdefault(about, local_day(str(row["settledAt"]), zone))
     waiting = {about: day for about, day in failed.items() if about not in went}
     visits = _by_key(data, [keys.appointment(tenant_id, visit) for visit, _kind in waiting])
     now = rules.instant(data.now())

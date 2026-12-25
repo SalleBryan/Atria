@@ -169,7 +169,7 @@
     }
   },
   "fees": {
-    "note": "Un registre du tarif et du remboursement de chaque visite close. Aucun argent ne passe par Atria.",
+    "note": "Un registre du tarif et du remboursement de chaque visite close. L'hôpital fait lui-même les remboursements.",
     "none": "Aucune visite close",
     "noneBody": "Le tarif de chaque visite est noté ici à sa clôture.",
     "refunds": "Remboursements",

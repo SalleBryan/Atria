@@ -372,7 +372,7 @@
   "fees": {
     "none": "No fee yet",
     "noneBody": "Dem dey load hospital fee when dem set up Atria. Each amount go show here.",
-    "note": "Fee ledger dey write di amount when visit finish. No money dey pass through Atria yet, and rating no dey ever change fee.",
+    "note": "Fee ledger dey write di amount when visit finish. Di hospital dey give any refund by demsef, and rating no dey ever change fee.",
     "uses_one": "{{count}} visit type",
     "uses_other": "{{count}} visit type",
     "since": "Since {{date}}",

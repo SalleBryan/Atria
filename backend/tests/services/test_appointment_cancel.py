@@ -295,7 +295,7 @@ class TestEntitlement:
         booked = book(clinician)
         found = body_of(cancel(booked["appointmentId"]))
         assert "settled" not in found
-        assert "nothing is paid through Atria" in found["note"]
+        assert "the hospital makes it itself" in found["note"]
 
 
 class TestWhoMayCancel:

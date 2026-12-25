@@ -8,6 +8,7 @@ setting with a constant behind it (ADR 0024).
 from __future__ import annotations
 
 import re
+import unicodedata
 
 SNS = "sns"
 SMSPRO = "smspro"
@@ -40,6 +41,44 @@ _GSM_EXTENDED = frozenset("^{}\\[~]|€")
 # The mobile ranges SMSPRO carries: MTN 67, 650 to 654 and 680 to 684, Orange
 # 69, 655 to 659 and 685 to 689. Camtel, Nexttel and foreign numbers are not.
 _SMSPRO_NUMBERS = re.compile(r"\+237(?:67|69|65|68)\d{7}")
+
+
+# What a letter outside the alphabet becomes where taking its accent off is not
+# enough: the quotes, dashes and joined letters a phone or Word types by itself.
+_PLAIN = {
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2013": "-",
+    "\u2014": "-",
+    "\u2026": "...",
+    "\u00a0": " ",
+    "\u202f": " ",
+    "\u0153": "oe",
+    "\u0152": "OE",
+    "\u00ab": '"',
+    "\u00bb": '"',
+}
+
+
+def plain_letters(text: str) -> str:
+    """The text in the SMS alphabet, as far as its letters have a plain form.
+
+    One circumflex in a hospital's name makes every text three segments long, so
+    "H\u00f4pital" is sent as "Hopital". The accents the alphabet has are kept.
+    """
+    said = []
+    for letter in text:
+        if letter in _GSM or letter in _GSM_EXTENDED:
+            said.append(letter)
+            continue
+        if letter in _PLAIN:
+            said.append(_PLAIN[letter])
+            continue
+        bare = "".join(c for c in unicodedata.normalize("NFKD", letter) if c in _GSM)
+        said.append(bare or letter)
+    return "".join(said)
 
 
 def segments(text: str) -> int:

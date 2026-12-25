@@ -30,7 +30,6 @@ Development only, same reasoning as tools/smoke_me.py.
 
 from __future__ import annotations
 
-import contextlib
 import datetime as dt
 import json
 import secrets
@@ -136,24 +135,10 @@ def sign_in(idp, pool: str, client: str, username: str, password: str) -> str:  
 
 
 def ensure_admin(idp, pool: str) -> str:  # noqa: ANN001  boto3 client
-    password = f"Smoke-{secrets.token_urlsafe(12)}!1"
-    with contextlib.suppress(idp.exceptions.UsernameExistsException):
-        idp.admin_create_user(
-            UserPoolId=pool,
-            Username=ADMIN_USERNAME,
-            UserAttributes=[
-                {"Name": "email", "Value": ADMIN_USERNAME},
-                {"Name": "email_verified", "Value": "true"},
-                {"Name": "custom:tenantId", "Value": TENANT_ID},
-                {"Name": "custom:personId", "Value": "p-smoke-admin-t1"},
-                {"Name": "custom:roles", "Value": "TENANT_ADMIN"},
-            ],
-            MessageAction="SUPPRESS",
-        )
-    idp.admin_set_user_password(
-        UserPoolId=pool, Username=ADMIN_USERNAME, Password=password, Permanent=True
+    """A synthetic tenant administrator, whose role comes from its person record."""
+    return devkit.ensure_account(
+        idp, pool, ADMIN_USERNAME, person_id="p-smoke-admin-t1", tenant_id=TENANT_ID
     )
-    return password
 
 
 def seed(table) -> None:  # noqa: ANN001  boto3 table

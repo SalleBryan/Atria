@@ -68,6 +68,14 @@ class TestSignUp:
         assert resolved is not None
         assert resolved.roles == ("PATIENT",)
 
+    def test_a_name_too_long_to_store_does_not_cost_the_account(self, wired):
+        """The account is confirmed already, so it must get its record anyway."""
+        trigger.handler(event(given_name="A" * 1100, family_name="  Ngo   Bassa "), None)
+        resolved = People(wired).resolve(SUBJECT)
+        assert resolved is not None
+        person = People(wired).person_record(resolved.person_id)
+        assert (len(person["givenName"]), person["familyName"]) == (60, "Ngo Bassa")
+
     def test_the_tenant_comes_from_configuration_not_the_account(self, wired):
         """A self-registering account cannot choose which clinic it joins."""
         trigger.handler(event(**{"custom:tenantId": "t-somebody-elses"}), None)

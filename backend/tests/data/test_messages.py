@@ -156,6 +156,8 @@ class TestReading:
         stamps = [row["sentAt"] for row in found]
         assert stamps == sorted(stamps)
 
-    def test_a_message_log_row_does_not_expire(self, messages, notice):
-        """The table expires anything carrying expiresAt, and the log is kept."""
-        assert "expiresAt" not in schedule(messages, notice)
+    def test_a_message_log_row_is_kept_for_twelve_months(self, messages, notice):
+        """SRS 7.2. The table removes a row once its expiresAt has passed."""
+        row = schedule(messages, notice)
+        sent = dt.datetime.fromisoformat(str(row["sentAt"]).replace("Z", "+00:00"))
+        assert int(row["expiresAt"]) == int((sent + dt.timedelta(days=365)).timestamp())

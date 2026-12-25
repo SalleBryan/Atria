@@ -122,7 +122,7 @@
     "restoredSome": "{{done}} don come back, {{failed}} no work.",
     "imported_one": "{{count}} staff account don create.",
     "imported_other": "{{count}} staff accounts don create.",
-    "stillIn": "{{name}} don suspend, but we no fit sign dem out. Page wey open fit work for one hour.",
+    "stillIn": "{{name}} don suspend and e no fit use Atria again. We no fit close di sign-in, so di screen fit still look open.",
     "reinstated": "{{name}} fit sign in again.",
     "authenticator": "{{name}} go set new authenticator next time wey dem sign in."
   },
@@ -130,8 +130,8 @@
     "title": "Delete {{name}}?",
     "titleMany_one": "Delete {{count}} account?",
     "titleMany_other": "Delete {{count}} accounts?",
-    "lede": "Dem no fit sign in to di console again. Page wey don open fit still work for one hour.",
-    "ledeMany": "None of dem fit sign in to di console again. Page wey don open fit still work for one hour.",
+    "lede": "Dem no fit use di console again from now.",
+    "ledeMany": "None of dem fit use di console again from now.",
     "roles": "Dia role go stop one time, and doctor go comot for di list.",
     "erase": "After 30 days di sign-in and dia details go clean.",
     "do": "Delete account",
@@ -148,7 +148,7 @@
   },
   "suspend": {
     "title": "Suspend {{name}}?",
-    "lede": "Dem no fit sign in again till yu bring dem back. Page wey don open fit still work for one hour.",
+    "lede": "Dem no fit use Atria from now, till yu bring dem back.",
     "keep": "Keep di account",
     "busy": "Dey suspend"
   },

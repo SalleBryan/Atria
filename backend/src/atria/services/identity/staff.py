@@ -31,7 +31,7 @@ from aws_lambda_powertools import Logger
 
 from atria.core import permissions
 from atria.core import staff as rules
-from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid
+from atria.core.errors import AtriaError, Conflict, Invalid
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
@@ -85,21 +85,6 @@ def not_yourself(principal: Principal, staff_id: str) -> None:
             "an administrator cannot do this to their own account",
             detail={"rule": "OWN_ACCOUNT"},
         )
-
-
-def require_working(principal: Principal) -> None:
-    """The administrator's own account still stands.
-
-    A token outlives a suspension by up to an hour, and an administrator who
-    has been suspended must not spend it suspending the others.
-    """
-    if not principal.staff_id:
-        return
-    mine = people().repository.get(
-        keys.staff_membership(principal.tenant_id, principal.staff_id), consistent=True
-    )
-    if mine and mine.get("status") in ("SUSPENDED", "DELETION_PENDING", "ENDED"):
-        raise Forbidden("this account has been suspended")
 
 
 def booking() -> Booking:
@@ -396,7 +381,11 @@ def set_priority(principal: Principal, staff_id: str, body: dict[str, Any]) -> d
 
 
 def change_roles(principal: Principal, staff_id: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Change the roles on an account. Effective at its next sign-in."""
+    """Change the roles on an account.
+
+    What was taken away stops counting at once (http.access). The new roles
+    arrive with the next sign-in, so every session is ended to bring it on.
+    """
     membership = people().staff(principal.tenant_id, staff_id)
     permissions.require(
         principal,
@@ -418,6 +407,7 @@ def change_roles(principal: Principal, staff_id: str, body: dict[str, Any]) -> d
     logger.info("roles changed", extra={"staffId": staff_id, "roles": list(roles)})
     return {
         **account_view(updated, person),
+        "sessionsEnded": end_sessions(person, staff_id) if set(before) != set(roles) else False,
         "note": "The new roles apply at the account's next sign-in.",
     }
 
@@ -473,7 +463,7 @@ def suspend(principal: Principal, staff_id: str) -> dict[str, Any]:
     person = people().person_record(updated["personId"])
     # Revoking the refresh tokens is what ends the sessions; the record alone
     # would leave a signed-in console renewing itself. A token already given
-    # works until it expires, within the hour.
+    # is refused by the API from now on (http.access).
     ended = end_sessions(person, staff_id)
     return {
         **account_view(updated, person),
@@ -656,8 +646,6 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
     resource = str(event.get("resource", ""))
-    if method != "GET":
-        require_working(principal)
 
     if method == "GET" and resource.endswith("/staff"):
         query = {

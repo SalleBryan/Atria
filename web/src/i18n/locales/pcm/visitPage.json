@@ -247,13 +247,24 @@
       "PATIENT_HAS_VISIT": "Yu don get visit for dat time: {{reference}}, {{at}}. Choose another time, or move dat visit first.",
       "CLINICIAN_NOT_WORKING": "Di doctor no dey see people for dat time again. Choose another time.",
       "VISIT_STARTED": "Dis visit don start, so yu no fit change am here. Talk to di desk.",
-      "STILL_PROCESSING": "We still dey make yu booking. Check My visits small time before yu try again."
+      "STILL_PROCESSING": "We still dey make yu booking. Check My visits small time before yu try again.",
+      "TURN_AFTER_CLOSING": "This session go finish before your turn reach. Choose another session."
     },
     "staff": {
       "PATIENT_HAS_VISIT": "Dis patient don get visit for dat time: {{reference}}, {{at}}. Choose another time, or move dat visit first.",
       "CLINICIAN_NOT_WORKING": "Di doctor no dey work for dat time again. Choose another time.",
       "VISIT_STARTED": "Dis visit don start.",
-      "STILL_PROCESSING": "Dis booking still dey go on. Check di patient visits small time before yu try again."
-    }
-  }
+      "STILL_PROCESSING": "Dis booking still dey go on. Check di patient visits small time before yu try again.",
+      "TURN_AFTER_CLOSING": "This session go finish before their turn reach. Choose another session.",
+      "NOT_TODAY": "This visit na for {{day}}, no be today, so you no fit mark say dem don come.",
+      "CALLED_FROM_QUEUE": "You go call place for queue from the Queue page.",
+      "CLINICIAN_AWAY": "That doctor no dey now. Choose another doctor.",
+      "DOCTOR_HAS_PATIENT": "That doctor still get patient ({{reference}}). Finish that visit first, or choose another doctor.",
+      "HELD_FOR_BOOKED_PATIENT": "Doctor di wait for place {{place}}, weh never reach. Call dem, or call another person and talk why.",
+      "PATIENTS_HERE_one": "{{count}} patient dey here. See am before you close the session.",
+      "PATIENTS_HERE_other": "{{count}} patients dey here. See dem before you close the session."
+    },
+    "lost": "We no hear back, so e fit don work. Look weti dey show now before you try again."
+  },
+  "ticketLate": "Come inside {{count}} minutes after your arrival time finish. After that you still keep your place, but people weh dey here go enter first."
 }

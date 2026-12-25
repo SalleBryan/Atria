@@ -76,7 +76,7 @@
     "held_other": "Médecin réservé, encore {{count}} min",
     "heldEnding": "L'attente se termine",
     "heldFor": "Place {{place}}. A réservé et n'est pas arrivé.",
-    "phone": "Appelez cette personne avant de faire passer quelqu'un d'autre.",
+    "phone": "Appelez cette personne avant de faire entrer quelqu'un d'autre.",
     "here": "Place {{place}}, déjà sur place. {{channel}}.",
     "expected": "Place {{place}}, attendu de {{from}} à {{to}}",
     "passes": "Passe avant {{names}}, pas encore sur place, qui sera appelé dès son arrivée.",
@@ -88,7 +88,10 @@
     "finished": "Cette session",
     "finishedTitle": "Tout le monde a été appelé",
     "finishedBody": "Une personne qui prend une place maintenant passe en tête.",
-    "finishedClosed": "Cette session est clôturée."
+    "finishedClosed": "Cette session est clôturée.",
+    "heldNext": "Le prochain médecin libre attend",
+    "phoneSoon": "Appelez cette personne maintenant, avant qu'un médecin se libère.",
+    "noPhone": "Aucun numéro enregistré."
   },
   "mine": {
     "label": "Avec vous"
@@ -153,7 +156,11 @@
     "urgentNamed": "Marquer {{name}} urgent",
     "clear": "Plus urgent",
     "clearNamed": "{{name}} n'est plus urgent",
-    "finishNamed": "Consultation de {{name}} terminée"
+    "finishNamed": "Consultation de {{name}} terminée",
+    "invited": "Réponse de {{name}} pour venir plus tôt",
+    "askedEarlier": "Invitation à venir plus tôt",
+    "coming": "Vient",
+    "notComing": "Pas plus tôt"
   },
   "urgent": {
     "title": "Marquer {{name}} urgent",
@@ -234,8 +241,15 @@
   },
   "close": {
     "title": "Clôturer {{name}} ?",
-    "lede": "Les heures d'arrivée ne sont plus mises à jour, et son rythme sert à prévoir les prochaines sessions. Elle ne peut pas être rouverte.",
-    "go": "Clôturer la session"
+    "lede": "Son rythme sert à dimensionner les prochaines sessions. Elle ne pourra pas être rouverte.",
+    "go": "Clôturer la session",
+    "looking": "Recherche des patients en attente.",
+    "unread": "Impossible de lire qui attend encore. Toute personne en attente sera annulée et prévenue.",
+    "nobody": "Personne n'attend pour cette session.",
+    "waiting_one": "{{count}} patient attend encore. Fermer annule sa place, garde tous ses droits et le prévient.",
+    "waiting_other": "{{count}} patients attendent encore. Fermer annule leurs places, garde tous leurs droits et les prévient.",
+    "here_one": "{{count}} patient est sur place. Recevez-le avant de fermer.",
+    "here_other": "{{count}} patients sont sur place. Recevez-les avant de fermer."
   },
   "publish": {
     "open": "Publier une session",
@@ -268,7 +282,14 @@
     "free": "Cette visite est gratuite.",
     "go": "Donner une place",
     "adding": "Ajout",
-    "nothing": "Aucune place n'a été prise."
+    "nothing": "Aucune place n'a été prise.",
+    "about": {
+      "WALK_IN": "La personne est notée comme présente et peut être appelée.",
+      "PHONE": "La personne n'est pas encore là : l'accueil a besoin d'un numéro pour la rappeler."
+    },
+    "phone": "Numéro à rappeler",
+    "phoneWrong": "Saisissez le numéro complet.",
+    "lost": "Aucune réponse reçue : la place a peut-être été donnée. Fermez cette fenêtre et cherchez la personne dans la file avant de réessayer."
   },
   "said": {
     "called": "Le prochain patient est appelé.",
@@ -283,6 +304,24 @@
     "published_other": "La session est publiée avec {{count}} places.",
     "closed": "La session est clôturée.",
     "sessionRules": "Les règles de cette session sont enregistrées.",
-    "unitRules": "Les règles de l'unité sont enregistrées."
+    "unitRules": "Les règles de l'unité sont enregistrées.",
+    "coming": "{{name}} vient plus tôt.",
+    "notComing": "{{name}} garde son heure.",
+    "addedHere": "{{name}} a la place {{place}} et peut être appelé.",
+    "doctors": "Le nombre de médecins est enregistré.",
+    "doctorsMoved_one": "Enregistré. {{count}} heure d'arrivée a changé.",
+    "doctorsMoved_other": "Enregistré. {{count}} heures d'arrivée ont changé.",
+    "closedTold_one": "La session est fermée. {{count}} patient a été annulé et prévenu.",
+    "closedTold_other": "La session est fermée. {{count}} patients ont été annulés et prévenus."
+  },
+  "doctors": {
+    "open_one": "{{count}} médecin. Modifier",
+    "open_other": "{{count}} médecins. Modifier",
+    "named_one": "{{count}} médecin, {{part}}, {{day}}. Modifier",
+    "named_other": "{{count}} médecins, {{part}}, {{day}}. Modifier",
+    "title": "Combien de médecins ?",
+    "lede": "Les places et les heures d'arrivée en dépendent. Toute personne dont l'heure change beaucoup est prévenue. Personne ne perd sa place.",
+    "none": "Plus aucun médecin ? Fermez plutôt la session, pour que chaque personne en attente soit prévenue.",
+    "go": "Enregistrer"
   }
 }

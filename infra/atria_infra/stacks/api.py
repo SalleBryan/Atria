@@ -549,6 +549,8 @@ class ApiStack(Stack):
             (sessions, "GET"),
             (sessions, "POST"),
             (one_session, "GET"),
+            # FR-STF-10: how many doctors run it today.
+            (one_session, "PATCH"),
             (one_session.add_resource("tickets"), "POST"),
             (one_session.add_resource("queue"), "GET"),
             (one_session.add_resource("next"), "POST"),

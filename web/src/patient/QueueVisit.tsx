@@ -13,11 +13,12 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
 import { startPolling } from "../api/network";
 import { Notice } from "../components/controls";
-import { Alert, Bell, CheckMark, Clock, Close, Mail } from "../components/icons";
+import { Alert, Bell, CheckMark, Clock, Close, Info, Mail } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { type Appointment, clock, join, stateLabel, ticketWaits, useContact, usePatientData } from "./data";
 
@@ -62,6 +63,8 @@ interface Outlook {
   ahead: number;
   expectedStartAt: string;
   next: boolean;
+  /** How long after the arrival window a patient is still in time. */
+  lateGraceMinutes?: number;
   invite?: Invite | null;
 }
 
@@ -213,6 +216,7 @@ export function TicketDetail({
   payment?: React.ReactNode;
 }) {
   const { state } = usePatientData();
+  const { t } = useTranslation("visitPage");
   const contact = useContact();
   const session = useSession(appointment.sessionId);
   const waitingNow = ticketWaits(appointment.state) || appointment.state === "ARRIVED";
@@ -316,6 +320,12 @@ export function TicketDetail({
                 We could not refresh your place. It was last updated at {clock.time(new Date(asOf).toISOString())} and may have changed. We
                 keep trying, and come to the desk as planned if you are unsure.
               </Notice>
+            ) : null}
+            {waiting && outlook?.lateGraceMinutes !== undefined ? (
+              <p className="queue-note">
+                <Info size={16} />
+                {t("ticketLate", { count: outlook.lateGraceMinutes })}
+              </p>
             ) : null}
             {waiting && day === "before" ? (
               <p className="queue-note">

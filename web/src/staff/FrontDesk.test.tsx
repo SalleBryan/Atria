@@ -7,7 +7,7 @@ import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import type { Appointment } from "../patient/data";
 import { mondayOf, shiftDate, today } from "./data";
-import { groupOf, minutesLate, sortDay } from "./deskView";
+import { countDay, groupOf, minutesLate, sortDay } from "./deskView";
 import { staffRoutes } from "./routes";
 
 const api = vi.hoisted(() => vi.fn());
@@ -136,6 +136,11 @@ describe("how the desk's day is sorted", () => {
     expect(day.next?.state).toBe("BOOKED");
     expect(day.due.map((v) => v.state)).toEqual(["DISRUPTED", "BOOKED", "CONFIRMED"]);
     expect(day.all).toHaveLength(3);
+  });
+
+  it("fr_stf_02: counts the booked, those who came, those waiting and those who did not", () => {
+    const states = ["BOOKED", "DISRUPTED", "ARRIVED", "IN_CONSULTATION", "COMPLETED", "NO_SHOW", "PATIENT_CANCELLED", "CLINIC_CANCELLED"];
+    expect(countDay(states.map((state) => timed(state, 10)))).toEqual({ booked: 6, arrived: 3, waiting: 1, missed: 1 });
   });
 
   it("counts whole minutes late, and none before the time", () => {

@@ -79,6 +79,9 @@ export function normalisePhone(raw: string, country: CountryCode = HOME_COUNTRY)
   return compact.startsWith("+") ? compact : `${dialCode(country)}${compact}`;
 }
 
+/** A whole international number, of any kind. */
+export const E164 = /^\+[1-9]\d{7,14}$/;
+
 /** Whether a number can be a mobile: the region pack's own pattern at home, libphonenumber's rules elsewhere. */
 export function isMobile(e164: string, pack: RegionPack = PACK): boolean {
   if (!/^\+[1-9]\d{7,14}$/.test(e164)) return false;

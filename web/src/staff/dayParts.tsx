@@ -14,6 +14,7 @@ import { startPolling } from "../api/network";
 import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { Bell, Check, ChevronLeft, ChevronRight, Close, Plus, Pulse, Search, User } from "../components/icons";
+import { staffFailure } from "../components/refusals";
 import { SearchSuggest } from "../components/SearchSuggest";
 import { unconfirmed } from "../patient/answers";
 import { type Appointment, clock } from "../patient/data";
@@ -36,7 +37,6 @@ import {
   useStaffData,
 } from "./data";
 import { groupOf, minutesLate } from "./deskView";
-import { sentence } from "./labels";
 import { runsQueue } from "./Queue";
 
 /** How often the day is read again while it is on screen: more than one person records on it. */
@@ -53,6 +53,7 @@ const AFTER: Record<DayAction, string> = {
 /** One day of visits for the signed-in person, and what they record on it. */
 export function useDay(role: StaffRole, me: Me) {
   const { t } = useTranslation("desk");
+  const { t: tv } = useTranslation("visitPage");
   const [params, setParams] = useSearchParams();
   const date = isDate(params.get("date")) ? (params.get("date") as string) : today();
   const { state, reload } = useSchedule(scheduleUrl(role, me, me.clinicId ?? undefined, date));
@@ -91,7 +92,9 @@ export function useDay(role: StaffRole, me: Me) {
       navigator.vibrate?.(12);
       reload(true);
     } catch (caught) {
-      setFailed(caught instanceof Error ? sentence(caught.message) : t("failed"));
+      setFailed(staffFailure(tv, caught, t("failed")));
+      // It may have gone through: the day as it stands says which.
+      reload(true);
     } finally {
       setBusy(null);
     }

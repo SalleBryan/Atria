@@ -7,7 +7,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { CountryCode } from "../auth/phone";
+import { type CountryCode, E164 } from "../auth/phone";
 import { Field, Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { Calendar, Check, Clock, Plus, Search, Stethoscope } from "../components/icons";
@@ -33,8 +33,6 @@ const MATCHES_PHONE = 8;
 /** Doctors to a page on a phone, and how many make a search worth having. */
 const DOCTORS_PAGE = 20;
 const DOCTORS_SEARCH = 6;
-
-const E164 = /^\+[1-9]\d{7,14}$/;
 
 /** The parts not answered yet. The number and the facility count only for the channel that asks for them. */
 export function missingOf(has: {

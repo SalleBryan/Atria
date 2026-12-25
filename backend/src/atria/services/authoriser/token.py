@@ -22,9 +22,6 @@ from jwt import PyJWKClient
 
 from atria.core.errors import Unauthenticated
 
-# Cognito puts custom attributes behind this prefix in the token.
-CUSTOM = "custom:"
-
 
 @dataclass(frozen=True, slots=True)
 class Claims:
@@ -82,18 +79,17 @@ def verify(token: str, *, issuer: str, audiences: tuple[str, ...]) -> Claims:
     if client_id not in audiences:
         raise Unauthenticated("the token was issued to another client")
 
-    # The pre-token generation trigger writes plain claim names into the access
-    # token. The custom: prefixed form is what an id token carries, and is read
-    # as a fallback so a token from either source resolves the same caller.
-    tenant_id = payload.get("tenantId") or payload.get(f"{CUSTOM}tenantId")
-    person_id = payload.get("personId") or payload.get(f"{CUSTOM}personId")
-    roles = payload.get("roles") or payload.get(f"{CUSTOM}roles")
+    # Written by the pre-token trigger from the person record. An account's own
+    # custom: attributes are not read: the person may be able to write those.
+    tenant_id = payload.get("tenantId")
+    person_id = payload.get("personId")
+    roles = payload.get("roles")
     if not tenant_id or not person_id or not roles:
         # An account is not usable until the identity service has set these.
         raise Unauthenticated("the account is not provisioned")
 
     def optional(name: str) -> str | None:
-        value = payload.get(name) or payload.get(f"{CUSTOM}{name}")
+        value = payload.get(name)
         return str(value) if value else None
 
     languages = optional("languages") or ""

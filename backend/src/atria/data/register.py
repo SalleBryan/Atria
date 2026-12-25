@@ -6,11 +6,15 @@ a new index, each patient has a handful of small entries in one partition per
 tenant, TENANT#<t>#REG, with sort keys that begin with what is searched:
 
     NAME#<family given>#<profile>   and   NAME#<given family>#<profile>
+    WORD#<one word of the name>#<profile>
     PHONE#<e164>#<profile>
     NUM#<patient number>#<profile>
 
-so each search is one begins_with query, and an entry carries what a result
-row shows. The names are folded (no case, no accents) so "ngo" finds "Ngô".
+so each search is a begins_with query or two, and an entry carries what a result
+row shows. A person has several given and family names and the desk is told any
+of them, in any order, so a name search asks for the longest word typed and
+keeps those whose name has every other word as well. The names are folded (no
+case, no accents) so "ngo" finds "Ngô".
 
 Entries are written with the profile they describe, in the same transaction
 where the profile is created (registration, and the desk's minimal record),
@@ -81,6 +85,7 @@ def entries(
         found.append(("NAME", family_first))
     if given_first and given_first != family_first:
         found.append(("NAME", given_first))
+    found += [("WORD", word) for word in sorted(set(given_first.split()))]
     if phone_e164:
         found.append(("PHONE", phone_e164))
     if patient_number:
@@ -108,16 +113,39 @@ def search_prefix(query: str) -> str | None:
     return f"NAME#{folded}"
 
 
+def has_words(entry: Item, words: list[str]) -> bool:
+    """Whether every word typed begins a word of this patient's name."""
+    name = fold(f"{entry.get('givenName') or ''} {entry.get('familyName') or ''}").split()
+    return all(any(part.startswith(word) for part in name) for word in words)
+
+
 class Register:
     def __init__(self, repository: Repository) -> None:
         self._repo = repository
 
-    def search(self, tenant_id: str, query: str, *, dial_code: str = "+237") -> list[Item]:
-        """Patients matching a name, phone or number, each once, at most MAX_RESULTS."""
+    def search(
+        self,
+        tenant_id: str,
+        query: str,
+        *,
+        dial_code: str = "+237",
+        limit: int | None = MAX_RESULTS,
+    ) -> list[Item]:
+        """Patients matching a name, phone or number, each once, at most `limit`."""
         prefix = search_prefix(query)
         if prefix is None:
             return []
         found = self._repo.query_partition(partition(tenant_id), sk_prefix=prefix)
+        if prefix.startswith("NAME#"):
+            # Those whose name begins with the words come first, then the rest.
+            words = prefix.removeprefix("NAME#").split()
+            found += [
+                e
+                for e in self._repo.query_partition(
+                    partition(tenant_id), sk_prefix=f"WORD#{max(words, key=len)}"
+                )
+                if has_words(e, words)
+            ]
         if (
             not found
             and prefix.startswith("PHONE#+")
@@ -133,7 +161,7 @@ class Register:
             if entry.get("tenantId") != tenant_id:
                 continue
             seen.setdefault(str(entry["patientProfileId"]), entry)
-            if len(seen) >= MAX_RESULTS:
+            if limit is not None and len(seen) >= limit:
                 break
         return list(seen.values())
 
@@ -156,6 +184,23 @@ class Register:
                 partition(tenant_id), sk_prefix=f"PHONE#{phone_e164}#"
             )
             if e.get("tenantId") == tenant_id
+        ]
+
+    def by_name_and_birth(
+        self, tenant_id: str, given_name: str, family_name: str, date_of_birth: str
+    ) -> list[Item]:
+        """Patients of the same name born the same day: most likely the same person.
+
+        The names are compared as a set of words, since which of them is the
+        family name is written down differently from one visit to the next."""
+        wanted = sorted(fold(f"{given_name} {family_name}").split())
+        if not wanted:
+            return []
+        return [
+            e
+            for e in self.search(tenant_id, " ".join(wanted), limit=None)
+            if e.get("dateOfBirth") == date_of_birth
+            and sorted(fold(f"{e.get('givenName')} {e.get('familyName')}").split()) == wanted
         ]
 
     def next_number(self, tenant_id: str, prefix: str = DEFAULT_PREFIX) -> str:

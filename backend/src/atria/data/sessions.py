@@ -276,8 +276,13 @@ class Sessions:
                     conflict="the queue moved on",
                 )
             except Conflict:
-                # Somebody took that position first: read the count again.
+                # Somebody took that position first: read the count again, and
+                # who holds a place, for it may be this very patient.
                 current = self.session(tenant_id, session_id)
+                held = self.tickets(tenant_id, session_id)
+                if queue.has_place(held, patient_profile_id):
+                    raise Conflict("this patient already has a place in that session") from None
+                given_up = sum(1 for t in held if t.get("state") in queue.GIVEN_UP)
                 continue
             return appointment
         raise Conflict("the queue is busy; try again in a moment")

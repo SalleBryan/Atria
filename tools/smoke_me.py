@@ -16,12 +16,12 @@ a synthetic account, never a real person.
 from __future__ import annotations
 
 import json
-import secrets
 import sys
 import urllib.error
 import urllib.request
 
 import boto3
+import devkit
 
 REGION = "us-east-1"
 PREFIX = "atria-dev"
@@ -69,32 +69,15 @@ def api_base() -> str:
 
 def ensure_user(idp, pool_id: str) -> str:  # noqa: ANN001  boto3 client
     """Create the synthetic account if needed and return a usable password."""
-    password = f"Smoke-{secrets.token_urlsafe(12)}!1"
-    attributes = [
-        {"Name": "email", "Value": USERNAME},
-        {"Name": "email_verified", "Value": "true"},
-        {"Name": "given_name", "Value": "Smoke"},
-        {"Name": "family_name", "Value": "Receptionist"},
-        {"Name": "custom:tenantId", "Value": TENANT_ID},
-        {"Name": "custom:personId", "Value": PERSON_ID},
-        {"Name": "custom:roles", "Value": ROLES},
-    ]
-    try:
-        idp.admin_create_user(
-            UserPoolId=pool_id,
-            Username=USERNAME,
-            UserAttributes=attributes,
-            MessageAction="SUPPRESS",
-        )
-        print(f"created {USERNAME}")
-    except idp.exceptions.UsernameExistsException:
-        # The immutable attributes cannot be updated, and do not need to be.
-        print(f"{USERNAME} already exists")
-
-    idp.admin_set_user_password(
-        UserPoolId=pool_id, Username=USERNAME, Password=password, Permanent=True
+    return devkit.ensure_account(
+        idp,
+        pool_id,
+        USERNAME,
+        person_id=PERSON_ID,
+        tenant_id=TENANT_ID,
+        roles=ROLES,
+        family_name="Receptionist",
     )
-    return password
 
 
 def sign_in(idp, pool_id: str, client_id: str, password: str) -> str:  # noqa: ANN001

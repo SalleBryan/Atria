@@ -101,6 +101,13 @@ class IdentityStack(Stack):
         )
         refresh = Duration.days(30)
         access = Duration.hours(1)
+        # What a person may write on their own staff account. Left unset, the
+        # client may write every attribute of the pool. The patient client is
+        # left unset because Google's sign-in writes through it; nothing reads
+        # a role or a hospital from an account's attributes (ADR 0017).
+        staff_writes = cognito.ClientAttributes().with_standard_attributes(
+            email=True, phone_number=True, given_name=True, family_name=True
+        )
 
         # Google, for patients only (FR-ACC-02). Both halves of the OAuth
         # client are resolved from Secrets Manager by CloudFormation at deploy
@@ -172,6 +179,7 @@ class IdentityStack(Stack):
             # "trust this workstation" keeps a session for 12 hours at most
             # (FR-ACC-10), which this enforces whatever the browser keeps.
             refresh_token_validity=Duration.hours(12),
+            write_attributes=staff_writes,
             prevent_user_existence_errors=True,
             enable_token_revocation=True,
         )
@@ -184,6 +192,7 @@ class IdentityStack(Stack):
             access_token_validity=Duration.minutes(30),
             id_token_validity=Duration.minutes(30),
             refresh_token_validity=Duration.days(1),
+            write_attributes=staff_writes,
             prevent_user_existence_errors=True,
             enable_token_revocation=True,
         )
@@ -191,12 +200,8 @@ class IdentityStack(Stack):
         # Cognito must be able to resolve the caller from the access token, so
         # the trigger reads the person record (ADR 0017) and copies the
         # tenant, staff membership, clinic and patient profile it finds into
-        # the token. It falls back to the account's own attributes when there
-        # is no person record yet, but that fallback needs table access to
-        # even attempt the read; without it every sign-in silently takes the
-        # fallback path, which is fine for a patient completing sign-up and
-        # wrong for a provisioned staff account, which has no attributes to
-        # fall back to at all.
+        # the token. An account with no record gets no claims and is refused, so
+        # the trigger must be able to read the table.
         self.pre_token = service_function(
             self,
             "PreToken",

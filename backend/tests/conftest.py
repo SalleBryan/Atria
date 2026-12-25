@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 
 import boto3
+import botocore.loaders
+import botocore.session
 import pytest
 from moto import mock_aws
 
@@ -84,6 +86,20 @@ ATTRIBUTES = [
     {"AttributeName": "messageDay", "AttributeType": "S"},
     {"AttributeName": "messageSort", "AttributeType": "S"},
 ]
+
+
+@pytest.fixture(autouse=True, scope="session")
+def shared_service_models():
+    """Read the AWS service descriptions from disk once, not once per test.
+
+    moto gives each test a new session, and each session would search the disk
+    for them again: half the time of the whole suite. One session already shares
+    one loader between all its clients, so sharing it changes no test.
+    """
+    loader = botocore.loaders.create_loader()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(botocore.session, "create_loader", lambda *_args: loader)
+        yield
 
 
 @pytest.fixture

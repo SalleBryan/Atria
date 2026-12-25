@@ -236,10 +236,7 @@ def sign_in(idp: Any, pool_id: str, client_id: str, username: str, secret: str) 
             raise SystemExit(f"sign-in needs a challenge: {result.get('ChallengeName')}")
         token = str(result["AuthenticationResult"]["AccessToken"])
         user = idp.admin_get_user(UserPoolId=pool_id, Username=username)
-        admin = any(
-            a["Name"] == "custom:roles" and "TENANT_ADMIN" in a["Value"]
-            for a in user.get("UserAttributes", [])
-        )
+        admin = username.startswith("smoke.admin")
         if admin and "SOFTWARE_TOKEN_MFA" not in (user.get("UserMFASettingList") or []):
             _enrol(idp, pool_id, username, token)
             continue
@@ -247,13 +244,22 @@ def sign_in(idp: Any, pool_id: str, client_id: str, username: str, secret: str) 
     raise SystemExit(f"could not sign in as {username}")
 
 
-def admin_token(idp: Any, pool_id: str, client_id: str, tenant_id: str = TENANT_ID) -> str:
-    """Sign in as the synthetic tenant administrator, creating it if needed.
+def ensure_account(
+    idp: Any,
+    pool_id: str,
+    username: str,
+    *,
+    person_id: str,
+    tenant_id: str = TENANT_ID,
+    roles: str = "TENANT_ADMIN",
+    family_name: str = "Admin",
+) -> str:
+    """A synthetic staff account that can sign in; returns its password.
 
-    Resolved from its token attributes alone: the authoriser needs only a tenant
-    and TENANT_ADMIN to grant staff.create, so no person record is written.
+    Roles come from the person record and from nowhere else, so one is written.
+    It has no staff membership item: the hospital's own list of accounts and
+    its count of administrators must not include a script's.
     """
-    username = f"smoke.admin.{tenant_id}@atria.invalid"
     secret = password()
     with contextlib.suppress(idp.exceptions.UsernameExistsException):
         idp.admin_create_user(
@@ -262,14 +268,45 @@ def admin_token(idp: Any, pool_id: str, client_id: str, tenant_id: str = TENANT_
             UserAttributes=[
                 {"Name": "email", "Value": username},
                 {"Name": "email_verified", "Value": "true"},
-                {"Name": "custom:tenantId", "Value": tenant_id},
-                {"Name": "custom:personId", "Value": f"p-smoke-admin-{tenant_id}"},
-                {"Name": "custom:roles", "Value": "TENANT_ADMIN"},
+                {"Name": "given_name", "Value": "Smoke"},
+                {"Name": "family_name", "Value": family_name},
             ],
             MessageAction="SUPPRESS",
         )
     idp.admin_set_user_password(
         UserPoolId=pool_id, Username=username, Password=secret, Permanent=True
+    )
+    user = idp.admin_get_user(UserPoolId=pool_id, Username=username)
+    subject = next(a["Value"] for a in user["UserAttributes"] if a["Name"] == "sub")
+    main_table().put_item(
+        Item={
+            "pk": f"PERSON#{person_id}",
+            "sk": "PERSON",
+            "type": "PERSON",
+            "personId": person_id,
+            "cognitoSub": subject,
+            "givenName": "Smoke",
+            "familyName": family_name,
+            "email": username,
+            "memberships": [
+                {
+                    "staffMembershipId": f"s-{person_id}",
+                    "tenantId": tenant_id,
+                    "roles": roles.split(","),
+                    "status": "ACTIVE",
+                }
+            ],
+            "patientProfiles": [],
+        }
+    )
+    return secret
+
+
+def admin_token(idp: Any, pool_id: str, client_id: str, tenant_id: str = TENANT_ID) -> str:
+    """Sign in as the synthetic tenant administrator, creating it if needed."""
+    username = f"smoke.admin.{tenant_id}@atria.invalid"
+    secret = ensure_account(
+        idp, pool_id, username, person_id=f"p-smoke-admin-{tenant_id}", tenant_id=tenant_id
     )
     return sign_in(idp, pool_id, client_id, username, secret)
 

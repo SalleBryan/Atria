@@ -23,7 +23,6 @@ from decimal import Decimal
 from typing import Any
 
 from atria.core import notices
-from atria.core.reminders import MAX_LEAD_HOURS as MAX_REMINDER_LEAD_HOURS
 from atria.data import keys
 from atria.data.people import new_id
 from atria.data.repository import Item, Repository
@@ -255,24 +254,27 @@ class Messages:
         """Every message logged for one day, earliest first."""
         return self._repo.query_partition(f"{keys.TENANT}{tenant_id}#MSG#{day}")
 
-    def reminders_for(self, tenant_id: str, appointment_id: str, start: dt.datetime) -> list[Item]:
-        """An appointment's reminders, earliest first, read from the days they could be on.
+    def reminders_for(self, tenant_id: str, appointment: Item) -> list[Item]:
+        """An appointment's reminders, first due first.
 
-        A reminder's row is filed on the day it was sent, at most the widest
-        lead (three days) before the visit, so this is a handful of day reads.
+        A reminder's row is filed on the day it was arranged, which is the day
+        of the booking or of the last move, not the day it goes out. The
+        appointment keeps that day for each of its two reminders, and a
+        reminder's email copy is filed beside its text.
         """
-        last = start.date()
-        day = (start - dt.timedelta(hours=MAX_REMINDER_LEAD_HOURS)).date()
-        found: list[Item] = []
-        while day <= last:
-            found.extend(
-                row
-                for row in self.for_day(tenant_id, day.isoformat())
-                if row.get("appointmentId") == appointment_id
-                and row.get("kind") == notices.APPOINTMENT_REMINDER
-            )
-            day += dt.timedelta(days=1)
-        return sorted(found, key=lambda row: str(row.get("sentAt", "")))
+        days = {
+            str(appointment[name])[:10]
+            for name in ("reminderLoggedAt", "secondReminderLoggedAt")
+            if appointment.get(name)
+        }
+        found = [
+            row
+            for day in sorted(days)
+            for row in self.for_day(tenant_id, day)
+            if row.get("appointmentId") == appointment.get("appointmentId")
+            and row.get("kind") == notices.APPOINTMENT_REMINDER
+        ]
+        return sorted(found, key=lambda row: str(row.get("settledAt") or "9"))
 
     def went_out(self, tenant_id: str, day: str, *, clinic_id: str | None = None) -> list[Item]:
         """Every message that settled on one day (UTC), a unit's alone if named."""

@@ -363,7 +363,15 @@ class TestRemindersOnTheVisit:
 
     @pytest.fixture
     def reminded(self, seeded):
-        log = Messages(seeded, clock=lambda: NOW + dt.timedelta(days=1))
+        # Booked long before the visit: the rows are filed on the day they were
+        # arranged, which the appointment keeps, not near the visit itself.
+        arranged = NOW - dt.timedelta(days=20)
+        seeded.update_existing(
+            keys.appointment(TENANT, "a-soon"),
+            set_values={"reminderLoggedAt": rules.instant(arranged)},
+            what="appointment",
+        )
+        log = Messages(seeded, clock=lambda: arranged)
         for channel, reason in (("SMS", None), ("EMAIL", "AccessDeniedException")):
             row = log.scheduled(
                 tenant_id=TENANT,

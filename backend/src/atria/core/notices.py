@@ -48,6 +48,13 @@ KINDS = (
 # (FR-BKG-11). Chosen by compose() for an appointment that holds a session.
 TICKET_CONFIRMATION = "TICKET_CONFIRMATION"
 
+# Two more notices with words of their own, chosen by wording_for(). Staff place
+# a procedure and the patient has yet to say yes (AD-05), so its first notice
+# asks rather than calling it confirmed. And a visit the hospital calls off must
+# not read like one the patient cancelled.
+PROCEDURE_QUESTION = "PROCEDURE_QUESTION"
+HOSPITAL_CANCELLATION = "HOSPITAL_CANCELLATION"
+
 # One SMS segment in the GSM alphabet. Beyond it a message is billed as two, and
 # for a clinic paying per message in XAF that doubles the cost of every reminder.
 SMS_SEGMENT = 160
@@ -313,6 +320,71 @@ TEXT[TICKET_CONFIRMATION] = {
     },
 }
 
+TEXT[PROCEDURE_QUESTION] = {
+    "fr": {
+        "subject": "Merci de confirmer votre rendez-vous, référence {reference}",
+        "preheader": "Le {date} à {time}, {clinic}. Pouvez-vous venir ?",
+        "tag": "Votre réponse est attendue",
+        "heading": "Pouvez-vous venir à ce rendez-vous ?",
+        "rows": (
+            ("Date", "{date}"),
+            ("Heure", "{time}"),
+            ("Lieu", "{clinic}"),
+            ("Praticien", "{clinician}"),
+        ),
+        "closing": "L'hôpital a prévu cet horaire pour vous. Ouvrez votre rendez-vous dans "
+        "l'application Atria pour dire que vous viendrez, ou pour choisir un autre horaire.",
+        "action": "Répondre",
+    },
+    "en": {
+        "subject": "Please confirm your appointment, reference {reference}",
+        "preheader": "{date} at {time}, {clinic}. Can you come?",
+        "tag": "Your answer is needed",
+        "heading": "Can you come to this appointment?",
+        "rows": (
+            ("Date", "{date}"),
+            ("Time", "{time}"),
+            ("Place", "{clinic}"),
+            ("Clinician", "{clinician}"),
+        ),
+        "closing": "The hospital planned this time for you. Open your appointment in the "
+        "Atria app to say you will come, or to choose another time.",
+        "action": "Answer now",
+    },
+}
+
+TEXT[HOSPITAL_CANCELLATION] = {
+    "fr": {
+        "subject": "L'hôpital a annulé votre rendez-vous, référence {reference}",
+        "preheader": "Le {date} à {time}, {clinic}. Ne vous déplacez pas.",
+        "tag": "Annulé par l'hôpital",
+        "heading": "L'hôpital a annulé votre rendez-vous",
+        "rows": (
+            ("Date prévue", "{date}"),
+            ("Heure prévue", "{time}"),
+            ("Lieu", "{clinic}"),
+        ),
+        "closing": "Ne vous déplacez pas pour ce rendez-vous. Cette annulation n'est pas "
+        "comptée contre vous. Vous pouvez reprendre rendez-vous dans l'application Atria "
+        "ou à l'accueil.",
+        "action": "Reprendre rendez-vous",
+    },
+    "en": {
+        "subject": "The hospital cancelled your appointment, reference {reference}",
+        "preheader": "{date} at {time}, {clinic}. Please do not come.",
+        "tag": "Cancelled by the hospital",
+        "heading": "The hospital cancelled your appointment",
+        "rows": (
+            ("Scheduled date", "{date}"),
+            ("Scheduled time", "{time}"),
+            ("Place", "{clinic}"),
+        ),
+        "closing": "Please do not come for this appointment. It is not counted against you. "
+        "You can book another one in the Atria app or at the desk.",
+        "action": "Book again",
+    },
+}
+
 # The words around the parts, per language. French sets a space before a colon.
 GREETING = {"fr": "Bonjour,", "en": "Hello,", "pcm": pidgin.GREETING}
 REFERENCE = {"fr": "Référence", "en": "Reference", "pcm": pidgin.REFERENCE}
@@ -398,6 +470,8 @@ EMAIL_TONE = {
     BOOKING_CANCELLATION: "cancelled",
     BOOKING_RESCHEDULED: "brand",
     BOOKING_DISRUPTED: "cancelled",
+    HOSPITAL_CANCELLATION: "cancelled",
+    PROCEDURE_QUESTION: "brand",
     TICKET_CONFIRMATION: "brand",
     APPOINTMENT_REMINDER: "brand",
     TICKET_REMINDER_TEXT: "brand",
@@ -405,6 +479,8 @@ EMAIL_TONE = {
 EMAIL_LINK = {
     BOOKING_CONFIRMATION: "/visits/{appointmentId}",
     BOOKING_CANCELLATION: "/find-care",
+    HOSPITAL_CANCELLATION: "/find-care",
+    PROCEDURE_QUESTION: "/visits/{appointmentId}",
     BOOKING_RESCHEDULED: "/visits/{appointmentId}",
     BOOKING_DISRUPTED: "/visits/{appointmentId}",
     TICKET_CONFIRMATION: "/visits/{appointmentId}",
@@ -429,6 +505,47 @@ SMS_TEXT = {
         "Ref {reference}.{fee} Annuler: appli Atria.",
         "en": "Atria: appointment confirmed {date} at {time}, {clinic}, {clinician}. "
         "Ref {reference}.{fee} Cancel: Atria app.",
+    },
+    TICKET_CONFIRMATION: {
+        "fr": "Atria: place {position} dans la file le {date}. Arrivez entre {time} et {until}, "
+        "{clinic}. Ref {reference}.{fee}",
+        "en": "Atria: place {position} in the queue on {date}. Arrive between {time} and "
+        "{until}, {clinic}. Ref {reference}.{fee}",
+    },
+    TICKET_REMINDER_TEXT: {
+        "fr": "Rappel Atria: file du {date}, place {position}. Arrivez entre {time} et {until}, "
+        "{clinic}. Ref {reference}.{fee}",
+        "en": "Atria reminder: queue on {date}, place {position}. Arrive between {time} and "
+        "{until}, {clinic}. Ref {reference}.{fee}",
+    },
+    PROCEDURE_QUESTION: {
+        "fr": "Atria: RDV prevu le {date} a {time}, {clinic}, {clinician}. "
+        "Ref {reference}.{fee} Repondez dans Atria.",
+        "en": "Atria: visit planned {date} at {time}, {clinic}, {clinician}. "
+        "Ref {reference}.{fee} Please answer in Atria.",
+    },
+    # What a patient with no email is texted instead (SMS_WITHOUT_EMAIL).
+    BOOKING_CANCELLATION: {
+        "fr": "Atria: votre RDV du {date} a {time}, {clinic}, est annule. Ref {reference}.",
+        "en": "Atria: your visit on {date} at {time}, {clinic}, is cancelled. Ref {reference}.",
+    },
+    HOSPITAL_CANCELLATION: {
+        "fr": "Atria: l'hopital a annule votre RDV du {date} a {time}, {clinic}. "
+        "Ne venez pas. Ref {reference}.",
+        "en": "Atria: the hospital cancelled your visit on {date} at {time}, {clinic}. "
+        "Please do not come. Ref {reference}.",
+    },
+    BOOKING_RESCHEDULED: {
+        "fr": "Atria: votre RDV est deplace au {date} a {time}, {clinic}, {clinician}. "
+        "Ref {reference}.",
+        "en": "Atria: your visit has moved to {date} at {time}, {clinic}, {clinician}. "
+        "Ref {reference}.",
+    },
+    BOOKING_DISRUPTED: {
+        "fr": "Atria: {clinician} sera absent le {date} a {time}. Ne venez pas. Nouvel "
+        "horaire: appli Atria ou accueil. Ref {reference}.",
+        "en": "Atria: {clinician} is away on {date} at {time}. Do not come then. For a new "
+        "time: Atria app or the desk. Ref {reference}.",
     },
     QUEUE_MOVED: {
         "fr": "Atria: la file a bouge. Arrivez le {date} entre {time} et {until}, {clinic}. "
@@ -462,7 +579,18 @@ FEE_LABEL = {"fr": "Tarif", "en": "Fee", "pcm": pidgin.FEE_LABEL}
 FREE = {"fr": "gratuit", "en": "free", "pcm": pidgin.FREE}
 FEE_GROUP = {"fr": " ", "en": ",", "pcm": ","}
 # The notices that carry a fee line: the ones that tell a patient about a visit.
-FEE_KINDS = (BOOKING_CONFIRMATION, TICKET_CONFIRMATION, APPOINTMENT_REMINDER, TICKET_REMINDER_TEXT)
+FEE_KINDS = (
+    BOOKING_CONFIRMATION,
+    PROCEDURE_QUESTION,
+    TICKET_CONFIRMATION,
+    APPOINTMENT_REMINDER,
+    TICKET_REMINDER_TEXT,
+)
+
+# The notices that keep a patient from travelling for nothing. They go by email,
+# and by SMS to a patient who has none (CX-4); with neither, the log keeps a
+# failed row so that the desk phones.
+SMS_WITHOUT_EMAIL = (BOOKING_CANCELLATION, BOOKING_RESCHEDULED, BOOKING_DISRUPTED)
 
 
 def fee_text(fee: tuple[int, str], language: str) -> str:
@@ -487,15 +615,30 @@ def rows_of(kind: str, language: str, values: dict[str, str]) -> tuple[tuple[str
 def available(kind: str, channel: str) -> bool:
     """Whether this notice exists on this channel.
 
-    A cancellation goes by email. A reminder goes by SMS and, to a patient with
+    A cancellation, a move and a doctor's absence go by email, or by SMS to a
+    patient with no email address (SMS_WITHOUT_EMAIL). A reminder goes by SMS and, to a patient with
     an email address, by email as well (2026-09-29). The confirmation goes by
     email, and by SMS when the booking is too close for a reminder (FR-REM-06).
     """
     if channel == "EMAIL":
-        return kind in TEXT and kind not in (TICKET_CONFIRMATION, TICKET_REMINDER_TEXT)
+        return kind in KINDS and kind in TEXT
     if channel == "SMS":
-        return kind in SMS_TEXT
+        return kind in KINDS and kind in SMS_TEXT
     return False
+
+
+def wording_for(kind: str, appointment: dict[str, object], *, procedure: bool = False) -> str:
+    """Which words a notice is written from, for the visit it is about."""
+    ticket = bool(appointment.get("sessionId"))
+    if kind == BOOKING_CONFIRMATION:
+        if ticket:
+            return TICKET_CONFIRMATION
+        return PROCEDURE_QUESTION if procedure else kind
+    if kind == APPOINTMENT_REMINDER and ticket:
+        return TICKET_REMINDER_TEXT
+    if kind == BOOKING_CANCELLATION and appointment.get("state") == "CLINIC_CANCELLED":
+        return HOSPITAL_CANCELLATION
+    return kind
 
 
 def invite_minutes(appointment: dict[str, object]) -> str:
@@ -520,6 +663,7 @@ def compose(
     channel: str = "EMAIL",
     app_url: str = "",
     fee: tuple[int, str] | None = None,
+    procedure: bool = False,
 ) -> Notice:
     """Turn an appointment into the notice a patient receives.
 
@@ -531,6 +675,8 @@ def compose(
 
     `fee` is the visit's fee as (whole units, currency), or None when the visit
     has no fee band. A confirmation and a reminder state it; the other notices do not.
+
+    `procedure` is true for a visit staff placed, which the patient has yet to accept.
     """
     if kind not in KINDS:
         raise Invalid("unknown notice kind", detail={"allowed": list(KINDS)})
@@ -546,11 +692,11 @@ def compose(
     ends = appointment.get("arrivalWindowEnd") or appointment.get("endAt")
     until = local(str(ends), zone=zone) if ends else at
     ticket = bool(appointment.get("sessionId"))
-    if ticket and kind == BOOKING_CONFIRMATION and channel == "EMAIL":
+    # The notice keeps its kind, so the message log reads as a reminder or a
+    # cancellation whatever words it was written from.
+    wording = wording_for(kind, appointment, procedure=procedure)
+    if wording == TICKET_CONFIRMATION and channel == "EMAIL":
         kind = TICKET_CONFIRMATION
-    # The words an email is written from: a queue place's reminder has its own,
-    # while the notice keeps its kind, so the message log reads as a reminder.
-    wording = TICKET_REMINDER_TEXT if ticket and kind == APPOINTMENT_REMINDER else kind
 
     values = {
         "reference": str(appointment.get("reference", "")),
@@ -570,9 +716,9 @@ def compose(
             kind=kind,
             channel=channel,
             language=chosen,
-            template=f"{kind.lower()}.sms.{chosen}",
+            template=f"{wording.lower()}.sms.{chosen}",
             subject="",
-            body=SMS_TEXT[kind][chosen].format(**values),
+            body=SMS_TEXT[wording][chosen].format(**values),
         )
 
     parts = TEXT[wording][chosen]

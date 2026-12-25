@@ -24,7 +24,7 @@ import { LoadingPane } from "../components/LoadingPane";
 import { SelectMenu } from "../components/Pickers";
 import { rank, SearchSuggest } from "../components/SearchSuggest";
 import { type Tier, useTier } from "../layout/fit";
-import { type Appointment, type Clinician, clock, initials } from "../patient/data";
+import { ACTIVE_STATES, type Appointment, type Clinician, clock, initials } from "../patient/data";
 import { dayLong, dayShort } from "../patient/homeText";
 import {
   can,
@@ -40,6 +40,7 @@ import {
   roleOf,
   shiftDate,
   tally,
+  useReminderAt,
   today,
   useSchedules,
   useStaffData,
@@ -70,6 +71,7 @@ export function WeekView() {
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const { state: session } = useSession();
   const { state: directory } = useStaffData();
+  const reminderAt = useReminderAt();
   const [params, setParams] = useSearchParams();
   const here = useLocation();
   const navigate = useNavigate();
@@ -360,6 +362,7 @@ export function WeekView() {
   );
 
   const figures = tally(theirs);
+  const texts = theirs.filter((v) => ACTIVE_STATES.includes(v.state) && (reminderAt(v)?.getTime() ?? 0) > Date.now()).length;
   const statement = theirs.length > 0 && !words && (
     <section className="care-next desk-next wk-now" aria-label={t("glance")}>
       <p className="care-eyebrow">
@@ -367,7 +370,7 @@ export function WeekView() {
       </p>
       <h2>{figures.booked ? t("booked", { count: figures.booked }) : t("nobodyLeft")}</h2>
       <p className="care-who">{figures.cancelled ? t("cancelled", { count: figures.cancelled }) : t("noneCancelled")}</p>
-      {figures.reminders > 0 && <p className="care-where">{t("reminders", { count: figures.reminders })}</p>}
+      {texts > 0 && <p className="care-where">{t("reminders", { count: texts })}</p>}
     </section>
   );
   const people =

@@ -133,6 +133,15 @@ def overlaps(window: Window, start: dt.datetime, end: dt.datetime) -> bool:
     return start < window.closes_at and end > window.opens_at
 
 
+def holds(
+    window: Window | None, blocked: list[Window], start: dt.datetime, end: dt.datetime
+) -> bool:
+    """Whether the whole of a visit fits the working span and misses every block."""
+    if window is None or start < window.opens_at or end > window.closes_at:
+        return False
+    return not any(overlaps(block, start, end) for block in blocked)
+
+
 def candidate_starts(window: Window, *, held_units: int, minutes: int) -> list[dt.datetime]:
     """Every grid aligned start whose whole occupancy fits inside the window."""
     step = dt.timedelta(minutes=minutes)

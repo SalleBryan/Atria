@@ -14,9 +14,14 @@ from atria.core.errors import Conflict
 
 
 class TestAppointmentLifecycle:
-    def test_booking_starts_at_booked_or_requested(self):
+    def test_booking_starts_at_booked(self):
         assert lifecycle.can("appointment", None, "BOOKED")
-        assert lifecycle.can("appointment", None, "REQUESTED")
+
+    def test_adr_0026_nothing_enters_or_leaves_a_procedure_request(self):
+        for state in spec.RETIRED_APPOINTMENT_STATES:
+            assert not lifecycle.can("appointment", None, state)
+            assert lifecycle.next_states("appointment", state) == []
+            assert lifecycle.is_terminal("appointment", state)
 
     def test_a_patient_confirms_a_booking(self):
         assert lifecycle.can("appointment", "BOOKED", "CONFIRMED")
@@ -59,8 +64,8 @@ class TestAppointmentLifecycle:
 
     def test_the_conflict_says_what_is_allowed_instead(self):
         with pytest.raises(Conflict) as raised:
-            lifecycle.require("appointment", "REQUESTED", "COMPLETED")
-        assert raised.value.detail["allowed"] == ["BOOKED", "DECLINED"]
+            lifecycle.require("appointment", "ARRIVED", "COMPLETED")
+        assert raised.value.detail["allowed"] == ["IN_CONSULTATION"]
 
 
 class TestSessionLifecycle:
@@ -93,7 +98,8 @@ class TestEveryStateIsUsable:
     def test_every_state_can_be_reached(self, name):
         states, transitions = spec.LIFECYCLES[name]
         reachable = {to for _f, to, _t, _n in transitions}
-        assert set(states) <= reachable
+        retired = spec.RETIRED_APPOINTMENT_STATES if name == "appointment" else []
+        assert set(states) - reachable == set(retired)
 
     @pytest.mark.parametrize("name", list(spec.LIFECYCLES))
     def test_no_transition_names_an_unknown_state(self, name):

@@ -28,7 +28,7 @@ from atria.http import requests
 from atria.services.booking.appointments import booking, subject_of
 
 # States in which a visit is still to come, so its answers can still change.
-OPEN = ("REQUESTED", "BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED")
+OPEN = ("BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED")
 METHODS = ("APP", "WEB")
 
 _care: CareContexts | None = None
@@ -61,8 +61,6 @@ def form_for(tenant_id: str, appointment: Item) -> Item | None:
 def _open(appointment: Item) -> bool:
     if str(appointment.get("state")) not in OPEN:
         return False
-    if appointment.get("state") == "REQUESTED":
-        return True
     start = rules.parse_instant(str(appointment["startAt"]), name="startAt")
     return start > booking().now()
 

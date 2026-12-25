@@ -13,7 +13,6 @@ import '../ui/glass.dart';
 import '../ui/filters.dart';
 import '../ui/icons.dart';
 import 'queue.dart';
-import 'request.dart';
 import '../ui/layout.dart';
 import '../ui/widgets.dart';
 import '../ui/loading.dart';
@@ -381,8 +380,6 @@ class _FindCareScreenState extends State<FindCareScreen> {
             ),
             const SizedBox(height: 16),
             const Rise(index: 1, child: QueueEntry()),
-            const SizedBox(height: 10),
-            const Rise(index: 2, child: RequestEntry()),
             const SizedBox(height: 22),
             Rise(
               index: 2,

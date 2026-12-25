@@ -41,7 +41,6 @@ List<StaffPlace> staffPlaces(StaffStore store) {
       (l) => under('/console/patients', l) || under('/console/book', l),
     ),
     if (store.runsQueue) StaffPlace('/console/queue', 'Queue', 'listOrdered', (l) => under('/console/queue', l)),
-    if (store.takesRequests) StaffPlace('/console/requests', 'Requests', 'inbox', (l) => under('/console/requests', l)),
     if (role == StaffRole.receptionist || role == StaffRole.manager)
       StaffPlace('/console/roster', 'Roster', 'stethoscope', (l) => under('/console/roster', l)),
     StaffPlace('/console/availability', 'Availability', 'clock', (l) => under('/console/availability', l)),
@@ -350,7 +349,6 @@ class _Rail extends StatelessWidget {
 
 const _subs = {
   '/console/queue': "Today's outpatient queue",
-  '/console/requests': 'Procedure requests to size and place',
   '/console/roster': "Who works in the unit, and when",
   '/console/availability': 'Weekly hours and time off',
   '/console/messages': 'Reminders and notices sent, failures first',

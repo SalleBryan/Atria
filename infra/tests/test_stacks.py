@@ -863,8 +863,6 @@ def test_every_visit_action_has_its_route(synthesised: cdk.App) -> None:
         "start",
         "complete",
         "no-show",
-        "place",
-        "decline",
         "urgent",
         "invite-reply",
     ):
@@ -968,7 +966,6 @@ def test_the_queue_routes_exist(synthesised: cdk.App) -> None:
     for route in (
         ("/clinics/{id}/sessions", "GET"),
         ("/clinics/{id}/sessions", "POST"),
-        ("/clinics/{id}/requests", "GET"),
         ("/sessions/{id}", "GET"),
         ("/sessions/{id}/tickets", "POST"),
         ("/sessions/{id}/queue", "GET"),
@@ -980,8 +977,14 @@ def test_the_queue_routes_exist(synthesised: cdk.App) -> None:
         ("/sessions/{id}/policy", "PATCH"),
     ):
         assert route in served
-    # Patients no longer request procedures (ADR 0025).
-    assert ("/procedure-requests", "POST") not in served
+    # Procedure requests are gone, for patients and for staff (ADR 0026).
+    for gone in (
+        ("/procedure-requests", "POST"),
+        ("/clinics/{id}/requests", "GET"),
+        ("/appointments/{id}/place", "POST"),
+        ("/appointments/{id}/decline", "POST"),
+    ):
+        assert gone not in served
 
 
 def test_no_stack_imports_the_dependency_layer(synthesised: cdk.App) -> None:

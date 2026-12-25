@@ -105,7 +105,7 @@ export function WeekView() {
           : undefined,
   );
   const schedule = state.status === "ready" ? state.data : undefined;
-  // A request with no time yet is on no day.
+  // An old procedure request never had a time (ADR 0026), so it is on no day.
   const everyone = useMemo(() => (schedule?.appointments ?? []).filter((v) => v.state !== "REQUESTED"), [schedule]);
   const named = (visit: Appointment) => fullName(patientName(schedule?.patients ?? {}, visit), t("desk:patient"));
 

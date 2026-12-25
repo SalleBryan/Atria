@@ -25,8 +25,8 @@ import { rank } from "../components/SearchSuggest";
 import { useTier } from "../layout/fit";
 import { dayLong } from "../patient/homeText";
 import { CameOrNot, DayHead, DeskCard, Facts, MainAction, Statement, useDay, useStanding } from "./dayParts";
-import { doctor, joinDirectory, noonOf, useStaffData } from "./data";
-import { groupOf, minutesLate, sortDay } from "./deskView";
+import { doctor, joinDirectory, noonOf, today, useStaffData } from "./data";
+import { countDay, groupOf, minutesLate, sortDay } from "./deskView";
 import { runsQueue } from "./Queue";
 import { Snackbar } from "./Snackbar";
 
@@ -110,6 +110,7 @@ export function FrontDesk({ me }: { me: Me }) {
       ) : (
         <div className="desk-cols">
           <section className="desk-list" aria-label={t("list")}>
+            {!words && <DayCounts counts={countDay(theirs)} ahead={date > today()} queue={queue && isToday} />}
             {isToday && !words && day.check.length > 0 && (
               <RippleButton
                 className={`desk-ask${show === "check" ? " desk-ask-on" : ""}`}
@@ -206,6 +207,23 @@ export function FrontDesk({ me }: { me: Me }) {
       )}
 
       <Snackbar message={said} onDone={hush} />
+    </div>
+  );
+}
+
+/** The day in one line of four numbers; where the unit runs a queue, the way to it. */
+function DayCounts({ counts, ahead, queue }: { counts: ReturnType<typeof countDay>; ahead: boolean; queue: boolean }) {
+  const { t } = useTranslation("desk");
+  // Nobody has come to, or missed, a day that is still ahead.
+  const parts = ahead ? (["booked"] as const) : (["booked", "arrived", "waiting", "missed"] as const);
+  return (
+    <div className="desk-sum">
+      <ul aria-label={t("sum.label")}>
+        {parts.map((id) => (
+          <li key={id}>{t(`sum.${id}`, { count: counts[id] })}</li>
+        ))}
+      </ul>
+      {queue && <Link to="/console/queue">{t("queue")}</Link>}
     </div>
   );
 }

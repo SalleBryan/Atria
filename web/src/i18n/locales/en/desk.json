@@ -118,5 +118,16 @@
   "minutes_one": "{{count}} min",
   "minutes_other": "{{count}} min",
   "ask_one": "1 visit ended with no arrival recorded",
-  "ask_other": "{{count}} visits ended with no arrival recorded"
+  "ask_other": "{{count}} visits ended with no arrival recorded",
+  "sum": {
+    "label": "The day in numbers",
+    "booked_one": "{{count}} booked",
+    "booked_other": "{{count}} booked",
+    "arrived_one": "{{count}} arrived",
+    "arrived_other": "{{count}} arrived",
+    "waiting_one": "{{count}} waiting",
+    "waiting_other": "{{count}} waiting",
+    "missed_one": "{{count}} did not come",
+    "missed_other": "{{count}} did not come"
+  }
 }

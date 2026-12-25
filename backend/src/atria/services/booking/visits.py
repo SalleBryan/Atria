@@ -270,6 +270,14 @@ def confirm(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
 def arrive(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     """The desk records that the patient is here (FR-STF-04)."""
     caller, appointment = _load(principal, event, "appointment.check_in")
+    data = booking()
+    zone = data.zone(caller.tenant_id)
+    day = rules.parse_instant(appointment["startAt"], name="startAt").astimezone(zone).date()
+    if day != data.now().astimezone(zone).date():
+        # An arrival on another day would put them in a line they are not in.
+        raise Conflict(
+            "that visit is not today", detail={"rule": "NOT_TODAY", "date": day.isoformat()}
+        )
     return _moved(
         caller,
         appointment,
@@ -289,6 +297,11 @@ def start(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     """The clinician calls the patient in."""
     caller, appointment = _load(principal, event, "appointment.check_in")
     _consulting(caller)
+    if appointment.get("sessionId"):
+        # The queue's call names the doctor and keeps the order (ADR 0022).
+        raise Conflict(
+            "a place in the queue is called from the queue", detail={"rule": "CALLED_FROM_QUEUE"}
+        )
     return _moved(
         caller,
         appointment,

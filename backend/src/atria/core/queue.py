@@ -33,8 +33,14 @@ WINDOW = dt.timedelta(minutes=30)
 
 # The states in which a ticket is still waiting its turn.
 WAITING = ("BOOKED", "CONFIRMED", "RESCHEDULED")
+# The states that gave their place back. The number is never used again, but
+# somebody else may take the room.
+GIVEN_UP = ("PATIENT_CANCELLED", "CLINIC_CANCELLED")
 # The states that are done with the queue, one way or another.
-DONE = ("COMPLETED", "AWAITING_FEEDBACK", "NO_SHOW", "PATIENT_CANCELLED", "CLINIC_CANCELLED")
+DONE = ("COMPLETED", "AWAITING_FEEDBACK", "NO_SHOW", *GIVEN_UP)
+
+# How many consultations have to be finished before their length sets the pace.
+MEASURED_FROM = 3
 
 SESSION_STATES = ("OPEN", "RUNNING", "CLOSED")
 
@@ -70,6 +76,13 @@ def capacity(window: SessionWindow, *, rostered: int, per_hour: float) -> int:
     return max(0, math.floor(window.hours * rostered * per_hour))
 
 
+def rostered_count(value: object) -> int:
+    """How many doctors run a session: a whole number, one at the least."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= MAX_ROSTERED:
+        raise Invalid(f"rosteredClinicianCount is a whole number from 1 to {MAX_ROSTERED}")
+    return value
+
+
 def validate_session(
     body: dict[str, object], *, zone: object, today: dt.date, minutes: int
 ) -> tuple[dt.date, str, str, int]:
@@ -91,14 +104,7 @@ def validate_session(
     span = (_minutes(end) - _minutes(start)) / 60
     if span > MAX_SESSION_HOURS:
         raise Invalid(f"a session is at most {MAX_SESSION_HOURS} hours")
-    rostered = body.get("rosteredClinicianCount")
-    if (
-        isinstance(rostered, bool)
-        or not isinstance(rostered, int)
-        or not 1 <= rostered <= MAX_ROSTERED
-    ):
-        raise Invalid(f"rosteredClinicianCount is a whole number from 1 to {MAX_ROSTERED}")
-    return day, start, end, rostered
+    return day, start, end, rostered_count(body.get("rosteredClinicianCount"))
 
 
 def _minutes(clock: str) -> int:
@@ -325,7 +331,11 @@ def is_due(ticket: dict[str, object], now: dt.datetime) -> bool:
 
 
 def is_late(ticket: dict[str, object], now: dt.datetime, policy: Policy = DEFAULT_POLICY) -> bool:
-    """Lateness forfeits priority (R3): marked late, past the grace, or hold spent."""
+    """Lateness forfeits priority (R3): marked late, past the grace, or hold spent.
+
+    Someone who has arrived is judged by when they did, for the hold as for the
+    window: the doctor was held for them, so coming during it is on time.
+    """
     if ticket.get("lateAt"):
         return True
     end = window_end(ticket)
@@ -333,7 +343,20 @@ def is_late(ticket: dict[str, object], now: dt.datetime, policy: Policy = DEFAUL
     if end is not None and reference > end + dt.timedelta(minutes=policy.late_grace_minutes):
         return True
     held_since = _instant(ticket.get("holdStartedAt"))
-    return held_since is not None and now >= held_since + dt.timedelta(minutes=policy.hold_minutes)
+    return held_since is not None and reference >= held_since + dt.timedelta(
+        minutes=policy.hold_minutes
+    )
+
+
+def still_ahead(ticket: dict[str, object], now: dt.datetime, policy: Policy) -> bool:
+    """Whether a ticket is a turn others wait for: here, or expected and not late."""
+    state = ticket.get("state")
+    return state == "ARRIVED" or (state in WAITING and not is_late(ticket, now, policy))
+
+
+def doctor_free(tickets: list[dict[str, object]], *, rostered: int) -> bool:
+    """Whether one of the session's doctors has nobody with them."""
+    return sum(1 for t in tickets if t.get("state") == "IN_CONSULTATION") < max(1, rostered)
 
 
 def next_call(
@@ -451,9 +474,9 @@ def doctor_free_within(
     lead_minutes: int,
 ) -> bool:
     """Whether some doctor is free now or is expected to be within `lead_minutes`."""
-    busy = [t for t in tickets if t.get("state") == "IN_CONSULTATION"]
-    if len(busy) < max(1, rostered):
+    if doctor_free(tickets, rostered=rostered):
         return True
+    busy = [t for t in tickets if t.get("state") == "IN_CONSULTATION"]
     length = dt.timedelta(minutes=expected_consult_minutes(tickets, per_hour=per_hour))
     ends = [(_instant(t.get("consultationStartedAt")) or now) + length for t in busy]
     return min(ends) - now <= dt.timedelta(minutes=lead_minutes)
@@ -466,13 +489,19 @@ def invite_targets(
     *,
     rostered: int,
     per_hour: float,
+    window: SessionWindow | None = None,
 ) -> tuple[dict[str, object], ...]:
     """Who may be invited now: absent tickets by position, never invited before.
 
     Nobody is invited while someone is here (the doctor takes them at once, R1),
     nor before a doctor is within the lead time of being free, and no more than
-    the fan-out are out at once. Each ticket is invited at most once.
+    the fan-out are out at once. Each ticket is invited at most once. No doctor
+    is free before the session opens, nor after it ends.
     """
+    if window is not None:
+        opening = window.opens_at - dt.timedelta(minutes=policy.invite_lead_minutes)
+        if not opening <= now < window.closes_at:
+            return ()
     if policy.invite_fanout <= 0 or any(t.get("state") == "ARRIVED" for t in tickets):
         return ()
     if not doctor_free_within(
@@ -486,13 +515,26 @@ def invite_targets(
     return tuple(sorted(absent, key=_position)[:room])
 
 
-def expected_consult_minutes(tickets: list[dict[str, object]], *, per_hour: float) -> float:
-    """How long one consultation takes here: the median of the session's, or the pace."""
+def measured_minutes(tickets: list[dict[str, object]]) -> list[float]:
+    """How long each finished consultation of the session took."""
     spans = []
     for t in tickets:
         began, ended = _instant(t.get("consultationStartedAt")), _instant(t.get("completedAt"))
         if began and ended and ended > began:
             spans.append((ended - began).total_seconds() / 60)
+    return spans
+
+
+def pace(tickets: list[dict[str, object]], *, per_hour: float) -> float:
+    """Patients a doctor sees in an hour today: measured once there is enough to go by (R7)."""
+    if len(measured_minutes(tickets)) < MEASURED_FROM:
+        return per_hour
+    return round(60 / max(1.0, expected_consult_minutes(tickets, per_hour=per_hour)), 2)
+
+
+def expected_consult_minutes(tickets: list[dict[str, object]], *, per_hour: float) -> float:
+    """How long one consultation takes here: the median of the session's, or the pace."""
+    spans = measured_minutes(tickets)
     if not spans:
         return round(60 / max(0.1, per_hour), 1)
     spans.sort()
@@ -507,10 +549,12 @@ def outlook(
     *,
     per_hour: float,
     clinicians: int = 1,
+    policy: Policy = DEFAULT_POLICY,
 ) -> dict[str, object]:
     """What one patient may be told about their place: counts and times, never people.
 
-    Ahead is everyone waiting or here with an earlier place, so a patient called
+    Ahead is everyone expected or here with an earlier place, and nobody who is
+    already late, because they rejoin behind those present. A patient called
     out of order by the rules (bypass, urgent) can wait a little more or less than
     this says; the time is an estimate and is given rounded up to five minutes.
     """
@@ -519,9 +563,19 @@ def outlook(
         t
         for t in tickets
         if str(t.get("appointmentId", "")) != here
-        and t.get("state") in (*WAITING, "ARRIVED")
+        and still_ahead(t, now, policy)
         and _position(t) < _position(mine)
     ]
+    if is_late(mine, now, policy):
+        # Late: behind everyone who is here, in the order they came (R3).
+        came = str(mine.get("arrivedAt") or "~")
+        ahead = [
+            t
+            for t in tickets
+            if str(t.get("appointmentId", "")) != here
+            and t.get("state") == "ARRIVED"
+            and (not is_late(t, now, policy) or str(t.get("arrivedAt") or "") < came)
+        ]
     lanes = max(1, clinicians)
     busy = sum(1 for t in tickets if t.get("state") == "IN_CONSULTATION")
     minutes = expected_consult_minutes(tickets, per_hour=per_hour)

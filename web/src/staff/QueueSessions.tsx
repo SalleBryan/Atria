@@ -14,7 +14,7 @@ import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { clock } from "../patient/data";
 import { dayShort } from "../patient/homeText";
 import { noonOf } from "./data";
-import { CloseSheet } from "./QueueSheets";
+import { CloseSheet, DoctorsSheet } from "./QueueSheets";
 import { byDay, perHour, type Session } from "./queueView";
 
 const TONE: Record<Session["status"], string> = { OPEN: "booked", RUNNING: "confirmed", CLOSED: "neutral" };
@@ -22,12 +22,15 @@ const TONE: Record<Session["status"], string> = { OPEN: "booked", RUNNING: "conf
 export function QueueSessions({
   sessions,
   closes,
+  staffs,
   onDone,
   onPublish,
   onRules,
 }: {
   sessions: Session[];
   closes: boolean;
+  /** May say how many doctors a session has. */
+  staffs: boolean;
   onDone: (message: string) => void;
   onPublish?: () => void;
   onRules?: () => void;
@@ -35,6 +38,7 @@ export function QueueSessions({
   const { t, i18n } = useTranslation("queue");
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const [closing, setClosing] = useState<Session | null>(null);
+  const [staffing, setStaffing] = useState<Session | null>(null);
   const pages = usePages(sessions, PAGE_ROWS, "sessions");
   const today = clock.isoDate(new Date());
   const rules = onRules && (
@@ -72,13 +76,28 @@ export function QueueSessions({
                     <span className={`desk-standing desk-standing-${TONE[s.status]}`}>{t(`sessions.${s.status}`)}</span>
                   </span>
                   <span className="qd-session-line">
-                    <span>{t("sessions.doctors", { count: s.rosteredClinicianCount })}</span>
-                    <b>{t("sessions.taken", { taken: s.issuedTickets, count: s.capacity })}</b>
+                    {staffs && s.status !== "CLOSED" ? (
+                      <RippleButton
+                        className="qd-doctors"
+                        aria-label={t("doctors.named", {
+                          count: s.rosteredClinicianCount,
+                          part: t(`part.${s.partOfDay}`),
+                          day: dayShort(noonOf(s.sessionDate), lng),
+                        })}
+                        onClick={() => setStaffing(s)}
+                      >
+                        {t("sessions.doctors", { count: s.rosteredClinicianCount })}
+                        <ChevronRight size={16} />
+                      </RippleButton>
+                    ) : (
+                      <span>{t("sessions.doctors", { count: s.rosteredClinicianCount })}</span>
+                    )}
+                    <b>{t("sessions.taken", { taken: s.taken, count: s.capacity })}</b>
                   </span>
                   <span className="unit-load" aria-hidden="true">
                     <span
-                      className={s.issuedTickets >= s.capacity ? "unit-load-full" : undefined}
-                      style={{ width: `${s.capacity ? Math.min(100, (s.issuedTickets / s.capacity) * 100) : 0}%` }}
+                      className={s.taken >= s.capacity ? "unit-load-full" : undefined}
+                      style={{ width: `${s.capacity ? Math.min(100, (s.taken / s.capacity) * 100) : 0}%` }}
                     />
                   </span>
                   <span className="qd-session-line">
@@ -112,6 +131,16 @@ export function QueueSessions({
           pages={pages.pages}
           onPrevious={pages.previous}
           onNext={pages.next}
+        />
+      )}
+      {staffing && (
+        <DoctorsSheet
+          session={staffing}
+          onClose={() => setStaffing(null)}
+          onDone={(message) => {
+            setStaffing(null);
+            onDone(message);
+          }}
         />
       )}
       {closing && (

@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
-import type { Me } from "../api/client";
+import { ApiError, type Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { staffRoutes } from "./routes";
@@ -38,6 +38,7 @@ const SESSION = {
   actualThroughputPerHour: null,
   capacity: 36,
   issuedTickets: 2,
+  taken: 2,
   remaining: 34,
   partOfDay: "MORNING",
   status: "RUNNING",
@@ -244,15 +245,17 @@ describe("The desk sees the cost of a call and who is held for (ADR 0022)", () =
       callPreview: {
         candidate: null,
         bypassed: [],
-        hold: { appointmentId: "a-2", position: 2, until: soon(4) },
+        hold: { appointmentId: "a-2", position: 2, until: soon(4), running: true },
         expectedConsultMinutes: 15,
         wouldBreachWindow: false,
       },
+      heldPhone: "+237691000004",
     });
     renderAt("/console/queue", GP);
     const now = await screen.findByRole("region", { name: "What to do next" });
     expect(within(now).getByText(/DOCTOR HELD, [34] MIN LEFT/)).toBeInTheDocument();
     expect(within(now).getByRole("heading", { name: "Chantal Ekambi" })).toBeInTheDocument();
+    expect(within(now).getByRole("link", { name: "+237 6 91 00 00 04" })).toHaveAttribute("href", "tel:+237691000004");
     expect(screen.queryByRole("button", { name: "Call my next patient" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Call anyway" }));
     const dialog = screen.getByRole("dialog");
@@ -545,18 +548,133 @@ describe("The one thing to do next, and nothing hidden when there is nothing", (
     expect((await screen.findAllByText("Brice Tagne")).length).toBeGreaterThan(0);
   });
 
-  it("asks before it closes a session for good", async () => {
-    const user = userEvent.setup();
+  const closing = (tickets: unknown[], session = {}) => {
     const base = api.getMockImplementation()!;
     api.mockImplementation(async (path: string, init?: never) => {
-      if (!path.endsWith("/close")) return base(path, init);
       sent.push({ path, init });
-      return SESSION;
+      if (path === "/clinics/u-opd/sessions") return { sessions: [{ ...SESSION, ...session }] };
+      if (path.endsWith("/close")) return { ...SESSION, cancelled: 1 };
+      const answer = await base(path, init);
+      return path === "/sessions/se-1/queue" ? { ...answer, appointments: tickets } : answer;
     });
+  };
+
+  it("does not close a running session on somebody who is here", async () => {
+    const user = userEvent.setup();
+    closing([ticket(1, "ARRIVED"), ticket(2, "BOOKED")], { endTime: "23:59" });
+    renderAt("/console/queue?view=sessions", MANAGER);
+    await user.click(await screen.findByRole("button", { name: /^Close Morning/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByText("1 patient is here. See them before closing.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Close the session" })).toBeDisabled();
+  });
+
+  it("asks before it closes a session for good, and says who is called off", async () => {
+    const user = userEvent.setup();
+    closing([ticket(1, "COMPLETED"), ticket(2, "BOOKED"), { ...ticket(3, "BOOKED"), late: true }]);
     renderAt("/console/queue?view=sessions", MANAGER);
     await user.click(await screen.findByRole("button", { name: /^Close Morning/ }));
     expect(sent.some((s) => s.path.endsWith("/close"))).toBe(false);
+    // The one already late did not come, and is not called off.
+    expect(await screen.findByText(/^1 patient still waits/)).toBeInTheDocument();
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close the session" }));
     expect(sent.some((s) => s.path === "/sessions/se-1/close")).toBe(true);
+    expect(await screen.findByText("The session is closed. 1 patient was cancelled and told.")).toBeInTheDocument();
+  });
+
+  it("lets the desk say how many doctors are left, and that none means closing", async () => {
+    const user = userEvent.setup();
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      sent.push({ path, init });
+      return init?.method === "PATCH" ? { ...SESSION, moved: 4 } : base(path, init);
+    });
+    renderAt("/console/queue?view=sessions", DESK);
+    await user.click(await screen.findByRole("button", { name: /^2 doctors, Morning/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/No doctor left\? Close the session instead/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.click(within(dialog).getByRole("button", { name: /Doctors/ }));
+    await user.click(screen.getByRole("option", { name: "1 doctor" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(sent.find((s) => s.init?.method === "PATCH")).toMatchObject({
+      path: "/sessions/se-1",
+      init: { json: { rosteredClinicianCount: 1 } },
+    });
+    expect(await screen.findByText("Saved. 4 arrival times moved.")).toBeInTheDocument();
+  });
+
+  it("needs the number to call back before it gives a place to someone who phoned", async () => {
+    const user = userEvent.setup();
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      sent.push({ path, init });
+      if (path.startsWith("/patients"))
+        return {
+          results: [
+            { patientProfileId: "pp-9", givenName: "Rose", familyName: "Nana", phoneE164: null, patientNumber: "P-9", dateOfBirth: null },
+          ],
+        };
+      if (path.endsWith("/tickets")) return { ...ticket(3, "BOOKED") };
+      return base(path, init);
+    });
+    renderAt("/console/queue", DESK);
+    await user.click(await screen.findByRole("button", { name: "Add a walk-in" }));
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Name, mobile or patient number"), "Nana");
+    await user.click(await within(dialog).findByRole("button", { name: /Rose Nana/ }));
+    expect(within(dialog).getByText("They are marked as here and can be called.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("radio", { name: "By phone" }));
+    await user.click(within(dialog).getByRole("button", { name: "Give a place" }));
+    expect(await within(dialog).findByText("Enter the whole number.")).toBeInTheDocument();
+    expect(sent.some((s) => s.path.endsWith("/tickets"))).toBe(false);
+    await user.type(within(dialog).getByLabelText("Number to call back"), "691000009");
+    await user.click(within(dialog).getByRole("button", { name: "Give a place" }));
+    expect(sent.find((s) => s.path.endsWith("/tickets"))?.init?.json).toEqual({
+      patientProfileId: "pp-9",
+      channel: "PHONE",
+      callbackPhone: "+237691000009",
+    });
+    expect(await screen.findByText("Rose Nana has place 3.")).toBeInTheDocument();
+  });
+
+  it("says a press with no answer may have gone through, and why a doctor cannot be sent another patient", async () => {
+    const user = userEvent.setup();
+    const base = api.getMockImplementation()!;
+    let failure = new ApiError(0, "no answer", undefined, true);
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      sent.push({ path, init });
+      if (path.endsWith("/next")) throw failure;
+      return base(path, init);
+    });
+    renderAt("/console/queue", GP);
+    const call = await screen.findByRole("button", { name: "Call my next patient" });
+    const reads = () => sent.filter((s) => s.path === "/sessions/se-1/queue").length;
+    const before = reads();
+    await user.click(call);
+    expect(await screen.findByText(/may have gone through/)).toBeInTheDocument();
+    expect(reads()).toBeGreaterThan(before);
+    failure = new ApiError(409, "busy", { rule: "DOCTOR_HAS_PATIENT", reference: "APT-7" });
+    await user.click(call);
+    expect(await screen.findByText(/That doctor still has a patient \(APT-7\)/)).toBeInTheDocument();
+  });
+
+  it("records what an invited patient told the desk on the phone", async () => {
+    const user = userEvent.setup();
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: never) => {
+      sent.push({ path, init });
+      if (path.endsWith("/invite-reply")) return {};
+      const answer = await base(path, init);
+      if (path !== "/sessions/se-1/queue") return answer;
+      return {
+        ...answer,
+        appointments: [{ ...ticket(2, "BOOKED"), invite: { status: "open", sentAt: "", expiresAt: "", answer: null, eta: null } }],
+      };
+    });
+    renderAt("/console/queue", DESK);
+    const asked = await screen.findByRole("group", { name: "What Chantal Ekambi said about coming earlier" });
+    await user.click(within(asked).getByRole("button", { name: "Not earlier" }));
+    expect(sent.find((s) => s.path === "/appointments/a-2/invite-reply")?.init?.json).toEqual({ answer: "NO" });
   });
 });

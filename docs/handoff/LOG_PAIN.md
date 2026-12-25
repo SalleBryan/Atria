@@ -294,3 +294,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - The seniority band is worked out from the registration year when read, so it no longer goes stale.
 - Web: a week of free times that could not be read is no longer shown as empty; a taken time keeps the answers already typed; someone checked in stays under Upcoming until the day is over.
 - The app shares the backend rules but its screens were not touched (Flutter is deferred), so it words the new refusals as before.
+
+## 2026-12-25 (queue and front desk against the SRS)
+- Branch `fix/queue-and-desk`, ADR 0028. Second batch of fixes from the check of the built workflows. Order of call is unchanged; what changed is that the record matches the room (walk-in arrives at once, one patient a doctor, doctors can be changed, closing tells everyone, places given back can be taken).
+- API: `PATCH /sessions/{id}`, rules NOT_TODAY, CALLED_FROM_QUEUE, CLINICIAN_AWAY, DOCTOR_HAS_PATIENT, TURN_AFTER_CLOSING, PATIENTS_HERE; sessions carry `taken`, the live queue `heldPhone`, the ticket `lateGraceMinutes`. The Flutter app still reads `issuedTickets` and sends no `callbackPhone` for a phone place; it needs both when app work resumes.
+- Left for the owner: undoing an arrival, leaving unseen, order among several urgent patients, walk-ins with no phone.

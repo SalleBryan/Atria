@@ -9,7 +9,8 @@
     POST /sessions/{id}/next            a doctor takes the next patient who has arrived
     POST /sessions/{id}/invites         the desk invites booked patients to come early (ADR 0022 R4)
     POST /appointments/{id}/invite-reply  a patient (or the desk, for a phone reply) answers one
-    POST /sessions/{id}/close           the manager closes it, recording what it achieved
+    PATCH /sessions/{id}                the desk changes how many doctors run it today
+    POST /sessions/{id}/close           the manager closes it, cancelling who still waits
 
 The general line queues rather than holding time (D-01). A position is the
 server's, from the order requests arrived in; a body that names a position is
@@ -33,7 +34,9 @@ from atria.core.errors import Conflict, Forbidden, Invalid, NotFound
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
+from atria.data.availability import Availability
 from atria.data.catalogue import Catalogue
+from atria.data.ledger import Ledger
 from atria.data.people import People
 from atria.data.sessions import Sessions, window_of
 from atria.http import requests
@@ -84,10 +87,11 @@ def part_of_day(start: str) -> str:
 def session_view(session: dict[str, Any]) -> dict[str, Any]:
     shown = {name: session.get(name) for name in SESSION_FIELDS}
     capacity = int(session.get("capacity") or 0)
-    issued = int(session.get("issuedTickets") or 0)
+    taken = int(session.get("issuedTickets") or 0) - int(session.get("cancelledTickets") or 0)
     return {
         **shown,
-        "remaining": max(0, capacity - issued),
+        "taken": max(0, taken),
+        "remaining": max(0, capacity - taken),
         "partOfDay": part_of_day(str(session.get("startTime") or "08:00")),
     }
 
@@ -228,7 +232,12 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     permissions.require(caller, permission, subject)
     data.patient_profile(principal.tenant_id, patient_id)
 
+    extra: dict[str, Any] = {}
     if by_patient:
+        # A deleted account waiting out its 30 days takes no place until restored.
+        me = data.repository.get(keys.person(caller.person_id)) or {}
+        if me.get("deletion"):
+            raise Conflict("this account is deleted; restore it to book again")
         channel = "ONLINE"
     else:
         channel = str(body.get("channel") or "WALK_IN").upper()
@@ -237,6 +246,8 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
                 "a queue ticket at the desk is a walk-in or a phone call",
                 detail={"allowed": list(TICKET_CHANNELS)},
             )
+        if channel == "PHONE":
+            extra["callbackPhone"] = rules.callback_number(body)
 
     zone = data.zone(principal.tenant_id)
     today = data.now().astimezone(zone).date()
@@ -257,16 +268,20 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         raise Conflict("this patient already has a place in that session")
 
     window = window_of(session, zone)
-    ahead = sum(1 for t in tickets if t.get("state") in (*queue.WAITING, "ARRIVED"))
+    policy, _source = policy_in_force(principal.tenant_id, session)
+    rostered, planned = _pace(session)
     start = queue.expected_start(
         window,
-        ahead=ahead,
-        rostered=int(session.get("rosteredClinicianCount") or 1),
-        per_hour=float(
-            str(session.get("expectedThroughputPerHour") or queue.SEEDED_THROUGHPUT_PER_HOUR)
-        ),
+        ahead=sum(1 for t in tickets if queue.still_ahead(t, data.now(), policy)),
+        rostered=rostered,
+        per_hour=queue.pace(tickets, per_hour=planned),
         now=data.now(),
     )
+    if by_patient and start >= window.closes_at:
+        # The desk may still add someone it can see; a patient would travel for nothing.
+        raise Conflict(
+            "that session ends before their turn would come", detail={"rule": "TURN_AFTER_CLOSING"}
+        )
     arrival = queue.arrival_window(start)
     if by_patient:
         rules.require_within_strikes(
@@ -286,7 +301,20 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         actor_person_id=caller.person_id,
         actor_role=role_used(caller, permission),
         window=arrival,
+        given_up=sum(1 for t in tickets if t.get("state") in queue.GIVEN_UP),
+        extra=extra,
     )
+    if channel == "WALK_IN" and str(session["sessionDate"]) == today.isoformat():
+        # A walk-in is somebody at the desk now, so they are here already.
+        made, _event = data.move(
+            tenant_id=principal.tenant_id,
+            appointment=made,
+            to_state="ARRIVED",
+            kind="ARRIVED",
+            actor_person_id=caller.person_id,
+            actor_role=role_used(caller, permission),
+            fields={"arrivedAt": rules.instant(data.now())},
+        )
     tenant = data.tenant(principal.tenant_id)
     if not tenant.get("firstAppointmentAt"):
         data.mark_first_appointment(principal.tenant_id, str(made["createdAt"]))
@@ -311,6 +339,9 @@ def recalculate(tenant_id: str, session_id: str) -> int:
 
     Only a move past the tenant's threshold is written, and each written move
     texts the patient (services.notify.outbox), so a small drift is absorbed.
+    A window that has opened is a promise and stays where it is: moved, its
+    patient could never be late, and would be texted all morning (ADR 0022 R3).
+    Someone already late is nobody's turn, so others do not wait for them.
     """
     store = sessions()
     data = booking()
@@ -320,17 +351,17 @@ def recalculate(tenant_id: str, session_id: str) -> int:
     zone = data.zone(tenant_id)
     threshold = int(data.tenant(tenant_id).get("queueMoveThresholdMinutes") or 30)
     window = window_of(session, zone)
-    rostered = int(session.get("rosteredClinicianCount") or 1)
-    per_hour = float(
-        str(session.get("expectedThroughputPerHour") or queue.SEEDED_THROUGHPUT_PER_HOUR)
-    )
+    now = data.now()
+    policy, _source = policy_in_force(tenant_id, session)
+    rostered, planned = _pace(session)
+    tickets = store.tickets(tenant_id, session_id)
+    per_hour = queue.pace(tickets, per_hour=planned)
     moved = 0
     ahead = 0
-    for ticket in store.tickets(tenant_id, session_id):
-        state = ticket.get("state")
-        if state in queue.WAITING:
+    for ticket in tickets:
+        if ticket.get("state") in queue.WAITING and not queue.is_due(ticket, now):
             start = queue.expected_start(
-                window, ahead=ahead, rostered=rostered, per_hour=per_hour, now=data.now()
+                window, ahead=ahead, rostered=rostered, per_hour=per_hour, now=now
             )
             arrival = queue.arrival_window(start)
             if queue.moved_enough(
@@ -338,11 +369,28 @@ def recalculate(tenant_id: str, session_id: str) -> int:
             ):
                 store.set_window(tenant_id, str(ticket["appointmentId"]), arrival)
                 moved += 1
-        if state in (*queue.WAITING, "ARRIVED"):
+        if queue.still_ahead(ticket, now, policy):
             ahead += 1
     if moved:
         logger.info("queue windows moved", extra={"sessionId": session_id, "moved": moved})
     return moved
+
+
+def start_holds(tenant_id: str, session: dict[str, Any], policy: queue.Policy) -> None:
+    """Start the clock when a free doctor waits for a booked patient (ADR 0022 R2).
+
+    Kept when the desk's page reads the queue, not only when somebody presses
+    Call: the page offers no call during a hold, so nothing else would start it
+    and the few minutes would never run out.
+    """
+    store = sessions()
+    now = booking().now()
+    tickets = store.tickets(tenant_id, str(session["sessionId"]))
+    rostered, _planned = _pace(session)
+    if session.get("status") == "CLOSED" or not queue.doctor_free(tickets, rostered=rostered):
+        return
+    for appointment_id in queue.next_call(tickets, now, policy).start_hold:
+        store.set_fields(tenant_id, appointment_id, {"holdStartedAt": rules.instant(now)})
 
 
 def live_queue(principal: Principal, event: dict[str, Any], *, people: People) -> dict[str, Any]:
@@ -358,6 +406,8 @@ def live_queue(principal: Principal, event: dict[str, Any], *, people: People) -
         raise Forbidden("the live queue is the desk's")
     recalculate(principal.tenant_id, session_id)
     auto_invite(principal.tenant_id, session)
+    policy, _source = policy_in_force(principal.tenant_id, session)
+    start_holds(principal.tenant_id, session, policy)
     tickets = store.tickets(principal.tenant_id, session_id)
     seen = [t for t in tickets if t.get("state") in ("COMPLETED", "AWAITING_FEEDBACK")]
     window = window_of(session, booking().zone(principal.tenant_id))
@@ -371,7 +421,7 @@ def live_queue(principal: Principal, event: dict[str, Any], *, people: People) -
         "appointments": [
             {
                 **appointment_view(t),
-                **ticket_flags(t, booking().now()),
+                **ticket_flags(t, booking().now(), policy),
                 "fee": fees.for_type(t.get("appointmentTypeId")),
             }
             for t in tickets
@@ -387,13 +437,10 @@ def live_queue(principal: Principal, event: dict[str, Any], *, people: People) -
         # Planned against actual so far (FR-BKG-13).
         "plannedPerHour": float(str(session.get("expectedThroughputPerHour") or 0)) * rostered,
         "actualPerHour": round(len(seen) / elapsed, 2) if elapsed >= 0.25 else None,
-        "callPreview": call_preview(
-            tickets, session, policy_in_force(principal.tenant_id, session)[0]
-        ),
+        "callPreview": call_preview(tickets, session, policy),
+        "heldPhone": held_phone(principal.tenant_id, tickets, policy),
         "policy": policy_view(principal.tenant_id, session),
-        "invites": invite_outlook(
-            tickets, session, policy_in_force(principal.tenant_id, session)[0]
-        ),
+        "invites": invite_outlook(tickets, session, policy),
     }
 
 
@@ -418,9 +465,8 @@ def ticket_outlook(principal: Principal, event: dict[str, Any]) -> dict[str, Any
     session = store.session(principal.tenant_id, str(session_id))
     tickets = store.tickets(principal.tenant_id, str(session_id))
     mine = next((t for t in tickets if t.get("appointmentId") == appointment_id), appointment)
-    per_hour = float(
-        str(session.get("expectedThroughputPerHour") or queue.SEEDED_THROUGHPUT_PER_HOUR)
-    )
+    rostered, per_hour = _pace(session)
+    policy, _source = policy_in_force(principal.tenant_id, session)
     return {
         "appointmentId": appointment_id,
         "state": mine.get("state"),
@@ -429,23 +475,40 @@ def ticket_outlook(principal: Principal, event: dict[str, Any]) -> dict[str, Any
         "issuedTickets": session.get("issuedTickets"),
         "arrivalWindowStart": mine.get("arrivalWindowStart"),
         "arrivalWindowEnd": mine.get("arrivalWindowEnd"),
+        # What coming late means, in the unit's own terms (R3).
+        "lateGraceMinutes": policy.late_grace_minutes,
         "invite": queue.invite_view(mine, booking().now()),
         **queue.outlook(
             tickets,
             mine,
             booking().now(),
             per_hour=per_hour,
-            clinicians=int(session.get("rosteredClinicianCount") or 1),
+            clinicians=rostered,
+            policy=policy,
         ),
     }
 
 
-def ticket_flags(ticket: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
+def held_phone(tenant_id: str, tickets: list[dict[str, Any]], policy: queue.Policy) -> str | None:
+    """The number to ring for the patient the doctor is held for: the desk has minutes."""
+    data = booking()
+    hold = queue.next_call(tickets, data.now(), policy).hold
+    if hold is None:
+        return None
+    ticket = next(t for t in tickets if str(t["appointmentId"]) == hold.appointment_id)
+    if ticket.get("callbackPhone"):
+        return str(ticket["callbackPhone"])
+    profile = data.repository.get(keys.patient_profile(tenant_id, str(ticket["patientProfileId"])))
+    person = data.repository.get(keys.person(str((profile or {}).get("personId")))) or {}
+    return str(person.get("phoneE164") or "") or None
+
+
+def ticket_flags(ticket: dict[str, Any], now: dt.datetime, policy: queue.Policy) -> dict[str, Any]:
     """What the desk needs to see about a ticket beside its state (ADR 0022)."""
     waiting = ticket.get("state") in queue.WAITING
     return {
         "due": waiting and queue.is_due(ticket, now),
-        "late": queue.is_late(ticket, now)
+        "late": queue.is_late(ticket, now, policy)
         if ticket.get("state") in (*queue.WAITING, "ARRIVED")
         else False,
         "bypassCount": int(str(ticket.get("bypassCount") or 0)),
@@ -482,6 +545,12 @@ def call_preview(
                 "appointmentId": decision.hold.appointment_id,
                 "position": decision.hold.position,
                 "until": rules.instant(decision.hold.until),
+                # Until a doctor is free nobody is kept waiting, so no clock runs.
+                "running": any(
+                    t.get("holdStartedAt")
+                    for t in tickets
+                    if str(t["appointmentId"]) == decision.hold.appointment_id
+                ),
             }
             if decision.hold
             else None
@@ -577,13 +646,19 @@ def _pace(session: dict[str, Any]) -> tuple[int, float]:
     )
 
 
+def _window(session: dict[str, Any]) -> queue.SessionWindow:
+    return window_of(session, booking().zone(str(session["tenantId"])))
+
+
 def invite_outlook(
     tickets: list[dict[str, Any]], session: dict[str, Any], policy: queue.Policy
 ) -> dict[str, Any]:
     """What the desk may do about early-call invitations now (ADR 0022 R4)."""
     now = booking().now()
     rostered, per_hour = _pace(session)
-    eligible = queue.invite_targets(tickets, now, policy, rostered=rostered, per_hour=per_hour)
+    eligible = queue.invite_targets(
+        tickets, now, policy, rostered=rostered, per_hour=per_hour, window=_window(session)
+    )
     return {
         "mode": policy.early_call_invites,
         "fanout": policy.invite_fanout,
@@ -631,7 +706,12 @@ def auto_invite(tenant_id: str, session: dict[str, Any]) -> list[str]:
     rostered, per_hour = _pace(session)
     tickets = sessions().tickets(tenant_id, str(session["sessionId"]))
     targets = queue.invite_targets(
-        tickets, booking().now(), policy, rostered=rostered, per_hour=per_hour
+        tickets,
+        booking().now(),
+        policy,
+        rostered=rostered,
+        per_hour=per_hour,
+        window=_window(session),
     )
     return write_invites(tenant_id, targets, policy, by="system")
 
@@ -662,7 +742,12 @@ def invite(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     rostered, per_hour = _pace(session)
     tickets = store.tickets(principal.tenant_id, str(session["sessionId"]))
     targets = queue.invite_targets(
-        tickets, booking().now(), policy, rostered=rostered, per_hour=per_hour
+        tickets,
+        booking().now(),
+        policy,
+        rostered=rostered,
+        per_hour=per_hour,
+        window=_window(session),
     )
     if wanted is not None:
         allowed = {str(t["appointmentId"]) for t in targets}
@@ -724,6 +809,40 @@ def reply_invite(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     return {**appointment_view(changed), "invite": queue.invite_view(changed, now)}
 
 
+def require_ready(tenant_id: str, clinic_id: str, clinician_id: str) -> None:
+    """A doctor takes a patient only when here and with nobody else.
+
+    The second check is also what makes pressing Call again safe after an answer
+    was lost: it is refused instead of sending the doctor a second patient.
+    """
+    data = booking()
+    now = data.now()
+    zone = data.zone(tenant_id)
+    today = now.astimezone(zone).date()
+    away = schedule.blocked_windows(
+        Availability(data.repository).exceptions(tenant_id, clinician_id), today, zone=zone
+    )
+    if any(block.opens_at <= now < block.closes_at for block in away):
+        raise Conflict("that doctor is marked away now", detail={"rule": "CLINICIAN_AWAY"})
+    # Read each one again: the day's index can be a moment behind a call just made.
+    theirs = [
+        str(a["appointmentId"])
+        for a in data.clinic_day(tenant_id, clinic_id, today.isoformat())
+        if a.get("clinicianProfileId") == clinician_id
+    ]
+    for appointment_id in theirs:
+        visit = data.appointment(tenant_id, appointment_id)
+        if visit.get("state") == "IN_CONSULTATION":
+            raise Conflict(
+                "that doctor still has a patient with them",
+                detail={
+                    "rule": "DOCTOR_HAS_PATIENT",
+                    "appointmentId": appointment_id,
+                    "reference": str(visit.get("reference") or ""),
+                },
+            )
+
+
 def call_next(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     """The next patient who is here goes in to a doctor (FR-BKG-13, ADR 0022).
 
@@ -745,6 +864,8 @@ def call_next(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         tenant_id=principal.tenant_id, clinic_id=clinic_id, clinician_profile_id=clinician_id
     )
     permissions.require(principal, "queue.assign_next", subject)
+    if session.get("status") == "CLOSED":
+        raise Conflict("that session is closed")
     membership = booking().bookable_clinician(principal.tenant_id, clinician_id)
     if membership.get("clinicId") != clinic_id:
         raise Invalid("that doctor does not work in this unit")
@@ -758,6 +879,7 @@ def call_next(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     in_force, _source = policy_in_force(principal.tenant_id, session)
     policy = replace(in_force, max_bypass=10**6) if override else in_force
     tickets = store.tickets(principal.tenant_id, session_id)
+    require_ready(principal.tenant_id, clinic_id, clinician_id)
     decision = queue.next_call(tickets, now, policy)
     for appointment_id in decision.late:
         store.set_fields(principal.tenant_id, appointment_id, {"lateAt": rules.instant(now)})
@@ -800,40 +922,162 @@ def call_next(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             {"bypassCount": int(str(passed.get("bypassCount") or 0)) + 1},
         )
     if session.get("status") == "OPEN":
-        store.update(principal.tenant_id, session_id, {"status": "RUNNING"})
+        try:
+            store.update(
+                principal.tenant_id, session_id, {"status": "RUNNING"}, expect=("status", "OPEN")
+            )
+        except Conflict:
+            # Somebody else's call started it, or it has just been closed.
+            logger.info("session already moved on", extra={"sessionId": session_id})
     recalculate(principal.tenant_id, session_id)
     auto_invite(principal.tenant_id, session)
     return appointment_view(moved)
 
 
-def close(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
-    session_id = requests.path_parameter(event, "id")
+def set_doctors(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
+    """The desk says how many doctors run the session today (FR-STF-10).
+
+    The places follow from the doctors, and so do the arrival times: whoever's
+    time moves past the tenant's threshold is told. A place already given is
+    never taken back. With no doctor left the session is closed instead, which
+    tells everyone waiting.
+    """
     store = sessions()
-    session = store.session(principal.tenant_id, session_id)
+    session = store.session(principal.tenant_id, requests.path_parameter(event, "id"))
+    session_id = str(session["sessionId"])
     permissions.require(
         principal,
-        "session.publish",
+        "session.disrupt",
         Subject(tenant_id=principal.tenant_id, clinic_id=str(session["clinicId"])),
     )
-    if session.get("status") == "CLOSED":
-        raise Conflict("that session is already closed")
-    data = booking()
-    actual = queue.actual_throughput(
-        store.tickets(principal.tenant_id, session_id),
-        window=window_of(session, data.zone(principal.tenant_id)),
-        rostered=int(session.get("rosteredClinicianCount") or 1),
-        closed_at=data.now(),
-    )
-    closed = store.update(
+    if session.get("status") == "CLOSED" or booking().now() >= _window(session).closes_at:
+        raise Conflict("that session is over")
+    body = requests.json_body(event)
+    unknown = sorted(set(body) - {"rosteredClinicianCount"})
+    if unknown:
+        raise Invalid("only the number of doctors can be changed", detail={"unknown": unknown})
+    rostered = queue.rostered_count(body.get("rosteredClinicianCount"))
+    _was, per_hour = _pace(session)
+    changed = store.update(
         principal.tenant_id,
         session_id,
         {
-            "status": "CLOSED",
-            "closedAt": rules.instant(data.now()),
-            "actualThroughputPerHour": str(actual),
+            "rosteredClinicianCount": rostered,
+            "capacity": queue.capacity(_window(session), rostered=rostered, per_hour=per_hour),
         },
     )
-    return session_view(closed)
+    return {**session_view(changed), "moved": recalculate(principal.tenant_id, session_id)}
+
+
+CLOSED_REASON = "The session closed before their turn."
+
+
+def cancel_waiting(principal: Principal, tenant_id: str, tickets: list[dict[str, Any]]) -> int:
+    """Call off the places a closed session leaves, by the hospital: FULL, and each is told.
+
+    Somebody already late when it closed did not come, which is theirs to
+    answer for; the closing step records them as it does any other visit.
+    """
+    data = booking()
+    now = data.now()
+    tenant = data.tenant(tenant_id)
+    ledger = Ledger(data.repository)
+    zone = data.zone(tenant_id)
+    done = 0
+    for ticket in tickets:
+        kind = data.appointment_type(tenant_id, str(ticket["appointmentTypeId"]))
+        decided = rules.cancellation(
+            cancelled_by="CLINIC",
+            start_at=rules.parse_instant(ticket["startAt"], name="startAt"),
+            now=now,
+            cancellation_window_minutes=int(kind.get("cancellationWindowMinutes") or 0),
+        )
+        entry = ledger.entry_for(
+            tenant_id=tenant_id,
+            appointment=ticket,
+            outcome=decided.outcome,
+            occurred_at=rules.instant(now),
+            zone=zone,
+        )
+        try:
+            data.cancel(
+                tenant_id=tenant_id,
+                appointment=ticket,
+                cancellation=decided,
+                actor_person_id=principal.person_id,
+                actor_role=role_used(principal, "session.publish"),
+                reason=CLOSED_REASON,
+                minutes=rules.grid_unit_minutes(tenant),
+                also=[entry],
+            )
+        except Conflict:
+            # They gave it up themselves in the same moment.
+            continue
+        done += 1
+    return done
+
+
+def close(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
+    """The manager closes a session: its pace is measured and nobody is left waiting.
+
+    During its hours it is not closed over somebody who is here or with a
+    doctor. After them it is, or a patient who left unseen would keep it open
+    for good. Closing again finishes what an interrupted closing left.
+    """
+    session_id = requests.path_parameter(event, "id")
+    store = sessions()
+    tenant_id = principal.tenant_id
+    session = store.session(tenant_id, session_id)
+    permissions.require(
+        principal,
+        "session.publish",
+        Subject(tenant_id=tenant_id, clinic_id=str(session["clinicId"])),
+    )
+    now = booking().now()
+    window = _window(session)
+    policy, _source = policy_in_force(tenant_id, session)
+    tickets = store.tickets(tenant_id, session_id)
+    waiting = [
+        t for t in tickets if t.get("state") in queue.WAITING and not queue.is_late(t, now, policy)
+    ]
+    if session.get("status") == "CLOSED":
+        if not waiting:
+            raise Conflict("that session is already closed")
+        closed = session
+    else:
+        here = sum(1 for t in tickets if t.get("state") in ("ARRIVED", "IN_CONSULTATION"))
+        if here and now < window.closes_at:
+            raise Conflict(
+                "there are patients here; see them before closing the session",
+                detail={"rule": "PATIENTS_HERE", "here": here},
+            )
+        actual = queue.actual_throughput(
+            tickets,
+            window=window,
+            rostered=int(session.get("rosteredClinicianCount") or 1),
+            closed_at=now,
+        )
+        # Closed first, so nobody takes a place while the others are called off;
+        # then read again for one taken a moment before.
+        closed = store.update(
+            tenant_id,
+            session_id,
+            {
+                "status": "CLOSED",
+                "closedAt": rules.instant(now),
+                "actualThroughputPerHour": str(actual),
+            },
+        )
+        waiting = [
+            t
+            for t in store.tickets(tenant_id, session_id)
+            if t.get("state") in queue.WAITING and not queue.is_late(t, now, policy)
+        ]
+    cancelled = cancel_waiting(principal, tenant_id, waiting)
+    if cancelled:
+        closed = {**closed, "cancelledTickets": store.recount(tenant_id, session_id)}
+    logger.info("session closed", extra={"sessionId": session_id, "cancelled": cancelled})
+    return {**session_view(closed), "cancelled": cancelled}
 
 
 def route(principal: Principal, event: dict[str, Any], *, people: People) -> dict[str, Any] | None:
@@ -847,6 +1091,8 @@ def route(principal: Principal, event: dict[str, Any], *, people: People) -> dic
             return list_for_unit(principal, event)
     if method == "GET" and resource.endswith("/sessions/{id}"):
         return one(principal, event)
+    if method == "PATCH" and resource.endswith("/sessions/{id}"):
+        return set_doctors(principal, event)
     if method == "POST" and resource.endswith("/sessions/{id}/tickets"):
         return issue(principal, event)
     if method == "GET" and resource.endswith("/sessions/{id}/queue"):

@@ -37,7 +37,7 @@ describe("What to do next is the server's decision, put into words", () => {
     });
   });
   it("waits while the doctor is held, and offers another only when someone is here", () => {
-    const hold = { appointmentId: "a-1", position: 1, until: "2026-12-24T09:00:00Z" };
+    const hold = { appointmentId: "a-1", position: 1, until: "2026-12-24T09:00:00Z", running: true };
     const held = (state: string) => nextOf({ appointments: [ticket(1, "BOOKED"), ticket(2, state)], callPreview: preview({ hold }) });
     expect(held("ARRIVED")).toMatchObject({ kind: "held", position: 1, canCall: true });
     expect(held("BOOKED")).toMatchObject({ kind: "held", canCall: false });

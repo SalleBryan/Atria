@@ -43,6 +43,40 @@ MANAGER = staff_context(personId="p-mgr", roles="CLINIC_MANAGER", staffId="s-mgr
 DAY = "2026-03-04"
 
 
+def at(hour, minute=0):
+    """A time in Douala on the day of the session."""
+    return dt.datetime(2026, 3, 4, hour - 1, minute, tzinfo=dt.UTC)
+
+
+def doctor_context(staff_id):
+    return {
+        "personId": f"p-{staff_id}",
+        "tenantId": TENANT,
+        "roles": "CLINICIAN",
+        "staffId": staff_id,
+        "clinicId": DOUALA,
+    }
+
+
+def patients(repository, count):
+    """That many patients on the register, pp-1 to pp-n; the first is the signed-in one."""
+    for n in range(1, count + 1):
+        repository.put(
+            keys.patient_profile(TENANT, f"pp-{n}"),
+            {"type": "PATIENT_PROFILE", "patientProfileId": f"pp-{n}", "tenantId": TENANT},
+        )
+
+
+def live(session_id):
+    return body_of(
+        call("GET", "/sessions/{id}/queue", context=staff_context(), path={"id": session_id})
+    )
+
+
+def close_session(session_id):
+    return call("POST", "/sessions/{id}/close", context=MANAGER, path={"id": session_id})
+
+
 @pytest.fixture
 def opd(wired, repository):
     """A general consultation type at the unit, a procedure, a second patient."""
@@ -294,6 +328,7 @@ class TestRunningTheQueue:
         _repo, clinician = opd
         session = body_of(publish())
         made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(8, 5)
         act(made["appointmentId"], "arrive")
         doctor = {
             "personId": "p-doc",
@@ -326,25 +361,113 @@ class TestRunningTheQueue:
         )
 
     def test_windows_follow_the_real_pace(self, opd, repository):
+        patients(repository, 5)
+        session = body_of(publish(rostered=1))
+        placed = [
+            body_of(
+                ticket(session["sessionId"], context=staff_context(), patientProfileId=f"pp-{n}")
+            )
+            for n in range(1, 6)
+        ]
+        # 08:40 and nobody has been seen: four are here, so the fifth's turn has slipped.
+        CLOCK["now"] = at(8, 40)
+        for visit in placed[:4]:
+            act(visit["appointmentId"], "arrive")
+        shown = live(session["sessionId"])
+        windows = {a["appointmentId"]: a["arrivalWindowStart"] for a in shown["appointments"]}
+        fifth = placed[4]
+        assert fifth["arrivalWindowStart"] == "2026-03-04T07:50:00Z"
+        assert windows[fifth["appointmentId"]] == "2026-03-04T08:30:00Z"
+        assert (shown["waiting"], shown["plannedPerHour"]) == (1, 4.0)
+
+    def test_adr_0022_r3_a_window_that_has_opened_stays_so_the_absent_become_late(self, opd):
+        """Moved with the clock, its patient was texted all morning and never late (2026-12-25)."""
+        session = body_of(publish(rostered=1))
+        absent = body_of(ticket(session["sessionId"]))
+        behind = body_of(
+            ticket(session["sessionId"], context=staff_context(), patientProfileId="pp-2")
+        )
+        for hour, minute in ((8, 30), (9, 0), (9, 30), (10, 0)):
+            CLOCK["now"] = at(hour, minute)
+            shown = {a["appointmentId"]: a for a in live(session["sessionId"])["appointments"]}
+            for visit in (absent, behind):
+                now_shown = shown[visit["appointmentId"]]
+                assert now_shown["arrivalWindowStart"] == visit["arrivalWindowStart"]
+        assert shown[absent["appointmentId"]]["late"] is True
+        # So the desk can record that they did not come, while the queue is on a screen.
+        assert act(absent["appointmentId"], "no-show")["statusCode"] == 200
+
+    def test_the_late_mark_follows_the_units_own_grace(self, opd):
+        session = body_of(publish(rostered=1))
+        made = body_of(ticket(session["sessionId"]))
+        assert made["arrivalWindowEnd"] == "2026-03-04T07:20:00Z"
+        call(
+            "PATCH",
+            "/clinics/{id}/queue-policy",
+            context=MANAGER,
+            path={"id": DOUALA},
+            body={"lateGraceMinutes": 0},
+        )
+        CLOCK["now"] = at(8, 25)
+        assert live(session["sessionId"])["appointments"][0]["late"] is True
+
+    def test_a_place_on_another_day_is_not_called_from_a_visit_page(self, opd):
+        _repo, clinician = opd
+        session = body_of(publish(rostered=1))
+        made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(8, 5)
+        act(made["appointmentId"], "arrive")
+        started = act(made["appointmentId"], "start", context=doctor_context(clinician))
+        assert started["statusCode"] == 409
+        assert json.loads(started["body"])["detail"]["rule"] == "CALLED_FROM_QUEUE"
+
+    def test_one_doctor_is_never_given_two_patients(self, opd):
+        """Pressing Call again after a lost answer sent the doctor a second patient."""
+        _repo, clinician = opd
         session = body_of(publish(rostered=1))
         first = body_of(ticket(session["sessionId"]))
         second = body_of(
             ticket(session["sessionId"], context=staff_context(), patientProfileId="pp-2")
         )
-        # 09:30 in Douala and nobody seen: the second patient's turn has slipped.
-        CLOCK["now"] = dt.datetime(2026, 3, 4, 8, 30, tzinfo=dt.UTC)
-        live = body_of(
-            call(
-                "GET",
-                "/sessions/{id}/queue",
-                context=staff_context(),
-                path={"id": session["sessionId"]},
-            )
+        CLOCK["now"] = at(8, 5)
+        act(first["appointmentId"], "arrive")
+        act(second["appointmentId"], "arrive")
+        doctor = doctor_context(clinician)
+        path = {"id": session["sessionId"]}
+        call("POST", "/sessions/{id}/next", context=doctor, path=path)
+        again = call("POST", "/sessions/{id}/next", context=doctor, path=path)
+        assert again["statusCode"] == 409
+        detail = json.loads(again["body"])["detail"]
+        assert (detail["rule"], detail["appointmentId"]) == (
+            "DOCTOR_HAS_PATIENT",
+            first["appointmentId"],
         )
-        windows = {a["appointmentId"]: a["arrivalWindowStart"] for a in live["appointments"]}
-        assert windows[first["appointmentId"]] > first["arrivalWindowStart"]
-        assert windows[second["appointmentId"]] > second["arrivalWindowStart"]
-        assert (live["waiting"], live["plannedPerHour"]) == (2, 4.0)
+        act(first["appointmentId"], "complete", context=doctor)
+        called = body_of(call("POST", "/sessions/{id}/next", context=doctor, path=path))
+        assert called["appointmentId"] == second["appointmentId"]
+
+    def test_nobody_is_called_for_a_doctor_marked_away(self, opd, repository):
+        _repo, clinician = opd
+        session = body_of(publish(rostered=1))
+        made = body_of(ticket(session["sessionId"]))
+        repository.put(
+            keys.availability_exception(TENANT, clinician, f"{DAY}#x-1"),
+            {
+                "type": "AVAILABILITY_EXCEPTION",
+                "kind": "UNAVAILABLE",
+                "exceptionDate": DAY,
+                "startTime": "08:00",
+                "endTime": "10:00",
+            },
+        )
+        CLOCK["now"] = at(8, 5)
+        act(made["appointmentId"], "arrive")
+        path = {"id": session["sessionId"]}
+        away = call("POST", "/sessions/{id}/next", context=doctor_context(clinician), path=path)
+        assert json.loads(away["body"])["detail"]["rule"] == "CLINICIAN_AWAY"
+        CLOCK["now"] = at(10, 0)
+        back = call("POST", "/sessions/{id}/next", context=doctor_context(clinician), path=path)
+        assert back["statusCode"] == 200, back["body"]
 
     def test_clinician_in_unit_reads_queue_and_patient_is_forbidden(self, opd):
         _repo, clinician = opd
@@ -378,6 +501,7 @@ class TestRunningTheQueue:
         _repo, clinician = opd
         session = body_of(publish(rostered=1))
         made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(8, 5)
         act(made["appointmentId"], "arrive")
         doctor = {
             "personId": "p-doc",
@@ -388,10 +512,8 @@ class TestRunningTheQueue:
         }
         call("POST", "/sessions/{id}/next", context=doctor, path={"id": session["sessionId"]})
         act(made["appointmentId"], "complete", context=doctor)
-        CLOCK["now"] = dt.datetime(2026, 3, 4, 12, 0, tzinfo=dt.UTC)
-        closed = body_of(
-            call("POST", "/sessions/{id}/close", context=MANAGER, path={"id": session["sessionId"]})
-        )
+        CLOCK["now"] = at(13)
+        closed = body_of(close_session(session["sessionId"]))
         # One patient in four hours with one doctor.
         assert closed["actualThroughputPerHour"] == "0.25"
         CLOCK["now"] = NOW
@@ -410,6 +532,195 @@ class TestRunningTheQueue:
             )
         )
         assert later["capacity"] == 1  # 4 hours x 1 doctor x 0.25 an hour
+
+
+class TestClosingASession:
+    """A closed session leaves nobody waiting for a turn that will not come (2026-12-25)."""
+
+    def test_the_hospital_cancels_whoever_still_waits_and_they_owe_nothing(self, opd, repository):
+        session = body_of(publish())
+        made = body_of(ticket(session["sessionId"]))
+        closed = body_of(close_session(session["sessionId"]))
+        assert (closed["status"], closed["cancelled"], closed["taken"]) == ("CLOSED", 1, 0)
+        visit = repository.get(keys.appointment(TENANT, made["appointmentId"]))
+        assert (visit["state"], visit["entitlement"]) == ("CLINIC_CANCELLED", "FULL")
+
+    def test_it_is_not_closed_over_somebody_who_is_here(self, opd):
+        session = body_of(publish())
+        made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(8, 5)
+        act(made["appointmentId"], "arrive")
+        refused = close_session(session["sessionId"])
+        assert refused["statusCode"] == 409
+        assert json.loads(refused["body"])["detail"] == {"rule": "PATIENTS_HERE", "here": 1}
+        # After its hours it closes: someone who left unseen must not keep it open for good.
+        CLOCK["now"] = at(12, 1)
+        assert close_session(session["sessionId"])["statusCode"] == 200
+
+    def test_somebody_already_late_did_not_come(self, opd, repository):
+        session = body_of(publish())
+        made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(12, 1)
+        assert body_of(close_session(session["sessionId"]))["cancelled"] == 0
+        visit = repository.get(keys.appointment(TENANT, made["appointmentId"]))
+        assert visit["state"] == "BOOKED"
+        assert close_session(session["sessionId"])["statusCode"] == 409
+
+    def test_an_interrupted_closing_is_finished_by_closing_again(self, opd, repository):
+        session = body_of(publish())
+        ticket(session["sessionId"])
+        repository.update_existing(
+            keys.session(TENANT, session["sessionId"]),
+            set_values={"status": "CLOSED"},
+            what="session",
+        )
+        assert body_of(close_session(session["sessionId"]))["cancelled"] == 1
+
+    def test_nobody_is_called_and_nobody_joins_afterwards(self, opd):
+        _repo, clinician = opd
+        session = body_of(publish())
+        close_session(session["sessionId"])
+        assert ticket(session["sessionId"])["statusCode"] == 409
+        called = call(
+            "POST",
+            "/sessions/{id}/next",
+            context=doctor_context(clinician),
+            path={"id": session["sessionId"]},
+        )
+        assert json.loads(called["body"])["message"] == "that session is closed"
+
+
+class TestPlaces:
+    def test_a_place_given_back_is_there_for_somebody_else(self, opd, repository):
+        patients(repository, 6)
+        session = body_of(publish(rostered=1, end="09:00"))  # four places
+        held = [
+            body_of(
+                ticket(session["sessionId"], context=staff_context(), patientProfileId=f"pp-{n}")
+            )
+            for n in range(1, 5)
+        ]
+        full = ticket(session["sessionId"], context=staff_context(), patientProfileId="pp-5")
+        assert full["statusCode"] == 409
+        call(
+            "DELETE",
+            "/appointments/{id}",
+            context=staff_context(),
+            path={"id": held[1]["appointmentId"]},
+            body={"cancelledBy": "PATIENT", "reason": "Cannot come"},
+        )
+        listed = body_of(
+            call("GET", "/sessions/{id}", context=staff_context(), path=session_path(session))
+        )
+        assert (listed["taken"], listed["remaining"], listed["issuedTickets"]) == (3, 1, 4)
+        made = body_of(
+            ticket(session["sessionId"], context=staff_context(), patientProfileId="pp-5")
+        )
+        # Numbers only ever go up: nobody inherits the one that was given back.
+        assert made["position"] == 5
+        assert (
+            ticket(session["sessionId"], context=staff_context(), patientProfileId="pp-6")[
+                "statusCode"
+            ]
+            == 409
+        )
+
+    def test_a_patient_is_not_given_a_turn_after_closing(self, opd, repository):
+        patients(repository, 2)
+        session = body_of(publish(rostered=1))
+        CLOCK["now"] = at(11, 50)
+        act_walk_in = ticket(session["sessionId"], context=staff_context(), patientProfileId="pp-2")
+        assert act_walk_in["statusCode"] in (200, 201)
+        late = ticket(session["sessionId"])
+        assert late["statusCode"] == 409
+        assert json.loads(late["body"])["detail"]["rule"] == "TURN_AFTER_CLOSING"
+
+    def test_a_walk_in_on_the_day_is_here_already(self, opd):
+        session = body_of(publish())
+        early = body_of(
+            ticket(session["sessionId"], context=staff_context(), patientProfileId="pp-2")
+        )
+        assert early["state"] == "BOOKED"
+        CLOCK["now"] = at(8, 5)
+        made = body_of(
+            ticket(session["sessionId"], context=staff_context(), patientProfileId="pp-1")
+        )
+        assert made["state"] == "ARRIVED"
+
+    def test_fr_stf_14_a_place_by_phone_keeps_the_number_to_ring(self, opd, repository):
+        session = body_of(publish())
+        without = ticket(
+            session["sessionId"],
+            context=staff_context(),
+            patientProfileId="pp-2",
+            channel="PHONE",
+        )
+        assert without["statusCode"] == 400
+        made = body_of(
+            ticket(
+                session["sessionId"],
+                context=staff_context(),
+                patientProfileId="pp-2",
+                channel="PHONE",
+                callbackPhone="+237 600 000 002",
+            )
+        )
+        kept = repository.get(keys.appointment(TENANT, made["appointmentId"]))
+        assert (made["state"], kept["callbackPhone"]) == ("BOOKED", "+237600000002")
+
+    def test_a_deleted_account_takes_no_place(self, opd, repository):
+        session = body_of(publish())
+        person = patient_context()["personId"]
+        repository.put(
+            keys.person(person),
+            {"type": "PERSON", "personId": person, "deletion": {"requestedAt": "2026-03-01"}},
+        )
+        assert ticket(session["sessionId"])["statusCode"] == 409
+
+
+def session_path(session):
+    return {"id": session["sessionId"]}
+
+
+class TestHowManyDoctors:
+    """FR-STF-10: a doctor falls ill, so the session has fewer and its times follow."""
+
+    def change(self, session, count, context=None):
+        return call(
+            "PATCH",
+            "/sessions/{id}",
+            context=context or staff_context(),
+            path=session_path(session),
+            body={"rosteredClinicianCount": count},
+        )
+
+    def test_the_places_and_the_times_follow(self, opd, repository):
+        patients(repository, 9)
+        session = body_of(publish(rostered=2))
+        for n in range(1, 10):
+            last = body_of(
+                ticket(session["sessionId"], context=staff_context(), patientProfileId=f"pp-{n}")
+            )
+        assert last["arrivalWindowStart"] == "2026-03-04T07:50:00Z"
+        changed = body_of(self.change(session, 1))
+        assert (changed["rosteredClinicianCount"], changed["capacity"]) == (1, 16)
+        # Eight ahead at four an hour, not eight: the ninth is due an hour later.
+        moved = repository.get(keys.appointment(TENANT, last["appointmentId"]))
+        assert moved["arrivalWindowStart"] == "2026-03-04T08:50:00Z"
+        assert changed["moved"] >= 1
+
+    def test_there_is_always_at_least_one(self, opd):
+        session = body_of(publish())
+        assert self.change(session, 0)["statusCode"] == 400
+
+    def test_a_patient_does_not_change_it(self, opd):
+        session = body_of(publish())
+        assert self.change(session, 1, context=patient_context())["statusCode"] == 403
+
+    def test_not_once_it_is_over(self, opd):
+        session = body_of(publish())
+        close_session(session["sessionId"])
+        assert self.change(session, 1)["statusCode"] == 409
 
 
 class TestOutboxForTheQueue:
@@ -539,6 +850,7 @@ class TestTheDoctorNeverIdlesAndAPromiseIsNeverSkipped:
         session_id, booked, walk_in, second, doctor = running
         act(walk_in["appointmentId"], "arrive")
         self.next_patient(session_id, doctor)
+        act(walk_in["appointmentId"], "complete", context=doctor)
         act(booked["appointmentId"], "arrive")
         act(second["appointmentId"], "arrive")
         called = body_of(self.next_patient(session_id, doctor))
@@ -548,6 +860,7 @@ class TestTheDoctorNeverIdlesAndAPromiseIsNeverSkipped:
         session_id, booked, walk_in, second, doctor = running
         act(walk_in["appointmentId"], "arrive")
         self.next_patient(session_id, doctor)
+        act(walk_in["appointmentId"], "complete", context=doctor)
         act(second["appointmentId"], "arrive")
         held = self.next_patient(session_id, doctor)
         assert held["statusCode"] == 409
@@ -561,16 +874,88 @@ class TestTheDoctorNeverIdlesAndAPromiseIsNeverSkipped:
         session_id, booked, walk_in, second, doctor = running
         act(walk_in["appointmentId"], "arrive")
         self.next_patient(session_id, doctor)
+        act(walk_in["appointmentId"], "complete", context=doctor)
         act(second["appointmentId"], "arrive")
         assert self.next_patient(session_id, doctor)["statusCode"] == 409
         CLOCK["now"] = dt.datetime(2026, 3, 4, 7, 12, tzinfo=dt.UTC)
         called = body_of(self.next_patient(session_id, doctor))
         assert called["appointmentId"] == second["appointmentId"]
 
+    def test_r2_the_hold_starts_when_the_desk_sees_it_and_runs_out_by_itself(self, running):
+        """Only a call started the clock, and the page offers none during a hold (2026-12-25)."""
+        session_id, booked, walk_in, second, doctor = running
+        act(walk_in["appointmentId"], "arrive")
+        self.next_patient(session_id, doctor)
+        act(walk_in["appointmentId"], "complete", context=doctor)
+        act(second["appointmentId"], "arrive")
+        hold = live(session_id)["callPreview"]["hold"]
+        assert (hold["appointmentId"], hold["running"]) == (booked["appointmentId"], True)
+        assert hold["until"] == "2026-03-04T07:10:00Z"
+        CLOCK["now"] = at(8, 8)
+        assert live(session_id)["callPreview"]["hold"]["until"] == "2026-03-04T07:10:00Z"
+        CLOCK["now"] = at(8, 10)
+        preview = live(session_id)["callPreview"]
+        assert (preview["hold"], preview["candidate"]) == (None, second["appointmentId"])
+
+    def test_r2_no_clock_runs_while_every_doctor_is_busy(self, running, repository):
+        session_id, booked, walk_in, second, doctor = running
+        act(walk_in["appointmentId"], "arrive")
+        self.next_patient(session_id, doctor)
+        call(
+            "PATCH",
+            "/sessions/{id}",
+            context=staff_context(),
+            path={"id": session_id},
+            body={"rosteredClinicianCount": 1},
+        )
+        act(second["appointmentId"], "arrive")
+        assert live(session_id)["callPreview"]["hold"]["running"] is False
+        CLOCK["now"] = at(8, 14)
+        act(walk_in["appointmentId"], "complete", context=doctor)
+        hold = live(session_id)["callPreview"]["hold"]
+        assert (hold["running"], hold["until"]) == (True, "2026-03-04T07:19:00Z")
+
+    def test_r3_arriving_during_the_hold_is_on_time(self, running):
+        """Held for them, then sent to the back because the clock ran on (2026-12-25)."""
+        session_id, booked, walk_in, second, doctor = running
+        act(walk_in["appointmentId"], "arrive")
+        self.next_patient(session_id, doctor)
+        act(walk_in["appointmentId"], "complete", context=doctor)
+        act(second["appointmentId"], "arrive")
+        live(session_id)
+        CLOCK["now"] = at(8, 8)
+        act(booked["appointmentId"], "arrive")
+        CLOCK["now"] = at(8, 14)
+        called = body_of(self.next_patient(session_id, doctor))
+        assert called["appointmentId"] == booked["appointmentId"]
+
+    def test_the_held_patients_number_is_there_to_ring(self, running, repository):
+        session_id, booked, walk_in, second, doctor = running
+        repository.put(
+            keys.patient_profile(TENANT, "pp-1"),
+            {
+                "type": "PATIENT_PROFILE",
+                "patientProfileId": "pp-1",
+                "tenantId": TENANT,
+                "personId": "p-ama",
+            },
+        )
+        repository.put(
+            keys.person("p-ama"),
+            {"type": "PERSON", "personId": "p-ama", "phoneE164": "+237600000001"},
+        )
+        act(walk_in["appointmentId"], "arrive")
+        assert live(session_id)["heldPhone"] is None
+        self.next_patient(session_id, doctor)
+        act(walk_in["appointmentId"], "complete", context=doctor)
+        act(second["appointmentId"], "arrive")
+        assert live(session_id)["heldPhone"] == "+237600000001"
+
     def test_r5_the_desk_may_override_the_hold_but_must_say_why(self, running):
         session_id, booked, walk_in, second, doctor = running
         act(walk_in["appointmentId"], "arrive")
         self.next_patient(session_id, doctor)
+        act(walk_in["appointmentId"], "complete", context=doctor)
         act(second["appointmentId"], "arrive")
         assert self.next_patient(session_id, doctor, overrideHold=True)["statusCode"] == 400
         called = body_of(
@@ -1005,6 +1390,18 @@ class TestEarlyCallInvitations:
         return body_of(
             call("GET", "/sessions/{id}/queue", context=staff_context(), path={"id": sid})
         )
+
+    def test_nobody_is_invited_to_a_session_that_has_not_opened(self, line):
+        """Asked at 07:30 to come within 20 minutes to a clinic that opens at 14:00."""
+        sid, _tickets, _doctor = line
+        CLOCK["now"] = at(7, 30)
+        assert self.live(sid)["invites"]["eligible"] == []
+        assert self.invite(sid)["statusCode"] == 409
+        # Five minutes before the doors open, a doctor is about to be free.
+        CLOCK["now"] = at(7, 55)
+        assert len(self.live(sid)["invites"]["eligible"]) == 3
+        CLOCK["now"] = at(12, 0)
+        assert self.live(sid)["invites"]["eligible"] == []
 
     def stored(self, repository, appointment_id):
         return repository.get(keys.appointment(TENANT, appointment_id))

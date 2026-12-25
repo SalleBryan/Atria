@@ -392,6 +392,7 @@ def cancel(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             "entitlement": decided.entitlement,
         },
     )
+    place_given_back(principal.tenant_id, appointment)
     return {
         **appointment_view(cancelled),
         "outcome": decided.outcome,
@@ -625,6 +626,17 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
 STILL_AHEAD = ("BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED")
 
 
+def place_given_back(tenant_id: str, appointment: dict[str, Any]) -> None:
+    """Somebody else may take a cancelled place, and those behind it move up (FR-BKG-11)."""
+    session_id = appointment.get("sessionId")
+    if not session_id:
+        return
+    from atria.services.booking import queue
+
+    queue.sessions().recount(tenant_id, str(session_id))
+    queue.recalculate(tenant_id, str(session_id))
+
+
 def cancel_ahead(
     *,
     tenant_id: str,
@@ -687,5 +699,6 @@ def cancel_ahead(
             minutes=minutes,
             also=[entry],
         )
+        place_given_back(tenant_id, appointment)
         done += 1
     return done

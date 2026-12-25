@@ -2161,6 +2161,45 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Queue]
+      operationId: setSessionDoctors
+      summary: How many doctors run the session now (FR-STF-10, ADR 0028)
+      description: |
+        Permission session.disrupt. The places and the arrival times follow from
+        the doctors, and whoever's time moves past the tenant's threshold is
+        told. A place already given is kept. With no doctor left, close the
+        session instead.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rosteredClinicianCount]
+              properties:
+                rosteredClinicianCount: { type: integer, minimum: 1, maximum: 20 }
+      responses:
+        "200":
+          description: The session, and how many arrival times moved.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Session"
+                  - type: object
+                    properties:
+                      moved: { type: integer }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /sessions/{id}/tickets:
     post:
@@ -2464,10 +2503,13 @@ paths:
     post:
       tags: [Queue]
       operationId: closeSession
-      summary: Close a session, recording the pace it achieved
+      summary: Close a session, calling off whoever still waits
       description: |
         Permission session.publish. The actual throughput is measured from the
-        consultations seen and feeds the next session's capacity.
+        consultations seen and feeds the next session's capacity. Everyone still
+        waiting, unless already late, is cancelled by the hospital with the full
+        entitlement and told; `cancelled` counts them. During the session's hours
+        it is refused while patients are here (rule PATIENTS_HERE).
       parameters:
         - name: id
           in: path
@@ -2478,7 +2520,12 @@ paths:
           description: The closed session.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Session" }
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Session"
+                  - type: object
+                    properties:
+                      cancelled: { type: integer }
         "400": { $ref: "#/components/responses/Invalid" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3466,8 +3513,10 @@ components:
         capacity:
           type: integer
           description: Derived from the doctors rostered and the pace; never typed (FR-BKG-10).
-        issuedTickets: { type: integer }
-        status: { type: string, enum: [OPEN, CLOSED] }
+        issuedTickets: { type: integer, description: Numbers handed out; never used twice. }
+        taken: { type: integer, description: Places held now. }
+        remaining: { type: integer }
+        status: { type: string, enum: [OPEN, RUNNING, CLOSED] }
 
     Figures:
       type: object

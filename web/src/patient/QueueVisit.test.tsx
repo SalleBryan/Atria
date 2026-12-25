@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
+import { LanguageProvider } from "../i18n/LanguageProvider";
 import { type Appointment, PatientDataProvider } from "./data";
 import { TicketDetail, ticketDay } from "./QueueVisit";
 
@@ -53,11 +54,13 @@ function renderTicket(appointment: Appointment = TICKET) {
   const session = { state: { status: "signed-in", me: ME, audience: "patient" }, refresh: vi.fn(), signOut: vi.fn() };
   return render(
     <SessionContext.Provider value={session as never}>
-      <MemoryRouter>
-        <PatientDataProvider>
-          <TicketDetail appointment={appointment} actions={null} />
-        </PatientDataProvider>
-      </MemoryRouter>
+      <LanguageProvider>
+        <MemoryRouter>
+          <PatientDataProvider>
+            <TicketDetail appointment={appointment} actions={null} />
+          </PatientDataProvider>
+        </MemoryRouter>
+      </LanguageProvider>
     </SessionContext.Provider>,
   );
 }
@@ -73,6 +76,12 @@ describe("TicketDetail, the live place", () => {
     expect(hero).toHaveTextContent("AHEAD OF YOU3 patients");
     expect(hero).toHaveTextContent("SEEN AROUND09:45");
     expect(screen.getByText(/Estimated at 08:00/)).toBeInTheDocument();
+  });
+
+  it("says how late a patient may come before those already here are seen first", async () => {
+    respond({ ahead: 3, expectedStartAt: "2026-11-13T08:45:00Z", next: false, lateGraceMinutes: 20 });
+    renderTicket();
+    expect(await screen.findByText(/Come within 20 minutes of the end of your arrival time/)).toBeInTheDocument();
   });
 
   it("before the day gives no number or time that would look live, and says they are coming", async () => {

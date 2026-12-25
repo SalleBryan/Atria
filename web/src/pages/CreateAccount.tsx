@@ -18,14 +18,13 @@ import { configureFor } from "../auth/config";
 import { errorName, messageFor } from "../auth/errors";
 import { MIN_LENGTH, passwordRules } from "../auth/passwordRules";
 import { type CountryCode, countryName, HOME_COUNTRY, isMobile, normalisePhone } from "../auth/phone";
-import { AuthLayout, PatientBrand } from "../components/AuthLayout";
+import { AuthLayout, PATIENT_FOOTER, PatientBrand } from "../components/AuthLayout";
 import { Button, Checkbox, Divider, Field, Notice } from "../components/controls";
 import { BirthDateField, birthDate } from "../components/BirthDateField";
 import { Lock, Mail, User } from "../components/icons";
 import { LegalText, useLegal } from "../components/Legal";
 import { PhoneField } from "../components/PhoneField";
 import { PatientModeSwitch } from "./PatientModeSwitch";
-import { PATIENT_FOOTER } from "./PatientSignIn";
 
 type Errors = Partial<Record<"givenName" | "familyName" | "email" | "phone" | "born" | "password" | "terms", string>>;
 

@@ -494,24 +494,11 @@
 
 /* ======================================================= screen entrances */
 
-/* The form side: children arrive one after another. A fresh visit rises; the
-   Sign in / Create account axis slides, forward to the right, back to the
-   left, as Material's shared axis transition does. The segmented control
-   stays put on a slide, because its pill is what moves. */
+/* The form side: children rise one after another. */
 .auth-box[data-enter] > * {
   animation:
-    var(--enter-move, rise) var(--move-slow) both,
+    rise var(--move-slow) both,
     fade-in var(--fade-slow) both;
-}
-.auth-box[data-enter="forward"] {
-  --enter-move: from-right;
-}
-.auth-box[data-enter="back"] {
-  --enter-move: from-left;
-}
-.auth-box[data-enter="forward"] > .mode-switch,
-.auth-box[data-enter="back"] > .mode-switch {
-  animation: none;
 }
 .auth-box[data-enter] > :nth-child(2) {
   animation-delay: 45ms, 45ms;
@@ -548,16 +535,6 @@
 @keyframes rise {
   from {
     transform: translateY(22px);
-  }
-}
-@keyframes from-right {
-  from {
-    transform: translateX(56px);
-  }
-}
-@keyframes from-left {
-  from {
-    transform: translateX(-56px);
   }
 }
 

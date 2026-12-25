@@ -30,10 +30,30 @@
     "earlier": "Years before",
     "later": "Years after",
     "today": "Today",
-    "close": "Close"
+    "close": "Close",
+    "typed": "DD/MM/YYYY"
   },
   "password": {
     "show": "Show password",
-    "hide": "Hide password"
+    "hide": "Hide password",
+    "rules": {
+      "title": "Password rules",
+      "length": "At least {{count}} letters or numbers",
+      "case": "Big letter and small letter",
+      "number": "One number",
+      "not-temporary": "No be the temporary password wey dem send you",
+      "met": "e correct",
+      "unmet": "e never correct"
+    }
+  },
+  "digit": "Number {{at}} for {{of}}",
+  "phone": {
+    "change": "Country: {{country}}. Change am",
+    "choose": "Choose country",
+    "country": "Country",
+    "search": "Find country",
+    "searchHint": "Country or code",
+    "list": "Countries",
+    "none": "No country match. Check how you write am, or try the code."
   }
 }

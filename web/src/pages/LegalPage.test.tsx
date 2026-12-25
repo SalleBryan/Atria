@@ -6,6 +6,7 @@ import { App } from "../App";
 import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import i18n from "../i18n";
+import { LanguageProvider } from "../i18n/LanguageProvider";
 import legal from "../i18n/locales/en/legal.json";
 import { TENANT } from "../tenant";
 import { CompleteProfile } from "./CompleteProfile";
@@ -33,12 +34,26 @@ function form(element: React.ReactElement, path: string) {
     <SessionContext.Provider value={{ state: SIGNED_OUT, refresh: vi.fn(), signOut: vi.fn() } as never}>
       <MemoryRouter initialEntries={["/before", path]}>
         <Routes>
-          <Route path={path} element={element} />
+          <Route path={path} element={<LanguageProvider>{element}</LanguageProvider>} />
           <Route path="*" element={<p>left the form</p>} />
         </Routes>
       </MemoryRouter>
     </SessionContext.Provider>,
   );
+}
+
+/** The last step of creating an account, where the terms are agreed to. */
+async function toLastStep() {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("Given name"), "Amina");
+  await user.type(screen.getByLabelText("Family name"), "Ngo");
+  await user.type(screen.getByLabelText("Date of birth"), "02041990");
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.type(await screen.findByLabelText("Email address"), "amina@example.com");
+  await user.type(screen.getByLabelText("Mobile number"), "670000000");
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByLabelText("Password");
+  return user;
 }
 
 const agree = () => screen.getByRole("checkbox", { name: "I agree to the Atria terms and privacy notice." });
@@ -114,8 +129,7 @@ describe("reading them from the sign-up form", () => {
     ["privacy notice", "Privacy notice"],
   ])("opens the %s without ticking the box or losing what was typed", async (link, title) => {
     form(<CreateAccount />, "/create-account");
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Given name"), "Amina");
+    const user = await toLastStep();
     await user.type(screen.getByLabelText("Password"), "Douala-Clinic-2026");
 
     await user.click(consentLink(link));
@@ -124,7 +138,6 @@ describe("reading them from the sign-up form", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Given name")).toHaveValue("Amina");
     expect(screen.getByLabelText("Password")).toHaveValue("Douala-Clinic-2026");
     expect(agree()).not.toBeChecked();
     expect(consentLink(link)).toHaveFocus();
@@ -132,6 +145,7 @@ describe("reading them from the sign-up form", () => {
 
   it("leaves a ticked box ticked", async () => {
     form(<CreateAccount />, "/create-account");
+    await toLastStep();
     await userEvent.click(agree());
     await userEvent.click(consentLink("terms"));
     await userEvent.keyboard("{Escape}");
@@ -141,6 +155,7 @@ describe("reading them from the sign-up form", () => {
 
   it("switches documents and still closes in one step, back to the form", async () => {
     form(<CreateAccount />, "/create-account");
+    await toLastStep();
     await userEvent.click(consentLink("terms"));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Privacy notice" }));
     const dialog = screen.getByRole("dialog", { name: "Privacy notice" });

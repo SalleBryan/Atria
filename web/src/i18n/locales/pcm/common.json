@@ -31,5 +31,9 @@
     "later": "Years after",
     "today": "Today",
     "close": "Close"
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
   }
 }

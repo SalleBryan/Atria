@@ -9,11 +9,10 @@ import { useState } from "react";
 import { api, type Me } from "../api/client";
 import { messageFor } from "../auth/errors";
 import { useSession } from "../auth/session";
-import { AuthLayout, PatientBrand } from "../components/AuthLayout";
+import { AuthLayout, PATIENT_FOOTER, PatientBrand } from "../components/AuthLayout";
 import { daysLeft } from "../components/DeleteAccountDialog";
 import { Button, Notice } from "../components/controls";
 import { clock } from "../patient/data";
-import { PATIENT_FOOTER } from "./PatientSignIn";
 
 export function RestoreAccount({ me }: { me: Me }) {
   const { refresh, signOut } = useSession();

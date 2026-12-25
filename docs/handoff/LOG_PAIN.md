@@ -269,6 +269,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 
 ## 2026-12-25 (procedure requests dropped)
 - Branch `feat/drop-procedure-requests`, the owner's decision (ADR 0026). Removed for every role: the inbox, place and decline routes, `procedure.size_and_place`, the `BOOKING_DECLINED` message in all three languages, the web's Requests page and the app's request screens. Staff booking a procedure is unchanged.
-- `REQUESTED` and `DECLINED` are retired states in `spec/atria_spec/lifecycle.py`. Seven unanswered requests on dev were not touched: patients read them as closed. Preview: `as=patient&visits=request`.
+- `REQUESTED` and `DECLINED` are retired states in `spec/atria_spec/lifecycle.py`. The seven unanswered requests on dev were deleted the same day at the owner's word; none is left. Preview: `as=patient&visits=request`.
 - For the languages lane: `core/pidgin.py` lost its `BOOKING_DECLINED` block only.
 - The app was touched only to remove the option; other app work is still deferred.
+
+## 2026-12-25 (patient sign-in)
+- Branch `feat/patient-sign-in`, web only: the first of the sign-in screens in the new design. What it changed and what is still in the old design are in the handoff, section 8.
+- `auth/errors.ts` reads its sentences from `signIn.json`, so the other sign-in screens now refuse in French and Pidgin too, though the rest of their words are still English.

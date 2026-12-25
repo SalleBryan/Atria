@@ -109,7 +109,12 @@
     "reasonMissing": "Indiquez le motif.",
     "go": "Enregistrer",
     "holds": "Des visites sont réservées sur ce temps. Déplacez-les ou annulez-les d'abord, pour que chaque patient soit prévenu.",
-    "look": "Voir ce jour"
+    "look": "Voir ce jour",
+    "inside_one": "{{count}} visite est réservée sur ce temps. Ce patient devra choisir un autre horaire.",
+    "inside_other": "{{count}} visites sont réservées sur ce temps. Ces patients devront choisir un autre horaire.",
+    "insideBlock_one": "{{count}} visite est réservée sur ce temps. Déplacez-la ou annulez-la d'abord.",
+    "insideBlock_other": "{{count}} visites sont réservées sur ce temps. Déplacez-les ou annulez-les d'abord.",
+    "insideNone": "Aucune visite n'est réservée sur ce temps."
   },
   "give": {
     "open": "Rendre ce temps",
@@ -124,7 +129,9 @@
     "taken": "Absence enregistrée. Aucune visite n'est concernée.",
     "disrupted_one": "Absence enregistrée. {{count}} patient doit choisir un autre horaire.",
     "disrupted_other": "Absence enregistrée. {{count}} patients doivent choisir un autre horaire.",
-    "given": "Temps rendu. Il peut de nouveau être réservé."
+    "given": "Temps rendu. Il peut de nouveau être réservé.",
+    "unchanged_one": "{{count}} visite a changé pendant l'enregistrement et reste telle quelle. Regardez ce jour.",
+    "unchanged_other": "{{count}} visites ont changé pendant l'enregistrement et restent telles quelles. Regardez ce jour."
   },
   "unsure": {
     "hours": "La réponse n'est pas arrivée : les horaires sont peut-être enregistrés. Vous pouvez les enregistrer de nouveau sans risque.",

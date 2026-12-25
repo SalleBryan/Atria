@@ -360,3 +360,177 @@ class TestWhoMayCancel:
 
     def test_an_unknown_appointment_is_not_found(self, wired):
         assert cancel("a-nope")["statusCode"] == 404
+
+
+class TestAfterTheStart:
+    def test_a_patient_cannot_cancel_a_visit_that_has_started(self, wired):
+        """Missing it is a no-show for the desk to record, not a late cancellation."""
+        _repo, clinician = wired
+        booked = book(clinician)
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 8, 0, tzinfo=dt.UTC)
+        result = cancel(booked["appointmentId"])
+        assert result["statusCode"] == 409
+        assert body_of(result)["detail"]["rule"] == "VISIT_STARTED"
+
+    def test_the_desk_still_can(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 8, 10, tzinfo=dt.UTC)
+        result = cancel(
+            booked["appointmentId"],
+            context=staff_context(),
+            body={"cancelledBy": "CLINIC", "reason": "the clinician was called away"},
+        )
+        assert result["statusCode"] == 200, result["body"]
+
+
+class TestOneVisitAtATime:
+    """FR-BKG-06: a patient does not hold two clinicians at the same time."""
+
+    def book_for(self, clinician, start):
+        return service.handler(
+            {
+                "httpMethod": "POST",
+                "resource": "/appointments",
+                "body": json.dumps(
+                    {
+                        "appointmentTypeId": TYPE_ID,
+                        "clinicianProfileId": clinician,
+                        "startAt": start,
+                    }
+                ),
+                "requestContext": {"authorizer": patient_context()},
+            },
+            None,
+        )
+
+    @pytest.fixture
+    def colleague(self, wired):
+        repository, _clinician = wired
+        _person, membership = People(repository).create_staff_account(
+            tenant_id=TENANT,
+            account=staff_rules.StaffAccount(
+                given_name="Ruth",
+                family_name="Abena",
+                phone_e164="+237600000011",
+                roles=("CLINICIAN",),
+                clinic_id=DOUALA,
+                specialty="Cardiology",
+                registration_year=2010,
+                ordre_number="CM-ONMC-2",
+                languages=("fr",),
+            ),
+        )
+        return membership["staffMembershipId"]
+
+    def test_an_overlapping_visit_is_refused_and_named(self, wired, colleague):
+        _repo, clinician = wired
+        booked = book(clinician)
+        result = self.book_for(colleague, "2026-03-04T08:20:00Z")
+        assert result["statusCode"] == 409
+        detail = body_of(result)["detail"]
+        assert detail["rule"] == "PATIENT_HAS_VISIT"
+        assert detail["reference"] == booked["reference"]
+        assert detail["startAt"] == START
+
+    def test_one_straight_after_is_fine(self, wired, colleague):
+        _repo, clinician = wired
+        book(clinician)
+        assert self.book_for(colleague, "2026-03-04T08:30:00Z")["statusCode"] == 201
+
+    def test_a_cancelled_visit_does_not_count(self, wired, colleague):
+        _repo, clinician = wired
+        cancel(book(clinician)["appointmentId"])
+        assert self.book_for(colleague, START)["statusCode"] == 201
+
+    def test_a_place_in_the_queue_does_not_refuse_one(self, wired):
+        """Its window moves with the queue, so it is not a time surely taken."""
+        repository, clinician = wired
+        repository.put(
+            keys.appointment(TENANT, "a-ticket"),
+            {
+                "type": "APPOINTMENT",
+                "appointmentId": "a-ticket",
+                "tenantId": TENANT,
+                "clinicId": DOUALA,
+                "patientProfileId": PATIENT,
+                "sessionId": "se-1",
+                "startAt": START,
+                "endAt": "2026-03-04T08:30:00Z",
+                "state": "BOOKED",
+            },
+        )
+        assert self.book_for(clinician, START)["statusCode"] == 201
+
+    def test_a_move_onto_another_visit_is_refused(self, wired, colleague):
+        _repo, clinician = wired
+        booked = book(clinician)
+        assert self.book_for(colleague, "2026-03-04T10:00:00Z")["statusCode"] == 201
+        moved = service.handler(
+            {
+                "httpMethod": "POST",
+                "resource": "/appointments/{id}/reschedule",
+                "pathParameters": {"id": booked["appointmentId"]},
+                "body": json.dumps({"startAt": "2026-03-04T10:10:00Z"}),
+                "requestContext": {"authorizer": patient_context()},
+            },
+            None,
+        )
+        assert moved["statusCode"] == 409
+        assert body_of(moved)["detail"]["rule"] == "PATIENT_HAS_VISIT"
+
+
+class TestWhatTheDeskReads:
+    """FR-STF-14: the number and the referral the desk wrote down can be read back."""
+
+    def one(self, appointment_id, context):
+        return body_of(
+            service.handler(
+                {
+                    "httpMethod": "GET",
+                    "resource": "/appointments/{id}",
+                    "pathParameters": {"id": appointment_id},
+                    "requestContext": {"authorizer": context},
+                },
+                None,
+            )
+        )
+
+    def test_who_reads_what(self, wired):
+        repository, clinician = wired
+        booked = book(clinician)["appointmentId"]
+        repository.put(
+            keys.person("p-patient"),
+            {"type": "PERSON", "personId": "p-patient", "phoneE164": "+237600000001"},
+        )
+        repository.update_existing(
+            keys.patient_profile(TENANT, PATIENT),
+            set_values={"personId": "p-patient"},
+            what="patient",
+        )
+        repository.update_existing(
+            keys.appointment(TENANT, booked),
+            set_values={"callbackPhone": "+237600000002", "referralId": "rf-1"},
+            what="appointment",
+        )
+        repository.put(
+            keys.referral(TENANT, booked),
+            {
+                "type": "REFERRAL",
+                "referringFacility": "A district clinic",
+                "referringClinicianName": "Dr Abena",
+                "referralNote": "Persistent cough",
+            },
+        )
+        desk = self.one(booked, staff_context())
+        assert desk["callbackPhone"] == "+237600000002"
+        assert desk["patientPhone"] == "+237600000001"
+        assert desk["patientHasEmail"] is False
+        assert desk["referral"] == {
+            "referringFacility": "A district clinic",
+            "referringClinicianName": "Dr Abena",
+        }
+        seen_by = staff_context(personId="p-c", roles="CLINICIAN", staffId=clinician)
+        assert self.one(booked, seen_by)["referral"]["referralNote"] == "Persistent cough"
+        mine = self.one(booked, patient_context())
+        assert not {"callbackPhone", "patientPhone", "referral"} & set(mine)

@@ -50,7 +50,7 @@
   "notifications": {
     "lede": "Booking receipts always go fo yu email, because na yu record fo di visit.",
     "sms": "SMS reminders",
-    "smsSub": "Wi di send text 24 hours before every visit",
+    "smsSub": "Wi di send text before every visit",
     "emailConfirm": "Email confirmations",
     "emailConfirmSub": "Booking and cancel receipts",
     "shortNotice": "Booking wey no get plenty time",

@@ -14,16 +14,19 @@ The clinic opens 08:00 to 17:00 every day; 2026-03-04 is a Wednesday (weekday
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 
 import pytest
 from test_appointment_cancel import (
+    CLOCK,
     DOUALA,
     START,
     TENANT,
     TYPE_ID,
     body_of,
     book,
+    cancel,
     patient_context,
     staff_context,
     wired,
@@ -311,3 +314,118 @@ class TestTimeOff:
         )
         assert back["statusCode"] == 200, back["body"]
         assert "2026-03-04T08:00:00Z" in slots(clinician, "2026-03-04")
+
+
+class TestNobodyIsForgotten:
+    """What happens to the visits inside time taken away, however they got there."""
+
+    LEAVE = {"kind": "LEAVE", "date": "2026-03-04", "reason": "Unwell"}
+
+    def take(self, clinician, body, *, context=None):
+        return call(
+            "POST",
+            "/clinicians/{id}/time-off",
+            clinician,
+            context=context or clinician_context(clinician),
+            body=body,
+        )
+
+    def move(self, appointment_id, start):
+        return booking_service.handler(
+            {
+                "httpMethod": "POST",
+                "resource": "/appointments/{id}/reschedule",
+                "pathParameters": {"id": appointment_id},
+                "body": json.dumps({"startAt": start}),
+                "requestContext": {"authorizer": patient_context()},
+            },
+            None,
+        )
+
+    def test_a_visit_moved_before_is_disrupted_too(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)["appointmentId"]
+        assert self.move(booked, "2026-03-04T10:00:00Z")["statusCode"] == 200
+        taken = body_of(self.take(clinician, self.LEAVE))
+        assert [a["appointmentId"] for a in taken["disrupted"]] == [booked]
+        assert taken["unchanged"] == []
+        assert appointment(booked)["state"] == "DISRUPTED"
+
+    def test_a_visit_already_over_is_left_alone(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)["appointmentId"]
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 12, 0, tzinfo=dt.UTC)
+        assert body_of(self.take(clinician, self.LEAVE))["disrupted"] == []
+        assert appointment(booked)["state"] == "BOOKED"
+
+    def test_a_page_left_open_cannot_book_into_leave(self, wired):
+        _repo, clinician = wired
+        self.take(clinician, self.LEAVE)
+        result = booking_service.handler(
+            {
+                "httpMethod": "POST",
+                "resource": "/appointments",
+                "body": json.dumps(
+                    {
+                        "appointmentTypeId": TYPE_ID,
+                        "clinicianProfileId": clinician,
+                        "startAt": START,
+                    }
+                ),
+                "requestContext": {"authorizer": patient_context()},
+            },
+            None,
+        )
+        assert result["statusCode"] == 409
+        assert body_of(result)["detail"]["rule"] == "CLINICIAN_NOT_WORKING"
+
+    def test_nor_move_into_it(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician, start="2026-03-05T09:00:00Z")["appointmentId"]
+        self.take(clinician, self.LEAVE)
+        assert self.move(booked, START)["statusCode"] == 409
+
+    def test_cancelling_because_the_doctor_is_away_costs_nothing_however_late(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)["appointmentId"]
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 7, 0, tzinfo=dt.UTC)
+        self.take(clinician, self.LEAVE)
+        assert appointment(booked)["cancellationPreview"]["entitlement"] == "FULL"
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 9, 0, tzinfo=dt.UTC)
+        cancelled = cancel(booked)
+        assert cancelled["statusCode"] == 200, cancelled["body"]
+        assert body_of(cancelled)["entitlement"] == "FULL"
+
+    def test_the_visits_inside_are_counted_before_anything_is_taken(self, wired):
+        _repo, clinician = wired
+        book(clinician)
+
+        def inside(**asked):
+            event = {
+                "httpMethod": "GET",
+                "resource": "/clinicians/{id}/availability",
+                "pathParameters": {"id": clinician},
+                "queryStringParameters": asked,
+                "requestContext": {"authorizer": staff_context()},
+            }
+            return body_of(availability_service.handler(event, None))["visitsInside"]
+
+        whole = {"from": "2026-03-04", "to": "2026-03-04"}
+        assert inside(**whole) == 1
+        assert inside(**whole, startTime="13:00", endTime="15:00") == 0
+
+    def test_the_desk_undoes_what_the_desk_may_do(self, wired):
+        _repo, clinician = wired
+
+        def undo(taken):
+            return call(
+                "DELETE",
+                "/clinicians/{id}/time-off/{groupId}",
+                clinician,
+                context=staff_context(),
+                extra={"groupId": body_of(taken)["groupId"]},
+            )["statusCode"]
+
+        away = {"kind": "UNAVAILABLE", "date": "2026-03-04", "reason": "Wrong name picked"}
+        assert undo(self.take(clinician, away, context=staff_context())) == 200
+        assert undo(self.take(clinician, self.LEAVE)) == 403

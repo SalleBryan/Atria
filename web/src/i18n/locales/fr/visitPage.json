@@ -35,7 +35,8 @@
     "AWAITING_FEEDBACK": "Venu",
     "CLINIC_CANCELLED": "Annulée par l'hôpital",
     "PATIENT_CANCELLED": "Annulée par le patient",
-    "NO_SHOW": "Absent"
+    "NO_SHOW": "Absent",
+    "unconfirmed": "Pas encore confirmée"
   },
   "unrecorded": "La visite est terminée et aucune arrivée n'a été notée.",
   "ask": "{{name}} : est-ce que la personne est venue ?",
@@ -53,8 +54,8 @@
     "start": "Consultation commencée.",
     "complete": "Visite terminée.",
     "missed": "L'absence de {{name}} est notée.",
-    "moved": "{{reference}} déplacée au {{day}}, {{time}}. {{name}} a reçu un e-mail.",
-    "cancelled": "{{reference}} annulée. L'heure est de nouveau libre et {{name}} a reçu un e-mail."
+    "moved": "{{reference}} déplacée au {{day}}, {{time}}. {{told}}",
+    "cancelled": "{{reference}} annulée. L'heure est de nouveau libre. {{told}}"
   },
   "facts": {
     "unit": "Unité",
@@ -64,7 +65,11 @@
     "how": "Moyen",
     "reminder": "Rappel par SMS",
     "unnamed": "Non indiqué",
-    "unknown": "Non noté"
+    "unknown": "Non noté",
+    "phone": "Téléphone du patient",
+    "callback": "Rappeler au",
+    "referred": "Adressé par",
+    "referralNote": "Note d'orientation"
   },
   "by": {
     "PATIENT": "Le patient",
@@ -83,7 +88,8 @@
   "reminder": {
     "at": "Envoi {{at}}",
     "due": "Prévu {{at}}, pas encore noté",
-    "none": "Aucun, réservée à moins de 24 heures",
+    "wasDue": "Était prévu {{at}}",
+    "none": "Aucun, réservée après l'heure du rappel",
     "title": "Rappel par SMS",
     "confirmed": "Confirmée par SMS"
   },
@@ -124,7 +130,7 @@
     "COMPLETED": "Visite terminée",
     "NO_SHOW": "Absence notée",
     "closed": "Clôturée, patient absent",
-    "freed": "L'heure a été libérée et le patient a reçu un e-mail"
+    "freed": "L'heure a été libérée"
   },
   "message": {
     "SMS": "Rappel SMS {{state}}",
@@ -188,12 +194,15 @@
     "unchanged": "{{why}} Rien n'a changé ; réessayez.",
     "keep": "Garder la visite",
     "do": "Annuler la visite",
-    "doing": "Annulation"
+    "doing": "Annulation",
+    "text": "SMS d'annulation",
+    "textBody": "Envoyé dès l'annulation, car le patient n'a pas d'adresse e-mail",
+    "disrupted": "L'hôpital a retiré cette heure : le patient garde un remboursement total, qui que ce soit qui annule."
   },
   "move": {
     "title": "Déplacer cette visite",
     "close": "Fermer",
-    "ledeStaff": "La nouvelle heure est gardée et l'ancienne libérée en une seule étape. Le patient reçoit la nouvelle heure par e-mail et son rappel suit.",
+    "ledeStaff": "La nouvelle heure est gardée et l'ancienne libérée en une seule étape, et le rappel suit. {{told}}",
     "ledePatient": "Votre référence reste la même. Nous gardons la nouvelle heure, libérons l'ancienne et déplaçons votre rappel.",
     "bookedFor": "Prévue à {{time}}",
     "day": "NOUVEAU JOUR",
@@ -225,5 +234,25 @@
     "noneWeek": "Aucune heure libre cette semaine. Essayez la suivante.",
     "finding": "Recherche des heures libres",
     "broken": "Les heures libres n'ont pas pu être chargées. Vérifiez votre connexion et réessayez."
+  },
+  "told": {
+    "email": "{{name}} est prévenu par e-mail.",
+    "text": "{{name}} n'a pas d'adresse e-mail et est donc prévenu par SMS.",
+    "none": "{{name}} n'a pas d'adresse e-mail : aucun message n'est envoyé. La demande vient du patient.",
+    "nobody": "{{name}} n'a ici ni adresse e-mail ni numéro de téléphone : Atria ne peut pas le prévenir. Trouvez un autre moyen."
+  },
+  "refused": {
+    "patient": {
+      "PATIENT_HAS_VISIT": "Vous avez déjà une visite à cette heure : {{reference}}, {{at}}. Choisissez une autre heure, ou déplacez d'abord cette visite.",
+      "CLINICIAN_NOT_WORKING": "Le médecin ne reçoit plus à cette heure. Choisissez une autre heure.",
+      "VISIT_STARTED": "Cette visite a déjà commencé, elle ne peut plus être modifiée ici. Adressez-vous à l'accueil.",
+      "STILL_PROCESSING": "Votre réservation est en cours. Regardez vos visites dans un instant avant de réessayer."
+    },
+    "staff": {
+      "PATIENT_HAS_VISIT": "Ce patient a déjà une visite à cette heure : {{reference}}, {{at}}. Choisissez une autre heure, ou déplacez d'abord cette visite.",
+      "CLINICIAN_NOT_WORKING": "Le médecin ne travaille plus à cette heure. Choisissez une autre heure.",
+      "VISIT_STARTED": "Cette visite a déjà commencé.",
+      "STILL_PROCESSING": "Cette réservation est en cours. Regardez les visites du patient dans un instant avant de réessayer."
+    }
   }
 }

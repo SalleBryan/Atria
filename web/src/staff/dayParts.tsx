@@ -15,6 +15,7 @@ import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { Bell, Check, ChevronLeft, ChevronRight, Close, Plus, Pulse, Search, User } from "../components/icons";
 import { SearchSuggest } from "../components/SearchSuggest";
+import { unconfirmed } from "../patient/answers";
 import { type Appointment, clock } from "../patient/data";
 import { dayLong, dayShort } from "../patient/homeText";
 import {
@@ -26,11 +27,11 @@ import {
   mondayOf,
   noonOf,
   patientName,
-  reminderAt,
   type StaffRole,
   scheduleUrl,
   shiftDate,
   today,
+  useReminderAt,
   useSchedule,
   useStaffData,
 } from "./data";
@@ -117,13 +118,18 @@ export function useDay(role: StaffRole, me: Me) {
 /** What a visit is waiting for, in a few words, with the colour that carries it. `words` names a state for this reader. */
 export function useStanding(words: Partial<Record<string, string>> = {}) {
   const { t } = useTranslation("desk");
+  const { state } = useStaffData();
+  const types = state.status === "ready" ? state.data.types : [];
   return (visit: Appointment, isToday: boolean): { text: string; tone: string } | null => {
     if (visit.state === "DISRUPTED") return { text: t("standing.newTime"), tone: "awaiting" };
     const group = groupOf(visit);
     if (group === "check") return { text: t("standing.check"), tone: "awaiting" };
     if (group === "due") {
       const late = isToday ? minutesLate(visit) : 0;
-      return late > 0 ? { text: t("standing.late", { count: late }), tone: "awaiting" } : null;
+      if (late > 0) return { text: t("standing.late", { count: late }), tone: "awaiting" };
+      // A procedure's time, until its patient agrees to it.
+      const type = types.find((found) => found.appointmentTypeId === visit.appointmentTypeId);
+      return unconfirmed(visit, type) ? { text: t("standing.unconfirmed"), tone: "awaiting" } : null;
     }
     const tone = group === "here" ? "confirmed" : visit.state.endsWith("CANCELLED") ? "cancelled" : "neutral";
     return { text: words[visit.state] ?? t(`state.${visit.state}`), tone };
@@ -317,7 +323,7 @@ export function CameOrNot({ busy, onAnswer }: { busy: boolean; onAnswer: (came: 
 
 export function Facts({ visit, lng }: { visit: Appointment; lng: string }) {
   const { t } = useTranslation("desk");
-  const reminder = reminderAt(visit);
+  const reminder = useReminderAt()(visit);
   const at = (instant: string | Date) => `${dayShort(instant, lng)}, ${clock.time(instant)}`;
   return (
     <dl className="desk-facts">

@@ -172,6 +172,9 @@ def route(event: dict[str, Any], repo: Repository, principal: Principal) -> dict
     phone = mobile_number(body.get("phone"))
     if str(appointment.get("state", "")).endswith("CANCELLED"):
         raise Conflict("a cancelled visit cannot be paid")
+    if appointment.get("state") in ("DISRUPTED", "NO_SHOW"):
+        # The patient was told not to come, or did not: there is nothing to pay for.
+        raise Conflict("this visit has no fee to pay")
     if fee is None or fee[0] <= 0:
         raise Conflict("this visit has no fee to pay")
     if fee[0] < MINIMUM:

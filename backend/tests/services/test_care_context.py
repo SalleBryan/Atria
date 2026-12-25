@@ -109,6 +109,15 @@ def wired(monkeypatch, repository):
             "personId": PERSON,
         },
     )
+    repository.put(
+        keys.clinic(TENANT, CLINIC),
+        {
+            "type": "CLINIC",
+            "clinicId": CLINIC,
+            "tenantId": TENANT,
+            "openingHours": {str(d): {"start": "00:00", "end": "23:50"} for d in range(7)},
+        },
+    )
     for staff_id in (CLINICIAN, OTHER_CLINICIAN):
         repository.put(
             keys.staff_membership(TENANT, staff_id),

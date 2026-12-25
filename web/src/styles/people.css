@@ -486,6 +486,10 @@ button.person:disabled {
   margin-top: 1px;
   color: var(--blue-700);
 }
+.av-inside {
+  color: var(--status-awaiting-ink);
+  background: rgba(217, 131, 36, 0.14);
+}
 .record-details {
   display: grid;
   gap: 12px;

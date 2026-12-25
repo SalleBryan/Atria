@@ -36,7 +36,8 @@
     "AWAITING_FEEDBACK": "Don see doctor",
     "CLINIC_CANCELLED": "Hospital cancel am",
     "PATIENT_CANCELLED": "Patient cancel am",
-    "NO_SHOW": "No come"
+    "NO_SHOW": "No come",
+    "unconfirmed": "Dem never confirm"
   },
   "unrecorded": "Di visit don finish and nobody mark say dem come.",
   "ask": "{{name}} come?",
@@ -54,8 +55,8 @@
     "start": "Consultation don start.",
     "complete": "Visit don finish.",
     "missed": "We mark say {{name}} no come.",
-    "moved": "{{reference}} don move go {{day}}, {{time}}. We don send email give {{name}}.",
-    "cancelled": "Dem don cancel {{reference}}. Di time free again and we don send email give {{name}}."
+    "moved": "{{reference}} don move go {{day}}, {{time}}. {{told}}",
+    "cancelled": "Dem don cancel {{reference}}. Di time free again. {{told}}"
   },
   "facts": {
     "unit": "Unit",
@@ -65,7 +66,11 @@
     "how": "How dem book am",
     "reminder": "Text reminder",
     "unnamed": "No name",
-    "unknown": "Nobody write am"
+    "unknown": "Nobody write am",
+    "phone": "Patient phone",
+    "callback": "Call dem back for",
+    "referred": "Who send dem",
+    "referralNote": "Referral note"
   },
   "by": {
     "PATIENT": "Di patient",
@@ -84,7 +89,8 @@
   "reminder": {
     "at": "E go go {{at}}",
     "due": "E for don go {{at}}, we never see am",
-    "none": "No reminder, dem book am inside 24 hours",
+    "wasDue": "E suppose go {{at}}",
+    "none": "No reminder, dem book am after e time",
     "title": "SMS reminder",
     "confirmed": "We confirm am by SMS"
   },
@@ -125,7 +131,7 @@
     "COMPLETED": "Visit don finish",
     "NO_SHOW": "We mark say dem no come",
     "closed": "E close, dem no come",
-    "freed": "Di time don free and we don email di patient"
+    "freed": "Di time don free"
   },
   "message": {
     "SMS": "SMS reminder {{state}}",
@@ -189,12 +195,15 @@
     "unchanged": "{{why}} Nothing change; try again.",
     "keep": "Keep di visit",
     "do": "Cancel visit",
-    "doing": "Dey cancel"
+    "doing": "Dey cancel",
+    "text": "Cancel SMS",
+    "textBody": "E go go by SMS when dem cancel di visit, because dem no get email",
+    "disrupted": "Na hospital take dis time, so di patient get full refund, no matter who cancel am."
   },
   "move": {
     "title": "Move dis visit",
     "close": "Close",
-    "ledeStaff": "We go hold di new time and free di old one one time. We go email di patient di new time and dia reminder go follow.",
+    "ledeStaff": "We go hold di new time and free di old one one time, and di reminder go follow. {{told}}",
     "ledePatient": "Yu reference no go change. We go hold di new time, free di old one, and move yu reminder.",
     "bookedFor": "Booked for {{time}}",
     "day": "NEW DAY",
@@ -226,5 +235,25 @@
     "noneWeek": "No free time dis week. Try di next one.",
     "finding": "Dey find free time",
     "broken": "We no fit load free time. Check yu connection and try again."
+  },
+  "told": {
+    "email": "We go tell {{name}} by email.",
+    "text": "{{name}} no get email, so we go tell dem by SMS.",
+    "none": "{{name}} no get email, so no message go go. Na dem ask for am.",
+    "nobody": "{{name}} no get email or phone number here, so Atria no fit tell dem. Abeg find another way."
+  },
+  "refused": {
+    "patient": {
+      "PATIENT_HAS_VISIT": "Yu don get visit for dat time: {{reference}}, {{at}}. Choose another time, or move dat visit first.",
+      "CLINICIAN_NOT_WORKING": "Di doctor no dey see people for dat time again. Choose another time.",
+      "VISIT_STARTED": "Dis visit don start, so yu no fit change am here. Talk to di desk.",
+      "STILL_PROCESSING": "We still dey make yu booking. Check My visits small time before yu try again."
+    },
+    "staff": {
+      "PATIENT_HAS_VISIT": "Dis patient don get visit for dat time: {{reference}}, {{at}}. Choose another time, or move dat visit first.",
+      "CLINICIAN_NOT_WORKING": "Di doctor no dey work for dat time again. Choose another time.",
+      "VISIT_STARTED": "Dis visit don start.",
+      "STILL_PROCESSING": "Dis booking still dey go on. Check di patient visits small time before yu try again."
+    }
   }
 }

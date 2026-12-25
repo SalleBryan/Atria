@@ -49,7 +49,7 @@
   "notifications": {
     "lede": "Booking receipts always go to your email, because they are your record of the visit.",
     "sms": "SMS reminders",
-    "smsSub": "A text 24 hours before every visit",
+    "smsSub": "A text before every visit",
     "emailConfirm": "Email confirmations",
     "emailConfirmSub": "Booking and cancellation receipts",
     "shortNotice": "Short-notice bookings",

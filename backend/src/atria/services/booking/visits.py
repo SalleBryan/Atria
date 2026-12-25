@@ -34,6 +34,7 @@ from atria.data import keys
 from atria.data.ledger import CLOSING, Ledger
 from atria.http import requests
 from atria.http.views import appointment_view
+from atria.services.booking import free_time
 from atria.services.booking import queue as queue_service
 from atria.services.booking.appointments import (
     booking,
@@ -183,6 +184,8 @@ def reschedule(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     permissions.require(caller, "appointment.reschedule", moved_subject)
 
     now = data.now()
+    if not by_staff:
+        rules.require_not_started(appointment, now=now, action="moved")
     if request.start_at <= now:
         raise Invalid("a visit can only be moved to a time still to come")
     appointment_type = data.appointment_type(tenant_id, str(appointment["appointmentTypeId"]))
@@ -197,6 +200,21 @@ def reschedule(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         duration_units=int(appointment_type.get("durationUnits") or 0),
         buffer_units=int(appointment_type.get("bufferUnits") or 0),
         minutes=minutes,
+    )
+
+    free_time.require_working(
+        data,
+        tenant_id=tenant_id,
+        clinician_id=clinician_id,
+        clinic_id=clinic_id,
+        occupancy=occupancy,
+    )
+    free_time.require_patient_free(
+        data,
+        tenant_id=tenant_id,
+        patient_profile_id=str(appointment["patientProfileId"]),
+        occupancy=occupancy,
+        moving=str(appointment["appointmentId"]),
     )
 
     later = request.start_at > rules.parse_instant(appointment["startAt"], name="startAt")

@@ -630,6 +630,10 @@
   font-weight: 600;
   color: var(--ink-muted);
 }
+.dock-notice {
+  margin-top: 3px;
+  font-weight: 500;
+}
 .dock-title {
   display: block;
   margin-top: 3px;

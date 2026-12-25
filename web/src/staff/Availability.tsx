@@ -223,7 +223,7 @@ function UnitAvailability({ me }: { me: Me }) {
       )}
     </section>
   );
-  const offs = found && <TimeOffList items={timeOff} writes={writes} own={own} name={name} onGive={setGiving} />;
+  const offs = found && <TimeOffList items={timeOff} writes={writes} disrupts={disrupts} own={own} name={name} onGive={setGiving} />;
 
   return (
     <div className={`desk av${changed.length ? " av-waiting" : ""}`}>
@@ -589,12 +589,15 @@ function TimePair({
 function TimeOffList({
   items,
   writes,
+  disrupts,
   own,
   name,
   onGive,
 }: {
   items: readonly TimeOff[];
   writes: boolean;
+  /** May mark a clinician away, and so may take that back. */
+  disrupts: boolean;
   own: boolean;
   name: string;
   onGive: (off: TimeOff) => void;
@@ -618,7 +621,7 @@ function TimeOffList({
                   {isNow(off, date, time) && ` · ${t("off.now")}`}
                 </span>
                 {off.reason && <span className="av-why">{off.reason}</span>}
-                {writes && off.kind !== "UNAVAILABLE" && (
+                {(off.kind === "UNAVAILABLE" ? disrupts : writes) && (
                   <RippleButton className="people-pill" onClick={() => onGive(off)}>
                     {t("give.open")}
                   </RippleButton>
@@ -677,13 +680,33 @@ function TakeSheet({
   const missing = reason.trim() ? null : t("take.reasonMissing");
   const said = fields.said("reason", missing);
 
+  // How many visits that time holds, before it is taken (FR-STF-08): marking
+  // the wrong doctor away sends its messages at once.
+  const asked =
+    backwards || tooLong
+      ? null
+      : new URLSearchParams({ from, to: leave ? to : from, ...(part ? { startTime: times.start, endTime: times.end } : {}) }).toString();
+  const [inside, setInside] = useState<{ asked: string; count: number } | null>(null);
+  useEffect(() => {
+    if (!asked) return;
+    let live = true;
+    api<{ visitsInside?: number }>(`/clinicians/${encodeURIComponent(clinicianId)}/availability?${asked}`)
+      .then((found) => live && setInside(found.visitsInside === undefined ? null : { asked, count: found.visitsInside }))
+      // Unread, nothing is said about it: the time can still be taken.
+      .catch(() => live && setInside(null));
+    return () => {
+      live = false;
+    };
+  }, [clinicianId, asked]);
+  const count = inside && inside.asked === asked ? inside.count : null;
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (missing || backwards || tooLong) return fields.refuse(["reason"]);
     setBusy(true);
     setFailure(null);
     try {
-      const done = await api<{ disrupted: unknown[] }>(`/clinicians/${encodeURIComponent(clinicianId)}/time-off`, {
+      const done = await api<{ disrupted: unknown[]; unchanged?: unknown[] }>(`/clinicians/${encodeURIComponent(clinicianId)}/time-off`, {
         method: "POST",
         json: {
           kind,
@@ -692,8 +715,13 @@ function TakeSheet({
           ...(part ? { startTime: times.start, endTime: times.end } : {}),
         },
       });
-      const count = done.disrupted.length;
-      onDone(count ? t("said.disrupted", { count }) : t("said.taken"));
+      const told = done.disrupted.length;
+      const left = done.unchanged?.length ?? 0;
+      onDone(
+        [told ? t("said.disrupted", { count: told }) : left ? null : t("said.taken"), left ? t("said.unchanged", { count: left }) : null]
+          .filter(Boolean)
+          .join(" "),
+      );
     } catch (caught) {
       if (caught instanceof ApiError && caught.outcomeUnknown) {
         // It may have been recorded, and sending it again would record it twice.
@@ -781,6 +809,14 @@ function TakeSheet({
             onChange={(patch) => setTimes((was) => ({ ...was, ...patch }))}
           />
         )}
+        {count !== null && (
+          <p className={`people-note${count ? " av-inside" : ""}`} role="status">
+            {count ? t(kind === "BLOCK" ? "take.insideBlock" : "take.inside", { count }) : t("take.insideNone")}{" "}
+            {count > 0 && (
+              <Link to={`/console?date=${from}${name ? `&clinician=${encodeURIComponent(clinicianId)}` : ""}`}>{t("take.look")}</Link>
+            )}
+          </p>
+        )}
         <div className="field" {...fields.leaving("reason")}>
           <label className="field-label" htmlFor={id}>
             {t("take.reason")}
@@ -852,7 +888,7 @@ function GiveSheet({ clinicianId, off, onClose, onDone }: { clinicianId: string;
         </>
       }
     >
-      <p className="av-say">{t(off.kind === "LEAVE" ? "give.leave" : "give.block")}</p>
+      <p className="av-say">{t(off.kind === "BLOCK" ? "give.block" : "give.leave")}</p>
       {failure && <Notice tone="error">{failure}</Notice>}
     </Sheet>
   );

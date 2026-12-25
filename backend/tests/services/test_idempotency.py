@@ -60,6 +60,15 @@ def wired(monkeypatch, repository):
         keys.patient_profile(TENANT, PATIENT),
         {"type": "PATIENT_PROFILE", "patientProfileId": PATIENT, "tenantId": TENANT},
     )
+    repository.put(
+        keys.clinic(TENANT, DOUALA),
+        {
+            "type": "CLINIC",
+            "clinicId": DOUALA,
+            "tenantId": TENANT,
+            "openingHours": {str(d): {"start": "00:00", "end": "23:50"} for d in range(7)},
+        },
+    )
     _person, membership = People(repository).create_staff_account(
         tenant_id=TENANT,
         account=staff_rules.StaffAccount(

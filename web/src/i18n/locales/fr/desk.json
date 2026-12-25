@@ -38,7 +38,8 @@
     "late_one": "{{count}} min de retard",
     "late_other": "{{count}} min de retard",
     "check": "Est-il venu ?",
-    "newTime": "Nouvel horaire requis"
+    "newTime": "Nouvel horaire requis",
+    "unconfirmed": "Pas encore confirmée"
   },
   "state": {
     "ARRIVED": "En attente",
@@ -68,7 +69,7 @@
     "reminder": "Rappel par SMS",
     "reminderAt": "Envoi {{at}}",
     "reminderDue": "Prévu {{at}}",
-    "noReminder": "Aucun, réservé à moins de 24 heures"
+    "noReminder": "Aucun, réservé après l'heure du rappel"
   },
   "channel": {
     "ONLINE": "En ligne",

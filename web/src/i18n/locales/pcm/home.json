@@ -17,12 +17,13 @@
     "calendar": "Put am fo calendar",
     "emptyTag": "NO VISIT DON BOOK",
     "emptyTitle": "Find time wey fit yu.",
-    "emptyBody": "Choose doctor, pick day and hold time. Wi go send yu text di day before fo remind yu.",
+    "emptyBody": "Choose doctor, pick day and hold time. Wi go send yu text before am fo remind yu.",
     "findCare": "Find care",
     "today": "Today",
     "when": "{{day}}, {{time}}",
     "reminder": "We go text yu {{day}} for {{time}}",
-    "directions": "Directions"
+    "directions": "Directions",
+    "confirm": "Confirm di time"
   },
   "newTime": {
     "title_one": "Yu visit need new time",
@@ -62,7 +63,7 @@
     "title": "Wetin dey come",
     "empty": "Yu visits go show for here",
     "emptyWho": "Who yu go see, which place and which time",
-    "emptyReminder": "One SMS di day before every visit",
+    "emptyReminder": "Text before every visit",
     "emptyChange": "Move or cancel yu visit from here"
   },
   "row": {
@@ -87,7 +88,8 @@
     "AWAITING_FEEDBACK": "Yu don kam",
     "CLINIC_CANCELLED": "Hospital don cancel",
     "PATIENT_CANCELLED": "Don cancel",
-    "NO_SHOW": "Yu no kam"
+    "NO_SHOW": "Yu no kam",
+    "confirmTime": "Confirm di time"
   },
   "services": {
     "label": "Get care",
@@ -96,6 +98,7 @@
   },
   "openings": {
     "title": "Free today",
-    "label": "{{doctor}}, {{specialty}}, next free time na {{time}}"
+    "label": "{{doctor}}, {{specialty}}, next free time na {{time}}",
+    "unread": "We no fit read di free time for today."
   }
 }

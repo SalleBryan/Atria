@@ -27,7 +27,7 @@ from typing import Any
 from aws_lambda_powertools import Logger
 
 from atria.core import booking as rules
-from atria.core import permissions, schedule
+from atria.core import permissions, reminders, schedule, staff
 from atria.core.errors import AtriaError, Invalid
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
@@ -119,7 +119,17 @@ def catalogue() -> Catalogue:
 
 
 def listed(clinician: dict[str, Any]) -> dict[str, Any]:
-    return {name: clinician.get(name) for name in LISTED_FIELDS}
+    """One clinician as the directory shows them.
+
+    The band is worked out from the year on the Order's roll each time: the
+    one kept on the profile is as old as its last edit.
+    """
+    view = {name: clinician.get(name) for name in LISTED_FIELDS}
+    year = clinician.get("registrationYear")
+    if year:
+        this_year = dt.datetime.now(dt.UTC).year
+        view["seniorityBand"] = staff.seniority_band(int(year), current_year=this_year)
+    return view
 
 
 def list_clinicians(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
@@ -158,7 +168,11 @@ def list_appointment_types(principal: Principal, event: dict[str, Any]) -> dict[
             if str(t.get("bookableBy", "BOTH")).upper() != "STAFF"
             or t.get("serviceLine") == "PROCEDURE"
         ]
-    minutes = rules.grid_unit_minutes(booking().tenant(principal.tenant_id))
+    tenant = booking().tenant(principal.tenant_id)
+    minutes = rules.grid_unit_minutes(tenant)
+    # How long before a visit its reminder goes, so a page never says "the day
+    # before" to the patients of a hospital that chose otherwise (FR-REM-01).
+    lead = int(reminders.lead_for(tenant) / dt.timedelta(hours=1))
     shown, more = paging.page(found, event)
     # Each type carries the questions it asks at booking, as they stand now
     # (FR-BKG-15), so a booking screen needs no second call. The questions are
@@ -188,7 +202,12 @@ def list_appointment_types(principal: Principal, event: dict[str, Any]) -> dict[
         else:
             view["intakeForm"] = None
         listed.append(view)
-    return {"gridUnitMinutes": minutes, "appointmentTypes": listed, **more}
+    return {
+        "gridUnitMinutes": minutes,
+        "reminderLeadHours": lead,
+        "appointmentTypes": listed,
+        **more,
+    }
 
 
 # The widest range one call answers: the week a booking screen shows. One call

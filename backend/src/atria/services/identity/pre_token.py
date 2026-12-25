@@ -5,14 +5,12 @@ the API authorises on the access token. This trigger writes who the caller is
 into both tokens, so the authoriser can resolve them from the token alone with
 no query on the request path (ADR 0017).
 
-Claims come from the person record where there is one: the staff membership is
-the source of truth for roles, the clinic bounds every clinic scoped
-permission, and the patient profile is what "own" means for a patient. Where
-there is no person record yet, which is the case between sign-up and profile
-completion, the account's own attributes are used instead, and a claim that
-cannot be filled is left out. The authoriser refuses a token with no tenant,
-person or roles, which is the right answer for an account that is not yet
-provisioned.
+Claims come from the person record and from nowhere else: the staff membership
+is the source of truth for roles, the clinic bounds every clinic scoped
+permission, and the patient profile is what "own" means for a patient. The
+account's own attributes are never read for this. Anyone may register, and what
+a person can write on their own account must not say who they are: an account
+with no record carries no claims, and the authoriser refuses it.
 
 Roles reaching the token here is what makes a role change take effect at the
 next sign-in and not before (ADR 0015).
@@ -39,9 +37,6 @@ from atria.data.people import People
 from atria.data.repository import Repository
 
 logger = Logger(service="atria-pre-token")
-
-CUSTOM = "custom:"
-ATTRIBUTE_CLAIMS = ("tenantId", "personId", "roles")
 
 # The roles whose token must say whether a second factor is enabled.
 SECOND_FACTOR_ROLES = frozenset({"TENANT_ADMIN"})
@@ -82,32 +77,6 @@ def people() -> People:
     return _people
 
 
-def known_roles(value: str) -> list[str]:
-    """Only roles the specification defines.
-
-    A typo in an attribute or a stale record must not become a permission, and
-    the authoriser refuses unknown roles anyway; filtering here keeps the token
-    itself honest.
-    """
-    return [r.strip() for r in value.split(",") if r.strip() in spec.ROLES]
-
-
-def claims_from_attributes(attributes: dict[str, Any]) -> dict[str, str]:
-    """The fallback: whatever the account itself carries."""
-    claims: dict[str, str] = {}
-    for name in ATTRIBUTE_CLAIMS:
-        value = attributes.get(f"{CUSTOM}{name}") or attributes.get(name)
-        if value:
-            claims[name] = str(value)
-    if "roles" in claims:
-        roles = known_roles(claims["roles"])
-        if roles:
-            claims["roles"] = ",".join(roles)
-        else:
-            del claims["roles"]
-    return claims
-
-
 def claims_from_person(resolved: Any) -> dict[str, str]:
     """The claims a resolved person yields. Empty values are left out."""
     claims: dict[str, str] = {"personId": resolved.person_id}
@@ -130,23 +99,19 @@ def claims_from_person(resolved: Any) -> dict[str, str]:
 
 
 def resolve_claims(event: dict[str, Any]) -> dict[str, str]:
-    request = event.get("request") or {}
-    attributes = request.get("userAttributes") or {}
+    attributes = (event.get("request") or {}).get("userAttributes") or {}
     subject = str(attributes.get("sub") or "")
+    if not subject:
+        logger.error("no subject on the token event")
+        return {}
 
-    if subject:
-        try:
-            resolved = people().resolve(subject)
-        except Exception:
-            # A lookup failure must not stop a sign-in that the account's own
-            # attributes can already describe. It is logged in full.
-            logger.exception("person lookup failed", extra={"subject": subject})
-        else:
-            if resolved is not None:
-                return claims_from_person(resolved)
-            logger.info("no person record yet", extra={"subject": subject})
-
-    return claims_from_attributes(attributes)
+    # A record that cannot be read stops the sign-in, which can be tried again.
+    # Letting it through would give an hour of refusals with no explanation.
+    resolved = people().resolve(subject)
+    if resolved is None:
+        logger.warning("no person record for this account", extra={"subject": subject})
+        return {}
+    return claims_from_person(resolved)
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:

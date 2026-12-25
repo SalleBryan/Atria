@@ -281,3 +281,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/create-account`: web pages, plus one backend change (consent version at sign-up). Details and the four known gaps are in the handoff, section 8.
 - New working rule from the owner: read the SRS, TD, Design Spec and ADRs for a feature before redesigning it, then check the workflow still holds.
 - `TERMS_VERSION` went from "2026-09" to "0.1", the version printed on the documents. Records made before keep the old value.
+
+## 2026-12-25 (sign-in roles)
+- Branch `fix/sign-in-roles`. The token's roles, hospital and person come only from the person record; the fallback to `custom:` attributes is gone from the trigger and the authoriser (ADR 0017). All 119 real development accounts have a record; only the five smoke accounts relied on the fallback, and `devkit.ensure_account` now writes theirs.
+- A name longer than 60 letters at sign-up is cut, so it can no longer stop the record being written.
+- Backend tests take about half the time: the AWS service descriptions are read once for the whole run (`tests/conftest.py`).

@@ -69,36 +69,10 @@ def api_base() -> str:
 
 
 def ensure_admin(idp, pool_id: str) -> str:  # noqa: ANN001  boto3 client
-    """A synthetic tenant administrator, resolved by token attributes alone.
-
-    No person record is needed for the caller of POST /admin/staff: the
-    authoriser only needs a tenant and TENANT_ADMIN to grant staff.create.
-    """
-    password = f"Smoke-{secrets.token_urlsafe(12)}!1"
-    attributes = [
-        {"Name": "email", "Value": ADMIN_USERNAME},
-        {"Name": "email_verified", "Value": "true"},
-        {"Name": "given_name", "Value": "Smoke"},
-        {"Name": "family_name", "Value": "Admin"},
-        {"Name": "custom:tenantId", "Value": TENANT_ID},
-        {"Name": "custom:personId", "Value": ADMIN_PERSON_ID},
-        {"Name": "custom:roles", "Value": "TENANT_ADMIN"},
-    ]
-    try:
-        idp.admin_create_user(
-            UserPoolId=pool_id,
-            Username=ADMIN_USERNAME,
-            UserAttributes=attributes,
-            MessageAction="SUPPRESS",
-        )
-        print(f"created {ADMIN_USERNAME}")
-    except idp.exceptions.UsernameExistsException:
-        print(f"{ADMIN_USERNAME} already exists")
-
-    idp.admin_set_user_password(
-        UserPoolId=pool_id, Username=ADMIN_USERNAME, Password=password, Permanent=True
+    """A synthetic tenant administrator, whose role comes from its person record."""
+    return devkit.ensure_account(
+        idp, pool_id, ADMIN_USERNAME, person_id=ADMIN_PERSON_ID, tenant_id=TENANT_ID
     )
-    return password
 
 
 def sign_in(idp, pool_id: str, client_id: str, username: str, password: str) -> str:  # noqa: ANN001

@@ -32,3 +32,14 @@ in the token and has to be read per request by the service that needs it.
 Every write that changes a membership must update the person summary in the same
 transaction. `atria.data.people` is the only module that writes either, so that
 rule has one place to live.
+
+## Amendment, 2026-12-25: the person item is the only source
+
+The trigger used to fall back to the account's own `custom:` attributes when a
+person had no record yet. It no longer does, and the authoriser no longer reads
+them. Patients register themselves in the same pool as staff, so nothing a
+person can write on their own account may say who they are. An account with no
+record gets no claims and is refused; a record that cannot be read stops the
+sign-in, which can be tried again. The staff and administration clients may
+write only the contact details and names. The development scripts write a person
+record for the accounts they sign in as (`tools/devkit.py::ensure_account`).

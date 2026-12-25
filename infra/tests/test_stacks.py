@@ -1076,6 +1076,18 @@ def test_a_staff_session_lasts_a_working_day(synthesised: cdk.App) -> None:
     assert (staff["RefreshTokenValidity"], staff["TokenValidityUnits"]["RefreshToken"]) == (720, "minutes")
 
 
+def test_a_staff_account_cannot_write_its_own_role(synthesised: cdk.App) -> None:
+    """FR-ACC-18: only an administrator changes a role, and never on the account itself."""
+    clients = template_for(synthesised, "identity").find_resources("AWS::Cognito::UserPoolClient")
+    checked = 0
+    for client in clients.values():
+        if str(client["Properties"].get("ClientName", "")).endswith(("-staff", "-admin")):
+            writable = client["Properties"]["WriteAttributes"]
+            assert not [a for a in writable if a.startswith("custom:")]
+            checked += 1
+    assert checked == 2
+
+
 class TestLambdaPolicySize:
     def test_each_function_has_one_api_invoke_permission(self, synthesised):
         """Lambda caps a function's resource policy at 20,480 bytes. Two statements

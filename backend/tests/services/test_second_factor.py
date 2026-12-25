@@ -24,11 +24,12 @@ from test_authoriser import (
 
 from atria.core import permissions
 from atria.core.principal import Principal
+from atria.data.people import ResolvedPerson
 from atria.services.authoriser import handler
 from atria.services.identity import handler as identity
 from atria.services.identity import pre_token
 
-ADMIN_CLAIMS = {"custom:roles": "TENANT_ADMIN"}
+ADMIN_CLAIMS = {"roles": "TENANT_ADMIN"}
 
 
 def admin(**extra) -> Principal:
@@ -109,11 +110,7 @@ class TestPreToken:
             "userPoolId": "us-east-1_test",
             "userName": "admin@example.test",
             "request": {
-                "userAttributes": {
-                    "custom:tenantId": "t-1",
-                    "custom:personId": "p-1",
-                    "custom:roles": roles,
-                }
+                "userAttributes": {"sub": roles},
             },
         }
 
@@ -126,8 +123,11 @@ class TestPreToken:
     def cognito(self, monkeypatch):
         client = Mock()
         monkeypatch.setattr(pre_token, "_cognito", client)
-        monkeypatch.setattr(pre_token, "resolve_claims", pre_token.resolve_claims)
-        monkeypatch.setattr(pre_token, "_people", Mock(resolve=Mock(return_value=None)))
+        monkeypatch.setattr(
+            pre_token,
+            "_people",
+            Mock(resolve=lambda sub: ResolvedPerson("p-1", "t-1", roles=(sub,))),
+        )
         return client
 
     def test_an_enabled_authenticator_is_claimed(self, cognito):

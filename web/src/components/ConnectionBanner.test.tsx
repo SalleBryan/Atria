@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import "../i18n";
 import { reportReachable } from "../api/network";
 import { ConnectionBanner } from "./ConnectionBanner";
 

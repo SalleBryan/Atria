@@ -40,6 +40,7 @@ from atria.services.booking.appointments import (
     booking,
     flag_self_benefit,
     near_own_visit,
+    no_shows,
     role_used,
     subject_of,
 )
@@ -188,9 +189,19 @@ def reschedule(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     if request.start_at <= now:
         raise Invalid("a visit can only be moved to a time still to come")
     appointment_type = data.appointment_type(tenant_id, str(appointment["appointmentTypeId"]))
-    minutes = rules.grid_unit_minutes(data.tenant(tenant_id))
+    tenant = data.tenant(tenant_id)
+    minutes = rules.grid_unit_minutes(tenant)
     rules.require_on_grid(request.start_at, minutes=minutes)
     rules.require_offered(appointment_type, clinic_id)
+    if not by_staff and appointment.get("state") != "DISRUPTED":
+        # Booking tomorrow and moving it to next month would walk round the
+        # limit (FR-TEN-04). A time the hospital took away is not their doing.
+        rules.require_within_strikes(
+            tenant,
+            no_shows=no_shows(data, tenant_id, str(appointment["patientProfileId"]), tenant),
+            now=now,
+            start_at=request.start_at,
+        )
     rules.require_bookable(
         appointment_type, by_patient=not by_staff, now=now, start_at=request.start_at
     )

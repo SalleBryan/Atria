@@ -9,15 +9,21 @@
 
 import { fetchAuthSession, signOut as amplifySignOut } from "aws-amplify/auth";
 import { Hub } from "aws-amplify/utils";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, type Me } from "../api/client";
+import { isTransient } from "../api/failure";
+import { deviceOnline, onRefused } from "../api/network";
+import { forgetPush } from "../api/push";
 import { type Audience, configureFor, lastAudience, trusted, untrust } from "./config";
 
 type State =
   | { status: "loading" }
-  | { status: "signed-out" }
+  /** `chosen`: they signed out. `ended`: their access stopped while a page was open. */
+  | { status: "signed-out"; why?: "chosen" | "ended" }
   | { status: "signed-in"; me: Me; audience: Audience }
+  /** Signed in on this device, but nothing answered when the account was read. */
+  | { status: "unreachable"; audience: Audience }
   | { status: "unresolved"; message: string };
 
 interface Session {
@@ -33,14 +39,21 @@ export const SessionContext = createContext<Session | null>(null);
 
 async function resolve(audience: Audience): Promise<State> {
   configureFor(audience);
-  const session = await fetchAuthSession().catch(() => null);
-  if (!session?.tokens?.accessToken) return { status: "signed-out" };
+  try {
+    const session = await fetchAuthSession();
+    if (!session.tokens?.accessToken) return { status: "signed-out" };
+  } catch (error) {
+    // Renewing the session needs the network. Without it they are still signed in.
+    const noAnswer = !deviceOnline() || (error instanceof Error && error.name === "NetworkError");
+    return noAnswer ? { status: "unreachable", audience } : { status: "signed-out" };
+  }
   try {
     const me = await api<Me>("/me");
     // An administrator never keeps a session past the tab (FR-ACC-10).
     if (audience === "staff" && me.roles.includes("TENANT_ADMIN") && trusted()) untrust();
     return { status: "signed-in", me, audience };
   } catch (error) {
+    if (isTransient(error)) return { status: "unreachable", audience };
     return {
       status: "unresolved",
       message: error instanceof Error ? error.message : "Your account could not be loaded.",
@@ -66,10 +79,32 @@ export function forgetLandings(): void {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
+  const shown = useRef(state);
+  shown.current = state;
+
   const refresh = useCallback(async (audience: Audience) => {
     const next = await resolve(audience);
-    setState(next);
+    // A page already open stays open through a lost connection; its banner says so.
+    setState((now) => (next.status === "unreachable" && now.status === "signed-in" && now.audience === audience ? now : next));
     return next;
+  }, []);
+
+  // Atria refused what this page sent: signed out on every device, say, or an
+  // account that was closed. Asked once more, and only then is it the end.
+  useEffect(() => {
+    let checking = false;
+    return onRefused(() => {
+      const now = shown.current;
+      if (checking || now.status !== "signed-in") return;
+      checking = true;
+      void resolve(now.audience)
+        .then((next) => {
+          if (next.status === "signed-out" || next.status === "unresolved") setState({ status: "signed-out", why: "ended" });
+        })
+        .finally(() => {
+          checking = false;
+        });
+    });
   }, []);
 
   useEffect(() => {
@@ -84,6 +119,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const signOut = useCallback(async (options?: { everywhere?: boolean }) => {
+    // First, while the sign-in can still say whose notices these are.
+    await forgetPush({ everywhere: options?.everywhere });
     try {
       await amplifySignOut({ global: Boolean(options?.everywhere) });
     } catch {
@@ -92,7 +129,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     untrust();
     forgetLandings();
-    setState({ status: "signed-out" });
+    setState({ status: "signed-out", why: "chosen" });
   }, []);
 
   const value = useMemo(() => ({ state, refresh, signOut }), [state, refresh, signOut]);

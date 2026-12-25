@@ -16,11 +16,14 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { configureFor, setStaffTrust, TRUST_HOURS } from "../auth/config";
+import { pastEarlier } from "../auth/earlier";
 import { messageFor } from "../auth/errors";
+import { returnTo } from "../auth/returnTo";
 import { firstSignIn, forgetLandings, useSession } from "../auth/session";
 import { AuthLayout, StaffBrand } from "../components/AuthLayout";
 import { Button, Checkbox, Field, Notice, StatusPill } from "../components/controls";
 import { Lock, Mail } from "../components/icons";
+import i18n from "../i18n";
 
 export const STAFF_FOOTER = (
   <>
@@ -33,13 +36,14 @@ export const STAFF_FOOTER = (
 export function StaffSignIn() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { refresh } = useSession();
+  const { state: session, refresh } = useSession();
   const notice = (location.state as { notice?: string } | null)?.notice;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [trust, setTrust] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ended = session?.status === "signed-out" && session.why === "ended";
 
   useEffect(() => configureFor("staff"), []);
 
@@ -48,9 +52,11 @@ export function StaffSignIn() {
     setError(null);
     setBusy(true);
     const username = email.trim();
+    // Read before the session is: a signed-in screen forgets it on opening.
+    const going = returnTo.path("staff");
     try {
       setStaffTrust(trust);
-      const result = await signIn({ username, password });
+      const result = await pastEarlier(() => signIn({ username, password }));
       if (result.nextStep.signInStep === "CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED") {
         firstSignIn.hold(username, password);
         navigate("/staff/first-sign-in");
@@ -68,14 +74,14 @@ export function StaffSignIn() {
       const state = await refresh("staff");
       if (state.status === "signed-in" && state.me.staffId) {
         forgetLandings();
-        navigate("/console", { replace: true });
+        navigate(going, { replace: true });
       } else if (state.status === "signed-in") {
         // A patient account signed in through the staff client: it has no
         // console, and must not keep a staff-client session.
         await signOut();
         await refresh("staff");
         setError("That is a patient account. Patients sign in on the patient sign-in page, not the console.");
-      } else {
+      } else if (state.status !== "unreachable") {
         setError(state.status === "unresolved" ? state.message : "Sign-in did not complete.");
       }
     } catch (caught) {
@@ -95,6 +101,7 @@ export function StaffSignIn() {
         Use the credentials your hospital's administrator issued you. Patients sign in on the patient sign-in page, not here.
       </p>
       <form className="form-card" onSubmit={submit} noValidate>
+        {ended && !error && <Notice>{i18n.t("signIn:ended")}</Notice>}
         {notice && <Notice tone="success">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         <Field

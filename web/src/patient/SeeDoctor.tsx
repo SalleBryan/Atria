@@ -9,7 +9,7 @@
  * to that ticket.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -17,7 +17,7 @@ import { useRipples } from "../components/controls";
 import { ChevronRight, Stethoscope } from "../components/icons";
 import { clock, ticketWaits, usePatientData } from "./data";
 import { dayShort } from "./homeText";
-import { queueUnit, useQueueSessions } from "./queueSessions";
+import { openUnits, queueUnits, useQueueSessions } from "./queueSessions";
 import { msToNextEnd, placeToday, queueOffer } from "./queueToday";
 
 const QUEUE = "/find-care/queue";
@@ -28,9 +28,9 @@ export function SeeDoctor() {
   const { state } = usePatientData();
   const { start, layer } = useRipples();
   const data = state.status === "ready" ? state.data : undefined;
-  // The unit the queue page opens on, and the sessions it offers.
-  const unitId = queueUnit(data)?.unit.clinicId;
-  const { sessions, failed } = useQueueSessions(unitId);
+  // Every unit that may run a queue, and the sessions they offer.
+  const units = useMemo(() => queueUnits(data), [data]);
+  const { sessions, failed } = useQueueSessions(units);
   const [, setTick] = useState(0);
 
   // A page left open past a session's end stops offering it.
@@ -42,7 +42,8 @@ export function SeeDoctor() {
   });
 
   // No unit runs a queue, so there is nothing to offer.
-  if (!data || !unitId) return null;
+  if (!data || !units.length) return null;
+  const several = openUnits(units, sessions ?? []).length > 1;
 
   const held = placeToday(data.appointments, sessions ?? []);
   const offer = sessions ? queueOffer(sessions) : undefined;
@@ -68,6 +69,11 @@ export function SeeDoctor() {
       end: session.endTime,
     });
     places = session.remaining;
+    if (several) {
+      // The one described here is the one it opens on.
+      to = `${QUEUE}?unit=${encodeURIComponent(session.clinicId)}`;
+      detail = `${units.find((u) => u.unit.clinicId === session.clinicId)?.unit.name}. ${detail}`;
+    }
   } else if (offer.kind === "later") {
     const { session, full } = offer;
     const when = {

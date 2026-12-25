@@ -26,17 +26,31 @@ export interface Session {
 
 export const PART = { MORNING: "Morning", AFTERNOON: "Afternoon", EVENING: "Evening" } as const;
 
-/** The unit that runs the general consultation queue, and the consultation it gives. */
-export function queueUnit(data: { clinics: Clinic[]; types: AppointmentType[] } | undefined) {
-  for (const unit of data?.clinics ?? []) {
-    const type = data?.types.find((t) => t.serviceLine === "GENERAL" && offeredAt(t, unit.clinicId));
-    if (type) return { unit, type };
-  }
-  return undefined;
+export interface QueueUnit {
+  unit: Clinic;
+  type: AppointmentType;
 }
 
-/** A unit's sessions. They stay on screen through a failed refresh; `failed` says the last read did not work. */
-export function useQueueSessions(clinicId: string | undefined) {
+/**
+ * Every unit that gives a general consultation, and the consultation it gives.
+ * A type with no units named is offered at all of them, so this says who may
+ * run a queue; the sessions say who does.
+ */
+export function queueUnits(data: { clinics: Clinic[]; types: AppointmentType[] } | undefined): QueueUnit[] {
+  return (data?.clinics ?? []).flatMap((unit) => {
+    const type = data?.types.find((t) => t.serviceLine === "GENERAL" && offeredAt(t, unit.clinicId));
+    return type ? [{ unit, type }] : [];
+  });
+}
+
+/** The units that have published sessions, in the hospital's order. */
+export function openUnits(units: readonly QueueUnit[], sessions: readonly Session[]): QueueUnit[] {
+  return units.filter(({ unit }) => sessions.some((s) => s.clinicId === unit.clinicId));
+}
+
+/** The units' sessions. They stay on screen through a failed refresh; `failed` says the last read did not work. */
+export function useQueueSessions(units: readonly QueueUnit[]) {
+  const ids = units.map(({ unit }) => unit.clinicId).join("|");
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [again, setAgain] = useState(0);
@@ -45,16 +59,27 @@ export function useQueueSessions(clinicId: string | undefined) {
   useOnReconnect(refresh);
 
   useEffect(() => {
-    if (!clinicId) return;
+    if (!ids) return;
     let live = true;
     setFailed(false);
-    api<{ sessions: Session[] }>(`/clinics/${encodeURIComponent(clinicId)}/sessions`)
-      .then((found) => live && setSessions(found.sessions))
-      .catch(() => live && setFailed(true));
+    void Promise.allSettled(
+      ids.split("|").map((id) =>
+        api<{ sessions: Session[] }>(`/clinics/${encodeURIComponent(id)}/sessions`).then((found) =>
+          // Which unit each one is at, whatever an older API leaves out.
+          found.sessions.map((s) => ({ ...s, clinicId: id })),
+        ),
+      ),
+    ).then((reads) => {
+      if (!live) return;
+      const found = reads.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      // One unit that cannot be read does not hide the others.
+      if (found.length) setSessions(found.flat());
+      setFailed(found.length < reads.length);
+    });
     return () => {
       live = false;
     };
-  }, [clinicId, again]);
+  }, [ids, again]);
 
   return { sessions, failed, refresh };
 }

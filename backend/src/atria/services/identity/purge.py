@@ -96,8 +96,7 @@ def purge_patient(entry: dict[str, Any], *, at: str) -> None:
                 set_values={"callbackPhone": ""},
                 what="appointment",
             )
-    for subscription in Subscriptions(repo).of(str(person["personId"])):
-        repo.delete(Key(str(subscription["pk"]), str(subscription["sk"])))
+    Subscriptions(repo).remove_all(str(person["personId"]))
     Register(repo).remove(tenant_id, profile_id)
     profile = repo.get(keys.patient_profile(tenant_id, profile_id)) or {}
     if profile:

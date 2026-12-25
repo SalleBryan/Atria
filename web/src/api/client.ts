@@ -8,7 +8,7 @@
 
 import { fetchAuthSession } from "aws-amplify/auth";
 
-import { deviceOnline, reportReachable } from "./network";
+import { deviceOnline, reportReachable, reportRefused } from "./network";
 
 /**
  * A failed request. Status 0 means no response ever came back: the device is
@@ -100,6 +100,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   // Any answer, even an error, means Atria can be reached.
   reportReachable(true);
   const data = parsed(text);
+  if (response.status === 401 && token) reportRefused();
   if (!response.ok) {
     // A gateway that timed out on a write may have passed it on first.
     const ambiguous = !isRead && (response.status === 502 || response.status === 504);

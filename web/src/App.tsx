@@ -1,7 +1,9 @@
 import type { ReactElement } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import { returnTo } from "./auth/returnTo";
 import { useSession } from "./auth/session";
+import { Unreachable } from "./components/Unreachable";
 import { Waiting } from "./components/Waiting";
 import { AuthCallback } from "./pages/AuthCallback";
 import { CreateAccount } from "./pages/CreateAccount";
@@ -27,7 +29,8 @@ const home = (audience: string) => (audience === "staff" ? "/console" : "/home")
 function SignedOutOnly({ children }: { children: ReactElement }) {
   const { state } = useSession();
   if (state.status === "loading") return <Waiting />;
-  if (state.status === "signed-in") return <Navigate to={home(state.audience)} replace />;
+  if (state.status === "unreachable") return <Unreachable audience={state.audience} />;
+  if (state.status === "signed-in") return <Navigate to={returnTo.path(state.audience)} replace />;
   return children;
 }
 
@@ -35,6 +38,7 @@ function SignedOutOnly({ children }: { children: ReactElement }) {
 function Front() {
   const { state } = useSession();
   if (state.status === "loading") return <Waiting />;
+  if (state.status === "unreachable") return <Unreachable audience={state.audience} />;
   if (state.status !== "signed-in") return <Landing />;
   return <Navigate to={home(state.audience)} replace />;
 }

@@ -436,6 +436,7 @@ class People:
         email: str | None = None,
         date_of_birth: str | None = None,
         terms_accepted_at: str | None = None,
+        preferred_language: str | None = None,
     ) -> tuple[Item, Item]:
         """Write the person and their patient profile at once.
 
@@ -455,6 +456,7 @@ class People:
             family_name=family_name,
             phone_e164=phone_e164,
             email=email,
+            preferred_language=preferred_language,
         )
         if date_of_birth:
             person["dateOfBirth"] = date_of_birth

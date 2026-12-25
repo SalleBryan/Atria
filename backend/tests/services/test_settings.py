@@ -441,5 +441,29 @@ class TestNoShowStrikes:
         )
         assert refused["statusCode"] == 400
         assert "24 hours" in body_of(refused)["message"]
+        assert body_of(refused)["detail"]["rule"] == "MISSED_VISITS"
         # Never a lock-out: tomorrow morning is still open to them.
-        assert book(clinician, start="2026-03-02T08:00:00Z")["state"] == "BOOKED"
+        soon = book(clinician, start="2026-03-02T08:00:00Z")
+        assert soon["state"] == "BOOKED"
+
+        def move(context, **body):
+            return booking_service.handler(
+                {
+                    "httpMethod": "POST",
+                    "resource": "/appointments/{id}/reschedule",
+                    "pathParameters": {"id": soon["appointmentId"]},
+                    "body": json.dumps({"startAt": START, **body}),
+                    "requestContext": {"authorizer": context},
+                },
+                None,
+            )
+
+        # And tomorrow's visit is not a way round the limit.
+        assert move(patient_context())["statusCode"] == 400
+        # Unless the hospital took that time away: then any time is theirs.
+        repository.update_existing(
+            keys.appointment(TENANT, soon["appointmentId"]),
+            set_values={"state": "DISRUPTED"},
+            what="appointment",
+        )
+        assert move(patient_context())["statusCode"] == 200

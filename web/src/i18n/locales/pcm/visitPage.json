@@ -104,7 +104,8 @@
     "broken": "We no fit read di answer dem. Try again later.",
     "none": "Di patient never answer di question dem.",
     "yours": "Na only yu and di patient dey read dem. We go delete dem 90 days after di visit.",
-    "private": "Na only di patient and dia doctor dey read di answer dem."
+    "private": "Na only di patient and dia doctor dey read di answer dem.",
+    "unread": "We no fit read di questions for dis visit."
   },
   "history": {
     "by": "{{what}} {{who}}",
@@ -219,7 +220,8 @@
     "keep": "Keep di time wey dey",
     "do": "Move visit",
     "doTo": "Move go {{time}}, {{day}}",
-    "doing": "Dey move"
+    "doing": "Dey move",
+    "calendar": "If you put am for your calendar, add am again for di new time."
   },
   "slots": {
     "day": "Day",
@@ -248,7 +250,11 @@
       "CLINICIAN_NOT_WORKING": "Di doctor no dey see people for dat time again. Choose another time.",
       "VISIT_STARTED": "Dis visit don start, so yu no fit change am here. Talk to di desk.",
       "STILL_PROCESSING": "We still dey make yu booking. Check My visits small time before yu try again.",
-      "TURN_AFTER_CLOSING": "This session go finish before your turn reach. Choose another session."
+      "TURN_AFTER_CLOSING": "This session go finish before your turn reach. Choose another session.",
+      "SESSION_CLOSED": "Dis session don close. Choose another session.",
+      "INVITATION_CLOSED": "Dis invitation don close. Your place no change: come for your arrival time.",
+      "MISSED_VISITS_one": "After {{count}} visit wey you miss for {{days}} days, you fit book only up to {{hours}} hours before. Di desk fit book further for you.",
+      "MISSED_VISITS_other": "After {{count}} visits wey you miss for {{days}} days, you fit book only up to {{hours}} hours before. Di desk fit book further for you."
     },
     "staff": {
       "PATIENT_HAS_VISIT": "Dis patient don get visit for dat time: {{reference}}, {{at}}. Choose another time, or move dat visit first.",
@@ -263,7 +269,10 @@
       "HELD_FOR_BOOKED_PATIENT": "Doctor di wait for place {{place}}, weh never reach. Call dem, or call another person and talk why.",
       "PATIENTS_HERE_one": "{{count}} patient dey here. See am before you close the session.",
       "PATIENTS_HERE_other": "{{count}} patients dey here. See dem before you close the session.",
-      "SESSION_CLOSED": "Dis session don close. Give di patient place for di next one."
+      "SESSION_CLOSED": "Dis session don close. Give di patient place for di next one.",
+      "INVITATION_CLOSED": "Dat invitation don close.",
+      "MISSED_VISITS_one": "Dis patient miss {{count}} visit for {{days}} days.",
+      "MISSED_VISITS_other": "Dis patient miss {{count}} visits for {{days}} days."
     },
     "lost": "We no hear back, so e fit don work. Look weti dey show now before you try again."
   },
@@ -289,5 +298,22 @@
     "pay": "Pay {{amount}} with mobile money",
     "refused": "Yu no fit pay dis visit here now. Yu fit pay for hospital.",
     "notStarted": "We no fit start di payment. Try again, or pay for hospital."
-  }
+  },
+  "ticketClosed": "Dis session don close, so abeg no come for dis place. If you still want see doctor, take place for another session.",
+  "invite": {
+    "failed": "E no go through. Try again, or tell di desk when you reach."
+  },
+  "giveUp": {
+    "title": "Give up your place?",
+    "lede": "Your place go comot for di queue and your reminder go stop. You fit take another place any time",
+    "keep": "Keep my place",
+    "do": "Give up my place",
+    "doing": "We di do am",
+    "said": "You don give up your place, {{reference}}. You no need come.",
+    "saidLate": "You don give up your place, {{reference}}. E bi near your arrival time, so dem write say e late."
+  },
+  "queueUnit": "UNIT",
+  "directoryUnread": "We no fit read di hospital yi units and doctors.",
+  "notBookable": "{{doctor}} no di take booking for here. Choose another doctor, or see doctor for di queue.",
+  "gone": "Di doctor for dat link no di take booking for here again. Choose another doctor, or see doctor for di queue."
 }

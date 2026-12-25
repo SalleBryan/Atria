@@ -50,7 +50,7 @@ import {
   SENIORITY,
   usePatientData,
 } from "./data";
-import { nextPlaces, queueUnit, type Session, sessionWhen, useQueueSessions } from "./queueSessions";
+import { nextPlaces, queueUnits, type Session, sessionWhen, useQueueSessions } from "./queueSessions";
 
 interface Slot {
   startAt: string;
@@ -188,8 +188,8 @@ export function FindCare() {
   const [freshness, setFreshness] = useState(0);
 
   const data = state.status === "ready" ? state.data : undefined;
-  const queue = useMemo(() => queueUnit(data), [data]);
-  const { sessions: queueSessions, failed: queueFailed } = useQueueSessions(queue?.unit.clinicId);
+  const queue = useMemo(() => queueUnits(data), [data]);
+  const { sessions: queueSessions, failed: queueFailed } = useQueueSessions(queue);
 
   // Most clinicians first: the specialties, clinics and languages people are likeliest to want.
   const {
@@ -386,8 +386,14 @@ export function FindCare() {
   const clinic = clinicOf(selected);
   const languages = (selected?.languages ?? []).map((code) => LANGUAGE[code] ?? code.toUpperCase());
 
+  // A link can name a doctor who takes no bookings: one of the day's queue, or
+  // one who has left. It says so instead of quietly opening somebody else.
+  const linked = params.get("clinician");
+  const lostLink = linked && linked === selectedId && !data.bookable.some((c) => c.clinicianProfileId === linked) ? linked : null;
+  const lostDoctor = data.clinicians.find((c) => c.clinicianProfileId === lostLink);
+
   return (
-    <div className="find-care" data-step={step}>
+    <div className="find-care" data-step={lostLink ? "list" : step}>
       <section className="find-list glass" aria-labelledby="find-title">
         <header className="find-head">
           <h1 id="find-title">Find care</h1>
@@ -398,7 +404,7 @@ export function FindCare() {
         </header>
         {/* The general line (FR-BKG-09) comes first: it is where to start without knowing which specialist to
             see. A procedure is booked by staff (ADR 0025), so it is not offered here. */}
-        {queue && (
+        {queue.length > 0 && (
           <>
             <nav className="find-routes" aria-label="Other ways to be seen">
               <GeneralCare sessions={queueSessions} failed={queueFailed} />
@@ -406,6 +412,11 @@ export function FindCare() {
             <h2 className="find-or">Or choose a specialist</h2>
           </>
         )}
+        {data.incomplete ? (
+          <FailureNotice message={t("directoryUnread")} onRetry={() => void reload()} />
+        ) : lostLink ? (
+          <Notice tone="info">{lostDoctor ? t("notBookable", { doctor: clinicianName(lostDoctor) }) : t("gone")}</Notice>
+        ) : null}
         <SearchSuggest
           label="Search clinicians or specialties"
           placeholder="Search clinicians or specialties"

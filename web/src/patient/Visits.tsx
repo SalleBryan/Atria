@@ -25,8 +25,8 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { api } from "../api/client";
-import { refusalText } from "../components/refusals";
+import { api, ApiError } from "../api/client";
+import { failureText, lost, readBack } from "../components/refusals";
 import { Notice, RippleButton } from "../components/controls";
 import { FailureNotice } from "../components/FailureNotice";
 import { LoadingPane } from "../components/LoadingPane";
@@ -120,6 +120,7 @@ function hoursUntil(instant: string, now = Date.now()): number {
 }
 
 export function Visits() {
+  const { t } = useTranslation("visitPage");
   const { state, reload } = usePatientData();
   const contact = useContact();
   const { id } = useParams();
@@ -473,7 +474,7 @@ export function Visits() {
           onMoved={(moved) =>
             settle(
               selected.appointmentId,
-              `Moved to ${clock.day(moved.startAt)} at ${clock.time(moved.startAt)}. Your reference stays ${moved.reference}${contact.email ? ", and we have emailed you" : ""}.`,
+              `Moved to ${clock.day(moved.startAt)} at ${clock.time(moved.startAt)}. Your reference stays ${moved.reference}${contact.email ? ", and we have emailed you" : ""}. ${t("move.calendar")}`,
             )
           }
         />
@@ -502,7 +503,8 @@ function VisitDetail({
   onMoved: (moved: Appointment) => Promise<void>;
   onConfirmed: () => Promise<void>;
 }) {
-  const { state } = usePatientData();
+  const { t } = useTranslation("visitPage");
+  const { state, reload } = usePatientData();
   const contact = useContact();
   const [confirming, setConfirming] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -531,9 +533,11 @@ function VisitDetail({
     try {
       await api(`/appointments/${appointment.appointmentId}/confirm`, { method: "POST" });
       await onConfirmed();
-    } catch {
-      setFailed("That did not go through. Check your connection and try again.");
+    } catch (caught) {
+      setFailed(failureText(t, caught, t("failed"), "patient"));
       setConfirming(false);
+      // Refused, not lost on the way: the visit is no longer what is shown.
+      if (caught instanceof ApiError && caught.status === 409) void reload();
     }
   }
 
@@ -885,6 +889,7 @@ function CancelDialog({
 
   if (state.status !== "ready") return null;
   const { clinician, clinic, type } = join(state.data, appointment);
+  const ticket = Boolean(appointment.sessionId);
   const windowHours = (type?.cancellationWindowMinutes ?? 1440) / 60;
   const away = hoursUntil(appointment.startAt);
   // A time the hospital took away is never the patient's late cancellation (core/booking.cancellation).
@@ -893,6 +898,15 @@ function CancelDialog({
   const flagged = !disrupted && (preview ? preview.entitlement !== "FULL" : late);
   const minutes = Math.round((Date.parse(appointment.endAt) - Date.parse(appointment.startAt)) / 60000);
   const awayText = away >= 48 ? `${Math.round(away / 24)} days` : `${Math.max(1, Math.round(away))} hours`;
+
+  const cancelled = (outcome: string) =>
+    onCancelled(
+      ticket
+        ? t(outcome === "CANCELLED_LATE" ? "giveUp.saidLate" : "giveUp.said", { reference: appointment.reference })
+        : outcome === "CANCELLED_LATE"
+          ? `Visit ${appointment.reference} cancelled. It was inside ${windowHours} hours, so it is recorded as late.`
+          : `Visit ${appointment.reference} cancelled. The time is free for someone else, and your reminder is removed.`,
+    );
 
   async function cancel(event: FormEvent) {
     event.preventDefault();
@@ -903,15 +917,13 @@ function CancelDialog({
         method: "DELETE",
         json: reason ? { reason: reason === "Other" && other.trim() ? `Other: ${other.trim()}` : reason } : {},
       });
-      await onCancelled(
-        result.outcome === "CANCELLED_LATE"
-          ? `Visit ${appointment.reference} cancelled. It was inside ${windowHours} hours, so it is recorded as late.`
-          : `Visit ${appointment.reference} cancelled. The time is free for someone else, and your reminder is removed.`,
-      );
+      await cancelled(result.outcome);
     } catch (caught) {
-      setFailure(
-        refusalText(t, caught, "patient") ?? (caught instanceof Error ? caught.message : "The visit could not be cancelled. Try again."),
-      );
+      if (lost(caught) && (await readBack(appointment.appointmentId))?.state.endsWith("CANCELLED")) {
+        await cancelled(late ? "CANCELLED_LATE" : "CANCELLED_IN_WINDOW");
+        return;
+      }
+      setFailure(failureText(t, caught, t("cancel.failed"), "patient"));
       setBusy(false);
     }
   }
@@ -929,11 +941,13 @@ function CancelDialog({
         <span className="dialog-icon" aria-hidden="true">
           <Calendar size={22} />
         </span>
-        <h2 id="cancel-title">Cancel this visit?</h2>
+        <h2 id="cancel-title">{ticket ? t("giveUp.title") : "Cancel this visit?"}</h2>
         <p className="dialog-lede">
           {disrupted
             ? "The hospital could not keep this time. Cancelling closes the visit instead of choosing a new time"
-            : "The time goes back on the calendar straight away and your reminder is removed"}
+            : ticket
+              ? t("giveUp.lede")
+              : "The time goes back on the calendar straight away and your reminder is removed"}
           {contact.email ? ". A cancellation notice is emailed to you." : "."}
         </p>
         <div className="dialog-visit">
@@ -1016,11 +1030,11 @@ function CancelDialog({
           {failure && <Notice tone="error">{failure}</Notice>}
           <div className="dialog-actions">
             <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-              Keep appointment
+              {ticket ? t("giveUp.keep") : "Keep appointment"}
             </button>
             <button type="submit" className="danger-button" disabled={busy} aria-busy={busy || undefined}>
               {busy ? <LoadingIndicator size={20} label="Cancelling" /> : null}
-              {busy ? "Cancelling" : "Cancel visit"}
+              {busy ? (ticket ? t("giveUp.doing") : "Cancelling") : ticket ? t("giveUp.do") : "Cancel visit"}
             </button>
           </div>
         </form>

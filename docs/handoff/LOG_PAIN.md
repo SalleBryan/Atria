@@ -312,3 +312,11 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Erasure removes the call-back number on visits and the push subscriptions, and blanks the provider's reason on messages. New message rows expire after 365 days (the rows already there do not).
 - Alarms added: closing, the three sign-in triggers, payment, SMS provider reports. The closing job now ends in an error when a visit could not be closed. The payments table has point-in-time recovery. `tools/redrive.py` knows the delivery report queue and takes `--env`.
 - Coming next from the same check: messages and payments, the desk and queue, the patient pages, the rest of administration.
+
+## 2026-12-25 (messages and payments)
+- Branch `fix/messages-and-payments`, second batch from the check of every built feature.
+- Moves: `DISRUPTED` to `BOOKED` is a move and not a first booking; a procedure moved by staff asks for a yes again; a procedure is asked about by text where there is no email; a move inside the reminder time is one text.
+- Reminders: the email goes even when the SMS gateway is down; one that comes after the visit is held back; one that never went is listed as failed. `DISRUPTED` is no longer a state to remind in.
+- Retries: a message already sent is not sent again. The stream consumer now reports the sequence number, so one bad record no longer drags its batch along (not tried on AWS).
+- SMSPRO: a report that beats the sender is kept and applied.
+- Payments: an attempt that never reached a phone expires after three minutes. The payment card is translated. Nothing says any more that no money passes through Atria; the hospital makes refunds itself.

@@ -414,6 +414,16 @@ class TestSmsproReports:
         assert self.report(body, secret="guess")["statusCode"] == 403  # noqa: S106
         assert [r["deliveryState"] for r in rows(texted)] == [SENT]
 
+    def test_a_report_that_beat_the_sender_is_kept_for_it(self, on_mtn, gateway, monkeypatch):
+        """SMSPRO is not known to tell twice, so what it said first must not be lost."""
+        repository, _fakes = on_mtn
+        monkeypatch.setattr(status, "_messages", Messages(repository, clock=lambda: NOW))
+        early = {"event": "message.failed", "message_id": "sp-1", "error_code": "routing_error"}
+        assert self.report(early)["statusCode"] == 200
+        run("QUEUE_MOVED")
+        (row,) = rows(repository)
+        assert (row["deliveryState"], row["failureReason"]) == (FAILED, "routing_error")
+
     def test_a_report_about_an_unknown_message_is_accepted_and_dropped(self, texted):
         assert self.report({"event": "message.failed", "message_id": "x"})["statusCode"] == 200
 
@@ -421,6 +431,17 @@ class TestSmsproReports:
         signature = hmac.new(b"hook-for-tests", b"{", hashlib.sha256).hexdigest()
         event = {"body": "{", "headers": {"X-Signature": signature}}
         assert smspro_reports.handler(event, None)["statusCode"] == 400
+
+
+def test_a_name_with_an_accent_costs_one_text_and_not_three():
+    typed = (
+        "Atria: RDV confirme, H\u00f4pital de l\u2019Unit\u00e9, Dr Fran\u00e7ois. Ref APT-1."
+        + "a" * 60
+    )
+    sent = sms.plain_letters(typed)
+    assert (sms.segments(typed), sms.segments(sent)) == (2, 1)
+    # The accents the SMS alphabet has are kept as typed.
+    assert "Hopital de l'Unit\u00e9, Dr Francois" in sent
 
 
 def test_the_segment_the_wording_is_held_to_is_the_one_billed():

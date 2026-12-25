@@ -101,8 +101,12 @@ def jobs_due(record: dict[str, Any]) -> list[dict[str, Any]]:
     to_state = str(new.get("state") or "")
     from_state = old.get("state")
     # A move to another time. A second move lands in RESCHEDULED again, so the
-    # time, not the state, is what says it happened (FR-VIS-07).
-    moved = bool(old) and to_state == "RESCHEDULED" and old.get("startAt") != new.get("startAt")
+    # time, not the state, is what says it happened (FR-VIS-07). A visit whose
+    # doctor was away is booked again when it gets its new time, and its patient
+    # was told not to come: that is a move too, never a first booking.
+    moved = (
+        bool(old) and to_state == "RESCHEDULED" and old.get("startAt") != new.get("startAt")
+    ) or (from_state == "DISRUPTED" and to_state == "BOOKED")
     # A queue ticket's arrival window moved far enough to tell the patient: the
     # queue service writes a new window only past the tenant's threshold, so
     # any change of window here owes a text (FR-BKG-11).
@@ -170,7 +174,7 @@ def jobs_due(record: dict[str, Any]) -> list[dict[str, Any]]:
         # The reminder was set for the old time: take it down, then set it for
         # the new one. One message group per appointment keeps them in order.
         jobs.append({**base, "kind": reminders.CANCEL, "channel": "SMS"})
-        jobs.append({**base, "kind": reminders.SCHEDULE, "channel": "SMS"})
+        jobs.append({**base, "kind": reminders.SCHEDULE, "channel": "SMS", "moved": True})
         return jobs
     reminder_job = REMINDER_JOB_FOR_STATE.get(to_state)
     if reminder_job is not None:
@@ -209,7 +213,10 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 "could not put a change on the outbox",
                 extra={"eventID": record.get("eventID")},
             )
-            failures.append({"itemIdentifier": str(record.get("eventID"))})
+            # A stream is resumed from a sequence number. Any other name for the
+            # record has Lambda retry the whole batch (ADR 0014).
+            sequence = (record.get("dynamodb") or {}).get("SequenceNumber")
+            failures.append({"itemIdentifier": str(sequence)})
 
     logger.info("outbox dispatched", extra={"sent": sent, "failed": len(failures)})
     return {"batchItemFailures": failures}

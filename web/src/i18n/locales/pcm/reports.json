@@ -170,7 +170,7 @@
     }
   },
   "fees": {
-    "note": "Record of fee and refund for each visit wey close. No money dey pass through Atria.",
+    "note": "Record of fee and refund for each visit wey close. Di hospital dey give di refund by demsef.",
     "none": "No visit don close yet",
     "noneBody": "We dey write each visit fee here when e close.",
     "refunds": "Refund dem",

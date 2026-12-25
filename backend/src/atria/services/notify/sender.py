@@ -166,6 +166,24 @@ def invite_closed(appointment: dict[str, Any], now: dt.datetime) -> bool:
     return closes is not None and now >= closes
 
 
+def came_and_went(kind: str, appointment: Item, now: dt.datetime) -> bool:
+    """Whether the time a notice is about has passed, so that sending it can only confuse.
+
+    A reminder put back from the dead letter queue, or the hospital's
+    cancellation that the closing job records the day after, says "come" or "do
+    not come" about a time that is already gone.
+    """
+    if kind == notices.APPOINTMENT_REMINDER:
+        # A place in the queue can still be taken up until its window ends.
+        over = appointment.get("arrivalWindowEnd") or appointment.get("startAt")
+    elif kind in (notices.BOOKING_CANCELLATION, notices.BOOKING_DISRUPTED):
+        over = appointment.get("endAt") or appointment.get("startAt")
+    else:
+        return False
+    passed = parse_time(over)
+    return passed is not None and now >= passed
+
+
 def permanent(exc: Exception) -> bool:
     if isinstance(exc, smspro.SmsproError):
         return exc.permanent
@@ -257,14 +275,17 @@ def is_procedure(tenant_id: str, appointment: Item) -> bool:
     return (kind or {}).get("serviceLine") == "PROCEDURE"
 
 
-def must_reach(kind: str, appointment: Item) -> bool:
+def must_reach(tenant_id: str, kind: str, appointment: Item) -> bool:
     """Whether a patient without this notice may travel for nothing.
 
     One who cancelled or moved the visit themselves already knows, so they
-    are not sent a text the hospital pays for.
+    are not sent a text the hospital pays for. A visit staff placed is a
+    question: a patient who never hears it can never answer it.
     """
     if kind == notices.QUEUE_MOVED:
         return True
+    if kind == notices.BOOKING_CONFIRMATION:
+        return not appointment.get("sessionId") and is_procedure(tenant_id, appointment)
     if kind not in notices.SMS_WITHOUT_EMAIL:
         return False
     if kind == notices.BOOKING_CANCELLATION:
@@ -447,12 +468,35 @@ def send_notice(
                 reason=reason,
             )
             return "read"
-    elif pushed_first(job, message_id=message_id, queued_at=queued_at):
+    if already_went(job, message_id=message_id, queued_at=queued_at):
+        email_the_reminder(job, message_id=message_id, queued_at=queued_at)
+        return "already-sent"
+    if not job.get("pushedAt") and pushed_first(job, message_id=message_id, queued_at=queued_at):
         return "pushed"
     outcome = send_on_channel(job, message_id=message_id, queued_at=queued_at)
     if outcome in ("sent", "no-address", "refused", "over-budget") and pushes(job):
         push_notice(job)
     return outcome
+
+
+def row_of(
+    job: dict[str, Any], *, message_id: str | None, queued_at: dt.datetime | None
+) -> tuple[str | None, dt.datetime | None]:
+    """The log row a job writes to: its identity, and the time it is filed under.
+
+    A reminder carries the identity of the row written when it was scheduled,
+    so firing, skipping and failing all land on that same row.
+    """
+    log_id = job.get("messageLogId") or (f"ml-{message_id}" if message_id else None)
+    return log_id, parse_time(job.get("loggedAt")) or queued_at
+
+
+def already_went(
+    job: dict[str, Any], *, message_id: str | None, queued_at: dt.datetime | None
+) -> bool:
+    """A queue may deliver one job twice; the patient is told once (NFR-REL-03)."""
+    log_id, at = row_of(job, message_id=message_id, queued_at=queued_at)
+    return bool(log_id and at and messages().went(str(job["tenantId"]), str(log_id), at))
 
 
 def pushes(job: dict[str, Any]) -> bool:
@@ -502,17 +546,17 @@ def send_on_channel(
     appointment_id = str(job["appointmentId"])
     kind = str(job["kind"])
     channel = str(job.get("channel") or "EMAIL")
-    # A reminder carries the identity of the log row written when it was
-    # scheduled, so firing, skipping and failing all land on that same row.
-    log_id = job.get("messageLogId") or (f"ml-{message_id}" if message_id else None)
-    log_at = parse_time(job.get("loggedAt")) or queued_at
+    log_id, log_at = row_of(job, message_id=message_id, queued_at=queued_at)
     reminder_id = job.get("reminderId")
 
     data = booking()
     appointment = data.appointment(tenant_id, appointment_id)
     state = str(appointment.get("state") or "")
-    if not still_worth_sending(kind, state) or (
-        kind == notices.EARLY_CALL_INVITE and invite_closed(appointment, data.now())
+    late = came_and_went(kind, appointment, data.now())
+    if (
+        late
+        or not still_worth_sending(kind, state)
+        or (kind == notices.EARLY_CALL_INVITE and invite_closed(appointment, data.now()))
     ):
         # FR-REM-02: the record moved on, so nothing is sent and the skip is
         # logged. A reminder already has a row, which is closed as CANCELLED.
@@ -523,7 +567,7 @@ def send_on_channel(
         if job.get("messageLogId"):
             close_scheduled(
                 {"tenantId": tenant_id, "sentAt": job.get("loggedAt"), "messageLogId": log_id},
-                reason=f"the appointment is {state}",
+                reason="its time had already passed" if late else f"the appointment is {state}",
             )
         return "skipped"
 
@@ -531,7 +575,7 @@ def send_on_channel(
     person, recipient = recipient_for(profile, channel)
     notice = compose_for(tenant_id, appointment, person, kind, channel)
 
-    if recipient is None and channel == "EMAIL" and must_reach(kind, appointment):
+    if recipient is None and channel == "EMAIL" and must_reach(tenant_id, kind, appointment):
         # No email address, so the same news goes to their phone.
         return send_on_channel(
             {**job, "channel": "SMS"}, message_id=message_id, queued_at=queued_at
@@ -546,7 +590,7 @@ def send_on_channel(
             "no address for that channel",
             extra={"appointmentId": appointment_id, "channel": channel},
         )
-        if job.get("messageLogId") or must_reach(kind, appointment):
+        if job.get("messageLogId") or must_reach(tenant_id, kind, appointment):
             log = messages().scheduled(
                 tenant_id=tenant_id,
                 notice=notice,
@@ -595,6 +639,10 @@ def send_on_channel(
             )
             email_the_reminder(job, message_id=message_id, queued_at=queued_at)
             return "refused"
+        # The text is tried again, and its email does not wait for it: a gateway
+        # that is down all day must not cost the patient both. The email's own
+        # row keeps it from going twice.
+        email_the_reminder(job, message_id=message_id, queued_at=queued_at)
         raise
 
     messages().sent(log, provider_message_id=provider_id)
@@ -661,14 +709,16 @@ def schedule_reminder(job: dict[str, Any], *, queued_at: dt.datetime | None) -> 
     logged_at = queued_at or data.now()
     decided = reminders.plan(start, now=data.now(), zone=zone, lead=reminders.lead_for(tenant))
 
-    if decided.send_now and job.get("told"):
-        # A queue move on the day: the patient has just been given the new time.
+    kind = notices.BOOKING_RESCHEDULED if job.get("moved") else notices.BOOKING_CONFIRMATION
+    if decided.send_now and (job.get("told") or told_by_text(kind, tenant_id, appointment)):
+        # The patient has just been texted this very time: one text for one
+        # piece of news (ADR 0024).
         outcome = "told"
     elif decided.send_now:
         # FR-REM-06: too close for a reminder, so the confirmation goes by SMS
-        # now instead of a reminder later.
+        # now instead of a reminder later. A move says that it is one.
         outcome = send_notice(
-            {**job, "kind": notices.BOOKING_CONFIRMATION, "channel": "SMS"},
+            {**job, "kind": kind, "channel": "SMS"},
             message_id=f"now-{appointment_id}",
             queued_at=queued_at,
         )
@@ -696,6 +746,15 @@ def schedule_reminder(job: dict[str, Any], *, queued_at: dt.datetime | None) -> 
                 second=True,
             )
     return outcome
+
+
+def told_by_text(kind: str, tenant_id: str, appointment: Item) -> bool:
+    """Whether the notice of this change went as a text, for want of an email address."""
+    if not must_reach(tenant_id, kind, appointment):
+        return False
+    profile = booking().patient_profile(tenant_id, str(appointment["patientProfileId"]))
+    _person, address = recipient_for(profile, "EMAIL")
+    return address is None
 
 
 def send_later(name: str, when: dt.datetime, job: dict[str, Any]) -> None:

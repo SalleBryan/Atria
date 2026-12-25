@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 import { startPolling } from "../api/network";
 import { Notice, RippleButton } from "./controls";
 import { CheckMark, Phone } from "./icons";
@@ -16,13 +16,21 @@ interface AppointmentPayment {
   payerPhone?: string;
 }
 
-const money = (amount: number, currency: string | null) => `${new Intl.NumberFormat("en-GB").format(amount)} ${currency ?? "XAF"}`;
+const money = (amount: number, currency: string | null, lng: string) =>
+  `${new Intl.NumberFormat(lng.startsWith("fr") ? "fr-FR" : "en-GB").format(amount)} ${currency ?? "XAF"}`;
 const OPEN = ["INITIATING", "CREATED", "PENDING", "INITIATION_UNKNOWN"];
 /** The visit did not happen, so an unpaid fee is not asked for; what a late cancellation leaves is on the fee record. */
 const NOTHING_OWED = ["DISRUPTED", "NO_SHOW", "PATIENT_CANCELLED", "CLINIC_CANCELLED", "REQUESTED", "DECLINED"];
 const RETRY = ["FAILED", "EXPIRED", "INITIATION_REJECTED"];
 
+/** What the payer can do about a payment that did not start: the number, another way, or another try. */
+function whyNot(caught: unknown) {
+  const status = caught instanceof ApiError ? caught.status : 0;
+  return status === 400 ? "pay.numberHint" : status === 409 ? "pay.refused" : "pay.notStarted";
+}
+
 function usePayment(appointmentId: string, poll = false) {
+  const { t } = useTranslation("visitPage");
   const path = `/appointments/${encodeURIComponent(appointmentId)}/payment`;
   const [loaded, setLoaded] = useState<AppointmentPayment | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,7 +68,7 @@ function usePayment(appointmentId: string, poll = false) {
     try {
       setLoaded(await read());
     } catch {
-      setFailure("We could not check the payment. Try again in a few seconds.");
+      setFailure(t("fee.unread"));
     } finally {
       setBusy(false);
     }
@@ -76,7 +84,7 @@ function usePayment(appointmentId: string, poll = false) {
       const found = await read().catch(() => null);
       if (found) setLoaded(found);
       if (!found?.paid && !OPEN.includes(found?.status ?? "")) {
-        setFailure(caught instanceof Error && caught.message ? caught.message : "We could not start the payment.");
+        setFailure(t(whyNot(caught)));
       }
     } finally {
       setBusy(false);
@@ -96,45 +104,46 @@ function usePayment(appointmentId: string, poll = false) {
  * only while the visit is going ahead (`asks`).
  */
 export function PayFee({ appointmentId, service, asks }: { appointmentId: string; service?: string; asks: boolean }) {
+  const { t, i18n } = useTranslation("visitPage");
   const { payment, open, busy, failure, start } = usePayment(appointmentId, true);
   const [phone, setPhone] = useState("");
   const field = useId();
   if (!payment || payment.amount == null || payment.amount <= 0) return null;
   if (!payment.paid && !open && (!asks || payment.amount < 100)) return null;
-  const owed = money(payment.amount, payment.currency);
+  const owed = money(payment.amount, payment.currency, i18n.resolvedLanguage ?? i18n.language);
   const failed = !payment.paid && !open && RETRY.includes(payment.status);
   const sent = payment.status === "PENDING" || payment.status === "CREATED";
   const standing = payment.paid
-    ? { label: "Paid", tone: "confirmed" }
+    ? { label: t("pay.isPaid"), tone: "confirmed" }
     : open
-      ? { label: "Waiting", tone: "awaiting" }
+      ? { label: t("pay.isWaiting"), tone: "awaiting" }
       : failed
-        ? { label: "Did not go through", tone: "cancelled" }
-        : { label: "Not paid", tone: "neutral" };
+        ? { label: t("pay.isFailed"), tone: "cancelled" }
+        : { label: t("pay.isUnpaid"), tone: "neutral" };
 
   return (
     <section className="panel inner-card pay-card" aria-labelledby={`${field}-title`}>
       <div className="pay-head">
-        <h3 id={`${field}-title`}>Visit fee</h3>
+        <h3 id={`${field}-title`}>{t("pay.title")}</h3>
         <span className={`chip chip-${standing.tone}`}>{standing.label}</span>
       </div>
       <p className="pay-what">
-        <span>{service ?? "This visit"}</span>
+        <span>{service ?? t("pay.thisVisit")}</span>
         <strong>{owed}</strong>
       </p>
       {payment.paid ? (
         <p className="pay-fee-paid" role="status">
           <CheckMark size={15} />
-          Fee paid, {owed}.
+          {t("pay.paidLine", { amount: owed })}
         </p>
       ) : open ? (
         <p className="pay-fee-waiting" role="status">
-          <LoadingIndicator size={26} label="Waiting for the payment" />
+          <LoadingIndicator size={26} label={t("pay.waitingFor")} />
           <span>
             {sent
-              ? `Approve the payment on your phone.${payment.payerPhone ? ` We sent a prompt to ${payment.payerPhone}.` : ""}`
-              : "We are checking whether the payment prompt was sent."}{" "}
-            This updates here by itself.
+              ? `${t("pay.approve")}${payment.payerPhone ? ` ${t("pay.prompt", { phone: payment.payerPhone })}` : ""}`
+              : t("pay.unsure")}{" "}
+            {t("pay.updates")}
           </span>
         </p>
       ) : (
@@ -147,14 +156,14 @@ export function PayFee({ appointmentId, service, asks }: { appointmentId: string
         >
           {failed ? (
             <Notice tone="error" role="status">
-              The payment did not go through. You can try again, or pay at the hospital.
+              {t("pay.failed")}
             </Notice>
           ) : (
-            <p className="pay-fee-note">You can pay at the hospital on the day, or now with mobile money.</p>
+            <p className="pay-fee-note">{t("pay.ways")}</p>
           )}
           <div className="field">
             <label className="field-label" htmlFor={field}>
-              Mobile money number
+              {t("pay.number")}
             </label>
             <div className="input">
               <span className="input-icon" aria-hidden="true">
@@ -172,12 +181,12 @@ export function PayFee({ appointmentId, service, asks }: { appointmentId: string
               />
             </div>
             <p className="field-hint" id={`${field}-hint`}>
-              Enter a Cameroon mobile number, for example 6 70 00 00 00.
+              {t("pay.numberHint")}
             </p>
           </div>
           <RippleButton type="submit" className="tonal-button" disabled={busy || !phone.trim()} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label="Sending" /> : null}
-            {busy ? "Sending payment prompt" : `Pay ${owed} with mobile money`}
+            {busy ? <LoadingIndicator size={20} label={t("pay.sending")} /> : null}
+            {busy ? t("pay.sending") : t("pay.pay", { amount: owed })}
           </RippleButton>
           {failure && (
             <p className="field-error" role="alert">
@@ -192,11 +201,11 @@ export function PayFee({ appointmentId, service, asks }: { appointmentId: string
 
 /** The desk's side. An unpaid fee is owed only where the visit went ahead or still will. */
 export function FeePayment({ appointmentId, state }: { appointmentId: string; state: string }) {
-  const { t } = useTranslation("visitPage");
+  const { t, i18n } = useTranslation("visitPage");
   const { payment, open, busy, failure, check } = usePayment(appointmentId);
   if (!payment || payment.amount == null || payment.amount <= 0) return null;
   if (!payment.paid && !open && NOTHING_OWED.includes(state)) return null;
-  const owed = money(payment.amount, payment.currency);
+  const owed = money(payment.amount, payment.currency, i18n.resolvedLanguage ?? i18n.language);
   const said = payment.paid
     ? `${t("fee.paid", { amount: owed })}${payment.payerPhone ? ` (${payment.payerPhone})` : ""}`
     : open

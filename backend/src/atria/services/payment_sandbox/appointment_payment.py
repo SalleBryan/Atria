@@ -40,7 +40,13 @@ from atria.services.payment_sandbox.fapshi import (
     masked,
     mobile_number,
 )
-from atria.services.payment_sandbox.handler import _payment_key, _save, _status
+from atria.services.payment_sandbox.handler import (
+    _given_up,
+    _never_sent,
+    _payment_key,
+    _save,
+    _status,
+)
 
 PAID = "SUCCESSFUL"
 # An attempt still in these states may yet be paid: a new one would prompt twice.
@@ -187,7 +193,9 @@ def route(event: dict[str, Any], repo: Repository, principal: Principal) -> dict
         # Old hosted links can still be paid after failure until Fapshi expires them.
         if previous is not None:
             hosted_failed = previous["status"] == "FAILED" and not previous.get("directPay")
-            if hosted_failed or previous["status"] in ("CREATED", "PENDING", "INITIATION_UNKNOWN"):
+            asked = previous["status"] in ("CREATED", "PENDING", "INITIATION_UNKNOWN")
+            # One that never left is let go of; one that did, after all, is found.
+            if hosted_failed or asked or _never_sent(previous) or _given_up(previous):
                 previous = _status(repo, previous_key)
             if previous["status"] == PAID:
                 raise Conflict("this visit is already paid")

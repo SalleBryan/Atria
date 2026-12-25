@@ -23,6 +23,7 @@ from decimal import Decimal
 from typing import Any
 
 from atria.core import notices
+from atria.core.errors import Conflict
 from atria.data import keys
 from atria.data.people import new_id
 from atria.data.repository import Item, Repository
@@ -38,6 +39,9 @@ STATES = (SCHEDULED, SENT, FAILED, CANCELLED, DELIVERED)
 # What a provider can say after accepting a message.
 BOUNCE = "BOUNCE"
 COMPLAINT = "COMPLAINT"
+
+# A report that came before the message it is about was saved.
+EARLY_REPORT = "PROVIDER_REPORT"
 
 # How long a provider's identifier leads back to its row.
 POINTER_LIFE = dt.timedelta(days=30)
@@ -142,20 +146,13 @@ class Messages:
         )
 
     def sent(self, log: Item, *, provider_message_id: str) -> Item:
-        """The provider accepted it, and its identifier now leads back here."""
-        if provider_message_id:
-            self._repo.put(
-                keys.provider_message(provider_message_id),
-                {
-                    "type": "PROVIDER_MESSAGE",
-                    "tenantId": log["tenantId"],
-                    "sentAt": log["sentAt"],
-                    "messageLogId": log["messageLogId"],
-                    # A provider reports within days; the pointer is not kept longer.
-                    "expiresAt": int((self.now() + POINTER_LIFE).timestamp()),
-                },
-            )
-        return self._repo.update_existing(
+        """The provider accepted it, and its identifier now leads back here.
+
+        The row is SENT before the identifier leads to it, so a report never
+        finds a row that does not yet know it went. One that came before both
+        was kept by `reported_early`, and is applied now.
+        """
+        saved = self._repo.update_existing(
             self._key_of(log),
             set_values={
                 "deliveryState": SENT,
@@ -164,6 +161,62 @@ class Messages:
             },
             what="message log entry",
         )
+        if not provider_message_id:
+            return saved
+        key = keys.provider_message(provider_message_id)
+        early = self._repo.get(key, consistent=True)
+        self._repo.put(
+            key,
+            {
+                "type": "PROVIDER_MESSAGE",
+                "tenantId": log["tenantId"],
+                "sentAt": log["sentAt"],
+                "messageLogId": log["messageLogId"],
+                # A provider reports within days; the pointer is not kept longer.
+                "expiresAt": int((self.now() + POINTER_LIFE).timestamp()),
+            },
+        )
+        if early is not None and early.get("type") == EARLY_REPORT:
+            return (
+                self.reported(
+                    provider_message_id,
+                    delivered=bool(early.get("delivered")),
+                    reason=early.get("reason"),
+                )
+                or saved
+            )
+        return saved
+
+    def reported_early(
+        self, provider_message_id: str, *, delivered: bool, reason: str | None = None
+    ) -> Item | None:
+        """Keep a report that came before the message it is about was saved.
+
+        For a provider that tells once and is not known to tell again. Kept as
+        long as a pointer would be, so one about no message of ours goes away.
+        """
+        try:
+            return self._repo.put_new(
+                keys.provider_message(provider_message_id),
+                {
+                    "type": EARLY_REPORT,
+                    "delivered": delivered,
+                    "reason": reason,
+                    "expiresAt": int((self.now() + POINTER_LIFE).timestamp()),
+                },
+                what="provider report",
+            )
+        except Conflict:
+            # The message was saved in between, or this is the same report again.
+            return self.reported(provider_message_id, delivered=delivered, reason=reason)
+
+    def went(self, tenant_id: str, message_log_id: str, at: dt.datetime) -> bool:
+        """Whether this very message has already gone out, on an earlier attempt."""
+        stamp = at.strftime("%Y-%m-%dT%H:%M:%SZ")
+        row = self._repo.get(
+            keys.message_log(tenant_id, stamp[:10], stamp, message_log_id), consistent=True
+        )
+        return (row or {}).get("deliveryState") in (SENT, DELIVERED)
 
     def failed(self, log: Item, *, reason: str) -> Item:
         """The provider refused it, or could not be reached."""
@@ -214,7 +267,7 @@ class Messages:
         moves a row back to SENT or out of CANCELLED, and a complaint, which
         follows a delivery, keeps the row DELIVERED and says so beside it."""
         pointer = self._repo.get(keys.provider_message(provider_message_id))
-        if pointer is None:
+        if pointer is None or pointer.get("type") == EARLY_REPORT:
             return None
         key = self._key_of(pointer)
         row = self._repo.get(key)

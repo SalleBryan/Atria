@@ -397,9 +397,7 @@ def cancel(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         **appointment_view(cancelled),
         "outcome": decided.outcome,
         "entitlement": decided.entitlement,
-        "note": (
-            "The time is free again. The refund is a record only; nothing is paid through Atria."
-        ),
+        "note": "The time is free again. The refund is a record; the hospital makes it itself.",
     }
 
 

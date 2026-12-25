@@ -26,8 +26,9 @@ the same hour, and a patient with no email address was told of nothing.
 - **A refusal names its rule.** The client tells these apart from a time somebody
   else took, and never says "taken" when it was not.
 - **Nobody is told by an address they do not have.** A patient with no email is
-  texted when staff move the visit, the hospital cancels it, or it needs a new
-  time. Other notices to that patient are not sent as texts, for the reason in
+  texted when staff move the visit, the hospital cancels it, it needs a new
+  time, or staff placed a procedure that waits for their yes. A visit whose
+  doctor was away and that gets a new time counts as moved. Other notices to that patient are not sent as texts, for the reason in
   ADR 0024. The desk's screens say which it will be, and say so when neither is
   possible.
 - **Time marked unavailable by mistake can be given back** by whoever may mark

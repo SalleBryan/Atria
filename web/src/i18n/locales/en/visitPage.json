@@ -146,7 +146,7 @@
     "record": "Fee record",
     "noBand": "No fee band",
     "refund": "Refund",
-    "basis": "{{refund}} · {{outcome}}. A record only; nothing is paid through Atria.",
+    "basis": "{{refund}} · {{outcome}}. This is a record; the hospital makes any refund itself.",
     "FULL": "Full refund",
     "PARTIAL": "Partial refund",
     "NONE": "No refund",
@@ -265,5 +265,27 @@
     },
     "lost": "We did not hear back, so it may have gone through. Look at what is shown now before you try again."
   },
-  "ticketLate": "Come within {{count}} minutes of the end of your arrival time. After that you still keep your place, but those already here are seen first."
+  "ticketLate": "Come within {{count}} minutes of the end of your arrival time. After that you still keep your place, but those already here are seen first.",
+  "pay": {
+    "title": "Visit fee",
+    "thisVisit": "This visit",
+    "isPaid": "Paid",
+    "isWaiting": "Waiting",
+    "isFailed": "Did not go through",
+    "isUnpaid": "Not paid",
+    "paidLine": "Fee paid, {{amount}}.",
+    "waitingFor": "Waiting for the payment",
+    "approve": "Approve the payment on your phone.",
+    "prompt": "We sent a prompt to {{phone}}.",
+    "unsure": "We are checking whether the payment prompt was sent.",
+    "updates": "This updates here by itself.",
+    "failed": "The payment did not go through. You can try again, or pay at the hospital.",
+    "ways": "You can pay at the hospital on the day, or now with mobile money.",
+    "number": "Mobile money number",
+    "numberHint": "Enter a Cameroon mobile number, for example 6 70 00 00 00.",
+    "sending": "Sending payment prompt",
+    "pay": "Pay {{amount}} with mobile money",
+    "refused": "This visit cannot be paid here right now. You can pay at the hospital.",
+    "notStarted": "We could not start the payment. Try again, or pay at the hospital."
+  }
 }

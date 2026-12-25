@@ -61,7 +61,9 @@ class Repository:
             raise NotFound(f"no such {what}")
         return item
 
-    def query_partition(self, pk: str, *, sk_prefix: str | None = None) -> list[Item]:
+    def query_partition(
+        self, pk: str, *, sk_prefix: str | None = None, consistent: bool = False
+    ) -> list[Item]:
         """Every item in one partition, optionally narrowed by sort key prefix."""
         expression = "#pk = :pk"
         values: dict[str, Any] = {":pk": pk}
@@ -77,10 +79,13 @@ class Repository:
                 KeyConditionExpression=expression,
                 ExpressionAttributeNames=names,
                 ExpressionAttributeValues=values,
+                ConsistentRead=consistent,
             )
         )
 
-    def get_many(self, wanted: Sequence[Key]) -> dict[tuple[str, str], Item]:
+    def get_many(
+        self, wanted: Sequence[Key], *, consistent: bool = False
+    ) -> dict[tuple[str, str], Item]:
         """Read many items by key in as few calls as possible.
 
         Needed because a slot lock is one item per grid unit in its own
@@ -96,7 +101,9 @@ class Repository:
         for start in range(0, len(wanted), 100):
             pending: list[dict[str, str]] = [key.as_item() for key in wanted[start : start + 100]]
             while pending:
-                response = client.batch_get_item(RequestItems={self._table.name: {"Keys": pending}})
+                response = client.batch_get_item(
+                    RequestItems={self._table.name: {"Keys": pending, "ConsistentRead": consistent}}
+                )
                 for item in response.get("Responses", {}).get(self._table.name, []):
                     found[(str(item["pk"]), str(item["sk"]))] = dict(item)
                 # A throttled batch returns what it could not read, and the
@@ -309,7 +316,7 @@ class Repository:
         self,
         *,
         creates: Sequence[tuple[Key, Item]] = (),
-        updates: Sequence[tuple[Key, Item, tuple[str, Any] | None]] = (),
+        updates: Sequence[tuple[Key, Item, tuple[str, Any] | Item | None]] = (),
         deletes: Sequence[Key] = (),
         conflict: str,
     ) -> None:
@@ -320,7 +327,8 @@ class Repository:
         every lock it held, and any of those happening without the others
         would leave the time either double booked or lost.
 
-        Each update is (key, fields to set, an optional expected attribute).
+        Each update is (key, fields to set, an optional expected attribute, or
+        several as a mapping).
         The expectation is what makes a repeated request safe: the second
         cancellation finds the state it expected already gone and is refused
         with `conflict` rather than cancelling twice.
@@ -351,10 +359,11 @@ class Repository:
             assignments = ", ".join(f"#f{i} = :v{i}" for i in range(len(set_values)))
             condition = "attribute_exists(pk) AND attribute_exists(sk)"
             if expect is not None:
-                field, expected = expect
-                names["#expect"] = field
-                values[":expect"] = expected
-                condition += " AND #expect = :expect"
+                expected = expect if isinstance(expect, dict) else dict([expect])
+                for i, (field, value) in enumerate(expected.items()):
+                    names[f"#expect{i}"] = field
+                    values[f":expect{i}"] = value
+                    condition += f" AND #expect{i} = :expect{i}"
             items.append(
                 {
                     "Update": {

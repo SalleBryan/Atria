@@ -77,7 +77,7 @@
     "held_other": "Doctor dey wait, e remain {{count}} min",
     "heldEnding": "Di waiting dey finish",
     "heldFor": "Place {{place}}. Don book, but never come.",
-    "phone": "Phone dem before you call another person.",
+    "phone": "Call dem before you call another person.",
     "here": "Place {{place}}, dey here now. {{channel}}.",
     "expected": "Place {{place}}, we dey expect am {{from}} to {{to}}",
     "passes": "E go pass {{names}}, wey never come. We go call am next when e reach.",
@@ -89,7 +89,10 @@
     "finished": "Dis session",
     "finishedTitle": "We don call everybody",
     "finishedBody": "Person wey take place now go enter for front.",
-    "finishedClosed": "Dis session don close."
+    "finishedClosed": "Dis session don close.",
+    "heldNext": "Next free doctor di wait",
+    "phoneSoon": "Call dem now, before doctor free.",
+    "noPhone": "No number dey for record."
   },
   "mine": {
     "label": "Dey with you now"
@@ -154,7 +157,11 @@
     "urgentNamed": "Mark {{name}} urgent",
     "clear": "No urgent again",
     "clearNamed": "{{name}} no urgent again",
-    "finishNamed": "{{name}} don finish"
+    "finishNamed": "{{name}} don finish",
+    "invited": "Weti {{name}} talk about coming early",
+    "askedEarlier": "We ask dem make dem come early",
+    "coming": "Dem di come",
+    "notComing": "No fit"
   },
   "urgent": {
     "title": "Mark {{name}} urgent",
@@ -235,8 +242,15 @@
   },
   "close": {
     "title": "Close {{name}}?",
-    "lede": "Arrival time no go update again, and we go use di pace plan di next session dem. You no fit open am again.",
-    "go": "Close di session"
+    "lede": "We go use how fast e run for plan the next sessions. You no fit open am again.",
+    "go": "Close di session",
+    "looking": "We di look who still di wait.",
+    "unread": "We no fit see who still di wait. Anybody weh di wait go cancel and we go tell dem.",
+    "nobody": "Nobody di wait for this session.",
+    "waiting_one": "{{count}} patient still di wait. If you close, e place go cancel, e no lose anything, and we go tell am.",
+    "waiting_other": "{{count}} patients still di wait. If you close, their places go cancel, dem no lose anything, and we go tell dem.",
+    "here_one": "{{count}} patient dey here. See am before you close.",
+    "here_other": "{{count}} patients dey here. See dem before you close."
   },
   "publish": {
     "open": "Publish session",
@@ -269,7 +283,14 @@
     "free": "Dis visit na free.",
     "go": "Give place",
     "adding": "E dey add",
-    "nothing": "No place take."
+    "nothing": "No place take.",
+    "about": {
+      "WALK_IN": "We mark say dem dey here and doctor fit call dem.",
+      "PHONE": "Dem never reach, so desk need number for call dem back."
+    },
+    "phone": "Number for call back",
+    "phoneWrong": "Put the whole number.",
+    "lost": "We no hear back, so the place fit don dey. Close this and look for dem for the queue before you try again."
   },
   "said": {
     "called": "We don call di next patient.",
@@ -284,6 +305,24 @@
     "published_other": "Session don publish with {{count}} place.",
     "closed": "Session don close.",
     "sessionRules": "Rule dem for dis session don save.",
-    "unitRules": "Di unit rule dem don save."
+    "unitRules": "Di unit rule dem don save.",
+    "coming": "{{name}} di come early.",
+    "notComing": "{{name}} keep dem time.",
+    "addedHere": "{{name}} get place {{place}} and doctor fit call dem.",
+    "doctors": "We don save the number of doctors.",
+    "doctorsMoved_one": "Saved. {{count}} arrival time change.",
+    "doctorsMoved_other": "Saved. {{count}} arrival times change.",
+    "closedTold_one": "The session don close. We cancel {{count}} patient and tell dem.",
+    "closedTold_other": "The session don close. We cancel {{count}} patients and tell dem."
+  },
+  "doctors": {
+    "open_one": "{{count}} doctor. Change am",
+    "open_other": "{{count}} doctors. Change am",
+    "named_one": "{{count}} doctor, {{part}}, {{day}}. Change am",
+    "named_other": "{{count}} doctors, {{part}}, {{day}}. Change am",
+    "title": "How many doctors?",
+    "lede": "Places and arrival times di follow am. Anybody weh yi time change plenty go hear. Nobody go lose place.",
+    "none": "No doctor dey again? Close the session, so everybody weh di wait go hear.",
+    "go": "Save"
   }
 }

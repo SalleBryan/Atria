@@ -15,13 +15,12 @@ import { api, type Me } from "../api/client";
 import { messageFor } from "../auth/errors";
 import { type CountryCode, countryName, HOME_COUNTRY, isMobile, normalisePhone } from "../auth/phone";
 import { useSession } from "../auth/session";
-import { AuthLayout, PatientBrand } from "../components/AuthLayout";
+import { AuthLayout, PATIENT_FOOTER, PatientBrand } from "../components/AuthLayout";
 import { Button, Checkbox, Notice } from "../components/controls";
 import { BirthDateField, birthDate } from "../components/BirthDateField";
 import { LegalText, useLegal } from "../components/Legal";
 import { PhoneField } from "../components/PhoneField";
 import { SignOutMenu } from "../components/SignOutMenu";
-import { PATIENT_FOOTER } from "./PatientSignIn";
 
 type Errors = Partial<Record<"phone" | "born" | "terms", string>>;
 

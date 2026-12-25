@@ -10,10 +10,9 @@ import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 
 import { useSession } from "../auth/session";
-import { AuthLayout, PatientBrand } from "../components/AuthLayout";
+import { AuthLayout, PATIENT_FOOTER, PatientBrand } from "../components/AuthLayout";
 import { Notice } from "../components/controls";
 import { LoadingIndicator } from "../components/LoadingIndicator";
-import { PATIENT_FOOTER } from "./PatientSignIn";
 
 export function AuthCallback() {
   const { state } = useSession();

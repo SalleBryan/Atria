@@ -18,6 +18,8 @@ import {
   useState,
 } from "react";
 
+import { useTranslation } from "react-i18next";
+
 import { Alert, CheckMark, Eye, EyeOff, Info } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
 
@@ -30,6 +32,7 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export function Field({ label, icon: IconComponent, hint, error, revealable, type, className, ...input }: FieldProps) {
+  const { t } = useTranslation("common");
   const id = useId();
   const [revealed, setRevealed] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -67,7 +70,7 @@ export function Field({ label, icon: IconComponent, hint, error, revealable, typ
             type="button"
             className="input-reveal"
             onClick={() => setRevealed((shown) => !shown)}
-            aria-label={revealed ? "Hide password" : "Show password"}
+            aria-label={t(revealed ? "password.hide" : "password.show")}
             aria-pressed={revealed}
           >
             {/* Keyed, so the new icon turns in rather than swapping. */}

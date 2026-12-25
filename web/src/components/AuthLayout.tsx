@@ -14,6 +14,7 @@ import { type ComponentType, type CSSProperties, type ReactNode, useEffect, useS
 import { useLocation } from "react-router-dom";
 
 import { brandEnters, enterFrom, remember } from "../motion/memory";
+import { TENANT } from "../tenant";
 import { Bell, Calendar, CheckMark, Pulse, Shield } from "./icons";
 
 interface AuthLayoutProps {
@@ -79,6 +80,15 @@ export function AuthLayout({ product, brand, footer, children, paneWidth = 620, 
     </div>
   );
 }
+
+/** The foot of the brand pane on the patient's screens. */
+export const PATIENT_FOOTER = (
+  <>
+    {TENANT.name}.
+    <br />
+    Staff sign in at the staff console, not here.
+  </>
+);
 
 function Prop({ icon: IconComponent, title, text }: { icon: ComponentType<{ size?: number }>; title: string; text: string }) {
   return (

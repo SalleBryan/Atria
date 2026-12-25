@@ -350,7 +350,7 @@ def cancel(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     else:
         # A patient cannot declare that the clinic cancelled.
         cancelled_by = "PATIENT"
-        rules.require_not_started(appointment, now=data.now(), action="cancelled")
+    rules.require_not_started(appointment, now=data.now(), action="cancelled")
 
     appointment_type = data.appointment_type(
         principal.tenant_id, str(appointment["appointmentTypeId"])
@@ -447,6 +447,9 @@ def create(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         now=data.now(),
         start_at=request.start_at,
     )
+    if request.start_at <= data.now():
+        # A type that asks for no notice still cannot be booked for a time gone by.
+        raise Invalid("a visit can only be booked for a time still to come")
     rules.require_offered(appointment_type, clinic_id)
     # The intake answers (FR-BKG-15) are checked before any time is held.
     given_intake = body.get("intake")

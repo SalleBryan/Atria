@@ -119,6 +119,8 @@ def read(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[
             for a in _inside(data, principal.tenant_id, clinician_id, windows)
             if a.get("state") != "DISRUPTED"
         )
+        # Already in the building: these are told in person, not by a message.
+        counted["patientsHere"] = len(_here(data, principal.tenant_id, clinician_id, windows))
     return {
         **counted,
         "clinicianProfileId": clinician_id,
@@ -179,6 +181,55 @@ def _inside(
     ]
 
 
+HERE = ("ARRIVED", "IN_CONSULTATION")
+
+
+def _here(
+    data: Booking, tenant_id: str, clinician_id: str, windows: list[schedule.Window]
+) -> list[dict[str, Any]]:
+    """The clinician's patients in the building, whose doctor these windows take away.
+
+    One who has waited past their time counts too: they are still waiting.
+    """
+    now, zone = data.now(), data.zone(tenant_id)
+    today = now.astimezone(zone).date()
+    left = [w for w in windows if w.closes_at > now and w.opens_at.astimezone(zone).date() <= today]
+    if not left:
+        return []
+    until = max(w.closes_at for w in left)
+    since = rules.instant(now - dt.timedelta(days=1))
+    return [
+        a
+        for a in data.calendar(tenant_id, clinician_id, since=since, until=rules.instant(until))
+        if a.get("state") in HERE
+        and rules.parse_instant(a["startAt"], name="startAt").astimezone(zone).date() == today
+    ]
+
+
+def _require_not_off_already(
+    held: list[dict[str, Any]], days: list[dt.date], start: str | None, end: str | None
+) -> None:
+    """The same time is taken away once, or undoing it would have to be done twice."""
+
+    def covered(day: dt.date) -> bool:
+        return any(
+            item.get("exceptionDate") == day.isoformat()
+            and (
+                item.get("startTime") is None
+                or (
+                    start is not None
+                    and end is not None
+                    and str(item["startTime"]) <= start
+                    and str(item["endTime"]) >= end
+                )
+            )
+            for item in held
+        )
+
+    if all(covered(day) for day in days):
+        raise Conflict("that time is already taken off", detail={"rule": "ALREADY_OFF"})
+
+
 def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[str, Any]:
     body = requests.json_body(event)
     kind = str(body.get("kind") or "").upper()
@@ -199,6 +250,7 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
     windows = schedule.exception_windows(days, start, end, zone=zone)
 
     store = availability(data)
+    _require_not_off_already(store.exceptions(tenant_id, clinician_id), days, start, end)
     written = store.add_exceptions(
         tenant_id=tenant_id,
         clinician_id=clinician_id,
@@ -212,17 +264,20 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
     )
     group = str(written[0]["groupId"])
     affected = _inside(data, tenant_id, clinician_id, windows)
+    here = _here(data, tenant_id, clinician_id, windows)
 
-    if kind == "BLOCK" and affected:
+    if kind == "BLOCK" and (affected or here):
         # Give the time back: a block never lands on a visit silently.
         store.remove_group(tenant_id, clinician_id, group)
         raise Conflict(
             "that time holds visits; move or cancel them first so each patient is told",
-            detail={"references": [a.get("reference") for a in affected]},
+            detail={"references": [a.get("reference") for a in (*affected, *here)]},
         )
 
     disrupted: list[dict[str, Any]] = []
-    unchanged: list[dict[str, Any]] = []
+    # Somebody already in the building is named, so that nobody is left waiting
+    # for a clinician who has gone.
+    unchanged = [appointment_view(a) for a in here]
     for appointment in affected:
         if appointment.get("state") == "DISRUPTED":
             # Asked already, for time taken away earlier.

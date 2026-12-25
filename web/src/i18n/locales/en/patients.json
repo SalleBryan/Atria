@@ -88,7 +88,10 @@
     "someoneElse": "This is someone else sharing the number",
     "saveOnly": "Save only",
     "saveBook": "Save and book",
-    "save": "Save patient"
+    "save": "Save patient",
+    "alike_one": "A patient of this name was born the same day. If this is the same person, choose their record so their history stays together.",
+    "alike_other": "{{count}} patients of this name were born the same day. If this is one of them, choose their record so their history stays together.",
+    "another": "This is another person"
   },
   "record": {
     "title": "Patient record",
@@ -170,5 +173,6 @@
     "finishedBody": "Each has a patient number and can be booked now.",
     "failed_one": "{{count}} patient could not be registered",
     "failed_other": "{{count}} patients could not be registered"
-  }
+  },
+  "typeMore": "More patients match. Type more of the name, or the mobile number."
 }

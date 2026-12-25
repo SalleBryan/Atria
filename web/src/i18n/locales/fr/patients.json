@@ -88,7 +88,10 @@
     "someoneElse": "C'est une autre personne qui partage ce numéro",
     "saveOnly": "Enregistrer seulement",
     "saveBook": "Enregistrer et réserver",
-    "save": "Enregistrer le patient"
+    "save": "Enregistrer le patient",
+    "alike_one": "Un patient de ce nom est né le même jour. Si c'est la même personne, choisissez son dossier pour garder tout son historique ensemble.",
+    "alike_other": "{{count}} patients de ce nom sont nés le même jour. Si c'est l'un d'eux, choisissez son dossier pour garder tout son historique ensemble.",
+    "another": "C'est une autre personne"
   },
   "record": {
     "title": "Dossier du patient",
@@ -170,5 +173,6 @@
     "finishedBody": "Chacun a un numéro de patient et peut avoir une visite dès maintenant.",
     "failed_one": "{{count}} patient n'a pas pu être enregistré",
     "failed_other": "{{count}} patients n'ont pas pu être enregistrés"
-  }
+  },
+  "typeMore": "D'autres patients correspondent. Tapez plus de lettres du nom, ou le numéro de mobile."
 }

@@ -1077,7 +1077,9 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         hours: held.hours,
         unitHours,
         timeOff: held.timeOff,
-        ...(url.searchParams.get("from") ? { visitsInside: hoursShown === "visits" ? 2 : 0 } : {}),
+        ...(url.searchParams.get("from")
+          ? { visitsInside: hoursShown === "visits" ? 2 : 0, patientsHere: hoursShown === "visits" ? 1 : 0 }
+          : {}),
       });
     }
     if (method === "PUT" && avail[2] === "hours") {
@@ -1110,7 +1112,11 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         reason: request.reason,
       };
       held.timeOff.push(item);
-      return json(201, { ...item, disrupted: hoursShown === "visits" ? [{}, {}] : [], unchanged: [] }, 500);
+      return json(
+        201,
+        { ...item, disrupted: hoursShown === "visits" ? [{}, {}] : [], unchanged: hoursShown === "visits" ? [{}] : [] },
+        500,
+      );
     }
     if (method === "DELETE" && avail[2] === "time-off") {
       held.timeOff = held.timeOff.filter((t) => t.groupId !== avail[3]);
@@ -1501,7 +1507,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     }
     if (method === "POST" && oneSession[2] === "close") {
       const here = tickets.filter((t) => ["ARRIVED", "IN_CONSULTATION"].includes(String(t.state))).length;
-      if (here && new Date(Date.now() + OFFSET_MS).toISOString().slice(0, 16) < `${session.sessionDate}T${session.endTime}`) {
+      if (here) {
         return json(409, {
           code: "conflict",
           message: "there are patients here; see them before closing the session",
@@ -1991,7 +1997,13 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
           ? String(p.phoneE164).includes(digits.replace(/^\+/, ""))
           : /^[a-z]{1,4}-?\d{2,}$/i.test(q)
             ? String(p.patientNumber).replace("-", "").toLowerCase().startsWith(q.replace("-", "").toLowerCase())
-            : fold(`${p.familyName} ${p.givenName}`).startsWith(fold(q)) || fold(`${p.givenName} ${p.familyName}`).startsWith(fold(q)),
+            : fold(q)
+                .split(" ")
+                .every((word) =>
+                  fold(`${p.familyName} ${p.givenName}`)
+                    .split(" ")
+                    .some((part) => part.startsWith(word)),
+                ),
       );
     }
     if (sort === "name_asc") {
@@ -2003,7 +2015,11 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     } else {
       list.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
     }
-    return json(200, { q, sort, count: list.length, nextCursor: null, results: q ? list.slice(0, 50) : list }, 260);
+    return json(
+      200,
+      { q, sort, count: list.length, more: !!q && list.length > 20, nextCursor: null, results: q ? list.slice(0, 20) : list },
+      260,
+    );
   }
   if (method === "PATCH" && path === "/me") {
     const patch = body as {
@@ -2034,10 +2050,30 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (path === "/me/push") return json(200, method === "GET" ? { publicKey: null } : { subscribed: method === "POST" }, 200);
   if (method === "POST" && path === "/me/email") return json(200, {}, 300);
   if (method === "POST" && path === "/patients") {
-    const made = body as { givenName: string; familyName: string; phoneE164: string; dateOfBirth?: string; sameNumberConfirmed?: boolean };
+    const made = body as {
+      givenName: string;
+      familyName: string;
+      phoneE164: string;
+      dateOfBirth?: string;
+      sameNumberConfirmed?: boolean;
+      samePersonConfirmed?: boolean;
+    };
     const shared = register.filter((p) => p.phoneE164 === made.phoneE164);
     if (shared.length && !made.sameNumberConfirmed) {
-      return json(409, { code: "conflict", message: "a patient already has that number", detail: { patients: shared } });
+      return json(409, {
+        code: "conflict",
+        message: "a patient already has that number",
+        detail: { rule: "SAME_NUMBER", patients: shared },
+      });
+    }
+    const words = (p: { givenName: string; familyName: string }) => fold(`${p.givenName} ${p.familyName}`).split(" ").sort().join(" ");
+    const alike = register.filter((p) => !!made.dateOfBirth && p.dateOfBirth === made.dateOfBirth && words(p) === words(made));
+    if (alike.length && !made.samePersonConfirmed) {
+      return json(409, {
+        code: "conflict",
+        message: "a patient with that name was born the same day",
+        detail: { rule: "SAME_PERSON", patients: alike },
+      });
     }
     registerNext += 1;
     const entry = {

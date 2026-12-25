@@ -320,3 +320,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Retries: a message already sent is not sent again. The stream consumer now reports the sequence number, so one bad record no longer drags its batch along (not tried on AWS).
 - SMSPRO: a report that beats the sender is kept and applied.
 - Payments: an attempt that never reached a phone expires after three minutes. The payment card is translated. Nothing says any more that no money passes through Atria; the hospital makes refunds itself.
+
+## 2026-12-25 (desk, queue and register)
+- Branch `fix/desk-and-queue`, third batch from the check of every built feature; built on `fix/messages-and-payments`.
+- Tests wait up to five seconds for an element (`web/src/test/setup.ts`): one second failed the larger pages when the whole suite ran on a busy machine.
+- After the merge: run `tools/backfill_register.py` once (owner's yes first), then the patient pages and the remaining administration findings.

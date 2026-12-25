@@ -89,7 +89,10 @@
     "someoneElse": "Na another person wey dey share di number",
     "saveOnly": "Save only",
     "saveBook": "Save and book",
-    "save": "Save patient"
+    "save": "Save patient",
+    "alike_one": "One patient wey get dis name born di same day. If na di same person, choose dia record make everything stay together.",
+    "alike_other": "{{count}} patients wey get dis name born di same day. If na one of dem, choose dia record make everything stay together.",
+    "another": "Na another person"
   },
   "record": {
     "title": "Patient record",
@@ -171,5 +174,6 @@
     "finishedBody": "Each one get patient number and yu fit book dem now.",
     "failed_one": "{{count}} patient no fit register",
     "failed_other": "{{count}} patients no fit register"
-  }
+  },
+  "typeMore": "Plenty patients match. Type more of di name, or di mobile number."
 }

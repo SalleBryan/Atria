@@ -104,6 +104,8 @@ export function useRegisterSearch(
   { everyone = false, fresh = 0, sort = "date_desc" }: { everyone?: boolean; fresh?: number; sort?: string } = {},
 ) {
   const [results, setResults] = useState<RegisterEntry[] | null>(null);
+  /** More match than the API sends: typing more of the name brings the rest. */
+  const [more, setMore] = useState(false);
   /** The words the results answer, which trail what is being typed. */
   const [of, setOf] = useState("");
   const [busy, setBusy] = useState(false);
@@ -124,11 +126,12 @@ export function useRegisterSearch(
       () => {
         (listing
           ? apiAll<{ results: RegisterEntry[]; nextCursor?: string | null }>(`/patients?${sortParam}`, "results")
-          : api<{ results: RegisterEntry[] }>(`/patients?q=${encodeURIComponent(words)}&${sortParam}`)
+          : api<{ results: RegisterEntry[]; more?: boolean }>(`/patients?q=${encodeURIComponent(words)}&${sortParam}`)
         )
           .then((found) => {
             if (!live) return;
             setResults(found.results);
+            setMore("more" in found && !!found.more);
             setOf(words);
             setFailure(null);
           })
@@ -142,11 +145,9 @@ export function useRegisterSearch(
       window.clearTimeout(later);
     };
   }, [query, everyone, fresh, sort]);
-  return { results, of, busy, failure };
+  return { results, more, of, busy, failure };
 }
 
-/** The API answers a search with this many at most, so a full answer may have left some out. */
-const SEARCH_MAX = 20;
 const SORTS = ["date_desc", "date_asc", "name_asc", "name_desc"] as const;
 
 const removePatient = (id: string) => api<{ purgeAt: string }>(`/admin/patients/${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -164,7 +165,7 @@ export function Patients() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<(typeof SORTS)[number]>("date_desc");
   const [fresh, setFresh] = useState(0);
-  const { results, of, busy, failure } = useRegisterSearch(query, { everyone: true, fresh, sort });
+  const { results, more, of, busy, failure } = useRegisterSearch(query, { everyone: true, fresh, sort });
   const [show, setShow] = useState<"all" | "leaving">("all");
   const [open, setOpen] = useState<"add" | "import" | "delete" | "restore" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -328,7 +329,7 @@ export function Patients() {
                     <>
                       <p className="people-count" aria-live="polite">
                         {t("shown", { count: listed.length })}
-                        {of && results && results.length >= SEARCH_MAX && <span>{t("capped", { max: SEARCH_MAX })}</span>}
+                        {of && results && more && <span>{t("capped", { max: results.length })}</span>}
                       </p>
                       <SelectMenu
                         className="people-sort"
@@ -468,12 +469,15 @@ export function NewPatient({
   books = true,
   onClose,
   onDone,
+  onPick,
 }: {
   start?: string;
   /** False for a clinician who books no one: the record is saved, not booked. */
   books?: boolean;
   onClose: () => void;
   onDone: (made: RegisterEntry, book: boolean) => void;
+  /** Chooses a record already on file, where a patient is being chosen; elsewhere it opens. */
+  onPick?: (known: RegisterEntry) => void;
 }) {
   const { t } = useTranslation(["patients", "people"]);
   const guess = /\d/.test(start) ? { name: "", phone: start } : { name: start.trim(), phone: "" };
@@ -485,6 +489,9 @@ export function NewPatient({
   const born = birthDate(bornText);
   const [shared, setShared] = useState<RegisterEntry[] | null>(null);
   const [sameNumber, setSameNumber] = useState(false);
+  /** Of the same name and born the same day: most likely already here under another number. */
+  const [alike, setAlike] = useState<RegisterEntry[] | null>(null);
+  const [another, setAnother] = useState(false);
   const [busy, setBusy] = useState<"save" | "book" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const fields = useTouched<"given" | "family" | "phone" | "born">();
@@ -510,18 +517,48 @@ export function NewPatient({
           phoneE164: normalisePhone(phone, country),
           ...(born ? { dateOfBirth: born } : {}),
           ...(sameNumber ? { sameNumberConfirmed: true } : {}),
+          ...(another ? { samePersonConfirmed: true } : {}),
         },
       });
       onDone(made, book);
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
-        setShared(((caught.detail as { patients?: RegisterEntry[] } | undefined)?.patients ?? []) as RegisterEntry[]);
+        const detail = caught.detail as { rule?: string; patients?: RegisterEntry[] } | undefined;
+        (detail?.rule === "SAME_PERSON" ? setAlike : setShared)(detail?.patients ?? []);
       } else setFailure(t("people:nothingSaved", { reason: reasonOf(caught, t("people:unknown")) }));
       setBusy(null);
     }
   }
 
-  const waiting = Boolean(shared) && !sameNumber;
+  const waiting = (Boolean(shared) && !sameNumber) || (Boolean(alike) && !another);
+  // Another name or date is another question to the register.
+  const renamed = () => {
+    setAlike(null);
+    setAnother(false);
+  };
+  const known = (p: RegisterEntry) => {
+    const inside = (
+      <>
+        <Face text={initials(p.givenName, p.familyName)} />
+        <span className="person-text">
+          <b>{fullName(p)}</b>
+          <span>{[p.patientNumber ?? t("noNumber"), phoneShown(p.phoneE164)].filter(Boolean).join(" · ")}</span>
+        </span>
+        <span className="person-go" aria-hidden="true">
+          <ChevronRight size={18} />
+        </span>
+      </>
+    );
+    return onPick ? (
+      <RippleButton key={p.patientProfileId} className="person" onClick={() => onPick(p)}>
+        {inside}
+      </RippleButton>
+    ) : (
+      <Link key={p.patientProfileId} className="person" to={`/console/patients/${p.patientProfileId}`} onClick={onClose}>
+        {inside}
+      </Link>
+    );
+  };
   return (
     <Sheet
       title={t("add")}
@@ -564,7 +601,10 @@ export function NewPatient({
             value={given}
             maxLength={60}
             error={fields.said("given", wrong.given)}
-            onChange={(e) => setGiven(e.target.value)}
+            onChange={(e) => {
+              setGiven(e.target.value);
+              renamed();
+            }}
             {...fields.leaving("given")}
           />
           <Field
@@ -574,7 +614,10 @@ export function NewPatient({
             value={family}
             maxLength={60}
             error={fields.said("family", wrong.family)}
-            onChange={(e) => setFamily(e.target.value)}
+            onChange={(e) => {
+              setFamily(e.target.value);
+              renamed();
+            }}
             {...fields.leaving("family")}
           />
         </div>
@@ -594,25 +637,31 @@ export function NewPatient({
           />
         </div>
         <div className="people-field" {...fields.leaving("born")}>
-          <BirthDateField label={t("new.born")} value={bornText} onChange={setBornText} error={fields.said("born", wrong.born)} />
+          <BirthDateField
+            label={t("new.born")}
+            value={bornText}
+            onChange={(next) => {
+              setBornText(next);
+              renamed();
+            }}
+            error={fields.said("born", wrong.born)}
+          />
         </div>
         {shared && (
           <div className="people-shared">
             <Notice tone="info">{t("new.shared", { count: Math.max(1, shared.length) })}</Notice>
-            {shared.map((p) => (
-              <Link key={p.patientProfileId} className="person" to={`/console/patients/${p.patientProfileId}`} onClick={onClose}>
-                <Face text={initials(p.givenName, p.familyName)} />
-                <span className="person-text">
-                  <b>{fullName(p)}</b>
-                  <span>{p.patientNumber ?? t("noNumber")}</span>
-                </span>
-                <span className="person-go" aria-hidden="true">
-                  <ChevronRight size={18} />
-                </span>
-              </Link>
-            ))}
+            {shared.map(known)}
             <Checkbox checked={sameNumber} onChange={setSameNumber}>
               {t("new.someoneElse")}
+            </Checkbox>
+          </div>
+        )}
+        {alike && (
+          <div className="people-shared">
+            <Notice tone="info">{t("new.alike", { count: Math.max(1, alike.length) })}</Notice>
+            {alike.map(known)}
+            <Checkbox checked={another} onChange={setAnother}>
+              {t("new.another")}
             </Checkbox>
           </div>
         )}

@@ -160,7 +160,9 @@
     "invited": "Réponse de {{name}} pour venir plus tôt",
     "askedEarlier": "Invitation à venir plus tôt",
     "coming": "Vient",
-    "notComing": "Pas plus tôt"
+    "notComing": "Pas plus tôt",
+    "absent": "N'est pas venu",
+    "absentNamed": "{{name}} n'est pas venu"
   },
   "urgent": {
     "title": "Marquer {{name}} urgent",
@@ -312,7 +314,8 @@
     "doctorsMoved_one": "Enregistré. {{count}} heure d'arrivée a changé.",
     "doctorsMoved_other": "Enregistré. {{count}} heures d'arrivée ont changé.",
     "closedTold_one": "La session est fermée. {{count}} patient a été annulé et prévenu.",
-    "closedTold_other": "La session est fermée. {{count}} patients ont été annulés et prévenus."
+    "closedTold_other": "La session est fermée. {{count}} patients ont été annulés et prévenus.",
+    "absent": "L'absence de {{name}} est enregistrée."
   },
   "doctors": {
     "open_one": "{{count}} médecin. Modifier",

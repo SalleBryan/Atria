@@ -160,7 +160,9 @@
     "invited": "What {{name}} said about coming earlier",
     "askedEarlier": "Asked to come earlier",
     "coming": "Coming",
-    "notComing": "Not earlier"
+    "notComing": "Not earlier",
+    "absent": "Did not come",
+    "absentNamed": "{{name}} did not come"
   },
   "urgent": {
     "title": "Mark {{name}} urgent",
@@ -312,7 +314,8 @@
     "doctorsMoved_one": "Saved. {{count}} arrival time moved.",
     "doctorsMoved_other": "Saved. {{count}} arrival times moved.",
     "closedTold_one": "The session is closed. {{count}} patient was cancelled and told.",
-    "closedTold_other": "The session is closed. {{count}} patients were cancelled and told."
+    "closedTold_other": "The session is closed. {{count}} patients were cancelled and told.",
+    "absent": "{{name}} is recorded as not having come."
   },
   "doctors": {
     "open_one": "{{count}} doctor. Change",

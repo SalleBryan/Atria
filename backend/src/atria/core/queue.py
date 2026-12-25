@@ -136,17 +136,56 @@ def moved_enough(old: str | None, new: dt.datetime, *, threshold_minutes: int) -
     return abs((new - was).total_seconds()) >= threshold_minutes * 60
 
 
+def has_place(tickets: list[dict[str, object]], patient_profile_id: str) -> bool:
+    """Whether a patient still holds a place in a session: one each, never two."""
+    return any(
+        t.get("patientProfileId") == patient_profile_id and t.get("state") not in DONE
+        for t in tickets
+    )
+
+
+def _at(value: object) -> dt.datetime:
+    return dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+
+def doctor_hours(
+    *,
+    opens_at: dt.datetime,
+    ends_at: dt.datetime,
+    rostered: int,
+    changes: list[dict[str, object]],
+) -> float:
+    """The hours doctors really worked: each number of doctors for as long as it held."""
+    total, since = 0.0, opens_at
+    count = int(str(changes[0]["was"])) if changes else rostered
+    for change in changes:
+        until = min(max(_at(change["at"]), since), ends_at)
+        total += count * (until - since).total_seconds()
+        since, count = until, int(str(change["count"]))
+    total += count * max(0.0, (ends_at - since).total_seconds())
+    return total / 3600
+
+
 def actual_throughput(
     tickets: list[dict[str, object]],
     *,
     window: SessionWindow,
     rostered: int,
     closed_at: dt.datetime,
+    changes: list[dict[str, object]],
 ) -> float:
-    """What the session achieved per doctor per hour, written at close (FR-BKG-13)."""
-    seen = sum(1 for t in tickets if t.get("state") in ("COMPLETED", "AWAITING_FEEDBACK"))
-    hours = max(0.25, (min(closed_at, window.closes_at) - window.opens_at).total_seconds() / 3600)
-    return round(seen / (hours * max(1, rostered)), 2)
+    """What the session achieved per doctor per hour, written at close (FR-BKG-13).
+
+    A session that ran over is measured to its last patient, and one closed
+    early to when it closed. The next sessions are sized by this.
+    """
+    seen = [t for t in tickets if t.get("state") in ("COMPLETED", "AWAITING_FEEDBACK")]
+    last = max((_at(t["completedAt"]) for t in seen if t.get("completedAt")), default=None)
+    ends = min(closed_at, max(window.closes_at, last) if last else window.closes_at)
+    hours = doctor_hours(
+        opens_at=window.opens_at, ends_at=ends, rostered=max(1, rostered), changes=changes
+    )
+    return round(len(seen) / max(0.25, hours), 2)
 
 
 # ------------------------------------------------- who is called next (ADR 0022)

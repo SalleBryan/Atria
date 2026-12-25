@@ -40,7 +40,7 @@ import { groupOf, minutesLate } from "./deskView";
 import { runsQueue } from "./Queue";
 
 /** How often the day is read again while it is on screen: more than one person records on it. */
-const REFRESH_MS = 60_000;
+export const REFRESH_MS = 60_000;
 
 export type DayAction = "arrive" | "no-show" | "start" | "complete";
 const AFTER: Record<DayAction, string> = {

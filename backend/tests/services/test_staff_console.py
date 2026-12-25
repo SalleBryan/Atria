@@ -191,7 +191,7 @@ class TestMinimalRecord:
                 "POST",
                 "/patients",
                 context=staff_context(),
-                body={**NEW, "phoneE164": "+237677000003"},
+                body={**NEW, "givenName": "Serge", "phoneE164": "+237677000003"},
             )
         )
         assert second["patientNumber"] == "RHB-000002"
@@ -214,6 +214,56 @@ class TestMinimalRecord:
             body={**NEW, "phoneE164": "+237691000001", "sameNumberConfirmed": True},
         )
         assert confirmed["statusCode"] == 201
+
+    def test_the_same_person_under_another_number_is_shown_first(self, desk):
+        """Else their history is split over two records (2026-12-25)."""
+        first = body_of(
+            call(register_service.handler, "POST", "/patients", context=staff_context(), body=NEW)
+        )
+        # The names the other way round, as one hospital or another writes them.
+        same = {
+            **NEW,
+            "givenName": NEW["familyName"],
+            "familyName": NEW["givenName"],
+            "phoneE164": "+237677000009",
+        }
+
+        def made(**extra):
+            return call(
+                register_service.handler,
+                "POST",
+                "/patients",
+                context=staff_context(),
+                body={**same, **extra},
+            )
+
+        again = made()
+        assert again["statusCode"] == 409
+        detail = body_of(again)["detail"]
+        assert detail["rule"] == "SAME_PERSON"
+        assert [p["patientProfileId"] for p in detail["patients"]] == [first["patientProfileId"]]
+        assert made(dateOfBirth="1991-05-02")["statusCode"] == 201
+        assert made(phoneE164="+237677000008", samePersonConfirmed=True)["statusCode"] == 201
+
+    def test_any_of_their_names_finds_them(self, desk):
+        """The middle name is often the one the desk is told (2026-12-25)."""
+        body = {**NEW, "givenName": "Marie Claire", "familyName": "Tagne Fotso"}
+        made = body_of(
+            call(register_service.handler, "POST", "/patients", context=staff_context(), body=body)
+        )
+        for words in ("claire", "fotso", "fotso mar", "Claire Tagne"):
+            found = [r["patientProfileId"] for r in body_of(search(words))["results"]]
+            assert found == [made["patientProfileId"]], words
+        assert body_of(search("claire biya"))["results"] == []
+
+    def test_a_long_list_says_there_is_more(self, desk):
+        for n in range(21):
+            body = {**NEW, "familyName": "Talla", "phoneE164": f"+2376770010{n:02d}"}
+            body["dateOfBirth"] = f"1980-01-{n + 1:02d}"
+            call(register_service.handler, "POST", "/patients", context=staff_context(), body=body)
+        found = body_of(search("talla"))
+        assert (len(found["results"]), found["more"]) == (20, True)
+        assert body_of(search("ngo"))["more"] is False
 
     def test_a_number_must_be_a_mobile(self, desk):
         bad = call(

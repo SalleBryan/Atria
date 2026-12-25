@@ -35,6 +35,7 @@ import boto3
 from aws_lambda_powertools import Logger
 
 from atria.core import permissions
+from atria.core import staff as rules
 from atria.core.errors import Conflict, Forbidden, Invalid, NotFound
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
@@ -53,17 +54,21 @@ def cognito() -> Any:
     return boto3.client("cognito-idp")
 
 
-def username_of(person: dict[str, Any]) -> str | None:
+def username_of(
+    person: dict[str, Any], *, pool_id: str | None = None, client: Any = None
+) -> str | None:
     """The account's Cognito username, found by its subject.
 
     A Google sign-in's username is not its email, and a staff account's may
     be its mobile, so the subject is the one thing always known.
     """
-    if not USER_POOL_ID:
+    pool_id = pool_id or USER_POOL_ID
+    if not pool_id:
         return None
     sub = person.get("cognitoSub")
     if sub:
-        found = cognito().list_users(UserPoolId=USER_POOL_ID, Filter=f'sub = "{sub}"', Limit=1)
+        client = client or cognito()
+        found = client.list_users(UserPoolId=pool_id, Filter=f'sub = "{sub}"', Limit=1)
         users = found.get("Users") or []
         if users:
             return str(users[0]["Username"])
@@ -73,13 +78,14 @@ def username_of(person: dict[str, Any]) -> str | None:
     return str(alias) if alias else None
 
 
-def sign_in(person: dict[str, Any], *, enabled: bool | None = None, sign_out: bool = False) -> None:
+def sign_in(person: dict[str, Any], *, enabled: bool | None = None, sign_out: bool = False) -> bool:
     """Enable or disable the account's sign-in, and end its sessions. Best effort
-    after the record is written: a failure is logged, and the purge retries."""
+    after the record is written: a failure is logged, and the purge retries.
+    Whether it was done, so that a caller does not claim it when it was not."""
     try:
         username = username_of(person)
         if not username:
-            return
+            return False
         client = cognito()
         if enabled is False:
             client.admin_disable_user(UserPoolId=USER_POOL_ID, Username=username)
@@ -89,6 +95,8 @@ def sign_in(person: dict[str, Any], *, enabled: bool | None = None, sign_out: bo
             client.admin_user_global_sign_out(UserPoolId=USER_POOL_ID, Username=username)
     except Exception:
         logger.exception("could not change the sign-in", extra={"personId": person.get("personId")})
+        return False
+    return True
 
 
 def pending_view(pending: dict[str, Any]) -> dict[str, Any]:
@@ -196,6 +204,7 @@ def delete_staff(people: People, *, actor: Principal, staff_id: str, now: Any) -
         raise Invalid("an administrator cannot delete their own account")
     if membership.get("status") == "DELETION_PENDING":
         raise Conflict("this account is already deleted")
+    rules.require_another_administrator(people.memberships(actor.tenant_id), staff_id=staff_id)
     repo = people.repository
     pending = Deletions(repo).schedule(
         tenant_id=actor.tenant_id,

@@ -55,10 +55,21 @@ import { BatchStaffImport } from "./BatchStaffImport";
 import { ClinicianDetails } from "./ClinicianDetails";
 import { roleOf, useStaffData } from "./data";
 import { phoneShown } from "./Patients";
-import { Broken, Face, PeopleHead, PeopleSearch } from "./people";
+import { accountRefusal, Broken, Face, PeopleHead, PeopleSearch } from "./people";
 import { signInsOf } from "./peopleView";
 import { Snackbar } from "./Snackbar";
-import { ChangeRole, CreateStaff, IssuePasswords, PriorityAllowance, STAFF_ROLES, type StaffListed, Suspend } from "./StaffSheets";
+import {
+  ChangeRole,
+  CreateStaff,
+  IssuePasswords,
+  PriorityAllowance,
+  Reinstate,
+  ResetAuthenticator,
+  STAFF_ROLES,
+  type StaffListed,
+  Suspend,
+  VisitsAhead,
+} from "./StaffSheets";
 
 const STATUSES = ["awaiting", "active", "suspended", "deleted"] as const;
 type Status = (typeof STATUSES)[number];
@@ -90,7 +101,10 @@ const byCount = (counts: Record<string, number>, label: (id: string) => string):
 /** What is being done, and to whom. */
 type Doing =
   | { what: "create" | "import" | "deleteMany" | "restoreMany" }
-  | { what: "role" | "suspend" | "delete" | "restore" | "priority" | "details"; account: StaffListed }
+  | {
+      what: "role" | "suspend" | "reinstate" | "authenticator" | "delete" | "restore" | "priority" | "details";
+      account: StaffListed;
+    }
   | { what: "passwords"; accounts: StaffListed[] };
 
 export function StaffAccounts() {
@@ -283,8 +297,11 @@ export function StaffAccounts() {
       ),
       act("password", Key, () => setDoing({ what: "passwords", accounts: [account] }), notNow),
       ...(account.roles.includes("CLINICIAN") ? [act("details", Stethoscope, () => setDoing({ what: "details", account }))] : []),
+      act("authenticator", Shield, () => setDoing({ what: "authenticator", account }), notNow),
       act("role", Repeat, () => setDoing({ what: "role", account }), notNow),
-      act("suspend", Close, () => setDoing({ what: "suspend", account }), off ? t("why.already") : notNow, true),
+      account.status === "SUSPENDED"
+        ? act("reinstate", Undo, () => setDoing({ what: "reinstate", account }))
+        : act("suspend", Close, () => setDoing({ what: "suspend", account }), notNow, true),
       act("delete", Trash, () => setDoing({ what: "delete", account }), self ? t("why.self") : null, true),
     ];
   };
@@ -613,6 +630,10 @@ export function StaffAccounts() {
       )}
       {doing?.what === "role" && <ChangeRole account={doing.account} name={nameOf(doing.account)} onClose={close} onDone={done} />}
       {doing?.what === "suspend" && <Suspend account={doing.account} name={nameOf(doing.account)} onClose={close} onDone={done} />}
+      {doing?.what === "reinstate" && <Reinstate account={doing.account} name={nameOf(doing.account)} onClose={close} onDone={done} />}
+      {doing?.what === "authenticator" && (
+        <ResetAuthenticator account={doing.account} name={nameOf(doing.account)} onClose={close} onDone={done} />
+      )}
       {doing?.what === "priority" && (
         <PriorityAllowance account={doing.account} name={nameOf(doing.account)} onClose={close} onDone={done} />
       )}
@@ -631,7 +652,9 @@ export function StaffAccounts() {
         <DeleteAccountDialog
           title={t("deletion.title", { name: nameOf(doing.account) })}
           lede={t("deletion.lede")}
-          points={[t("deletion.roles"), t("deletion.restore"), t("deletion.erase")]}
+          points={[t("deletion.roles"), t("deletion.erase"), t("deletion.kept")]}
+          before={<VisitsAhead account={doing.account} />}
+          refusal={(caught) => accountRefusal(t, caught)}
           confirmLabel={t("deletion.do")}
           onClose={close}
           onConfirm={async () => {
@@ -644,7 +667,7 @@ export function StaffAccounts() {
         <DeleteAccountDialog
           title={t("deletion.titleMany", { count: selection.count })}
           lede={t("deletion.ledeMany")}
-          points={[t("deletion.roles"), t("deletion.restore"), t("deletion.erase")]}
+          points={[t("deletion.roles"), t("deletion.erase")]}
           confirmLabel={t("deletion.doMany", { count: selection.count })}
           onClose={close}
           onConfirm={() => many("DELETE", "deleted")}

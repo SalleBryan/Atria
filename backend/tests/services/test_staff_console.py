@@ -153,6 +153,25 @@ NEW = {
 }
 
 
+class TestAClinicianBrowsing:
+    """A clinician may look anybody up, but browses only their own patients (FR-PRV-06)."""
+
+    def listed(self, desk, booked: bool) -> list[str]:
+        _repo, clinician = desk
+        if booked:
+            book(clinician)
+        doctor = staff_context(personId="p-doc", roles="CLINICIAN", staffId=clinician)
+        result = call(register_service.handler, "GET", "/patients", context=doctor)
+        assert result["statusCode"] == 200, result
+        return [p["patientProfileId"] for p in body_of(result)["results"]]
+
+    def test_nobody_is_listed_until_they_are_booked(self, desk):
+        assert self.listed(desk, booked=False) == []
+
+    def test_a_patient_booked_with_them_is(self, desk):
+        assert self.listed(desk, booked=True) == [PATIENT]
+
+
 class TestMinimalRecord:
     def test_fr_bkg_07_the_desk_makes_a_record_with_a_number(self, desk, repository):
         repository.put(

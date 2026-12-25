@@ -81,5 +81,9 @@
     "progress": "{{current}} of {{total}}",
     "another": "Another file",
     "rows": "Rows in the file"
+  },
+  "refused": {
+    "OWN_ACCOUNT": "That is your own account. Another administrator can do it for you.",
+    "LAST_ADMINISTRATOR": "This is the only administrator who can sign in. Add another one, and have them sign in, first."
   }
 }

@@ -17,15 +17,14 @@
     "came_other": "{{attended}} of {{count}} patients came",
     "booked_one": "{{count}} visit booked",
     "booked_other": "{{count}} visits booked",
-    "sent_one": "{{count}} message sent",
-    "sent_other": "{{count}} messages sent",
-    "failed_one": "{{count}} failed",
-    "failed_other": "{{count}} failed",
-    "noneFailed": "none failed",
     "report": "Weekly report",
     "fresh": "Start with your first unit",
     "freshBody": "Then add its visit types, fees and doctors, and patients can book.",
-    "first": "Add a unit"
+    "first": "Add a unit",
+    "delivered_one": "{{share}} of {{count}} message delivered in 7 days",
+    "delivered_other": "{{share}} of {{count}} messages delivered in 7 days",
+    "staff_one": "{{count}} person can sign in to the console",
+    "staff_other": "{{count}} people can sign in to the console"
   },
   "units": {
     "loading": "Loading the units",
@@ -62,9 +61,9 @@
     "do": "See the week"
   },
   "messages": {
-    "title_one": "{{count}} message failed today",
-    "title_other": "{{count}} messages failed today",
-    "body": "The patients may not know about their visit. The desk can phone them.",
+    "title_one": "{{count}} coming visit with a failed message",
+    "title_other": "{{count}} coming visits with a failed message",
+    "body": "The patient may not know the latest about the visit. The desk can phone them.",
     "do": "See messages"
   },
   "setup": {
@@ -127,7 +126,13 @@
     "appointment_reschedule": "Moved a visit",
     "appointment_arrive": "Recorded an arrival",
     "patient_create": "Registered a patient",
-    "audit_export": "Exported the audit log"
+    "audit_export": "Exported the audit log",
+    "staff_reinstate": "Reinstated an account",
+    "staff_delete": "Deleted a staff account",
+    "staff_restore": "Restored a staff account",
+    "staff_reset_authenticator": "Reset an authenticator",
+    "patient_delete": "Deleted a patient account",
+    "patient_restore": "Restored a patient account"
   },
   "charts": {
     "loading": "Reading the figures",
@@ -204,5 +209,11 @@
     "newBody": "Once a unit is open, its day appears here: who is booked, who is here and how far it has got.",
     "noneUnit": "Visits booked in this unit appear here with their time and their doctor.",
     "noDoctors": "Add the unit's doctors in Staff accounts. Their hours and visits then appear here."
+  },
+  "left": {
+    "title": "{{name}} left with patients booked",
+    "body_one": "{{count}} visit is still booked with them, on {{day}}. Ask the unit to move or cancel it.",
+    "body_other": "{{count}} visits are still booked with them, the first on {{day}}. Ask the unit to move or cancel them.",
+    "do": "See their visits"
   }
 }

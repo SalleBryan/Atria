@@ -69,10 +69,13 @@ def test_sandbox_routes_and_permissions() -> None:
     sandbox_policy = next(policy for name, policy in policies.items() if "PaymentSandbox" in name)
     grants = sandbox_policy["Properties"]["PolicyDocument"]["Statement"]
     data_grants = [grant for grant in grants if "dynamodb:" in json.dumps(grant["Action"])]
-    assert len(data_grants) == 2
+    assert len(data_grants) == 3
+    # Staff who open or ask for a payment are on the audit log: added to, never changed.
+    [audit_grant] = [g for g in data_grants if "#AUDIT#" in json.dumps(g.get("Condition", {}))]
+    assert audit_grant["Action"] == "dynamodb:PutItem"
     data_grant = next(g for g in data_grants if g["Resource"] == {"Fn::GetAtt": [table_id, "Arn"]})
-    # The main table is read only: an appointment and its fee band, never written.
-    main_grant = next(g for g in data_grants if g is not data_grant)
+    # Apart from that the main table is read only: an appointment and its fee band.
+    main_grant = next(g for g in data_grants if g not in (data_grant, audit_grant))
     assert set(main_grant["Action"]) == {"dynamodb:GetItem", "dynamodb:Query"}
     # The main table is encrypted with its own key, so reading it needs decrypt, nothing more.
     kms_grants = [g for g in grants if "kms:" in json.dumps(g["Action"])]

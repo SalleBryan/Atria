@@ -81,7 +81,7 @@
     "active": "No account is active",
     "activeBody": "An account is active from its first sign-in.",
     "suspended": "Nobody is suspended",
-    "suspendedBody": "A suspended account cannot sign in and stays here.",
+    "suspendedBody": "A suspended account cannot sign in. It stays here until you reinstate it.",
     "deleted": "No account is being deleted",
     "deletedBody": "A deleted account waits here for 30 days and can be restored."
   },
@@ -93,18 +93,19 @@
     "details": "Edit clinician details",
     "role": "Change role",
     "suspend": "Suspend",
-    "delete": "Delete"
+    "delete": "Delete",
+    "reinstate": "Reinstate",
+    "authenticator": "Reset authenticator"
   },
   "why": {
     "suspended": "The account is suspended",
-    "already": "Already suspended",
     "self": "Not for your own account",
     "admin": "Not for an administrator"
   },
   "said": {
     "created": "Account created for {{name}}.",
     "role": "{{name}} becomes {{role}} at their next sign-in.",
-    "suspended": "{{name}} is suspended and signed out everywhere.",
+    "suspended": "{{name}} is suspended.",
     "allowance_one": "{{name}} has {{count}} priority place a month.",
     "allowance_other": "{{name}} has {{count}} priority places a month.",
     "noAllowance": "{{name}} has no priority places.",
@@ -119,20 +120,23 @@
     "restored_other": "{{count}} accounts restored. They can sign in again.",
     "restoredSome": "{{done}} restored, {{failed}} could not be.",
     "imported_one": "{{count}} staff account created.",
-    "imported_other": "{{count}} staff accounts created."
+    "imported_other": "{{count}} staff accounts created.",
+    "stillIn": "{{name}} is suspended, but could not be signed out. An open page may work for up to an hour.",
+    "reinstated": "{{name}} can sign in again.",
+    "authenticator": "{{name}} sets up a new authenticator at their next sign-in."
   },
   "deletion": {
     "title": "Delete {{name}}?",
     "titleMany_one": "Delete {{count}} account?",
     "titleMany_other": "Delete {{count}} accounts?",
-    "lede": "They are signed out everywhere and cannot sign in to the console.",
-    "ledeMany": "Each is signed out everywhere and cannot sign in to the console.",
+    "lede": "They can no longer sign in to the console. A page already open can work for up to an hour.",
+    "ledeMany": "None of them can sign in to the console any more. A page already open can work for up to an hour.",
     "roles": "Their roles stop at once, and a clinician leaves the directory.",
-    "restore": "It can be restored from this list for 30 days.",
     "erase": "After 30 days the sign-in and their details are erased.",
     "do": "Delete account",
     "doMany_one": "Delete {{count}} account",
-    "doMany_other": "Delete {{count}} accounts"
+    "doMany_other": "Delete {{count}} accounts",
+    "kept": "Their past visits and what the audit log recorded are kept."
   },
   "change": {
     "title": "Change {{name}}'s role",
@@ -143,7 +147,7 @@
   },
   "suspend": {
     "title": "Suspend {{name}}?",
-    "lede": "They are signed out now and cannot sign in again. Past bookings stay, and the account stays on this list.",
+    "lede": "They cannot sign in again until you reinstate them. A page they already have open can work for up to an hour.",
     "keep": "Keep the account",
     "busy": "Suspending"
   },
@@ -252,5 +256,24 @@
     "fr": "French",
     "en": "English",
     "pcm": "Pidgin"
+  },
+  "reinstate": {
+    "title": "Reinstate {{name}}?",
+    "lede": "The account comes back as it was, with the same role and unit. A clinician is shown to patients again.",
+    "keep": "Leave it suspended",
+    "busy": "Reinstating"
+  },
+  "authenticator": {
+    "title": "Reset {{name}}'s authenticator?",
+    "lede": "For a lost or changed phone. They are signed out, and set up a new authenticator at their next sign-in. Make sure it is really them who asks.",
+    "keep": "Leave it as it is",
+    "do": "Reset",
+    "busy": "Resetting"
+  },
+  "ahead": {
+    "checking": "Checking the visits booked with them",
+    "unknown": "The visits booked with them could not be checked. Look at their week before you go on.",
+    "count_one": "{{count}} visit is still booked with them, on {{day}}. It stands until the unit moves or cancels it, and your dashboard shows it until then.",
+    "count_other": "{{count}} visits are still booked with them, the first on {{day}}. They stand until the unit moves or cancels them, and your dashboard shows them until then."
   }
 }

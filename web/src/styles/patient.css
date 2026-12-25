@@ -1794,6 +1794,9 @@
   line-height: 1.6;
   color: var(--ink-700);
 }
+.delete-dialog > .notice + .delete-points {
+  margin-top: 14px;
+}
 
 /* ------------------------------------------------- connection banner (F16) */
 

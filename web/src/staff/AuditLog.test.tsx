@@ -69,7 +69,7 @@ const ENTRIES = [
 ];
 
 const WEEK = {
-  total: 2,
+  total: 7,
   flagged: 1,
   actors: [
     {
@@ -78,6 +78,7 @@ const WEEK = {
       actorRole: "CLINICIAN",
       cancellations: 2,
       reschedules: 0,
+      disrupted: 5,
       flagged: 1,
       changes: [
         {
@@ -93,6 +94,15 @@ const WEEK = {
           occurredAt: "2026-09-26T07:05:00Z",
           action: "appointment.cancel",
           appointmentId: "a-2",
+          reason: null,
+          flags: [],
+        },
+        {
+          auditEntryId: "au-4",
+          occurredAt: "2026-09-25T07:05:00Z",
+          action: "availability.time_off",
+          appointmentId: null,
+          patients: 5,
           reason: null,
           flags: [],
         },
@@ -177,6 +187,38 @@ describe("Audit log", () => {
     expect(screen.getByRole("heading", { name: /^Sun 27 Sep/ })).toBeInTheDocument();
   });
 
+  it("says what a role was and what it became (FR-ACC-18)", async () => {
+    respond();
+    instead = {
+      "/audit?": {
+        count: 1,
+        nextCursor: null,
+        actors: [],
+        actions: [],
+        entries: [
+          {
+            ...ENTRIES[0],
+            action: "staff.update_roles",
+            kind: "WRITE",
+            patientCount: 0,
+            changes: [
+              { field: "roles", before: ["RECEPTIONIST"], after: ["CLINIC_MANAGER"] },
+              { field: "queueHoldMinutes", before: 10, after: 15 },
+              { field: "openingHours", before: {}, after: { "0": {} } },
+              { field: "phoneE164", before: null, after: "+12025550199" },
+            ],
+          },
+        ],
+      },
+    };
+    renderLog();
+    expect(
+      await screen.findByText(
+        "Role: Receptionist, now Unit manager; Queue hold minutes: 10, now 15; Opening hours changed and 1 more, in the export",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("asks for a week by default, and today when chosen", async () => {
     const user = userEvent.setup();
     renderLog();
@@ -253,13 +295,16 @@ describe("Audit log", () => {
   it("lists a week's changes by person, with the reason, the flag and the visit", async () => {
     instead = { "/audit/changes": WEEK };
     renderLog(MANAGER, "/console/audit");
-    expect(await screen.findByRole("heading", { name: "2 visits moved or cancelled" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "7 visits changed by staff" })).toBeInTheDocument();
     const theirs = screen.getByRole("region", { name: "Jean-Paul Nkoulou" });
-    expect(within(theirs).getByText("Clinician, 2 cancelled")).toBeInTheDocument();
-    const [flagged, other] = within(theirs).getAllByRole("listitem");
+    expect(within(theirs).getByText("Clinician, 2 cancelled, 5 patients need a new time")).toBeInTheDocument();
+    const [flagged, other, away] = within(theirs).getAllByRole("listitem");
     expect(within(flagged!).getByText("Near their own visit")).toBeInTheDocument();
     expect(within(flagged!).getByRole("link", { name: "Open visit" })).toHaveAttribute("href", "/console/visits/a-1");
     expect(within(other!).getByText("No reason recorded")).toBeInTheDocument();
+    // Time off took five patients' times: no one visit to open.
+    expect(away).toHaveTextContent("5 patients need a new time");
+    expect(within(away!).queryByRole("link")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next week" })).toBeDisabled();
   });
 

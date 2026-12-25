@@ -396,3 +396,86 @@ class TestReadingTheLog:
         assert len(lines) == 4
         assert PATIENT in result["body"]
         assert written(audit_log)[0]["action"] == "audit.export"
+
+
+class TestWhatChanged:
+    """An entry says what a role or a setting was, and what it became (FR-ACC-18)."""
+
+    def test_an_entry_keeps_the_values_before_and_after(self, wired):
+        request = event(
+            "PATCH", "/admin/staff/{id}/roles", context=admin_context(), path={"id": "s-1"}
+        )
+        audit.begin()
+        audit.changed("roles", ["RECEPTIONIST"], ["CLINIC_MANAGER"])
+        audit.changed("status", "ACTIVE", "ACTIVE")
+        audit.after(request, {"statusCode": 200, "body": "{}"})
+        entry = written(audit.audit_log())[-1]
+        assert entry["changes"] == [
+            {"field": "roles", "before": ["RECEPTIONIST"], "after": ["CLINIC_MANAGER"]}
+        ]
+        shown = body_of(listing(admin_context()))["entries"][0]
+        assert shown["changes"] == entry["changes"]
+
+    def test_a_deleted_account_leaves_an_entry(self, wired):
+        audit.begin()
+        audit.after(
+            event("DELETE", "/admin/patients/{id}", context=admin_context(), path={"id": PATIENT}),
+            {"statusCode": 200, "body": "{}"},
+        )
+        entry = written(audit.audit_log())[-1]
+        assert (entry["action"], entry["subjectId"]) == ("patient.delete", PATIENT)
+
+    def test_a_patient_the_reply_does_not_name_is_recorded(self, wired):
+        audit.begin()
+        audit.about(PATIENT)
+        audit.after(
+            event("POST", "/sessions/{id}/invites", context=staff_context(), path={"id": "se-1"}),
+            {"statusCode": 200, "body": json.dumps({"invited": 1})},
+        )
+        assert written(audit.audit_log())[-1]["patientProfileIds"] == [PATIENT]
+
+    def test_the_message_log_names_its_patients_through_their_visits(self, wired):
+        found = {"messages": [{"visit": {"patientProfileId": PATIENT}}, {"visit": None}]}
+        assert audit.patients_in(found) == [PATIENT]
+
+    def test_the_log_is_read_by_role(self, wired):
+        audit.begin()
+        audit.after(
+            event("PATCH", "/admin/settings", context=admin_context()),
+            {"statusCode": 200, "body": "{}"},
+        )
+        asked = body_of(listing(admin_context(), role="RECEPTIONIST"))
+        assert asked["entries"] == []
+        assert len(body_of(listing(admin_context(), role="TENANT_ADMIN"))["entries"]) == 1
+        assert listing(admin_context(), role="NOBODY")["statusCode"] == 400
+
+
+class TestTimeOffInTheWeeklyList:
+    """FR-STF-13: a visit that loses its time is a change staff made to it."""
+
+    def test_it_is_counted_by_the_visits_it_took(self, wired):
+        audit.begin()
+        audit.after(
+            event(
+                "POST",
+                "/clinicians/{id}/time-off",
+                context=manager_context(),
+                path={"id": "s-9"},
+                body={"reason": "Called to an emergency"},
+            ),
+            {
+                "statusCode": 201,
+                "body": json.dumps(
+                    {"disrupted": [{"appointmentId": "a-1", "patientProfileId": PATIENT}]}
+                ),
+            },
+        )
+        week = audit.audit_log().now().date().isoformat()
+        found = audit_service.handler(
+            event("GET", "/audit/changes", context=manager_context(), query={"week": week}), None
+        )
+        assert found["statusCode"] == 200, found
+        shown = body_of(found)
+        assert (shown["total"], shown["actors"][0]["disrupted"]) == (1, 1)
+        change = shown["actors"][0]["changes"][0]
+        assert (change["appointmentId"], change["patients"]) == (None, 1)

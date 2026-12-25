@@ -34,7 +34,7 @@
   "about": {
     "hospital": "Name, region, {{grid}} calendar steps",
     "messages": "Reminder {{lead}} before a visit",
-    "rules": "Missed visits, feedback, minors",
+    "rules": "Missed visits, feedback",
     "rulesOn_one": "Advance booking limited after {{count}} missed",
     "rulesOn_other": "Advance booking limited after {{count}} missed",
     "queue": "Holding, lateness, invitations",
@@ -93,7 +93,7 @@
     "budgetHelp": "Texts stop for the day once it is spent. Messages lists the unsent ones, so the desk can phone.",
     "senders": "Who messages come from",
     "smsName": "SMS sender name",
-    "smsNameHint": "3 to 11 letters and digits. Each network registers it separately.",
+    "smsNameHint": "3 to 11 letters and digits. Used only by a text service that allows names, once each network has registered it.",
     "emailName": "Email sender name"
   },
   "rules": {
@@ -109,11 +109,7 @@
     "feedbackHelp": "Asks patients how a visit went, after it.",
     "ratings": "Link ratings to fees",
     "ratingsHelp": "Whether a clinician's rating may change a fee.",
-    "ratingsNever": "Not allowed by the {{code}} region pack: a rating never changes a fee.",
-    "minors": "Minors",
-    "guardian": "Guardian consent",
-    "guardianHow": "Given at the desk, or by the guardian's own account.",
-    "minorsAge": "Under 18"
+    "ratingsNever": "Not allowed by the {{code}} region pack: a rating never changes a fee."
   },
   "queue": {
     "levels": "Defaults for every unit. A unit's manager can set its own, and the front desk can adjust one session for the day.",
@@ -266,10 +262,17 @@
     "removed": "{{name}} removed.",
     "removeTitle": "Delete {{name}}?",
     "removeBody": "Patients can no longer choose it. This cannot be undone.",
-    "removeFirst": "Close its sessions first. A unit with sessions is not deleted.",
     "removeDo": "Delete unit",
     "setup": "Set up a unit",
-    "setupBody": "See what a unit still needs before it can take bookings."
+    "setupBody": "See what a unit still needs before it can take bookings.",
+    "inUse": "This unit is still in use: {{what}}. Nothing was deleted.",
+    "holds": {
+      "staff": "staff work in it",
+      "types": "visit types are offered in it",
+      "visits": "visits are booked in it",
+      "sessions": "it has queue sessions"
+    },
+    "removeFirst": "Only an empty unit can be deleted: no staff, visit types, sessions or visits booked."
   },
   "unit": {
     "new": "Add a unit",

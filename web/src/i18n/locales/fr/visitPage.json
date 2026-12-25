@@ -146,7 +146,7 @@
     "record": "Tarif enregistré",
     "noBand": "Aucun tarif",
     "refund": "Remboursement",
-    "basis": "{{refund}} · {{outcome}}. Simple note ; rien n'est payé par Atria.",
+    "basis": "{{refund}} · {{outcome}}. C'est une note ; l'hôpital fait lui-même le remboursement.",
     "FULL": "Remboursement total",
     "PARTIAL": "Remboursement partiel",
     "NONE": "Aucun remboursement",
@@ -265,5 +265,27 @@
     },
     "lost": "Aucune réponse reçue : l'action a peut-être abouti. Regardez ce qui est affiché avant de réessayer."
   },
-  "ticketLate": "Venez au plus tard {{count}} minutes après la fin de votre heure d'arrivée. Au-delà, vous gardez votre place, mais les personnes déjà présentes passent avant."
+  "ticketLate": "Venez au plus tard {{count}} minutes après la fin de votre heure d'arrivée. Au-delà, vous gardez votre place, mais les personnes déjà présentes passent avant.",
+  "pay": {
+    "title": "Tarif de la visite",
+    "thisVisit": "Cette visite",
+    "isPaid": "Payé",
+    "isWaiting": "En attente",
+    "isFailed": "Paiement non abouti",
+    "isUnpaid": "Non payé",
+    "paidLine": "Tarif payé, {{amount}}.",
+    "waitingFor": "En attente du paiement",
+    "approve": "Validez le paiement sur votre téléphone.",
+    "prompt": "Nous avons envoyé une demande au {{phone}}.",
+    "unsure": "Nous vérifions si la demande de paiement est partie.",
+    "updates": "Cette page se met à jour toute seule.",
+    "failed": "Le paiement n'a pas abouti. Réessayez, ou payez à l'hôpital.",
+    "ways": "Vous pouvez payer à l'hôpital le jour même, ou maintenant par mobile money.",
+    "number": "Numéro mobile money",
+    "numberHint": "Entrez un numéro de mobile camerounais, par exemple 6 70 00 00 00.",
+    "sending": "Envoi de la demande de paiement",
+    "pay": "Payer {{amount}} par mobile money",
+    "refused": "Cette visite ne peut pas être payée ici pour le moment. Vous pouvez payer à l'hôpital.",
+    "notStarted": "Le paiement n'a pas pu démarrer. Réessayez, ou payez à l'hôpital."
+  }
 }

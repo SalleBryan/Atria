@@ -169,7 +169,7 @@
     }
   },
   "fees": {
-    "note": "A record of each closed visit's fee and refund. No money moves through Atria.",
+    "note": "A record of each closed visit's fee and refund. The hospital makes the refunds itself.",
     "none": "No visits closed yet",
     "noneBody": "Each visit's fee is recorded here when it closes.",
     "refunds": "Refunds",

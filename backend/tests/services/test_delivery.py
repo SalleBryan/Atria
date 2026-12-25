@@ -22,6 +22,7 @@ from test_notify import DOUALA, NOW, TENANT, job, put_appointment, seeded, wired
 
 from atria.data import keys
 from atria.data.booking import Booking
+from atria.data.catalogue import clinic_listing
 from atria.data.messages import DELIVERED, FAILED, SENT, Messages
 from atria.services.directory import clinicians as directory
 from atria.services.directory import messages as message_views
@@ -255,6 +256,49 @@ class TestUnitLog:
         assert states[0] == FAILED
         assert sorted(states) == sorted([FAILED, DELIVERED, SENT])
         assert found["counts"] == {FAILED: 1, DELIVERED: 1, SENT: 1}
+
+    def test_a_reminder_that_never_went_is_a_failure_to_phone_about(self, day, monkeypatch):
+        """Its row waits for ever, so nothing files it: the visit is what tells."""
+        due = {
+            "clinicDay": f"{DOUALA}#2026-03-04",
+            "reminderScheduledFor": "2026-03-03T08:00:00Z",
+            "reminderLoggedAt": "2026-03-01T09:00:00Z",
+            "reminderLogId": "ml-reminder-a-1",
+        }
+        day.update_existing(keys.appointment(TENANT, "a-1"), set_values=due, what="visit")
+        row = keys.message_log(TENANT, "2026-03-01", due["reminderLoggedAt"], "ml-reminder-a-1")
+        waiting = next(r for r in logged(day).values() if r["appointmentId"] == "a-1")
+        day.put(
+            row,
+            {
+                **{k: v for k, v in waiting.items() if k not in ("pk", "sk", "messageDay")},
+                "messageLogId": "ml-reminder-a-1",
+                "kind": "APPOINTMENT_REMINDER",
+                "channel": "SMS",
+                "deliveryState": "SCHEDULED",
+            },
+        )
+
+        def at(hour: int):
+            now = dt.datetime(2026, 3, 3, hour, tzinfo=dt.UTC)
+            monkeypatch.setattr(directory, "_booking", Booking(day, clock=lambda: now))
+            return body_of(self.read(day="2026-03-03"))["messages"]
+
+        assert at(9) == []
+        (missed,) = at(11)
+        assert (missed["deliveryState"], missed["failureReason"]) == (
+            FAILED,
+            "the reminder did not go out",
+        )
+        assert missed["person"]["phoneE164"] == "+237600000001"
+        # The administrator's list and figures read every unit in the directory.
+        unit = keys.clinic(TENANT, DOUALA)
+        day.put(unit, {**day.get(unit), **clinic_listing(TENANT, DOUALA, "Douala")})
+        assert len(body_of(get("/messages", ADMIN, query={"day": "2026-03-03"}))["messages"]) == 1
+        figures = body_of(get("/messages/delivery", ADMIN, query={"days": "3"}))
+        assert figures["unreached"] == {"visits": 2, "day": "2026-03-03"}
+        day.update_existing(row, set_values={"deliveryState": SENT}, what="message")
+        assert at(11) == []
 
     def test_the_desk_sees_who_to_phone(self, day):
         first = body_of(self.read())["messages"][0]

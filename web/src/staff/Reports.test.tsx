@@ -144,7 +144,7 @@ describe("Reports", () => {
   it("shows the ledger as a record and claims no saving (FR-MSR-04, FR-MSR-07)", async () => {
     renderAt(MANAGER, "?show=fees");
     expect(await screen.findByText("Partial refund")).toBeInTheDocument();
-    expect(screen.getByText(/No money moves through Atria/)).toBeInTheDocument();
+    expect(screen.getByText(/The hospital makes the refunds itself/)).toBeInTheDocument();
     expect(document.body.textContent?.toLowerCase()).not.toMatch(/sav(ed|ing)/);
   });
 

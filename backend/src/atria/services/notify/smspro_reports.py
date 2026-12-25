@@ -4,7 +4,8 @@
 
 The one caller is SMSPRO, which signs the exact body with the shared secret.
 Only `message.delivered` and `message.failed` are final; the rest are answered
-and dropped. A report about a message Atria has no row for is ignored.
+and dropped. A report about a message Atria has no row for yet is kept for the
+sender to find.
 """
 
 from __future__ import annotations
@@ -51,13 +52,16 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             raise Invalid("the report must be a JSON object")
         kind, message_id = report.get("event"), report.get("message_id")
         if kind in (DELIVERED, FAILED) and message_id:
-            row = messages().reported(
-                str(message_id),
-                delivered=kind == DELIVERED,
-                reason=None
+            said: dict[str, Any] = {
+                "delivered": kind == DELIVERED,
+                "reason": None
                 if kind == DELIVERED
                 else str(report.get("error_code") or "not delivered"),
-            )
+            }
+            row = messages().reported(str(message_id), **said)
+            if row is None:
+                # It can come before the sender has saved the message.
+                messages().reported_early(str(message_id), **said)
             logger.info("SMSPRO report", extra={"event": kind, "known": row is not None})
         return responses.ok({"received": True})
     except AtriaError as exc:

@@ -5,7 +5,9 @@
  * about the rules.
  */
 
-import { passwordRules, type Rule } from "../auth/passwordRules";
+import { useTranslation } from "react-i18next";
+
+import { MIN_LENGTH, passwordRules, type Rule } from "../auth/passwordRules";
 import { Field } from "./controls";
 import { CheckMark, Lock } from "./icons";
 
@@ -61,15 +63,16 @@ export function NewPassword({
 }
 
 export function RuleList({ rules }: { rules: readonly Rule[] }) {
+  const { t } = useTranslation("common");
   return (
-    <ul className="rules" aria-label="Password rules">
+    <ul className="rules" aria-label={t("password.rules.title")}>
       {rules.map((rule) => (
         <li key={rule.id} className={`rule${rule.met ? " rule-met" : ""}`}>
           <span className="rule-dot" aria-hidden="true">
             <CheckMark size={11} />
           </span>
-          {rule.label}
-          <span className="visually-hidden">{rule.met ? ", met" : ", not met yet"}</span>
+          {t(`password.rules.${rule.id}`, { count: MIN_LENGTH })}
+          <span className="visually-hidden">, {t(rule.met ? "password.rules.met" : "password.rules.unmet")}</span>
         </li>
       ))}
     </ul>

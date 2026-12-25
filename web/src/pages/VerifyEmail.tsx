@@ -1,157 +1,141 @@
 /**
- * "Desktop · Verify email" (FR-ACC-01): the six-digit code Cognito emails
- * after sign-up. Confirming it fires the post-confirmation trigger, which
- * writes the person and the patient profile.
+ * Confirming the email (FR-ACC-01): the six-digit code Cognito sends after
+ * sign-up. Confirming it fires the post-confirmation trigger, which writes the
+ * person and the patient profile.
  *
  * Straight after sign-up the patient is signed in as soon as the code is
- * accepted. Arriving from the sign-in screen with an unconfirmed account,
- * there is no sign-up session to continue, so they sign in again.
+ * accepted. Arriving from the sign-in page with an unconfirmed account, there
+ * is no sign-up session to continue, so they sign in again; their code may be
+ * days old, so a new one can be asked for at once.
  */
 
 import { autoSignIn, confirmSignUp, resendSignUpCode } from "aws-amplify/auth";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
+import { api } from "../api/client";
 import { configureFor } from "../auth/config";
 import { messageFor } from "../auth/errors";
 import { useSession } from "../auth/session";
-import { AuthLayout, StepsBrand } from "../components/AuthLayout";
 import { CodeInput, isComplete } from "../components/CodeInput";
 import { Notice } from "../components/controls";
-import { Info, Mail } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
+import { EntryPage, GoButton } from "../components/EntryPage";
+import { useTouched } from "../components/useTouched";
+import { useLanguage } from "../i18n/LanguageProvider";
+import { draft } from "./signUpDraft";
 
 const RESEND_AFTER = 60;
 
-function useCountdown(seconds: number) {
-  const [left, setLeft] = useState(seconds);
+function useCountdown(from: number) {
+  const [left, setLeft] = useState(from);
   useEffect(() => {
     if (left <= 0) return;
     const timer = window.setTimeout(() => setLeft(left - 1), 1000);
     return () => window.clearTimeout(timer);
   }, [left]);
-  return [left, () => setLeft(seconds)] as const;
+  return [left, () => setLeft(RESEND_AFTER)] as const;
 }
 
 export function VerifyEmail() {
+  const { t } = useTranslation("signUp");
+  const { language } = useLanguage();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { state } = useLocation();
   const { refresh } = useSession();
-  const email = (location.state as { email?: string } | null)?.email ?? "";
+  const { email = "", earlier = false } = (state ?? {}) as { email?: string; earlier?: boolean };
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "working" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<string | null>(null);
-  const [left, restart] = useCountdown(RESEND_AFTER);
+  const [sent, setSent] = useState(false);
+  const [left, restart] = useCountdown(earlier ? 0 : RESEND_AFTER);
+  const { form, refuse } = useTouched<"code">();
+  const sending = useRef(false);
 
   useEffect(() => configureFor("patient"), []);
 
   if (!email) return <Navigate to="/sign-in" replace />;
 
+  function fail(message: string) {
+    setError(message);
+    setPhase("idle");
+    setCode("");
+    refuse([]);
+  }
+
   async function verify(event: FormEvent) {
     event.preventDefault();
+    if (sending.current) return;
     setError(null);
-    setBusy(true);
+    setSent(false);
+    if (!isComplete(code)) {
+      setError(t("verify.incomplete"));
+      refuse([]);
+      return;
+    }
+    sending.current = true;
+    setPhase("working");
     try {
       const result = await confirmSignUp({ username: email, confirmationCode: code });
+      draft.clear();
+      setPhase("done");
+      navigator.vibrate?.(12);
       if (result.nextStep.signUpStep === "COMPLETE_AUTO_SIGN_IN") {
         await autoSignIn();
-        const state = await refresh("patient");
-        if (state.status === "signed-in") {
+        // Their texts and emails come in the language they signed up in.
+        await api("/me", { method: "PATCH", json: { preferredLanguage: language } }).catch(() => undefined);
+        const next = await refresh("patient");
+        if (next.status === "signed-in") {
           navigate("/home", { replace: true });
           return;
         }
       }
-      navigate("/sign-in", { replace: true, state: { notice: "Email confirmed. Sign in to continue." } });
+      navigate("/sign-in", { replace: true, state: { notice: t("verify.confirmed") } });
     } catch (caught) {
-      setError(messageFor(caught));
-      setCode("");
+      fail(messageFor(caught));
     } finally {
-      setBusy(false);
+      sending.current = false;
     }
   }
 
   async function resend() {
     setError(null);
-    setSent(null);
+    setSent(false);
     try {
       await resendSignUpCode({ username: email });
-      setSent("A new code is on its way. Only the latest code works.");
+      setSent(true);
       restart();
     } catch (caught) {
       setError(messageFor(caught));
     }
   }
 
-  const minutes = Math.floor(left / 60);
-  const seconds = String(left % 60).padStart(2, "0");
-
+  const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
   return (
-    <AuthLayout
-      product="PATIENT ACCOUNT"
-      brandKey="verify"
-      paneWidth={520}
-      boxWidth={560}
-      footer="Step 2 of 3"
-      brand={
-        <>
-          <StepsBrand
-            steps={[
-              { title: "Account created", text: "Name, contact details and password saved", state: "done" },
-              { title: "Confirm your email", text: "Proves the address can receive your booking receipts", state: "current" },
-              { title: "Book your first visit", text: "Browse clinicians and hold a slot", state: "upcoming" },
-            ]}
-          />
-          <div className="aside-card">
-            <p className="aside-title">Why we verify</p>
-            <p className="aside-text">
-              Your confirmation and cancellation receipts are the only written record of a booking. A wrong address means they go nowhere,
-              and the front desk cannot resend them for you.
-            </p>
-          </div>
-        </>
-      }
+    <EntryPage
+      title={t("verify.title")}
+      lede={<Trans t={t} i18nKey={earlier ? "verify.ledeEarlier" : "verify.lede"} values={{ email }} components={{ b: <strong /> }} />}
+      link={{ to: "/sign-in", text: t("signIn") }}
+      help={t("verify.help")}
     >
-      <span className="icon-tile" aria-hidden="true">
-        <Mail size={32} />
-      </span>
-      <h1 className="title title-large">Confirm your email address.</h1>
-      <p className="lede lede-large">
-        We sent a six-digit code to <strong>{email}</strong>. It expires in 24 hours.
-      </p>
-      <form onSubmit={verify} noValidate>
+      <form ref={form} className="people-form entry-form" onSubmit={verify} noValidate>
         {error && <Notice tone="error">{error}</Notice>}
-        {sent && <Notice tone="success">{sent}</Notice>}
-        <CodeInput value={code} onChange={setCode} label="Confirmation code" invalid={Boolean(error)} />
-        <div className="actions">
-          <button type="submit" className="action action-primary" disabled={!isComplete(code) || busy} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={22} label="Checking" /> : null}
-            {busy ? "Checking" : "Verify and continue"}
+        {sent && <Notice tone="success">{t("verify.sent")}</Notice>}
+        <CodeInput value={code} onChange={setCode} label={t("verify.code")} invalid={Boolean(error)} />
+        <div className="entry-aux">
+          <button type="button" className="entry-link" disabled={left > 0} onClick={() => void resend()}>
+            {left > 0 ? t("verify.resendIn", { time }) : t("verify.resend")}
           </button>
-          <button type="button" className="action" disabled={left > 0} onClick={() => void resend()}>
-            {left > 0 ? (
-              <>
-                Resend in {minutes}:{/* Keyed by the second, so each new second rolls in. */}
-                <span key={left} className="tick">
-                  {seconds}
-                </span>
-              </>
-            ) : (
-              "Resend code"
-            )}
-          </button>
-          <Link className="action" to="/create-account">
-            Change email
+          <Link className="entry-link" to="/create-account" state={{ step: 1, again: true }}>
+            {t("verify.change")}
           </Link>
         </div>
+        <div className="entry-dock">
+          <GoButton phase={phase} going={t("verify.going")} done={t("verify.done")}>
+            {t("verify.go")}
+          </GoButton>
+        </div>
       </form>
-      <div className="help">
-        <Info size={19} />
-        <p>
-          Codes sometimes land in <strong>spam or promotions</strong>. If nothing arrives after a minute, resend it, then check the address
-          is spelled correctly.
-        </p>
-      </div>
-    </AuthLayout>
+    </EntryPage>
   );
 }

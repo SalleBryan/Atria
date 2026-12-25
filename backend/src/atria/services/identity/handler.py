@@ -32,7 +32,7 @@ from typing import Any
 import boto3
 from atria_spec import region_packs
 
-from atria.core import permissions
+from atria.core import permissions, terms
 from atria.core.errors import AtriaError, Conflict, Invalid, NotFound
 from atria.core.principal import Principal
 from atria.data import keys, register
@@ -95,7 +95,6 @@ def me(principal: Principal) -> dict[str, Any]:
 
 NAME = re.compile(r"^[^\d@#<>]{1,60}$")
 E164 = re.compile(r"^\+[1-9]\d{7,14}$")
-TERMS_VERSION = "2026-09"
 
 
 def missing(person: dict[str, Any]) -> list[str]:
@@ -174,10 +173,10 @@ def edit(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
     if body.get("acceptTerms") is True and not person.get("termsAcceptedAt"):
         accepted = dt.datetime.now(tz=dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
         changes["termsAcceptedAt"] = accepted
-        changes["termsVersion"] = TERMS_VERSION
+        changes["termsVersion"] = terms.TERMS_VERSION
         repo.put(
-            keys.consent_record(principal.person_id, accepted, f"terms-{TERMS_VERSION}"),
-            {"kind": "TERMS", "version": TERMS_VERSION, "grantedAt": accepted},
+            keys.consent_record(principal.person_id, accepted, terms.consent_id()),
+            terms.consent(accepted),
         )
     if "preferredLanguage" in body:
         language = str(body["preferredLanguage"] or "")

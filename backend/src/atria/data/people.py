@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from atria.core import staff as rules
+from atria.core import terms
 from atria.core.errors import Conflict, Invalid, NotFound
 from atria.data import keys, register
 from atria.data.repository import Item, Repository
@@ -455,8 +456,16 @@ class People:
         )
         if date_of_birth:
             person["dateOfBirth"] = date_of_birth
+        consents: list[tuple[keys.Key, Item]] = []
         if terms_accepted_at:
             person["termsAcceptedAt"] = terms_accepted_at
+            person["termsVersion"] = terms.TERMS_VERSION
+            consents = [
+                (
+                    keys.consent_record(person_id, terms_accepted_at, terms.consent_id()),
+                    terms.consent(terms_accepted_at),
+                )
+            ]
         profile = patient_profile_item(
             patient_profile_id=profile_id, person_id=person_id, tenant_id=tenant_id
         )
@@ -468,6 +477,7 @@ class People:
             [
                 (keys.person(person_id), person),
                 (keys.patient_profile(tenant_id, profile_id), profile),
+                *consents,
                 *register.entries(
                     tenant_id=tenant_id,
                     patient_profile_id=profile_id,

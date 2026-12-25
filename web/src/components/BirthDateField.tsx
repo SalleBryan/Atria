@@ -108,7 +108,7 @@ export function BirthDateField({
           id={id}
           inputMode="numeric"
           autoComplete="bday"
-          placeholder="DD/MM/YYYY"
+          placeholder={t("calendar.typed")}
           value={value}
           aria-invalid={error ? true : undefined}
           aria-describedby={described}

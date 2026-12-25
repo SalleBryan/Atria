@@ -106,7 +106,77 @@
   color: var(--ink-650);
   background: var(--care-ground);
 }
+/* Asked to come earlier, and answering on the phone: what was asked, then the two answers. */
+.qd-card:has(> .qd-asked) {
+  flex-wrap: wrap;
+}
+.qd-card:has(> .qd-asked) > .qd-open {
+  flex: 1 1 0;
+}
+/* A strip of its own inside the card, as wide as the card's content and with the same room on every side. */
+.qd-acts.qd-asked {
+  flex: 1 1 calc(100% - 16px);
+  order: 1;
+  align-items: center;
+  margin: 0 0 16px 16px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 20px;
+  background: var(--care-ground);
+}
+.qd-asked > span:not(.ripple) {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+.qd-asked .desk-answer {
+  background: #fff;
+}
+.qd-call {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -8px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+}
+.qd-doctors {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: -8px -10px;
+  padding: 0 10px;
+  overflow: hidden;
+  font: inherit;
+  font-weight: 600;
+  color: var(--blue-700);
+  background: none;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
 @container (max-width: 640px) {
+  .qd-card:has(> .qd-asked) {
+    flex-wrap: nowrap;
+  }
+  .qd-card:has(> .qd-asked) > .qd-open {
+    flex: none;
+  }
+  .qd-acts.qd-asked {
+    flex: none;
+    flex-wrap: wrap;
+    order: 0;
+    margin: 0 18px 12px;
+    padding: 12px;
+  }
+  .qd-asked > span:not(.ripple) {
+    flex: 1 0 100%;
+    padding: 0 4px;
+  }
   .qd-card {
     flex-direction: column;
     align-items: stretch;

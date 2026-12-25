@@ -304,6 +304,14 @@ def require_not_started(appointment: dict[str, object], *, now: dt.datetime, act
         )
 
 
+def callback_number(body: dict[str, object]) -> str:
+    """The number a phone booking leaves, for a visit or a place in the queue (FR-STF-14)."""
+    given = (_text(body, "callbackPhone") or "").replace(" ", "")
+    if not CALLBACK.match(given):
+        raise Invalid("a phone booking needs the number to call back on, as +237...")
+    return given
+
+
 def validate(
     body: dict[str, object], *, by_patient: bool, own_patient_profile_id: str | None
 ) -> BookingRequest:
@@ -339,9 +347,7 @@ def validate(
                 detail={"allowed": list(STAFF_CHANNELS)},
             )
         if channel == "PHONE":
-            callback_phone = (_text(body, "callbackPhone") or "").replace(" ", "")
-            if not CALLBACK.match(callback_phone):
-                raise Invalid("a phone booking needs the number to call back on, as +237...")
+            callback_phone = callback_number(body)
         if channel == "REFERRAL":
             facility = _text(body, "referringFacility")
             if not facility:

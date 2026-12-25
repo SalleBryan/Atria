@@ -242,10 +242,12 @@ class TestWeeklyReport:
             repository.put(
                 key, {**repository.get(key), "reminderLogId": f"ml-{n}", "reminderLoggedAt": logged}
             )
-        CLOCK["now"] = dt.datetime(2026, 3, 5, 7, 0, tzinfo=dt.UTC)
+        # An arrival is recorded on the visit's own day (ADR 0028).
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 8, 0, tzinfo=dt.UTC)
         act(made[0]["appointmentId"], "arrive", staff_context())
         act(made[0]["appointmentId"], "start", doctor(clinician))
         act(made[0]["appointmentId"], "complete", doctor(clinician))
+        CLOCK["now"] = dt.datetime(2026, 3, 5, 7, 0, tzinfo=dt.UTC)
         act(made[1]["appointmentId"], "no-show", staff_context())
         cancel(made[2]["appointmentId"])
         return made

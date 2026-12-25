@@ -40,5 +40,18 @@ export function sortDay(visits: readonly Appointment[], now = Date.now()): DeskD
   return { all, due, here: inGroup("here"), check: inGroup("check"), next: due.find((v) => v.state !== "DISRUPTED") };
 }
 
+const CAME: readonly string[] = ["ARRIVED", "IN_CONSULTATION", "COMPLETED", "AWAITING_FEEDBACK"];
+const CALLED_OFF: readonly string[] = ["REQUESTED", "DECLINED", "PATIENT_CANCELLED", "CLINIC_CANCELLED"];
+
+/**
+ * The day in the four numbers the desk is promised (FR-STF-02): everyone whose
+ * visit stands, of them who came, who is waiting to be seen, and who never did.
+ */
+export function countDay(visits: readonly Appointment[]) {
+  const standing = visits.filter((v) => !CALLED_OFF.includes(v.state));
+  const of = (states: readonly string[]) => standing.filter((v) => states.includes(v.state)).length;
+  return { booked: standing.length, arrived: of(CAME), waiting: of(["ARRIVED"]), missed: of(["NO_SHOW"]) };
+}
+
 /** Whole minutes since the start, for someone still expected; 0 before it. */
 export const minutesLate = (visit: Appointment, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(visit.startAt)) / 60000));

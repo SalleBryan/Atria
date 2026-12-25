@@ -20,6 +20,8 @@ export interface Session {
   actualThroughputPerHour: string | null;
   capacity: number;
   issuedTickets: number;
+  /** Places held now: those given out, less those given back. */
+  taken: number;
   remaining: number;
   partOfDay: "MORNING" | "AFTERNOON" | "EVENING";
   status: "OPEN" | "RUNNING" | "CLOSED";
@@ -63,7 +65,8 @@ interface InviteOutlook {
 interface CallPreview {
   candidate: string | null;
   bypassed: { appointmentId: string; position: number; windowEnd: string | null }[];
-  hold: { appointmentId: string; position: number; until: string } | null;
+  /** `running` once a free doctor is being kept waiting; until then no minutes are counted. */
+  hold: { appointmentId: string; position: number; until: string; running: boolean } | null;
   expectedConsultMinutes: number;
   wouldBreachWindow: boolean;
 }
@@ -71,6 +74,8 @@ interface CallPreview {
 export interface LiveQueue extends Session {
   appointments: Ticket[];
   callPreview?: CallPreview;
+  /** The number to ring for the patient the doctor is held for. */
+  heldPhone?: string | null;
   /** The fee a walk-in will be asked for, from the unit's general consultation. */
   walkInFee?: DeskFee | null;
   policy?: QueuePolicy;
@@ -115,7 +120,7 @@ export type Next =
   /** Someone is here and a free doctor takes them now. `passes` are booked patients this goes ahead of. */
   | { kind: "call"; ticket: Ticket; passes: CallPreview["bypassed"]; minutes: number | null; breach: boolean }
   /** The doctor waits for a booked patient who has been passed over already. */
-  | { kind: "held"; appointmentId: string; position: number; until: string; canCall: boolean }
+  | { kind: "held"; appointmentId: string; position: number; until: string; running: boolean; canCall: boolean }
   /** Nobody is here; this is the first of those expected. */
   | { kind: "absent"; ticket: Ticket }
   | { kind: "finished" }

@@ -25,15 +25,17 @@ import { Bell, Calendar, Check, Phone, Search, Users } from "../components/icons
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { SelectMenu } from "../components/Pickers";
+import { staffFailure } from "../components/refusals";
 import { rank } from "../components/SearchSuggest";
 import { MATRIX } from "../generated/permissions";
 import { useTier } from "../layout/fit";
 import { clock, feeText, offeredAt } from "../patient/data";
 import { doctor, fullName, patientName, roleOf, useStaffData } from "./data";
-import { Broken, PeopleHead, PeopleSearch, reasonOf } from "./people";
+import { phoneShown } from "./Patients";
+import { Broken, PeopleHead, PeopleSearch } from "./people";
 import { QueueRulesDialog, useRuleWords } from "./QueueRules";
 import { QueueSessions } from "./QueueSessions";
-import { AskSheet, PublishSheet, WalkInSheet } from "./QueueSheets";
+import { AskSheet, DoctorsSheet, PublishSheet, WalkInSheet } from "./QueueSheets";
 import {
   type DeskFee,
   groupOf,
@@ -65,6 +67,7 @@ type Asking =
   | { kind: "walk-in" }
   | { kind: "publish" }
   | { kind: "session-rules" }
+  | { kind: "doctors" }
   | { kind: "unit-rules" };
 
 const can = (role: string, permission: keyof typeof MATRIX) => (MATRIX[permission] as Record<string, string>)[role] !== "none";
@@ -193,6 +196,7 @@ function Queue({ me, clinicId }: { me: Me; clinicId: string }) {
         <QueueSessions
           sessions={sessions}
           closes={publishes}
+          staffs={can(role, "session.disrupt")}
           onDone={done}
           onPublish={publishes ? publish.run : undefined}
           onRules={can(role, "queue.configure") ? () => setAsking({ kind: "unit-rules" }) : undefined}
@@ -269,6 +273,7 @@ function Live({
   search: ReactNode;
 }) {
   const { t } = useTranslation("queue");
+  const { t: tv } = useTranslation("visitPage");
   const role = roleOf(me);
   const wide = useTier() === "desktop";
   const navigate = useNavigate();
@@ -333,7 +338,9 @@ function Live({
       onDone(message);
     } catch (caught) {
       ask(null);
-      setFailure(reasonOf(caught, t("failed")));
+      setFailure(staffFailure(tv, caught, t("failed")));
+      // Refused or unanswered, the queue is not what this page thought: read it again.
+      setAgain((n) => n + 1);
     } finally {
       setBusy(null);
     }
@@ -363,10 +370,12 @@ function Live({
   const next = nextOf(queue);
   const mine = iAmDoctor ? places.with.filter((a) => a.clinicianProfileId === me.staffId) : [];
   const marksUrgent = can(role, "queue.mark_urgent");
+  const staffsIt = can(role, "session.disrupt") && session.status !== "CLOSED";
+  const answers = can(role, "queue.reply_invite") && session.status !== "CLOSED";
   const tunes = can(role, "queue.tune_session") && session.status !== "CLOSED" && !!queue.policy;
   const panels = (
     <>
-      <Progress queue={queue} />
+      <Progress queue={queue} onDoctors={staffsIt ? () => ask({ kind: "doctors" }) : undefined} />
       {tunes && <RulesNow queue={queue} onChange={() => ask({ kind: "session-rules" })} />}
     </>
   );
@@ -453,6 +462,16 @@ function Live({
                           : undefined
                       }
                       onFinish={closes && ticket.state === "IN_CONSULTATION" ? () => finish(ticket) : undefined}
+                      onInvited={
+                        answers && ticket.invite?.status === "open" && ["BOOKED", "CONFIRMED"].includes(ticket.state)
+                          ? (answer) =>
+                              void step(
+                                `/appointments/${ticket.appointmentId}/invite-reply`,
+                                t(answer === "YES" ? "said.coming" : "said.notComing", { name: named(ticket) }),
+                                { answer },
+                              )
+                          : undefined
+                      }
                     />
                   ))}
                 </ul>
@@ -599,6 +618,7 @@ function Live({
           onDone={onDone}
         />
       )}
+      {asking?.kind === "doctors" && <DoctorsSheet session={session} onClose={() => ask(null)} onDone={onDone} />}
       {asking?.kind === "walk-in" && (
         <WalkInSheet
           sessionId={sessionId}
@@ -652,12 +672,23 @@ function Now({
     const left = minutesLeft(next.until, now);
     return (
       <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
-        <p className="care-eyebrow">{(left > 0 ? t("now.held", { count: left }) : t("now.heldEnding")).toUpperCase()}</p>
+        <p className="care-eyebrow">
+          {(!next.running ? t("now.heldNext") : left > 0 ? t("now.held", { count: left }) : t("now.heldEnding")).toUpperCase()}
+        </p>
         <h2>{nameOf(next.appointmentId)}</h2>
         <p className="care-who">{t("now.heldFor", { place: next.position })}</p>
         <p className="care-reminder">
           <Phone size={17} />
-          {t("now.phone")}
+          <span>
+            {t(next.running ? "now.phone" : "now.phoneSoon")}{" "}
+            {queue.heldPhone ? (
+              <a className="qd-call" href={`tel:${queue.heldPhone}`}>
+                {phoneShown(queue.heldPhone)}
+              </a>
+            ) : (
+              t("now.noPhone")
+            )}
+          </span>
         </p>
         <div className="care-actions">
           {children}
@@ -736,6 +767,7 @@ function Place({
   onArrive,
   onUrgent,
   onFinish,
+  onInvited,
 }: {
   ticket: Ticket;
   name: string;
@@ -746,6 +778,8 @@ function Place({
   onArrive?: () => void;
   onUrgent?: () => void;
   onFinish?: () => void;
+  /** They were asked to come earlier, and told the desk rather than the page. */
+  onInvited?: (answer: "YES" | "NO") => void;
 }) {
   const { t } = useTranslation("queue");
   const group = groupOf(ticket);
@@ -783,6 +817,17 @@ function Place({
           ))}
         </span>
       </RippleButton>
+      {onInvited && (
+        <span className="qd-acts qd-asked" role="group" aria-label={t("act.invited", { name })}>
+          <span>{t("act.askedEarlier")}</span>
+          <RippleButton className="desk-answer qd-quiet" disabled={busy !== null} onClick={() => onInvited("YES")}>
+            {t("act.coming")}
+          </RippleButton>
+          <RippleButton className="desk-answer qd-quiet" disabled={busy !== null} onClick={() => onInvited("NO")}>
+            {t("act.notComing")}
+          </RippleButton>
+        </span>
+      )}
       {(onArrive || onUrgent || onFinish) && (
         <span className="qd-acts">
           {onUrgent && (
@@ -816,7 +861,7 @@ function Place({
 const PARTS = ["seen", "with", "here", "waiting"] as const;
 
 /** How far the session is, everyone in it one bar, and its pace beside the plan. */
-function Progress({ queue }: { queue: LiveQueue }) {
+function Progress({ queue, onDoctors }: { queue: LiveQueue; onDoctors?: () => void }) {
   const { t } = useTranslation("queue");
   const parts = progressOf(queue.appointments);
   return (
@@ -840,6 +885,11 @@ function Progress({ queue }: { queue: LiveQueue }) {
           ? t("progress.early", { plan: perHour(queue.plannedPerHour) })
           : t("progress.pace", { pace: perHour(queue.actualPerHour), plan: perHour(queue.plannedPerHour) })}
       </p>
+      {onDoctors && (
+        <RippleButton className="people-pill people-wide" onClick={onDoctors}>
+          {t("doctors.open", { count: queue.rosteredClinicianCount })}
+        </RippleButton>
+      )}
     </section>
   );
 }

@@ -246,13 +246,24 @@
       "PATIENT_HAS_VISIT": "You already have a visit at that time: {{reference}}, {{at}}. Choose another time, or move that visit first.",
       "CLINICIAN_NOT_WORKING": "The clinician is not seeing patients at that time any more. Choose another time.",
       "VISIT_STARTED": "This visit has already started, so it cannot be changed here. Speak to the desk.",
-      "STILL_PROCESSING": "Your booking is still being made. Look in My visits in a moment before you try again."
+      "STILL_PROCESSING": "Your booking is still being made. Look in My visits in a moment before you try again.",
+      "TURN_AFTER_CLOSING": "This session ends before your turn would come. Choose another session."
     },
     "staff": {
       "PATIENT_HAS_VISIT": "This patient already has a visit at that time: {{reference}}, {{at}}. Choose another time, or move that visit first.",
       "CLINICIAN_NOT_WORKING": "The clinician is not working at that time any more. Choose another time.",
       "VISIT_STARTED": "This visit has already started.",
-      "STILL_PROCESSING": "This booking is still being made. Look at the patient's visits in a moment before you try again."
-    }
-  }
+      "STILL_PROCESSING": "This booking is still being made. Look at the patient's visits in a moment before you try again.",
+      "TURN_AFTER_CLOSING": "This session ends before their turn would come. Choose another session.",
+      "NOT_TODAY": "This visit is on {{day}}, not today, so an arrival cannot be recorded.",
+      "CALLED_FROM_QUEUE": "A place in the queue is called from the Queue page.",
+      "CLINICIAN_AWAY": "That doctor is marked away now. Choose another doctor.",
+      "DOCTOR_HAS_PATIENT": "That doctor still has a patient ({{reference}}). Finish that visit first, or choose another doctor.",
+      "HELD_FOR_BOOKED_PATIENT": "The doctor is held for place {{place}}, who has not arrived. Phone them, or call someone else with a reason.",
+      "PATIENTS_HERE_one": "{{count}} patient is here. See them before closing the session.",
+      "PATIENTS_HERE_other": "{{count}} patients are here. See them before closing the session."
+    },
+    "lost": "We did not hear back, so it may have gone through. Look at what is shown now before you try again."
+  },
+  "ticketLate": "Come within {{count}} minutes of the end of your arrival time. After that you still keep your place, but those already here are seen first."
 }

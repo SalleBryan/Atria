@@ -26,6 +26,7 @@ import { FeeRecord } from "../components/FeeRecord";
 import { ArrowLeft, Bell, Calendar, Check, CheckMark, Clock, Close, Lock } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { MoveVisit, toldText } from "../components/MoveVisit";
+import { staffFailure } from "../components/refusals";
 import { FeePayment } from "../components/SandboxPayment";
 import { VisitHistory } from "../components/VisitHistory";
 import { useTier } from "../layout/fit";
@@ -53,7 +54,7 @@ import {
   useSchedule,
   useStaffData,
 } from "./data";
-import { sentence, staffState } from "./labels";
+import { staffState } from "./labels";
 import { Snackbar } from "./Snackbar";
 
 /** The states in which a visit still holds its time (the lifecycle's Scheduled). */
@@ -193,7 +194,8 @@ export function VisitPage() {
       navigator.vibrate?.(12);
       setFresh((n) => n + 1);
     } catch (caught) {
-      setFailed(caught instanceof Error ? sentence(caught.message) : t("failed"));
+      setFailed(staffFailure(t, caught, t("failed")));
+      setFresh((n) => n + 1);
     } finally {
       setActing(null);
     }
@@ -203,7 +205,8 @@ export function VisitPage() {
 
   const step = canArrive
     ? "arrive"
-    : state === "ARRIVED" && consults
+    : // A place in the queue is called from the queue, which names the doctor and keeps the order.
+      state === "ARRIVED" && consults && !appointment.sessionId
       ? "start"
       : state === "IN_CONSULTATION" && consults
         ? "complete"

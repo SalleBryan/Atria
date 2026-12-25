@@ -302,6 +302,8 @@ interface MockSession {
   actualThroughputPerHour: string | null;
   capacity: number;
   issuedTickets: number;
+  /** Places given back (cancelled, or never used). */
+  cancelledTickets?: number;
   status: string;
 }
 /**
@@ -309,6 +311,7 @@ interface MockSession {
  *     &queue=none     no session today         &queue=closed  none in the fortnight
  *     &queue=empty    nobody has a place yet   &queue=done    everyone has been seen
  *     &queue=absent   nobody is here           &queue=held    the doctor waits for place 4
+ *     &queue=heldsoon the next free doctor waits for place 4
  *     &queue=breach   a call runs past place 4's window
  *     &queue=broken   the queue cannot be read
  */
@@ -350,7 +353,8 @@ for (let d = queueShown === "none" ? 1 : 0; d < (queueShown === "closed" ? 0 : 7
 }
 const sessionView = (s: MockSession) => ({
   ...s,
-  remaining: Math.max(0, s.capacity - s.issuedTickets),
+  taken: s.issuedTickets - (s.cancelledTickets ?? 0),
+  remaining: Math.max(0, s.capacity - s.issuedTickets + (s.cancelledTickets ?? 0)),
   partOfDay: Number(s.startTime.slice(0, 2)) < 12 ? "MORNING" : "AFTERNOON",
 });
 
@@ -463,7 +467,11 @@ function mockNextCall(tickets: Record<string, unknown>[], nowMs: number, overrid
     const first = blocking.sort((a, b) => Number(a.position) - Number(b.position))[0]!;
     if (!first.holdStartedAt) first.holdStartedAt = new Date(nowMs).toISOString();
     const until = new Date(ticketTime(first, "holdStartedAt") + queuePolicy.holdMinutes * 60000).toISOString();
-    return { candidate: null, bypassed: [], hold: { appointmentId: first.appointmentId, position: first.position, until } };
+    return {
+      candidate: null,
+      bypassed: [],
+      hold: { appointmentId: first.appointmentId, position: first.position, until, running: queueShown !== "heldsoon" },
+    };
   }
   return { candidate, bypassed, hold: null };
 }
@@ -515,7 +523,7 @@ const todayQueue: Record<string, unknown>[] = [];
 for (const t of todayQueue) {
   if (queueShown === "done") t.state = "COMPLETED";
   if (queueShown === "absent" && t.state === "ARRIVED") t.state = "BOOKED";
-  if (queueShown === "held" && t.position === 4) t.bypassCount = 1;
+  if ((queueShown === "held" || queueShown === "heldsoon") && t.position === 4) t.bypassCount = 1;
   if (queueShown === "breach" && t.position === 4) t.arrivalWindowEnd = iso(new Date(Date.now() + 8 * 60000));
 }
 // Priority allowances by staff id (atria.services.identity.staff.set_priority).
@@ -1243,6 +1251,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         consultationMinutes: minutes,
         expectedStartAt: new Date(start).toISOString().replace(/\.\d{3}Z$/, "Z"),
         next: ahead === 0 && mine.state === "ARRIVED",
+        lateGraceMinutes: Number(policyView().lateGraceMinutes),
         invite: inviteView(mine, Date.now()),
       },
       300,
@@ -1360,6 +1369,14 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     if (!session) return json(404, { code: "not_found", message: "no such session" });
     const tickets = [...todayQueue, ...appointments].filter((a) => a.sessionId === session.sessionId);
     if (method === "GET" && !oneSession[2]) return json(200, sessionView(session), 200);
+    if (method === "PATCH" && !oneSession[2]) {
+      const was = session.rosteredClinicianCount;
+      session.rosteredClinicianCount = Number((body as { rosteredClinicianCount?: number } | null)?.rosteredClinicianCount ?? was);
+      session.capacity = Math.floor((session.capacity / was) * session.rosteredClinicianCount);
+      const now = Date.now();
+      const moved = tickets.filter((t) => waitingState(t) && ticketTime(t, "arrivalWindowStart") > now).length;
+      return json(200, { ...sessionView(session), moved }, 400);
+    }
     if (method === "GET" && oneSession[2] === "queue") {
       if (queueShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);
       const count = (states: string[]) => tickets.filter((t) => states.includes(String(t.state))).length;
@@ -1390,6 +1407,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
               wouldBreachWindow: decision.bypassed.some((b) => Date.now() + minutes * 60000 > ticketTime(b, "arrivalWindowEnd")),
             };
           })(),
+          heldPhone: mockNextCall(tickets, Date.now(), false).hold ? "+237691000004" : null,
           policy: policyView(),
           invites: (() => {
             const policy = policyView();
@@ -1414,7 +1432,10 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       );
     }
     if (method === "POST" && oneSession[2] === "tickets") {
-      const request = (body ?? {}) as { patientProfileId?: string; channel?: string };
+      const request = (body ?? {}) as { patientProfileId?: string; channel?: string; callbackPhone?: string };
+      if (request.channel === "PHONE" && !request.callbackPhone) {
+        return json(400, { code: "invalid", message: "a booking by phone needs the number to call back" });
+      }
       session.issuedTickets += 1;
       const n = session.issuedTickets;
       const window = new Date(
@@ -1434,7 +1455,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         endAt: iso(new Date(window.getTime() + 30 * 60000)),
         arrivalWindowStart: iso(window),
         arrivalWindowEnd: iso(new Date(window.getTime() + 30 * 60000)),
-        state: "BOOKED",
+        // A walk-in is somebody at the desk now.
+        state: request.channel === "WALK_IN" && session.sessionDate === clinicDate(new Date()) ? "ARRIVED" : "BOOKED",
         channel: request.patientProfileId ? (request.channel ?? "WALK_IN") : "ONLINE",
         bookedByRole: request.patientProfileId ? "RECEPTIONIST" : null,
         version: 1,
@@ -1461,17 +1483,37 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
           },
         });
       }
+      const doctorId = asked.clinicianProfileId ?? "s-mbua";
+      const theirs = tickets.find((t) => t.state === "IN_CONSULTATION" && t.clinicianProfileId === doctorId);
+      if (theirs) {
+        return json(409, {
+          code: "conflict",
+          message: "that doctor still has a patient with them",
+          detail: { rule: "DOCTOR_HAS_PATIENT", appointmentId: theirs.appointmentId, reference: theirs.reference },
+        });
+      }
       const next = decision.candidate;
       if (!next) return json(409, { code: "conflict", message: "nobody who has arrived is waiting" });
       next.state = "IN_CONSULTATION";
-      next.clinicianProfileId = asked.clinicianProfileId ?? "s-mbua";
+      next.clinicianProfileId = doctorId;
       for (const passed of decision.bypassed) passed.bypassCount = Number(passed.bypassCount ?? 0) + 1;
       return json(200, next, 400);
     }
     if (method === "POST" && oneSession[2] === "close") {
+      const here = tickets.filter((t) => ["ARRIVED", "IN_CONSULTATION"].includes(String(t.state))).length;
+      if (here && new Date(Date.now() + OFFSET_MS).toISOString().slice(0, 16) < `${session.sessionDate}T${session.endTime}`) {
+        return json(409, {
+          code: "conflict",
+          message: "there are patients here; see them before closing the session",
+          detail: { rule: "PATIENTS_HERE", here },
+        });
+      }
+      const waiting = tickets.filter((t) => waitingState(t) && !ticketLate(t, Date.now()));
+      for (const t of waiting) t.state = "CLINIC_CANCELLED";
+      session.cancelledTickets = (session.cancelledTickets ?? 0) + waiting.length;
       session.status = "CLOSED";
       session.actualThroughputPerHour = "3.8";
-      return json(200, sessionView(session), 400);
+      return json(200, { ...sessionView(session), cancelled: waiting.length }, 400);
     }
   }
   // The unit's message log, failures first (FR-MSG-05). Fictional numbers only.

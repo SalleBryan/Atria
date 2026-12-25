@@ -55,7 +55,8 @@
     "resendIn": "New code for {{time}}",
     "sent": "New code dey come. Na only the last one dey work.",
     "change": "Change the email",
-    "help": "Nothing come? Look for spam or promotions, and check say the address correct."
+    "help": "Nothing come? Look for spam or promotions, and check say the address correct.",
+    "confirmedEarlier": "Email don confirm. Sign in make you continue, or reset di password if you don forget am."
   },
   "finish": {
     "title": "Finish your account",

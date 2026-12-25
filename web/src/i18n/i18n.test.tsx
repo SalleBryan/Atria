@@ -54,6 +54,14 @@ describe("NFR-L10N-01 language choice", () => {
     expect(document.documentElement.lang).toBe("pcm");
   });
 
+  it("gives an account with no language the one its person is reading, once", async () => {
+    localStorage.setItem("atria.language", "fr");
+    show({ personId: "p", preferredLanguage: null } as Me);
+    await screen.findByRole("button", { name: "Langue" });
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).toHaveBeenCalledWith("/me", { method: "PATCH", json: { preferredLanguage: "fr" } });
+  });
+
   it("falls back to English for an unknown stored value", async () => {
     localStorage.setItem("atria.language", "xx");
     show(null);

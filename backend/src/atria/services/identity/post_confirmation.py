@@ -32,8 +32,10 @@ import datetime as dt
 import os
 from typing import Any
 
+from atria_spec import region_packs
 from aws_lambda_powertools import Logger
 
+from atria.data import keys
 from atria.data.people import People
 from atria.data.repository import Repository
 
@@ -75,6 +77,18 @@ NAME_LENGTH = 60
 
 def name(raw: object) -> str:
     return " ".join(str(raw or "").split())[:NAME_LENGTH].strip()
+
+
+def language(raw: object) -> str | None:
+    """The language they signed up in, when the hospital's region offers it.
+
+    Kept from the start, so their first email and text are already in it. The
+    page that takes the code saved it before, and only if it also signed them in.
+    """
+    code = str(raw or "").replace("_", "-").split("-")[0].lower()
+    tenant = people().repository.get(keys.tenant(DEFAULT_TENANT_ID)) or {}
+    pack = region_packs.region_pack(str(tenant.get("regionPackCode") or "CM"))
+    return code if code in pack["languages"] else None
 
 
 def federated(event: dict[str, Any]) -> bool:
@@ -131,6 +145,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         # The email sign-up cannot be sent without ticking the terms; Google's
         # first sign-in has no such box, so it agrees on the finish screen.
         terms_accepted_at=None if federated(event) else now_stamp(),
+        preferred_language=language(attributes.get("locale")),
     )
     logger.info(
         "patient registered",

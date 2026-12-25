@@ -459,8 +459,11 @@ def ticket_outlook(principal: Principal, event: dict[str, Any]) -> dict[str, Any
     session_id = appointment.get("sessionId")
     if not session_id:
         raise NotFound("this booking is not a place in a queue")
-    if appointment.get("ticketAwaitedAt") and not principal.is_staff:
-        # Written only when a push is waiting on it, not at every refresh.
+    looked = requests.query_parameter(event, "opened") == "1"
+    if looked and appointment.get("ticketAwaitedAt") and not principal.is_staff:
+        # The person opened the page or came back to it. A page left open asks
+        # again by itself, and nobody may be reading it: that answers no push,
+        # or the text behind it is dropped and they never hear.
         booking().ticket_opened(principal.tenant_id, appointment_id)
     store = sessions()
     session = store.session(principal.tenant_id, str(session_id))

@@ -86,7 +86,13 @@ export function EntryPage({
           {lede && <p className="entry-lede">{lede}</p>}
           {children}
         </main>
-        {help && <p className="entry-help">{help}</p>}
+        <p className="entry-help">
+          {help}
+          <span className="entry-legal">
+            <Link to="/terms">{t("common:legal.terms")}</Link>
+            <Link to="/privacy">{t("common:legal.privacy")}</Link>
+          </span>
+        </p>
       </div>
     </div>
   );

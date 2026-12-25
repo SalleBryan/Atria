@@ -152,7 +152,7 @@ const STEPS = [
   {
     icon: Bell,
     title: "Be reminded",
-    body: "A text and an email reach you a day before. Move or cancel from the app if your plans change, and the time goes to someone else.",
+    body: "A text reaches you before the visit, and an email if you gave an address. Move or cancel from the app if your plans change, and the time goes to someone else.",
   },
 ];
 
@@ -177,7 +177,7 @@ const PRIVACY = [
 const QUESTIONS = [
   {
     q: "Does Atria cost anything?",
-    a: "No. Atria is how you book. The visit's fee is the hospital's, and you pay it at the hospital as you always have; nothing is charged or paid through Atria.",
+    a: "No. Atria is how you book. The visit's fee is the hospital's, and you pay it at the hospital as you always have, or by mobile money in Atria where the hospital takes it.",
   },
   {
     q: "What if I don't have a smartphone?",
@@ -189,7 +189,7 @@ const QUESTIONS = [
   },
   {
     q: "Which languages can I use?",
-    a: "Atria is in English: the screens, texts and emails. You can still see which clinicians consult in French or English.",
+    a: "English, French and Pidgin: choose yours on any screen. Some pages are still in English only. You can also see which clinicians consult in French or English.",
   },
 ];
 
@@ -598,7 +598,7 @@ function Bento() {
           </svg>
           <div className="tile-text">
             <h3>The way to the right door</h3>
-            <p>Every unit of {TENANT.name} is on the hospital map, with the building, the floor and walking directions from the gate.</p>
+            <p>Find your unit of {TENANT.name} on the hospital map, with the building, the floor and walking directions from the gate.</p>
           </div>
         </Reveal>
 
@@ -796,6 +796,8 @@ export function LandingMore() {
         </span>
         <span>{TENANT.name}</span>
         <span className="more-footer-links">
+          <Link to="/terms">Terms</Link>
+          <Link to="/privacy">Privacy</Link>
           <Globe size={14} /> English
         </span>
       </footer>

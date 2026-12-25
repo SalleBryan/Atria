@@ -9,8 +9,8 @@
 
 import type { TFunction } from "i18next";
 
-import { ApiError } from "../api/client";
-import { clock } from "../patient/data";
+import { api, ApiError } from "../api/client";
+import { type Appointment, clock } from "../patient/data";
 import { sentence } from "../staff/labels";
 
 const RULES = [
@@ -19,6 +19,9 @@ const RULES = [
   "VISIT_STARTED",
   "STILL_PROCESSING",
   "TURN_AFTER_CLOSING",
+  "SESSION_CLOSED",
+  "MISSED_VISITS",
+  "INVITATION_CLOSED",
   // Met by staff only.
   "NOT_TODAY",
   "CALLED_FROM_QUEUE",
@@ -26,7 +29,6 @@ const RULES = [
   "DOCTOR_HAS_PATIENT",
   "HELD_FOR_BOOKED_PATIENT",
   "PATIENTS_HERE",
-  "SESSION_CLOSED",
 ] as const;
 export type Refusal = (typeof RULES)[number];
 
@@ -37,11 +39,14 @@ interface Detail {
   date?: string;
   position?: number;
   here?: number;
+  noShows?: number;
+  days?: number;
+  bookWithinHours?: number;
 }
 
 /** The rule behind a refusal, or null when the time was taken or something else went wrong. */
 export function refusalOf(caught: unknown): Refusal | null {
-  if (!(caught instanceof ApiError) || caught.status !== 409) return null;
+  if (!(caught instanceof ApiError)) return null;
   const rule = (caught.detail as Detail | undefined)?.rule;
   return RULES.find((known) => known === rule) ?? null;
 }
@@ -50,24 +55,40 @@ export function refusalOf(caught: unknown): Refusal | null {
 export function refusalText(t: TFunction<"visitPage">, caught: unknown, reader: "patient" | "staff"): string | null {
   const rule = refusalOf(caught);
   if (!rule) return null;
-  const { startAt, reference, date, position, here } = (caught as ApiError).detail as Detail;
+  const { startAt, reference, date, position, here, noShows, days, bookWithinHours } = (caught as ApiError).detail as Detail;
   return t(`refused.${reader}.${rule}`, {
     at: startAt ? `${clock.day(startAt)}, ${clock.time(startAt)}` : "",
     reference: reference ?? "",
     day: date ? clock.day(`${date}T12:00:00Z`) : "",
     place: position ?? "",
-    ...(here === undefined ? {} : { count: here }),
+    days: days ?? "",
+    hours: bookWithinHours ?? "",
+    ...(here === undefined && noShows === undefined ? {} : { count: here ?? noShows }),
   });
 }
 
+/** Whether it may have gone through all the same: it left the device and no answer came back. */
+export const lost = (caught: unknown): boolean => caught instanceof ApiError && caught.outcomeUnknown;
+
 /**
- * Why something staff recorded did not go through: the rule that refused it,
- * or that no answer came back and it may have gone through all the same, or
- * the API's own words.
+ * Why something a person asked for did not go through: the rule that refused
+ * it, or that no answer came back and it may have gone through all the same,
+ * or the API's own words.
  */
-export function staffFailure(t: TFunction<"visitPage">, caught: unknown, otherwise: string): string {
-  const refused = refusalText(t, caught, "staff");
+export function failureText(t: TFunction<"visitPage">, caught: unknown, otherwise: string, reader: "patient" | "staff"): string {
+  const refused = refusalText(t, caught, reader);
   if (refused) return refused;
-  if (caught instanceof ApiError && caught.outcomeUnknown) return t("refused.lost");
+  if (lost(caught)) return t("refused.lost");
   return sentence(caught instanceof Error && caught.message.trim() ? caught.message : otherwise);
 }
+
+export const staffFailure = (t: TFunction<"visitPage">, caught: unknown, otherwise: string): string =>
+  failureText(t, caught, otherwise, "staff");
+
+/**
+ * The visit as it stands, read after an answer was lost, or null when that
+ * cannot be read either. What was asked for may be done already, and then
+ * nobody needs to be told it failed.
+ */
+export const readBack = (appointmentId: string): Promise<Appointment | null> =>
+  api<Appointment>(`/appointments/${encodeURIComponent(appointmentId)}`).catch(() => null);

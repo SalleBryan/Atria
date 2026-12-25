@@ -34,7 +34,7 @@
   "about": {
     "hospital": "Nom, région, pas de {{grid}}",
     "messages": "Rappel {{lead}} avant la visite",
-    "rules": "Absences, avis, mineurs",
+    "rules": "Absences, avis",
     "rulesOn_one": "Réservation limitée après {{count}} absence",
     "rulesOn_other": "Réservation limitée après {{count}} absences",
     "queue": "Attente, retards, invitations",
@@ -93,7 +93,7 @@
     "budgetHelp": "Les SMS s'arrêtent pour la journée une fois le budget dépensé. Messages liste ceux non envoyés, pour que l'accueil appelle.",
     "senders": "Expéditeur des messages",
     "smsName": "Nom d'expéditeur SMS",
-    "smsNameHint": "3 à 11 lettres et chiffres. Chaque opérateur l'enregistre séparément.",
+    "smsNameHint": "3 à 11 lettres et chiffres. Utilisé seulement par un service SMS qui accepte les noms, une fois enregistré par chaque opérateur.",
     "emailName": "Nom d'expéditeur e-mail"
   },
   "rules": {
@@ -109,11 +109,7 @@
     "feedbackHelp": "Demande aux patients comment la visite s'est passée.",
     "ratings": "Lier les notes aux tarifs",
     "ratingsHelp": "Si la note d'un médecin peut modifier un tarif.",
-    "ratingsNever": "Interdit par le pack régional {{code}} : une note ne change jamais un tarif.",
-    "minors": "Mineurs",
-    "guardian": "Accord du tuteur",
-    "guardianHow": "Donné à l'accueil ou depuis le compte du tuteur.",
-    "minorsAge": "Moins de 18 ans"
+    "ratingsNever": "Interdit par le pack régional {{code}} : une note ne change jamais un tarif."
   },
   "queue": {
     "levels": "Valeurs par défaut pour toutes les unités. Un responsable peut fixer celles de son unité, et l'accueil peut ajuster une session du jour.",
@@ -266,10 +262,17 @@
     "removed": "{{name}} supprimée.",
     "removeTitle": "Supprimer {{name}} ?",
     "removeBody": "Les patients ne pourront plus la choisir. Cette action est définitive.",
-    "removeFirst": "Fermez d'abord ses sessions. Une unité qui a des sessions n'est pas supprimée.",
     "removeDo": "Supprimer l'unité",
     "setup": "Préparer une unité",
-    "setupBody": "Voyez ce qui manque à une unité avant de recevoir des réservations."
+    "setupBody": "Voyez ce qui manque à une unité avant de recevoir des réservations.",
+    "inUse": "Cette unité est encore utilisée : {{what}}. Rien n'a été supprimé.",
+    "holds": {
+      "staff": "du personnel y travaille",
+      "types": "des types de visite y sont proposés",
+      "visits": "des visites y sont réservées",
+      "sessions": "elle a des sessions de file"
+    },
+    "removeFirst": "Seule une unité vide peut être supprimée : sans personnel, types de visite, sessions ni visites réservées."
   },
   "unit": {
     "new": "Ajouter une unité",

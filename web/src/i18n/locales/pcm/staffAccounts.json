@@ -82,7 +82,7 @@
     "active": "No account dey active",
     "activeBody": "Account dey active from di first sign-in.",
     "suspended": "Nobody dey suspended",
-    "suspendedBody": "Suspended account no fit sign in and go stay here.",
+    "suspendedBody": "Suspended account no fit sign in. E go stay here till yu bring am back.",
     "deleted": "No account dey delete",
     "deletedBody": "Account wey yu delete go wait here for 30 days, and yu fit bring am back."
   },
@@ -94,18 +94,19 @@
     "details": "Change doctor details",
     "role": "Change role",
     "suspend": "Suspend",
-    "delete": "Delete"
+    "delete": "Delete",
+    "reinstate": "Bring back",
+    "authenticator": "Reset authenticator"
   },
   "why": {
     "suspended": "Di account dey suspended",
-    "already": "E don suspend already",
     "self": "No be for yua own account",
     "admin": "No be for administrator"
   },
   "said": {
     "created": "Account don create for {{name}}.",
     "role": "{{name}} go be {{role}} when dem sign in again.",
-    "suspended": "{{name}} don suspend and don sign out everywhere.",
+    "suspended": "{{name}} don suspend.",
     "allowance_one": "{{name}} get {{count}} priority place for one month.",
     "allowance_other": "{{name}} get {{count}} priority places for one month.",
     "noAllowance": "{{name}} no get priority place.",
@@ -120,20 +121,23 @@
     "restored_other": "{{count}} accounts don come back. Dem fit sign in again.",
     "restoredSome": "{{done}} don come back, {{failed}} no work.",
     "imported_one": "{{count}} staff account don create.",
-    "imported_other": "{{count}} staff accounts don create."
+    "imported_other": "{{count}} staff accounts don create.",
+    "stillIn": "{{name}} don suspend, but we no fit sign dem out. Page wey open fit work for one hour.",
+    "reinstated": "{{name}} fit sign in again.",
+    "authenticator": "{{name}} go set new authenticator next time wey dem sign in."
   },
   "deletion": {
     "title": "Delete {{name}}?",
     "titleMany_one": "Delete {{count}} account?",
     "titleMany_other": "Delete {{count}} accounts?",
-    "lede": "Dem go sign out everywhere and no fit sign in to di console.",
-    "ledeMany": "Each one go sign out everywhere and no fit sign in to di console.",
+    "lede": "Dem no fit sign in to di console again. Page wey don open fit still work for one hour.",
+    "ledeMany": "None of dem fit sign in to di console again. Page wey don open fit still work for one hour.",
     "roles": "Dia role go stop one time, and doctor go comot for di list.",
-    "restore": "Yu fit bring am back from dis list for 30 days.",
     "erase": "After 30 days di sign-in and dia details go clean.",
     "do": "Delete account",
     "doMany_one": "Delete {{count}} account",
-    "doMany_other": "Delete {{count}} accounts"
+    "doMany_other": "Delete {{count}} accounts",
+    "kept": "Dia old visit and wetin audit log record go stay."
   },
   "change": {
     "title": "Change {{name}} role",
@@ -144,7 +148,7 @@
   },
   "suspend": {
     "title": "Suspend {{name}}?",
-    "lede": "Dem go sign out now and no fit sign in again. Old booking go stay, and di account go stay for dis list.",
+    "lede": "Dem no fit sign in again till yu bring dem back. Page wey don open fit still work for one hour.",
     "keep": "Keep di account",
     "busy": "Dey suspend"
   },
@@ -253,5 +257,24 @@
     "fr": "French",
     "en": "English",
     "pcm": "Pidgin"
+  },
+  "reinstate": {
+    "title": "Bring back {{name}}?",
+    "lede": "Di account go come back as e be, same role and same unit. Patient go fit see doctor again.",
+    "keep": "Leave am suspended",
+    "busy": "Dey bring back"
+  },
+  "authenticator": {
+    "title": "Reset {{name}} authenticator?",
+    "lede": "For phone wey lost or change. Dem go sign out, and set new authenticator next time. Make sure say na dem ask true true.",
+    "keep": "Leave am",
+    "do": "Reset",
+    "busy": "Dey reset"
+  },
+  "ahead": {
+    "checking": "Dey check visit wey book with dem",
+    "unknown": "We no fit check visit wey book with dem. Look dia week before yu continue.",
+    "count_one": "{{count}} visit still book with dem, {{day}}. E go stay till di unit move or cancel am, and yua dashboard go show am.",
+    "count_other": "{{count}} visit still book with dem, di first one {{day}}. Dem go stay till di unit move or cancel dem, and yua dashboard go show dem."
   }
 }

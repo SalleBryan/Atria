@@ -18,15 +18,14 @@
     "came_other": "{{attended}} for {{count}} patient come",
     "booked_one": "{{count}} visit don book",
     "booked_other": "{{count}} visit don book",
-    "sent_one": "{{count}} message go",
-    "sent_other": "{{count}} message go",
-    "failed_one": "{{count}} fail",
-    "failed_other": "{{count}} fail",
-    "noneFailed": "none fail",
     "report": "Report for di week",
     "fresh": "Start with yua first unit",
     "freshBody": "Then add di visit type, price and doctor dem, and patient fit book.",
-    "first": "Add unit"
+    "first": "Add unit",
+    "delivered_one": "{{share}} for {{count}} message reach for 7 days",
+    "delivered_other": "{{share}} for {{count}} message reach for 7 days",
+    "staff_one": "{{count}} person fit sign in for di console",
+    "staff_other": "{{count}} people fit sign in for di console"
   },
   "units": {
     "loading": "Dey load di unit dem",
@@ -63,9 +62,9 @@
     "do": "See di week"
   },
   "messages": {
-    "title_one": "{{count}} message fail today",
-    "title_other": "{{count}} message fail today",
-    "body": "Di patient dem fit no know about dia visit. Desk fit call dem.",
+    "title_one": "{{count}} visit wey dey come, message fail",
+    "title_other": "{{count}} visit wey dey come, message fail",
+    "body": "Di patient fit no know wetin change for di visit. Desk fit call am.",
     "do": "See message"
   },
   "setup": {
@@ -128,7 +127,13 @@
     "appointment_reschedule": "Moved a visit",
     "appointment_arrive": "Recorded an arrival",
     "patient_create": "Registered a patient",
-    "audit_export": "Exported the audit log"
+    "audit_export": "Exported the audit log",
+    "staff_reinstate": "Bring back account",
+    "staff_delete": "Delete staff account",
+    "staff_restore": "Bring back staff account wey delete",
+    "staff_reset_authenticator": "Reset authenticator",
+    "patient_delete": "Delete patient account",
+    "patient_restore": "Bring back patient account"
   },
   "charts": {
     "loading": "Dey read di number dem",
@@ -205,5 +210,11 @@
     "newBody": "When one unit open, im day go show here: who book, who dey here and how far e don reach.",
     "noneUnit": "Visit wey book for dis unit go show here with im time and im doctor.",
     "noDoctors": "Add di unit im doctor for staff account. Dia hours and visit go show here."
+  },
+  "left": {
+    "title": "{{name}} don go, patient still dey book",
+    "body_one": "{{count}} visit still book with dem, {{day}}. Tell di unit make dem move or cancel am.",
+    "body_other": "{{count}} visit still book with dem, di first one {{day}}. Tell di unit make dem move or cancel dem.",
+    "do": "See dia visit"
   }
 }

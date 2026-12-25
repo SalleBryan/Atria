@@ -4,6 +4,9 @@
     POST  /admin/staff                      create an account with its roles
     PATCH /admin/staff/{id}/roles           change those roles
     POST  /admin/staff/{id}/suspend         suspend the account
+    POST  /admin/staff/{id}/reinstate       and take it back
+    GET   /admin/staff/{id}/visits          how many visits are booked with it
+    POST  /admin/staff/{id}/authenticator   let it set up a new authenticator
 
 Only a tenant administrator reaches these, which the permission matrix decides,
 not this module. What this module owns is the order of the two writes: the
@@ -28,13 +31,14 @@ from aws_lambda_powertools import Logger
 
 from atria.core import permissions
 from atria.core import staff as rules
-from atria.core.errors import AtriaError, Conflict, Invalid
+from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
+from atria.data.booking import Booking
 from atria.data.people import People
 from atria.data.repository import Repository
-from atria.http import paging, requests, responses
+from atria.http import audit, paging, requests, responses
 from atria.http.handler import api
 from atria.services.identity import deletion
 
@@ -66,6 +70,42 @@ def temporary_password() -> str:
     return f"{secrets.choice(string.ascii_uppercase)}{body}{secrets.choice(string.digits)}!"
 
 
+def username_for(person: dict[str, Any]) -> str:
+    """The account's name in the pool, found by its fixed identifier.
+
+    Never by the email or number on the record alone: a person changes those,
+    and the account they sign in with stays the same one.
+    """
+    return deletion.username_of(person, pool_id=USER_POOL_ID, client=cognito()) or ""
+
+
+def not_yourself(principal: Principal, staff_id: str) -> None:
+    if staff_id == principal.staff_id:
+        raise Conflict(
+            "an administrator cannot do this to their own account",
+            detail={"rule": "OWN_ACCOUNT"},
+        )
+
+
+def require_working(principal: Principal) -> None:
+    """The administrator's own account still stands.
+
+    A token outlives a suspension by up to an hour, and an administrator who
+    has been suspended must not spend it suspending the others.
+    """
+    if not principal.staff_id:
+        return
+    mine = people().repository.get(
+        keys.staff_membership(principal.tenant_id, principal.staff_id), consistent=True
+    )
+    if mine and mine.get("status") in ("SUSPENDED", "DELETION_PENDING", "ENDED"):
+        raise Forbidden("this account has been suspended")
+
+
+def booking() -> Booking:
+    return Booking(people().repository)
+
+
 def sign_in_name(account: rules.StaffAccount) -> str:
     """What the account signs in with: its email where it has one, else its phone."""
     return account.email or account.phone_e164
@@ -84,6 +124,7 @@ def account_view(membership: dict[str, Any], person: dict[str, Any]) -> dict[str
         "clinicId": membership.get("clinicId"),
         "roles": list(membership.get("roles", [])),
         "status": membership.get("status"),
+        "createdAt": membership.get("createdAt"),
         "givenName": person.get("givenName"),
         "familyName": person.get("familyName"),
         "phoneE164": person.get("phoneE164"),
@@ -108,6 +149,9 @@ def create(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         r in rules.CLINIC_SCOPED_ROLES for r in account.roles
     ):  # pragma: no cover  validate already refuses this
         raise Invalid("clinicId is required for a role scoped to a clinic")
+    if account.clinic_id:
+        # Refuses a unit that does not exist, or that belongs to another hospital.
+        booking().clinic(principal.tenant_id, account.clinic_id)
 
     username = sign_in_name(account)
     password = temporary_password()
@@ -139,7 +183,7 @@ def create(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         )
     except Exception:
         # Leave nothing half made. The administrator can retry the whole call.
-        logger.exception("rolling back the pool account", extra={"username": username})
+        logger.exception("rolling back the pool account", extra={"subject": subject})
         client.admin_delete_user(UserPoolId=USER_POOL_ID, Username=username)
         raise
 
@@ -359,9 +403,18 @@ def change_roles(principal: Principal, staff_id: str, body: dict[str, Any]) -> d
         "staff.update_roles",
         Subject(tenant_id=membership["tenantId"], clinic_id=membership.get("clinicId")),
     )
+    not_yourself(principal, staff_id)
     roles = rules.validate_roles_change(body)
+    person = people().person_record(membership["personId"])
+    profile = people().repository.get(keys.clinician_profile(principal.tenant_id, staff_id)) or {}
+    rules.require_carriable(roles, {**profile, **person, "clinicId": membership.get("clinicId")})
+    before = list(membership.get("roles", []))
+    if "TENANT_ADMIN" not in roles:
+        rules.require_another_administrator(
+            people().memberships(principal.tenant_id), staff_id=staff_id
+        )
     updated = people().set_roles(tenant_id=principal.tenant_id, staff_id=staff_id, roles=roles)
-    person = people().person_record(updated["personId"])
+    audit.changed("roles", before, list(roles))
     logger.info("roles changed", extra={"staffId": staff_id, "roles": list(roles)})
     return {
         **account_view(updated, person),
@@ -369,29 +422,134 @@ def change_roles(principal: Principal, staff_id: str, body: dict[str, Any]) -> d
     }
 
 
-def suspend(principal: Principal, staff_id: str) -> dict[str, Any]:
-    """Suspend an account and end its sessions."""
+def visits_ahead(principal: Principal, staff_id: str) -> dict[str, Any]:
+    """GET /admin/staff/{id}/visits: how many visits are still booked with this account.
+
+    Asked before suspending, deleting or changing the role of a clinician, so
+    that the administrator knows who is left waiting. Counts and dates only:
+    whose visits they are is the unit's to read, on its own screens.
+    """
     membership = people().staff(principal.tenant_id, staff_id)
     permissions.require(
         principal,
         "staff.suspend",
         Subject(tenant_id=membership["tenantId"], clinic_id=membership.get("clinicId")),
     )
-    updated = people().set_status(
-        tenant_id=principal.tenant_id, staff_id=staff_id, status="SUSPENDED"
-    )
-    person = people().person_record(updated["personId"])
+    ahead = booking().ahead_of(principal.tenant_id, staff_id)
+    return {
+        "staffId": staff_id,
+        "count": len(ahead),
+        "firstStartAt": ahead[0]["startAt"] if ahead else None,
+        "lastStartAt": ahead[-1]["startAt"] if ahead else None,
+    }
 
-    # Revoking the refresh tokens is what actually ends the sessions; the
-    # record alone would leave a signed-in console working until its token
-    # expired.
-    username = person.get("email") or person.get("phoneE164")
-    if username:
-        try:
-            cognito().admin_user_global_sign_out(UserPoolId=USER_POOL_ID, Username=str(username))
-        except Exception:
-            logger.exception("could not revoke sessions", extra={"staffId": staff_id})
-    return {**account_view(updated, person), "note": "Sessions revoked."}
+
+def suspend(principal: Principal, staff_id: str) -> dict[str, Any]:
+    """Suspend an account and end its sessions.
+
+    Visits already booked with a clinician stand, and are counted in the reply
+    and on the administrator's overview until somebody moves them.
+    """
+    membership = people().staff(principal.tenant_id, staff_id)
+    permissions.require(
+        principal,
+        "staff.suspend",
+        Subject(tenant_id=membership["tenantId"], clinic_id=membership.get("clinicId")),
+    )
+    not_yourself(principal, staff_id)
+    before = str(membership.get("status") or "ACTIVE")
+    if before not in RESETTABLE:
+        raise Conflict("this account is already suspended or deleted", detail={"status": before})
+    rules.require_another_administrator(
+        people().memberships(principal.tenant_id), staff_id=staff_id
+    )
+    updated = people().set_status(
+        tenant_id=principal.tenant_id,
+        staff_id=staff_id,
+        status="SUSPENDED",
+        status_before=before,
+    )
+    audit.changed("status", before, "SUSPENDED")
+    person = people().person_record(updated["personId"])
+    # Revoking the refresh tokens is what ends the sessions; the record alone
+    # would leave a signed-in console renewing itself. A token already given
+    # works until it expires, within the hour.
+    ended = end_sessions(person, staff_id)
+    return {
+        **account_view(updated, person),
+        "sessionsEnded": ended,
+        "visitsAhead": len(booking().ahead_of(principal.tenant_id, staff_id)),
+        "note": "Sessions ended." if ended else "The sessions could not be ended.",
+    }
+
+
+def end_sessions(person: dict[str, Any], staff_id: str) -> bool:
+    """Sign the account out everywhere. False when it could not be done, never a guess."""
+    try:
+        username = username_for(person)
+        if not username:
+            return False
+        cognito().admin_user_global_sign_out(UserPoolId=USER_POOL_ID, Username=username)
+    except Exception:
+        logger.exception("could not revoke sessions", extra={"staffId": staff_id})
+        return False
+    return True
+
+
+def reinstate(principal: Principal, staff_id: str) -> dict[str, Any]:
+    """Take a suspended account back, as it was before (FR-ADM-02)."""
+    membership = people().staff(principal.tenant_id, staff_id)
+    permissions.require(
+        principal,
+        "staff.suspend",
+        Subject(tenant_id=membership["tenantId"], clinic_id=membership.get("clinicId")),
+    )
+    if membership.get("status") != "SUSPENDED":
+        raise Conflict("this account is not suspended", detail={"status": membership.get("status")})
+    before = str(membership.get("statusBefore") or "ACTIVE")
+    updated = people().set_status(
+        tenant_id=principal.tenant_id,
+        staff_id=staff_id,
+        status=before if before in RESETTABLE else "ACTIVE",
+    )
+    audit.changed("status", "SUSPENDED", updated.get("status"))
+    person = people().person_record(updated["personId"])
+    logger.info("staff account reinstated", extra={"staffId": staff_id})
+    return account_view(updated, person)
+
+
+def reset_authenticator(principal: Principal, staff_id: str) -> dict[str, Any]:
+    """Forget an account's authenticator, so the next sign-in sets up a new one.
+
+    For a colleague who has lost the phone it was on (FR-ACC-11). An
+    administrator does it for somebody else, never for themselves, and the
+    entry in the audit log says who did. Every session is ended with it:
+    whoever holds the lost phone is signed out too.
+    """
+    membership = people().staff(principal.tenant_id, staff_id)
+    permissions.require(
+        principal,
+        "staff.reset_password",
+        Subject(tenant_id=membership["tenantId"], clinic_id=membership.get("clinicId")),
+    )
+    not_yourself(principal, staff_id)
+    if membership.get("status") not in RESETTABLE:
+        raise Conflict(
+            "reinstate or restore the account first",
+            detail={"status": membership.get("status")},
+        )
+    person = people().person_record(membership["personId"])
+    username = username_for(person)
+    if not username:
+        raise Conflict("the account has no sign-in name")
+    cognito().admin_set_user_mfa_preference(
+        UserPoolId=USER_POOL_ID,
+        Username=username,
+        SoftwareTokenMfaSettings={"Enabled": False, "PreferredMfa": False},
+        SMSMfaSettings={"Enabled": False, "PreferredMfa": False},
+    )
+    logger.info("authenticator reset", extra={"staffId": staff_id})
+    return {**account_view(membership, person), "sessionsEnded": end_sessions(person, staff_id)}
 
 
 def clinician_view(staff_id: str, profile: dict[str, Any]) -> dict[str, Any]:
@@ -465,7 +623,7 @@ def issue_password(principal: Principal, staff_id: str) -> dict[str, Any]:
             detail={"status": membership.get("status")},
         )
     person = people().person_record(membership["personId"])
-    username = str(person.get("email") or person.get("phoneE164") or "")
+    username = username_for(person)
     if not username:  # pragma: no cover  every account is created with one
         raise Conflict("the account has no sign-in name")
 
@@ -476,10 +634,7 @@ def issue_password(principal: Principal, staff_id: str) -> dict[str, Any]:
     client.admin_set_user_password(
         UserPoolId=USER_POOL_ID, Username=username, Password=password, Permanent=False
     )
-    try:
-        client.admin_user_global_sign_out(UserPoolId=USER_POOL_ID, Username=username)
-    except Exception:
-        logger.exception("could not revoke sessions", extra={"staffId": staff_id})
+    ended = end_sessions(person, staff_id)
     updated = (
         people().set_status(tenant_id=principal.tenant_id, staff_id=staff_id, status="INVITED")
         if membership.get("status") != "INVITED"
@@ -488,19 +643,21 @@ def issue_password(principal: Principal, staff_id: str) -> dict[str, Any]:
     logger.info("temporary password issued", extra={"staffId": staff_id})
     return {
         **account_view(updated, person),
-        "signInName": username,
+        "signInName": str(person.get("email") or person.get("phoneE164") or username),
         "temporaryPassword": password,
+        "sessionsEnded": ended,
         "note": "The account signs in with the temporary password and must change it.",
     }
 
 
 @api
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    """GET and POST /admin/staff, PATCH /admin/staff/{id}/roles, POST /admin/staff/{id}/suspend
-    and /admin/staff/{id}/temporary-password, GET and PATCH /admin/staff/{id}/clinician"""
+    """The routes in the module note, the clinician's details, and deleting accounts."""
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
     resource = str(event.get("resource", ""))
+    if method != "GET":
+        require_working(principal)
 
     if method == "GET" and resource.endswith("/staff"):
         query = {
@@ -518,6 +675,12 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return responses.ok(set_priority(principal, staff_id, requests.json_body(event)))
     if method == "POST" and resource.endswith("/suspend"):
         return responses.ok(suspend(principal, requests.path_parameter(event, "id")))
+    if method == "POST" and resource.endswith("/reinstate"):
+        return responses.ok(reinstate(principal, requests.path_parameter(event, "id")))
+    if method == "GET" and resource.endswith("/visits"):
+        return responses.ok(visits_ahead(principal, requests.path_parameter(event, "id")))
+    if method == "POST" and resource.endswith("/authenticator"):
+        return responses.ok(reset_authenticator(principal, requests.path_parameter(event, "id")))
     if resource.endswith("/clinician"):
         staff_id = requests.path_parameter(event, "id")
         if method == "GET":

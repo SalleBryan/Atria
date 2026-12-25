@@ -276,6 +276,25 @@ class Messages:
         ]
         return sorted(found, key=lambda row: str(row.get("settledAt") or "9"))
 
+    def forget_recipient(self, tenant_id: str, person_id: str, *, since: str, until: str) -> int:
+        """Blank the address on every message sent to a person who has been erased.
+
+        The rows stay: that a message went, when and what became of it is the
+        hospital's record. They are filed by day and by nobody's name, so the
+        days are read one by one, which only the daily erasure has to do.
+        """
+        day, last = dt.date.fromisoformat(since[:10]), dt.date.fromisoformat(until[:10])
+        done = 0
+        while day <= last:
+            for row in self.for_day(tenant_id, day.isoformat()):
+                if row.get("recipientPersonId") == person_id and row.get("recipient"):
+                    self._repo.update_existing(
+                        self._key_of(row), set_values={"recipient": ""}, what="message"
+                    )
+                    done += 1
+            day += dt.timedelta(days=1)
+        return done
+
     def went_out(self, tenant_id: str, day: str, *, clinic_id: str | None = None) -> list[Item]:
         """Every message that settled on one day (UTC), a unit's alone if named."""
         rows = self._repo.query_index(

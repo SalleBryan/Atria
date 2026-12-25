@@ -11,7 +11,10 @@ authorised), FR-TEN-01 (the single table design and its indexes) and ADR 0014
 
 from __future__ import annotations
 
+import importlib
 import json
+import pathlib
+import sys
 from typing import Any
 
 import aws_cdk as cdk
@@ -283,6 +286,22 @@ class TestApiStack:
             "AWS::ApiGateway::Authorizer",
             {"Type": "REQUEST", "IdentitySource": "method.request.header.Authorization"},
         )
+
+    def test_every_route_is_recorded_or_says_why_not(self, synthesised):
+        """FR-PRV-06: a new route cannot be left out of the audit log unnoticed."""
+        # Read from the source: this suite does not install the backend.
+        sys.path.insert(0, str(pathlib.Path(__file__).parents[2] / "backend" / "src"))
+        audited = importlib.import_module("atria.core.audited")
+
+        # The payment and SMS gateways report through addresses of their own.
+        served = {
+            (method, "/" + path.lstrip("/"))
+            for path, method in routes(template_for(synthesised, "api"))
+            if method != "OPTIONS" and "/webhooks/" not in "/" + path.lstrip("/")
+        }
+        known = set(audited.ROUTES) | set(audited.UNRECORDED)
+        assert served - known == set()
+        assert not set(audited.ROUTES) & set(audited.UNRECORDED)
 
     def test_open_visits_are_closed_every_hour(self, synthesised):
         template = template_for(synthesised, "api")
@@ -766,10 +785,10 @@ class TestAsyncStack:
 class TestObservabilityStack:
     def test_alarms_cover_errors_latency_and_the_authoriser(self, synthesised):
         template = template_for(synthesised, "observability")
-        # The API's three, errors for eleven functions, one for throttles in any
+        # The API's three, errors for twelve functions, one for throttles in any
         # function, four table throttles, four dead letter queues, SES bounces
         # and SMS spend.
-        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 11 + 1 + 4 + 4 + 2)
+        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 12 + 1 + 4 + 4 + 2)
 
     def test_one_alarm_watches_throttles_in_every_function(self, synthesised):
         """No FunctionName: Lambda then sums the metric over every function."""
@@ -925,8 +944,9 @@ def test_no_function_can_change_or_remove_an_audit_entry(synthesised: cdk.App) -
 
 def test_read_only_functions_may_only_add_audit_entries(synthesised: cdk.App) -> None:
     allows = audit_statements(template_for(synthesised, "api"), "Allow")
-    # The directory (day lists) and the audit service (exports).
-    assert len(allows) == 2
+    # The directory (day lists), the audit service (exports) and the payment
+    # service (staff opening or starting a visit's payment).
+    assert len(allows) == 3
     for statement in allows:
         assert statement["Action"] == "dynamodb:PutItem"
         assert "ForAllValues:StringLike" in statement["Condition"]

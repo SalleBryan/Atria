@@ -22,7 +22,7 @@ from aws_cdk import aws_secretsmanager as secretsmanager
 from constructs import Construct
 
 from atria_infra.config import Environment
-from atria_infra.stacks.platform import service_function
+from atria_infra.stacks.platform import grant_audit_write, service_function
 
 LIVE_SECRET_NAME = "atria/production/fapshi"  # noqa: S105  Secrets Manager reference only
 SECRET_NAME = "atria/sandbox/fapshi"  # noqa: S105  Secrets Manager reference only
@@ -90,6 +90,8 @@ class PaymentSandbox(Construct):
             )
         )
         main_key.grant_decrypt(service)
+        # Staff who open or start a patient's payment leave an audit entry.
+        grant_audit_write(main_table, service)
 
         # One invoke statement for the whole API, as for every function (stacks/api.py).
         from atria_infra.stacks.api import proxy_integration

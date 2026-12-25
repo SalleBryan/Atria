@@ -24,6 +24,8 @@ and becomes one operation per method and path when it is specified properly.
 are in the contract and built (2026-09-22), so they are not repeated here. `GET /admin/staff`
 (2026-09-25) was not in the Technical Document's table; it is the list an administrator
 changes roles and suspends from, and is what FR-ACC-18 needs in practice.
+`POST /admin/staff/{id}/reinstate`, `POST /admin/staff/{id}/authenticator` and
+`GET /admin/staff/{id}/visits` follow [ADR 0029](../adr/0029-how-a-staff-account-ends.md).
 
 ## Directory and capacity
 

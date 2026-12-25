@@ -118,6 +118,8 @@ class ObservabilityStack(Stack):
             "audit": api.audit_service,
             "settings": api.settings_service,
             "patients": api.patient_service,
+            # Erasure that fails keeps details a person asked to have removed.
+            "purge": api.purge_service,
             "dispatcher": async_.dispatcher,
             "sender": async_.sender,
             "delivery-status": async_.status,

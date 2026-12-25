@@ -170,6 +170,8 @@ class ApiStack(Stack):
                     # A fresh temporary password for an account whose first
                     # one expired, or whose holder forgot theirs.
                     "cognito-idp:AdminSetUserPassword",
+                    # A new authenticator for whoever lost the phone it was on.
+                    "cognito-idp:AdminSetUserMFAPreference",
                     # Deleting and restoring accounts, with 30 days' grace.
                     "cognito-idp:ListUsers",
                     "cognito-idp:AdminDisableUser",
@@ -185,6 +187,8 @@ class ApiStack(Stack):
             handler="atria.services.identity.purge.handler",
             description="Erases accounts deleted more than 30 days ago",
             environment={**common_environment, "USER_POOL_ID": pool.user_pool_id},
+            # Erasing one person reads the message log a day at a time.
+            timeout_seconds=300,
         )
         grant_table_write(data.main_table, self.purge_service)
         self.purge_service.add_to_role_policy(
@@ -404,6 +408,10 @@ class ApiStack(Stack):
             ("suspend", "POST"),
             ("priority-allowance", "PUT"),
             ("temporary-password", "POST"),
+            ("reinstate", "POST"),
+            ("authenticator", "POST"),
+            # How many visits are booked with it, asked before suspending it.
+            ("visits", "GET"),
         ):
             staff_member.add_resource(path).add_method(
                 method,
@@ -681,6 +689,7 @@ class ApiStack(Stack):
         handler: str,
         description: str,
         environment: dict[str, str],
+        timeout_seconds: int = 10,
     ) -> lambda_.Function:
         return service_function(
             self,
@@ -691,4 +700,5 @@ class ApiStack(Stack):
             handler=handler,
             description=description,
             environment=environment,
+            timeout_seconds=timeout_seconds,
         )

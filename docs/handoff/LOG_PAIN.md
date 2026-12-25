@@ -299,3 +299,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `fix/queue-and-desk`, ADR 0028. Second batch of fixes from the check of the built workflows. Order of call is unchanged; what changed is that the record matches the room (walk-in arrives at once, one patient a doctor, doctors can be changed, closing tells everyone, places given back can be taken).
 - API: `PATCH /sessions/{id}`, rules NOT_TODAY, CALLED_FROM_QUEUE, CLINICIAN_AWAY, DOCTOR_HAS_PATIENT, TURN_AFTER_CLOSING, PATIENTS_HERE; sessions carry `taken`, the live queue `heldPhone`, the ticket `lateGraceMinutes`. The Flutter app still reads `issuedTickets` and sends no `callbackPhone` for a phone place; it needs both when app work resumes.
 - Left for the owner: undoing an arrival, leaving unseen, order among several urgent patients, walk-ins with no phone.
+
+## 2026-12-25 (staff accounts and the audit log against the SRS)
+- Branch `fix/staff-and-audit`, ADR 0029. Third and last batch from the first four workflow checks.
+- API: `POST /admin/staff/{id}/reinstate`, `POST /admin/staff/{id}/authenticator`, `GET /admin/staff/{id}/visits`; rules OWN_ACCOUNT, LAST_ADMINISTRATOR, ROLE_NEEDS_MORE, UNIT_IN_USE; `/capacity` adds `left`, `/messages/delivery` adds `unreached`, `/audit` takes `role` and entries carry `changes`.
+- Creating staff in a unit that does not exist is now refused, so seeds and tests must create the unit first.
+- Left for the owner: what happens to a departing doctor's visits, help for a hospital whose only administrator is locked out, guardian consent for minors.

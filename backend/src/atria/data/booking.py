@@ -29,6 +29,11 @@ from atria.data.repository import Item, Repository
 # refused: the account cannot be seen by a patient, so it cannot be given one.
 BOOKABLE_STATUSES = ("INVITED", "ACTIVE")
 
+# A visit the patient is still expecting, whether or not it needs a new time.
+AHEAD_STATES = ("BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED")
+# As far as a visit can be booked, and room to spare.
+AHEAD_DAYS = 400
+
 PATIENT_INDEX = "PatientIndex"
 CLINICIAN_INDEX = "ClinicianIndex"
 CLINIC_DAY_INDEX = "ClinicDayIndex"
@@ -231,6 +236,17 @@ class Booking:
             between=(since, until),
         )
         return [item for item in found if item.get("tenantId") == tenant_id]
+
+    def ahead_of(self, tenant_id: str, clinician_profile_id: str) -> list[Item]:
+        """The visits still booked with one clinician from now on, earliest first."""
+        now = self.now()
+        found = self.calendar(
+            tenant_id,
+            clinician_profile_id,
+            since=rules.instant(now),
+            until=rules.instant(now + dt.timedelta(days=AHEAD_DAYS)),
+        )
+        return [a for a in found if a.get("state") in AHEAD_STATES]
 
     def clinic_day(self, tenant_id: str, clinic_id: str, day: str) -> list[Item]:
         """Every appointment in one clinic on one local date, earliest first.

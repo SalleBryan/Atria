@@ -299,9 +299,13 @@ paths:
       summary: Suspend an account and revoke its sessions
       description: |
         Permission staff.suspend. Sets the membership to SUSPENDED and calls
-        Cognito's global sign out for the account, so a console left open
-        elsewhere stops working immediately rather than when its token
-        expires.
+        Cognito's global sign out for the account, so it cannot sign in or
+        renew a session. A page already open may work for up to an hour, until
+        its token expires, though it can change no staff account. The reply
+        adds `sessionsEnded`, false when the sign out could not be done, and
+        `visitsAhead`, the visits still booked with a clinician. Refused (409)
+        for the caller's own account (OWN_ACCOUNT) and for the only
+        administrator who can sign in (LAST_ADMINISTRATOR).
       parameters:
         - $ref: "#/components/parameters/StaffId"
       responses:
@@ -311,6 +315,90 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StaffAccount"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /admin/staff/{id}/reinstate:
+    post:
+      tags: [Identity and accounts]
+      operationId: reinstateStaffAccount
+      summary: Take a suspended account back as it was
+      description: |
+        Permission staff.suspend. The account returns to the status it had
+        before, so one that never signed in still must. A clinician is listed
+        in the directory again. 409 when the account is not suspended.
+      parameters:
+        - $ref: "#/components/parameters/StaffId"
+      responses:
+        "200":
+          description: The account, reinstated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffAccount"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /admin/staff/{id}/authenticator:
+    post:
+      tags: [Identity and accounts]
+      operationId: resetStaffAuthenticator
+      summary: Forget an account's authenticator, for a lost phone
+      description: |
+        Permission staff.reset_password. The next sign-in sets up a new
+        authenticator, and every session is ended. Refused (409) for the
+        caller's own account (OWN_ACCOUNT) and for one that is suspended or
+        deleted.
+      parameters:
+        - $ref: "#/components/parameters/StaffId"
+      responses:
+        "200":
+          description: The account, with sessionsEnded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffAccount"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /admin/staff/{id}/visits:
+    get:
+      tags: [Identity and accounts]
+      operationId: countStaffVisitsAhead
+      summary: How many visits are still booked with an account
+      description: |
+        Permission staff.suspend. Asked before suspending, deleting or changing
+        the role of a clinician. A count and two dates, never whose visits.
+      parameters:
+        - $ref: "#/components/parameters/StaffId"
+      responses:
+        "200":
+          description: The count, with the first and the last start.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  staffId: { type: string }
+                  count: { type: integer }
+                  firstStartAt: { type: string, format: date-time, nullable: true }
+                  lastStartAt: { type: string, format: date-time, nullable: true }
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":

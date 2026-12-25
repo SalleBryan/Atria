@@ -7,7 +7,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 import { type CountryCode, HOME_COUNTRY, nationalInput, normalisePhone } from "../auth/phone";
 import { Checkbox, Field, Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
@@ -154,7 +154,12 @@ function DeleteUnit({ unit, onClose, onDone }: EditProps & { unit: Unit }) {
       await api(`/admin/clinics/${encodeURIComponent(unit.clinicId)}`, { method: "DELETE" });
       onDone(t("units.removed", { name: unit.name }));
     } catch (caught) {
-      setFailure(`${sentence(caught instanceof Error ? caught.message : t("notSaved"))} ${t("nothingChanged")}`);
+      const holds = caught instanceof ApiError && (caught.detail as { rule?: string; holds?: string[] } | undefined);
+      setFailure(
+        holds && holds.rule === "UNIT_IN_USE"
+          ? t("units.inUse", { what: (holds.holds ?? []).map((id) => t(`units.holds.${id}`)).join(", ") })
+          : `${sentence(caught instanceof Error ? caught.message : t("notSaved"))} ${t("nothingChanged")}`,
+      );
       setBusy(false);
     }
   }

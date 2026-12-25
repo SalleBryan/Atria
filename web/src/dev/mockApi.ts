@@ -1583,6 +1583,16 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
             booked: 14,
           },
         ],
+        left: [
+          {
+            clinicianProfileId: "s-tabi",
+            clinicianName: "Hortense Bella",
+            clinicId: "u-rhb-medicine",
+            clinicName: "Medical Unit",
+            booked: 3,
+            firstStartAt: `${iso(1)}T08:00:00Z`,
+          },
+        ],
         uncovered: [{ clinicId: "u-rhb-eye", clinicName: "Eye Unit", days: ["Fri"], dates: [iso(4)] }],
         covered: [
           { clinicId: "u-rhb-paeds", clinicName: "Paediatrics Unit", clinicians: 2, freeHours: 62 },
@@ -1675,6 +1685,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
           },
         },
         days,
+        unreached: { visits: 2, day: days.at(-2)?.day ?? today },
       },
       420,
     );
@@ -2163,7 +2174,9 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (method === "GET" && path === "/audit/changes") {
     const week = url.searchParams.get("week") ?? new Date().toISOString().slice(0, 10);
     const inWeek = auditEntries.filter(
-      (e) => (e.action === "appointment.cancel" || e.action === "appointment.reschedule") && e.occurredAt.slice(0, 10) >= week,
+      (e) =>
+        (["appointment.cancel", "appointment.reschedule"].includes(e.action) || (e.action === "availability.time_off" && e.patientCount)) &&
+        e.occurredAt.slice(0, 10) >= week,
     );
     const groups = new Map<string, Record<string, unknown> & { changes: unknown[] }>();
     for (const e of inWeek) {
@@ -2173,17 +2186,20 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         actorRole: e.actorRole,
         cancellations: 0,
         reschedules: 0,
+        disrupted: 0,
         flagged: 0,
         changes: [],
       };
-      if (e.action === "appointment.cancel") g.cancellations = Number(g.cancellations) + 1;
+      if (e.action === "availability.time_off") g.disrupted = Number(g.disrupted) + e.patientCount;
+      else if (e.action === "appointment.cancel") g.cancellations = Number(g.cancellations) + 1;
       else g.reschedules = Number(g.reschedules) + 1;
       if (e.flags.length) g.flagged = Number(g.flagged) + 1;
       g.changes.push({
         auditEntryId: e.auditEntryId,
         occurredAt: e.occurredAt,
         action: e.action,
-        appointmentId: "a-4958",
+        appointmentId: e.action === "availability.time_off" ? null : "a-4958",
+        patients: e.patientCount,
         reason: e.reason,
         flags: e.flags,
       });
@@ -2456,8 +2472,26 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (method === "POST" && suspend) {
     const found = staffAccounts.find((a) => a.staffId === suspend[1]);
     if (!found) return json(404, { code: "not_found", message: "no such staff account" });
+    if (found.staffId === caller.staffId)
+      return json(409, { code: "conflict", message: "this is your own account", detail: { rule: "OWN_ACCOUNT" } });
+    found.statusBefore = found.status;
     found.status = "SUSPENDED";
-    return json(200, { ...found, note: "Sessions revoked." });
+    return json(200, { ...found, sessionsEnded: true, visitsAhead: 0 }, 400);
+  }
+  const back = path.match(/^\/admin\/staff\/([^/]+)\/(reinstate|authenticator|visits)$/);
+  if (back) {
+    const found = staffAccounts.find((a) => a.staffId === back[1]);
+    if (!found) return json(404, { code: "not_found", message: "no such staff account" });
+    if (back[2] === "visits") {
+      const ahead = appointments
+        .filter((a) => a.clinicianProfileId === back[1] && ["BOOKED", "CONFIRMED"].includes(String(a.state)))
+        .filter((a) => Date.parse(String(a.startAt)) > Date.now())
+        .map((a) => String(a.startAt))
+        .sort();
+      return json(200, { staffId: back[1], count: ahead.length, firstStartAt: ahead[0] ?? null, lastStartAt: ahead.at(-1) ?? null }, 400);
+    }
+    if (back[2] === "reinstate") found.status = found.statusBefore ?? "ACTIVE";
+    return json(200, { ...found, sessionsEnded: true }, 400);
   }
   // A clinician's professional details (services/identity/staff.correct_clinician).
   const details = path.match(/^\/admin\/staff\/([^/]+)\/clinician$/);
@@ -2699,7 +2733,7 @@ const AUDIT_KINDS: [string, "READ" | "WRITE", string, number, string | null][] =
   ["appointment.reschedule", "WRITE", "APPOINTMENT", 1, "Patient asked for the afternoon"],
   ["appointment.cancel", "WRITE", "APPOINTMENT", 1, "Clinician called away"],
   ["schedule.calendar", "READ", "CLINICIAN", 6, null],
-  ["availability.time_off", "WRITE", "CLINICIAN", 0, "Conference in Douala"],
+  ["availability.time_off", "WRITE", "CLINICIAN", 4, "Conference in Douala"],
   ["staff.update_roles", "WRITE", "STAFF", 0, null],
 ];
 const auditEntries = Array.from({ length: 64 }, (_, i) => {
@@ -2719,6 +2753,7 @@ const auditEntries = Array.from({ length: 64 }, (_, i) => {
     clinicId: actor.clinicId ?? "u-rhb-opd",
     patientCount,
     reason,
+    changes: action === "staff.update_roles" ? [{ field: "roles", before: ["RECEPTIONIST"], after: ["CLINIC_MANAGER"] }] : [],
     flags: i === 4 ? ["POTENTIAL_SELF_BENEFIT"] : [],
     source: { ip: `196.202.${10 + (i % 4)}.${20 + (i % 7)}` },
   };
@@ -2730,9 +2765,14 @@ function auditSelection(url: URL) {
   const actor = url.searchParams.get("actor");
   const action = url.searchParams.get("action");
   const kind = url.searchParams.get("kind");
+  const role = url.searchParams.get("role");
   const reachable = auditEntries.filter((e) => e.occurredAt >= from && e.occurredAt <= to);
   const chosen = reachable.filter(
-    (e) => (!actor || e.actorPersonId === actor) && (!action || e.action === action) && (!kind || e.kind === kind),
+    (e) =>
+      (!actor || e.actorPersonId === actor) &&
+      (!action || e.action === action) &&
+      (!kind || e.kind === kind) &&
+      (!role || e.actorRole === role),
   );
   return { from, reachable, chosen };
 }

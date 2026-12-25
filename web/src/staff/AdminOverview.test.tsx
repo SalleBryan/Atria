@@ -6,8 +6,8 @@ import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import type { AppointmentType, Clinic, Clinician } from "../patient/data";
-import { mondayOf, today } from "./data";
-import { type Capacity, endingsOf, hospitalNeeds, lacksOf, messageDays, messagesSince, tickOf } from "./hospitalView";
+import { today } from "./data";
+import { type Capacity, deliveredOf, endingsOf, hospitalNeeds, lacksOf, messageDays, tickOf } from "./hospitalView";
 import { staffRoutes } from "./routes";
 
 const api = vi.hoisted(() => vi.fn());
@@ -18,6 +18,13 @@ vi.mock("../api/client", async (original) => ({
   apiAll: (path: string) => api(path),
 }));
 
+const GONE = {
+  clinicianProfileId: "s-bella",
+  clinicianName: "Hortense Bella",
+  clinicId: "c-med",
+  booked: 3,
+  firstStartAt: "2027-01-05T08:00:00Z",
+};
 const ADMIN = {
   personId: "p-admin",
   givenName: "Sandrine",
@@ -92,17 +99,22 @@ function respond({
     if (path === "/appointment-types") return { appointmentTypes: clinics.length ? TYPES : [] };
     if (path === "/capacity") return capacity;
     if (path === "/reports") return report;
-    if (path.startsWith("/admin/staff")) return { facets: { status: { awaiting } } };
-    if (path.startsWith("/audit")) return { entries };
+    if (path.startsWith("/admin/staff")) return { facets: { status: { active: 46, awaiting, suspended: 3 } } };
+    // The service keeps to the role asked for, before it counts out a page.
+    if (path.startsWith("/audit")) {
+      const role = new URLSearchParams(path.split("?")[1]).get("role");
+      return { entries: entries.filter((e) => !role || e.actorRole === role) };
+    }
     if (path.startsWith("/messages/delivery"))
       return {
         days: [
           {
             day: today(),
             email: { attempted: 10, delivered: 9, failed: 1, bounced: 1 },
-            sms: { attempted: 20, delivered: 19, failed: failed - 1 },
+            sms: { attempted: 20, delivered: 19, failed: 1 },
           },
         ],
+        unreached: { visits: failed, day: failed ? "2026-12-22" : null },
       };
     throw new Error(`unexpected ${path}`);
   });
@@ -139,17 +151,22 @@ describe("what the hospital asks of its administrator", () => {
   it("puts what takes away a patient's visit first, and leaves out leave with nobody booked", () => {
     const needs = hospitalNeeds({
       capacity: BUSY,
-      failedToday: 2,
+      unreached: { visits: 2, day: "2026-12-22" },
       directory: { clinics: [unit("c-new", "New Unit", { phone: null })], clinicians: [], types: [] },
       awaiting: 4,
     });
     expect(needs.map((n) => n.id)).toEqual(["leave", "cover", "messages", "setup", "accounts"]);
   });
 
+  it("puts a doctor who has gone, with patients still booked, before one who is away", () => {
+    const needs = hospitalNeeds({ capacity: { ...BUSY, left: [GONE] }, unreached: null, directory: null, awaiting: 0 });
+    expect(needs.map((n) => n.id)).toEqual(["left", "leave", "cover"]);
+  });
+
   it("asks nothing when nothing is wrong, or nothing has been read", () => {
     const directory = { clinics: [EYE, MEDICAL], clinicians: DOCTORS, types: TYPES };
-    expect(hospitalNeeds({ capacity: QUIET, failedToday: 0, directory, awaiting: 0 })).toEqual([]);
-    expect(hospitalNeeds({ capacity: null, failedToday: 0, directory: null, awaiting: 0 })).toEqual([]);
+    expect(hospitalNeeds({ capacity: QUIET, unreached: { visits: 0, day: null }, directory, awaiting: 0 })).toEqual([]);
+    expect(hospitalNeeds({ capacity: null, unreached: { visits: 0, day: null }, directory: null, awaiting: 0 })).toEqual([]);
   });
 
   it("says what a unit still lacks", () => {
@@ -164,12 +181,13 @@ describe("what the hospital asks of its administrator", () => {
     expect(lacksOf(EYE, { clinicians: DOCTORS, types: unpriced })).toEqual(["fees"]);
   });
 
-  it("counts messages from the day asked, and a bounced email once", () => {
+  it("says what share of the messages arrived, both channels together (FR-ADM-01)", () => {
     const email = { attempted: 10, delivered: 8, failed: 2, bounced: 2 };
     const sms = { attempted: 5, delivered: 4, failed: 1 };
     const days = ["2026-12-20", "2026-12-21", "2026-12-22"].map((day) => ({ day, email, sms }));
-    expect(messagesSince({ days }, "2026-12-21")).toEqual({ sent: 30, failed: 6 });
-    expect(messagesSince(null, mondayOf(today()))).toEqual({ sent: 0, failed: 0 });
+    expect(deliveredOf({ days })).toEqual({ sent: 45, share: 0.8 });
+    expect(deliveredOf({ days: [] })).toBeNull();
+    expect(deliveredOf(null)).toBeNull();
   });
 
   it("splits a week's visits by how they ended, with nothing lost and nothing below zero", () => {
@@ -215,10 +233,28 @@ describe("the administrator's page", () => {
       "/console/week?date=2026-12-28&clinic=c-med&clinician=s-tabi",
     );
     expect(await screen.findByText("Eye Unit has a day with no doctor")).toBeInTheDocument();
-    expect(await screen.findByText("2 messages failed today")).toBeInTheDocument();
+    expect(await screen.findByText("2 coming visits with a failed message")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See messages" })).toHaveAttribute("href", "/console/messages?date=2026-12-22&show=FAILED");
     expect(await screen.findByText("4 people have not signed in yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See who" })).toHaveAttribute("href", "/console/staff?status=awaiting");
     expect(screen.queryByText(/Paul Manga/)).not.toBeInTheDocument();
+  });
+
+  it("names a doctor whose account stopped while patients are booked", async () => {
+    respond({ capacity: { ...QUIET, left: [GONE] } });
+    show();
+    expect(await screen.findByText("Dr Hortense Bella left with patients booked")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See their visits" })).toHaveAttribute(
+      "href",
+      "/console/week?date=2027-01-05&clinic=c-med&clinician=s-bella",
+    );
+  });
+
+  it("says how many can sign in and what share of the messages arrived (FR-ADM-01)", async () => {
+    respond();
+    show();
+    expect(await screen.findByText("50 people can sign in to the console")).toBeInTheDocument();
+    expect(await screen.findByText("93% of 30 messages delivered in 7 days")).toBeInTheDocument();
   });
 
   it("names the unit patients cannot book at, and what is missing", async () => {
@@ -303,7 +339,7 @@ describe("the administrator's page", () => {
     respond({ capacity: QUIET, failed: 1, awaiting: 0 });
     const needs = screen.getByRole("region", { name: "Needs you" });
     await userEvent.click(within(needs).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("1 message failed today")).toBeInTheDocument();
+    expect(await screen.findByText("1 coming visit with a failed message")).toBeInTheDocument();
   });
 
   it("shows one thing at a time on a tablet, the needs first", async () => {

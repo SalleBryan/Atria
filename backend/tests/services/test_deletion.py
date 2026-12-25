@@ -219,3 +219,46 @@ class TestThePurge:
         assert Register(repository).entries_of(TENANT, PATIENT) == []
         assert repository.get(keys.appointment(TENANT, visit["appointmentId"]))
         assert ("admin_delete_user", "user-sub-amina") in pool.calls
+
+    def test_a_run_that_stopped_half_way_is_finished_the_next_day(self, world, monkeypatch):
+        repository, _clinician, pool = world
+        call(identity.handler, "DELETE", "/me", patient_context())
+
+        class GoneError(Exception):
+            response = {"Error": {"Code": "UserNotFoundException"}}  # noqa: RUF012
+
+        def gone(**_kwargs):
+            raise GoneError
+
+        monkeypatch.setattr(pool, "admin_delete_user", gone, raising=False)
+        later = dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=31)
+        assert purge.purge(later) == {"purged": 1, "failed": 0}
+        assert "phoneE164" not in repository.get(keys.person("p-patient"))
+
+    def test_the_message_log_forgets_where_a_message_went(self, world):
+        repository, _clinician, _pool = world
+        sent = dt.datetime.now(tz=dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        key = keys.message_log(TENANT, sent[:10], sent, "ml-1")
+        repository.put(
+            key,
+            {
+                "type": "MESSAGE_LOG",
+                "tenantId": TENANT,
+                "messageLogId": "ml-1",
+                "sentAt": sent,
+                "recipientPersonId": "p-patient",
+                "recipient": "amina@example.com",
+                "deliveryState": "SENT",
+            },
+        )
+        person = repository.get(keys.person("p-patient"))
+        repository.put(keys.person("p-patient"), {**person, "createdAt": sent})
+        call(identity.handler, "DELETE", "/me", patient_context())
+        purge.purge(dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=31))
+        row = repository.get(key)
+        assert (row["recipient"], row["deliveryState"]) == ("", "SENT")
+
+    def test_an_erasure_that_fails_raises_the_alarm(self, monkeypatch):
+        monkeypatch.setattr(purge, "purge", lambda _now: {"purged": 0, "failed": 1})
+        with pytest.raises(purge.PurgeIncompleteError):
+            purge.handler({}, None)

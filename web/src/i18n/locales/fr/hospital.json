@@ -17,15 +17,14 @@
     "came_other": "{{attended}} patients sur {{count}} sont venus",
     "booked_one": "{{count}} visite réservée",
     "booked_other": "{{count}} visites réservées",
-    "sent_one": "{{count}} message envoyé",
-    "sent_other": "{{count}} messages envoyés",
-    "failed_one": "{{count}} échec",
-    "failed_other": "{{count}} échecs",
-    "noneFailed": "aucun échec",
     "report": "Rapport de la semaine",
     "fresh": "Commencez par votre première unité",
     "freshBody": "Ajoutez ensuite ses types de visite, ses tarifs et ses médecins, et les patients pourront réserver.",
-    "first": "Ajouter une unité"
+    "first": "Ajouter une unité",
+    "delivered_one": "{{share}} de {{count}} message remis en 7 jours",
+    "delivered_other": "{{share}} des {{count}} messages remis en 7 jours",
+    "staff_one": "{{count}} personne peut se connecter à la console",
+    "staff_other": "{{count}} personnes peuvent se connecter à la console"
   },
   "units": {
     "loading": "Chargement des unités",
@@ -62,9 +61,9 @@
     "do": "Voir la semaine"
   },
   "messages": {
-    "title_one": "{{count}} message a échoué aujourd'hui",
-    "title_other": "{{count}} messages ont échoué aujourd'hui",
-    "body": "Les patients ignorent peut-être leur visite. L'accueil peut les appeler.",
+    "title_one": "{{count}} visite à venir avec un message échoué",
+    "title_other": "{{count}} visites à venir avec un message échoué",
+    "body": "Le patient ignore peut-être la dernière nouvelle de sa visite. L'accueil peut l'appeler.",
     "do": "Voir les messages"
   },
   "setup": {
@@ -127,7 +126,13 @@
     "appointment_reschedule": "Visite déplacée",
     "appointment_arrive": "Arrivée enregistrée",
     "patient_create": "Patient enregistré",
-    "audit_export": "Journal d'audit exporté"
+    "audit_export": "Journal d'audit exporté",
+    "staff_reinstate": "Compte réactivé",
+    "staff_delete": "Compte du personnel supprimé",
+    "staff_restore": "Compte du personnel restauré",
+    "staff_reset_authenticator": "Authentificateur réinitialisé",
+    "patient_delete": "Compte patient supprimé",
+    "patient_restore": "Compte patient restauré"
   },
   "charts": {
     "loading": "Lecture des chiffres",
@@ -204,5 +209,11 @@
     "newBody": "Dès qu'une unité est ouverte, sa journée s'affiche ici : qui a rendez-vous, qui est sur place et où elle en est.",
     "noneUnit": "Les visites réservées dans cette unité s'affichent ici avec leur heure et leur médecin.",
     "noDoctors": "Ajoutez les médecins de l'unité dans les comptes du personnel. Leurs horaires et leurs visites s'afficheront ici."
+  },
+  "left": {
+    "title": "{{name}} est parti avec des patients prévus",
+    "body_one": "{{count}} visite est encore réservée, le {{day}}. Demandez à l'unité de la déplacer ou de l'annuler.",
+    "body_other": "{{count}} visites sont encore réservées, la première le {{day}}. Demandez à l'unité de les déplacer ou de les annuler.",
+    "do": "Voir ses visites"
   }
 }

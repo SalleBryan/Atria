@@ -82,5 +82,9 @@
     "progress": "{{current}} for {{total}}",
     "another": "Another file",
     "rows": "Row dem for di file"
+  },
+  "refused": {
+    "OWN_ACCOUNT": "Na yua own account. Another administrator fit do am for yu.",
+    "LAST_ADMINISTRATOR": "Na only dis administrator fit sign in. Add another one, make e sign in first."
   }
 }

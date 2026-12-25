@@ -78,9 +78,6 @@ def main() -> int:
                 {"Name": "email_verified", "Value": "true"},
                 {"Name": "given_name", "Value": "Ruth"},
                 {"Name": "family_name", "Value": "Mba"},
-                {"Name": "custom:tenantId", "Value": devkit.TENANT_ID},
-                {"Name": "custom:personId", "Value": f"p-pw-{RUN}"},
-                {"Name": "custom:roles", "Value": "RECEPTIONIST"},
             ],
         )
         print(f"account {address}")

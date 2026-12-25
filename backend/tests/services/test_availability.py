@@ -414,6 +414,39 @@ class TestNobodyIsForgotten:
         assert inside(**whole) == 1
         assert inside(**whole, startTime="13:00", endTime="15:00") == 0
 
+    def test_a_patient_already_here_is_named_when_their_doctor_goes(self, wired):
+        """Nobody was told while they went on waiting (2026-12-25)."""
+        _repo, clinician = wired
+        booked = book(clinician)
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 7, 50, tzinfo=dt.UTC)
+        booking_service.handler(
+            {
+                "httpMethod": "POST",
+                "resource": "/appointments/{id}/arrive",
+                "pathParameters": {"id": booked["appointmentId"]},
+                "body": None,
+                "requestContext": {"authorizer": staff_context()},
+            },
+            None,
+        )
+        # Their time has come and gone, and they still sit there.
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 8, 40, tzinfo=dt.UTC)
+        away = {"date": "2026-03-04", "startTime": "09:30", "endTime": "12:00", "reason": "Unwell"}
+        blocked = self.take(clinician, {**away, "kind": "BLOCK"})
+        assert blocked["statusCode"] == 409
+        taken = body_of(
+            self.take(clinician, {**away, "kind": "UNAVAILABLE"}, context=staff_context())
+        )
+        assert [v["appointmentId"] for v in taken["unchanged"]] == [booked["appointmentId"]]
+        assert taken["disrupted"] == []
+
+    def test_the_same_leave_is_recorded_once(self, wired):
+        _repo, clinician = wired
+        assert self.take(clinician, self.LEAVE)["statusCode"] == 201
+        again = self.take(clinician, self.LEAVE)
+        assert again["statusCode"] == 409
+        assert body_of(again)["detail"]["rule"] == "ALREADY_OFF"
+
     def test_the_desk_undoes_what_the_desk_may_do(self, wired):
         _repo, clinician = wired
 

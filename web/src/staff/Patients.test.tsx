@@ -246,6 +246,22 @@ describe("A new patient", () => {
     await user.click(within(sheet).getByRole("button", { name: "Save only" }));
     await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/patients", expect.objectContaining({ sameNumberConfirmed: true })));
   });
+
+  it("shows a patient of the same name and birth date before a second record is made", async () => {
+    answer((_path, init) => {
+      if (init?.method === "POST" && !(init.json as { samePersonConfirmed?: boolean }).samePersonConfirmed)
+        throw new ApiError(409, "a patient with that name was born the same day", { rule: "SAME_PERSON", patients: [AMINA] });
+    });
+    const { user, sheet } = await form();
+    await fill(user, sheet);
+    await user.click(within(sheet).getByRole("button", { name: "Save only" }));
+    expect(await within(sheet).findByText(/A patient of this name was born the same day/)).toBeInTheDocument();
+    expect(within(sheet).getByRole("link", { name: /Amina Ngo/ })).toHaveAttribute("href", "/console/patients/pp-1");
+    expect(within(sheet).getByRole("button", { name: "Save only" })).toBeDisabled();
+    await user.click(within(sheet).getByRole("checkbox", { name: "This is another person" }));
+    await user.click(within(sheet).getByRole("button", { name: "Save only" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/patients", expect.objectContaining({ samePersonConfirmed: true })));
+  });
 });
 
 describe("A patient's record", () => {

@@ -136,7 +136,7 @@ export function WhoCard({
   onClear: () => void;
 }) {
   const { t } = useTranslation(["deskBooking", "patients"]);
-  const { results, of, busy, failure } = useRegisterSearch(patient ? "" : query);
+  const { results, more, of, busy, failure } = useRegisterSearch(patient ? "" : query);
   const add = (text: string) => (
     <button type="button" className="account-change" onClick={onNew}>
       <Plus size={17} />
@@ -173,6 +173,7 @@ export function WhoCard({
                   </li>
                 ))}
               </ul>
+              {(more || results.length > (phone ? MATCHES_PHONE : MATCHES)) && <p className="people-note">{t("patients:typeMore")}</p>}
               <button type="button" className="people-pill bk-new" onClick={onNew}>
                 <Plus size={17} />
                 {t("patients:noMatch.add")}

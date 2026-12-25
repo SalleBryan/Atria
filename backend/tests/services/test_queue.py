@@ -30,6 +30,7 @@ from test_appointment_cancel import (
     wired,
 )
 
+from atria.core import queue
 from atria.data import keys
 from atria.data.catalogue import appointment_type_listing
 from atria.data.settings import Settings
@@ -147,6 +148,12 @@ def publish(rostered=2, start="08:00", end="12:00", context=MANAGER):
 
 
 def ticket(session_id, context=None, **body):
+    if context and body.get("patientProfileId") and "channel" not in body:
+        # Before the day itself nobody is at the desk: they phoned (2026-12-25).
+        if CLOCK["now"].date().isoformat() < DAY:
+            body |= {"channel": "PHONE", "callbackPhone": "+237677000001"}
+        else:
+            body["channel"] = "WALK_IN"
     return call(
         "POST",
         "/sessions/{id}/tickets",
@@ -230,7 +237,8 @@ class TestTickets:
                 session["sessionId"],
                 context=staff_context(),
                 patientProfileId="pp-2",
-                channel="WALK_IN",
+                channel="PHONE",
+                callbackPhone="+237677000001",
             )
         )
         assert (first["position"], second["position"], second["of"]) == (1, 2, 2)
@@ -240,12 +248,13 @@ class TestTickets:
             "2026-03-04T06:50:00Z",
             "2026-03-04T07:20:00Z",
         )
-        assert second["channel"] == "WALK_IN"
+        assert second["channel"] == "PHONE"
 
     def test_a_clinician_adds_a_walk_in_to_their_units_queue(self, opd):
         """queue.add_walk_in: a clinician books only themselves but may fill the queue."""
         _repo, clinician = opd
         session = body_of(publish())
+        CLOCK["now"] = at(8)
         doctor = staff_context(personId="p-doc", roles="CLINICIAN", staffId=clinician)
         result = ticket(
             session["sessionId"], context=doctor, patientProfileId="pp-2", channel="WALK_IN"
@@ -263,6 +272,31 @@ class TestTickets:
         session = body_of(publish())
         ticket(session["sessionId"])
         assert ticket(session["sessionId"])["statusCode"] == 409
+
+    def test_a_walk_in_joins_todays_queue_only(self, opd):
+        session = body_of(publish())
+        early = ticket(
+            session["sessionId"],
+            context=staff_context(),
+            patientProfileId="pp-2",
+            channel="WALK_IN",
+        )
+        assert early["statusCode"] == 400
+
+    def test_two_people_adding_one_patient_give_one_place(self, opd, monkeypatch):
+        """The second read the queue before the first wrote to it (2026-12-25)."""
+        made = body_of(publish())
+        store = queue_service.sessions()
+        stale = {"session": [store.session(TENANT, made["sessionId"])], "tickets": [[]]}
+        ticket(made["sessionId"])
+        for name, old in stale.items():
+            real = getattr(store, name)
+            monkeypatch.setattr(
+                store, name, lambda *a, real=real, old=old: old.pop() if old else real(*a)
+            )
+        again = ticket(made["sessionId"])
+        assert again["statusCode"] == 409
+        assert "already has a place" in body_of(again)["message"]
 
     def test_a_full_session_refuses(self, opd):
         session = body_of(publish(rostered=1, start="08:00", end="08:30"))
@@ -553,9 +587,18 @@ class TestClosingASession:
         refused = close_session(session["sessionId"])
         assert refused["statusCode"] == 409
         assert json.loads(refused["body"])["detail"] == {"rule": "PATIENTS_HERE", "here": 1}
-        # After its hours it closes: someone who left unseen must not keep it open for good.
+        # Nor after its hours: closed, they could be neither called nor finished (2026-12-25).
         CLOCK["now"] = at(12, 1)
+        assert close_session(session["sessionId"])["statusCode"] == 409
+
+    def test_nobody_arrives_in_a_closed_session(self, opd):
+        session = body_of(publish())
+        made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(12, 1)  # Late by now, so closing leaves their place as it is.
         assert close_session(session["sessionId"])["statusCode"] == 200
+        refused = act(made["appointmentId"], "arrive")
+        assert refused["statusCode"] == 409
+        assert body_of(refused)["detail"]["rule"] == "SESSION_CLOSED"
 
     def test_somebody_already_late_did_not_come(self, opd, repository):
         session = body_of(publish())
@@ -588,6 +631,42 @@ class TestClosingASession:
             path={"id": session["sessionId"]},
         )
         assert json.loads(called["body"])["message"] == "that session is closed"
+
+
+class TestThePaceLearned:
+    def test_doctors_who_left_early_are_not_counted_as_idle(self):
+        """Two doctors for two hours, then one: six doctor hours, not four (2026-12-25)."""
+        window = queue.SessionWindow(opens_at=at(8), closes_at=at(12))
+        seen = [{"state": "COMPLETED", "completedAt": "2026-03-04T10:30:00Z"}] * 12
+        changes = [{"at": "2026-03-04T09:00:00Z", "was": 2, "count": 1}]
+        pace = queue.actual_throughput(
+            seen, window=window, rostered=1, closed_at=at(12, 5), changes=changes
+        )
+        assert pace == 2.0
+
+    def test_a_session_that_ran_over_is_measured_to_its_last_patient(self):
+        window = queue.SessionWindow(opens_at=at(8), closes_at=at(12))
+        seen = [{"state": "COMPLETED", "completedAt": "2026-03-04T12:00:00Z"}] * 10
+        pace = queue.actual_throughput(
+            seen, window=window, rostered=1, closed_at=at(15), changes=[]
+        )
+        assert pace == 2.0
+
+    def test_the_desk_changing_the_doctors_is_kept_with_its_time(self, opd, repository):
+        session = body_of(publish(rostered=2))
+        CLOCK["now"] = at(10)
+        changed = call(
+            "PATCH",
+            "/sessions/{id}",
+            context=staff_context(),
+            path={"id": session["sessionId"]},
+            body={"rosteredClinicianCount": 1},
+        )
+        assert changed["statusCode"] == 200, changed["body"]
+        kept = repository.get(keys.session(TENANT, session["sessionId"]))["doctorChanges"]
+        assert [(c["at"], int(c["was"]), int(c["count"])) for c in kept] == [
+            ("2026-03-04T09:00:00Z", 2, 1)
+        ]
 
 
 class TestPlaces:
@@ -1241,7 +1320,6 @@ class TestTicketOutlook:
                 session["sessionId"],
                 context=staff_context(),
                 patientProfileId="pp-2",
-                channel="WALK_IN",
             )
         )
         mine = body_of(self.outlook(first["appointmentId"]))

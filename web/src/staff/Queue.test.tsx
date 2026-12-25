@@ -559,9 +559,9 @@ describe("The one thing to do next, and nothing hidden when there is nothing", (
     });
   };
 
-  it("does not close a running session on somebody who is here", async () => {
+  it("does not close a session on somebody who is here, even after its hours", async () => {
     const user = userEvent.setup();
-    closing([ticket(1, "ARRIVED"), ticket(2, "BOOKED")], { endTime: "23:59" });
+    closing([ticket(1, "ARRIVED"), ticket(2, "BOOKED")], { startTime: "00:00", endTime: "00:01" });
     renderAt("/console/queue?view=sessions", MANAGER);
     await user.click(await screen.findByRole("button", { name: /^Close Morning/ }));
     const dialog = screen.getByRole("dialog");
@@ -676,5 +676,51 @@ describe("The one thing to do next, and nothing hidden when there is nothing", (
     const asked = await screen.findByRole("group", { name: "What Chantal Ekambi said about coming earlier" });
     await user.click(within(asked).getByRole("button", { name: "Not earlier" }));
     expect(sent.find((s) => s.path === "/appointments/a-2/invite-reply")?.init?.json).toEqual({ answer: "NO" });
+  });
+});
+
+describe("What the queue lets each person do (2026-12-25)", () => {
+  beforeEach(respond);
+
+  it("registers someone new without leaving the queue, and gives them the place", async () => {
+    const user = userEvent.setup();
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      sent.push({ path, init });
+      if (path === "/patients" && init?.method === "POST")
+        return { patientProfileId: "pp-new", givenName: "Rose", familyName: "Nana", phoneE164: "+237677000009", patientNumber: "P-10" };
+      if (path.startsWith("/patients")) return { results: [], more: false };
+      if (path.endsWith("/tickets")) return ticket(3, "ARRIVED");
+      return base(path, init);
+    });
+    renderAt("/console/queue", DESK);
+    await user.click(await screen.findByRole("button", { name: "Add a walk-in" }));
+    await user.type(screen.getByLabelText("Name, mobile or patient number"), "Rose Nana");
+    await user.click(await screen.findByRole("button", { name: "Register a patient" }));
+    await user.type(screen.getByLabelText("Mobile number"), "677000009");
+    await user.click(screen.getByRole("button", { name: "Save patient" }));
+    await user.click(await screen.findByRole("button", { name: "Give a place" }));
+    expect(sent.find((s) => s.path.endsWith("/tickets"))?.init?.json).toEqual({ patientProfileId: "pp-new", channel: "WALK_IN" });
+  });
+
+  it("opens only a doctor's own patients, and every one for the desk", async () => {
+    queueWith({ appointments: [{ ...ticket(1, "IN_CONSULTATION"), clinicianProfileId: "s-gp" }, ticket(2, "BOOKED")] });
+    renderAt("/console/queue", GP);
+    await screen.findAllByText("Brice Tagne");
+    expect(screen.getAllByText("Chantal Ekambi").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /Chantal Ekambi.*APT-2/ })).not.toBeInTheDocument();
+  });
+
+  it("records that a patient did not come, once their time and the grace have passed", async () => {
+    const gone = new Date(Date.now() - 60 * 60000).toISOString();
+    queueWith({ appointments: [{ ...ticket(2, "BOOKED"), endAt: gone, late: true }] });
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path.endsWith("/no-show")) return void sent.push({ path, init });
+      return base(path, init);
+    });
+    renderAt("/console/queue", DESK);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Chantal Ekambi did not come" }));
+    expect(sent.some((s) => s.path === "/appointments/a-2/no-show")).toBe(true);
   });
 });

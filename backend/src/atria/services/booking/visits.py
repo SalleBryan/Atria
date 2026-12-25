@@ -184,8 +184,7 @@ def reschedule(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     permissions.require(caller, "appointment.reschedule", moved_subject)
 
     now = data.now()
-    if not by_staff:
-        rules.require_not_started(appointment, now=now, action="moved")
+    rules.require_not_started(appointment, now=now, action="moved")
     if request.start_at <= now:
         raise Invalid("a visit can only be moved to a time still to come")
     appointment_type = data.appointment_type(tenant_id, str(appointment["appointmentTypeId"]))
@@ -278,6 +277,14 @@ def arrive(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         raise Conflict(
             "that visit is not today", detail={"rule": "NOT_TODAY", "date": day.isoformat()}
         )
+    if appointment.get("sessionId"):
+        session = queue_service.sessions().session(caller.tenant_id, str(appointment["sessionId"]))
+        if session.get("status") == "CLOSED":
+            # Nobody calls from a closed session: they would wait for nothing.
+            raise Conflict(
+                "that session has closed; give them a place in the next one",
+                detail={"rule": "SESSION_CLOSED"},
+            )
     return _moved(
         caller,
         appointment,
@@ -293,8 +300,22 @@ def _consulting(caller: Principal) -> None:
         raise Forbidden("a consultation is opened and closed by a clinician")
 
 
+def _own_patient(caller: Principal, appointment: dict[str, Any]) -> None:
+    """A visit is opened and closed by the clinician it names, or by the unit's manager.
+
+    Closing one is for good and writes its fee entry, so a tap on the wrong
+    card must not end a colleague's visit.
+    """
+    if caller.has_role("CLINIC_MANAGER"):
+        return
+    if appointment.get("clinicianProfileId") != caller.staff_id:
+        raise Forbidden(
+            "that patient is with another clinician", detail={"rule": "ANOTHER_CLINICIANS_VISIT"}
+        )
+
+
 def start(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
-    """The clinician calls the patient in."""
+    """The clinician calls the patient in: here, and with nobody else (ADR 0028)."""
     caller, appointment = _load(principal, event, "appointment.check_in")
     _consulting(caller)
     if appointment.get("sessionId"):
@@ -302,6 +323,10 @@ def start(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         raise Conflict(
             "a place in the queue is called from the queue", detail={"rule": "CALLED_FROM_QUEUE"}
         )
+    _own_patient(caller, appointment)
+    queue_service.require_ready(
+        caller.tenant_id, str(appointment["clinicId"]), str(appointment["clinicianProfileId"])
+    )
     return _moved(
         caller,
         appointment,
@@ -316,6 +341,7 @@ def complete(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     """The clinician closes the consultation."""
     caller, appointment = _load(principal, event, "appointment.check_in")
     _consulting(caller)
+    _own_patient(caller, appointment)
     return _moved(
         caller,
         appointment,

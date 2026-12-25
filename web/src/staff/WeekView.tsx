@@ -15,6 +15,7 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
+import { startPolling } from "../api/network";
 import { useSession } from "../auth/session";
 import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
@@ -45,7 +46,7 @@ import {
   useSchedules,
   useStaffData,
 } from "./data";
-import { Days, useStanding, VisitCard } from "./dayParts";
+import { Days, REFRESH_MS, useStanding, VisitCard } from "./dayParts";
 import { groupOf } from "./deskView";
 import type { Tone } from "./labels";
 import { daysOf, hoursOf, type Load, loadsOf, minuteOfDay, placeDay, toneOf } from "./weekRules";
@@ -106,6 +107,8 @@ export function WeekView() {
           ? [`/clinics/${unitId}/day?from=${monday}&to=${sunday}`]
           : undefined,
   );
+  // Read again while it is open, as the day is.
+  useEffect(() => startPolling(() => reload(true), REFRESH_MS), [reload]);
   const schedule = state.status === "ready" ? state.data : undefined;
   // An old procedure request never had a time (ADR 0026), so it is on no day.
   const everyone = useMemo(() => (schedule?.appointments ?? []).filter((v) => v.state !== "REQUESTED"), [schedule]);
@@ -396,7 +399,7 @@ export function WeekView() {
         <LoadingPane label={t("loading")} />
       ) : state.status === "failed" ? (
         <EmptyState icon={Calendar} title={t("broken")} body={t("desk:broken.body")}>
-          <button type="button" className="account-change" onClick={reload}>
+          <button type="button" className="account-change" onClick={() => reload()}>
             {t("desk:tryAgain")}
           </button>
         </EmptyState>

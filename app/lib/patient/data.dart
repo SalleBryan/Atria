@@ -31,7 +31,7 @@ class Appointment {
   DateTime? get arrivalWindowStart => DateTime.tryParse(raw['arrivalWindowStart'] as String? ?? '');
   DateTime? get arrivalWindowEnd => DateTime.tryParse(raw['arrivalWindowEnd'] as String? ?? '');
 
-  /// A procedure request: what was asked, and why it was declined (FR-BKG-14).
+  /// Only on an old procedure request (ADR 0026): what was asked, and why it was declined.
   String? get requestNote => raw['requestNote'] as String?;
   String? get declineReason => raw['declineReason'] as String?;
 }
@@ -118,7 +118,6 @@ class AppointmentType {
   int? get minNoticeMinutes => raw['minNoticeMinutes'] as int?;
   int? get maxAdvanceDays => raw['maxAdvanceDays'] as int?;
   int? get cancellationWindowMinutes => raw['cancellationWindowMinutes'] as int?;
-  bool get patientRequestable => raw['patientRequestable'] == true;
   String? get feeBandId => raw['feeBandId'] as String?;
   List<String> get clinicIds => (raw['clinicIds'] as List? ?? const []).cast<String>();
 
@@ -227,16 +226,14 @@ class PatientStore extends ChangeNotifier {
 
 const activeStates = ['BOOKED', 'CONFIRMED', 'RESCHEDULED', 'DISRUPTED'];
 
-/// Whether a visit is still ahead: a request holds no time yet, so it is
-/// ahead until placed or declined, and a queue place stays ahead until its
+/// Whether a visit is still ahead: a queue place stays ahead until its
 /// arrival window closes, not only until it opens.
-bool isAhead(Appointment a, DateTime at) =>
-    a.state == 'REQUESTED' || (a.sessionId != null ? a.endAt : a.startAt).isAfter(at);
+bool isAhead(Appointment a, DateTime at) => (a.sessionId != null ? a.endAt : a.startAt).isAfter(at);
 
 /// Booked and still ahead, soonest first.
 List<Appointment> upcoming(List<Appointment> all, [DateTime? now]) {
   final at = now ?? DateTime.now();
-  return all.where((a) => (a.state == 'REQUESTED' || activeStates.contains(a.state)) && isAhead(a, at)).toList()
+  return all.where((a) => activeStates.contains(a.state) && isAhead(a, at)).toList()
     ..sort((a, b) => a.startAt.compareTo(b.startAt));
 }
 
@@ -343,7 +340,7 @@ enum Tone { confirmed, awaiting, cancelled, neutral }
 
 /// What a patient reads for each state, as web/src/patient/data.tsx says it.
 (String, Tone) stateLabel(String state) => switch (state) {
-  'REQUESTED' => ('Requested', Tone.awaiting),
+  'REQUESTED' => ('Closed', Tone.neutral),
   'DECLINED' => ('Declined', Tone.cancelled),
   'BOOKED' || 'CONFIRMED' => ('Confirmed', Tone.confirmed),
   'RESCHEDULED' => ('Moved', Tone.confirmed),

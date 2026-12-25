@@ -324,18 +324,6 @@ def _requeued(action: Any) -> Any:
     return run
 
 
-def place(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
-    from atria.services.booking import requests as procedure_requests
-
-    return procedure_requests.place(principal, event)
-
-
-def decline(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
-    from atria.services.booking import requests as procedure_requests
-
-    return procedure_requests.decline(principal, event)
-
-
 ACTIONS = {
     "reschedule": reschedule,
     "confirm": confirm,
@@ -345,6 +333,4 @@ ACTIONS = {
     "no-show": _requeued(no_show),
     "urgent": urgent,
     "invite-reply": queue_service.reply_invite,
-    "place": place,
-    "decline": decline,
 }

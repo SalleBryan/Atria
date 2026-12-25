@@ -614,7 +614,7 @@ class _DetailState extends State<_Detail> {
                 child: _WhenCard(
                   tag: label,
                   title: a.state == 'REQUESTED'
-                      ? 'Request sent'
+                      ? 'Closed'
                       : a.state == 'DECLINED'
                       ? 'Not scheduled'
                       : '${_longDays[local.weekday - 1].substring(0, 3)} ${local.day} ${_longMonths[local.month - 1]} ${local.year}',
@@ -623,7 +623,7 @@ class _DetailState extends State<_Detail> {
                     if (minutes > 0 && a.sessionId == null) '$minutes minutes',
                   ].whereType<String>().join(' · '),
                   cells: a.state == 'REQUESTED'
-                      ? [('STATUS', 'Awaiting a time'), ('REF', a.reference)]
+                      ? [('STATUS', 'Closed'), ('TIME', 'None'), ('REF', a.reference)]
                       : a.state == 'DECLINED'
                       ? [('STATUS', 'Declined'), ('TIME', 'None'), ('REF', a.reference)]
                       : a.sessionId != null
@@ -1046,8 +1046,13 @@ class _History extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = appointment;
     final (label, tone) = stateLabel(a.state);
+    final asked = a.state == 'REQUESTED' || a.state == 'DECLINED';
     final entries = [
-      ('Booked', '${ClinicClock.day(a.createdAt)}, ${ClinicClock.time(a.createdAt)}', AtriaColors.blue600),
+      (
+        asked ? 'Asked' : 'Booked',
+        '${ClinicClock.day(a.createdAt)}, ${ClinicClock.time(a.createdAt)}',
+        AtriaColors.blue600,
+      ),
       if (!activeStates.contains(a.state) && a.state != 'REQUESTED')
         (label, ClinicClock.day(a.startAt), toneColour(tone)),
     ];
@@ -1551,9 +1556,8 @@ class _CancelSheetState extends State<_CancelSheet> {
   }
 }
 
-/// A procedure request (FR-BKG-12): what the patient wrote, and either that
-/// the unit is sizing it or why it could not be scheduled, with a way to talk
-/// it through at a consultation instead.
+/// A procedure asked for before requests were withdrawn (ADR 0026): closed,
+/// whether or not the unit answered, with a way to see a doctor instead.
 class _RequestCard extends StatelessWidget {
   const _RequestCard({required this.appointment, this.unit});
   final Appointment appointment;
@@ -1562,7 +1566,7 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final declined = appointment.state == 'DECLINED';
-    final tone = declined ? AtriaColors.cancelledInk : AtriaColors.awaitingInk;
+    final tone = declined ? AtriaColors.cancelledInk : AtriaColors.inkSoft;
     return Glass(
       radius: 26,
       padding: const EdgeInsets.all(18),
@@ -1583,9 +1587,9 @@ class _RequestCard extends StatelessWidget {
                   child: Text(
                     declined
                         ? '${appointment.declineReason ?? 'The unit could not schedule this.'} '
-                              'You can book a consultation to talk it through.'
-                        : 'No time is held yet. The unit sizes the procedure and places it with a clinician; '
-                              'you then confirm the time.',
+                              'A doctor can talk it through with you.'
+                        : 'No time was set for this, and procedures are no longer asked for here. '
+                              'See a doctor: if you need it, the hospital books it for you.',
                     style: AtriaType.body(size: 13, color: AtriaColors.ink800, height: 1.4),
                   ),
                 ),
@@ -1609,10 +1613,8 @@ class _RequestCard extends StatelessWidget {
             (appointment.requestNote ?? '').trim().isEmpty ? 'Nothing added' : appointment.requestNote!,
             style: AtriaType.body(size: 14, color: AtriaColors.ink800),
           ),
-          if (declined) ...[
-            const SizedBox(height: 16),
-            PrimaryButton(label: 'Book a consultation', onPressed: () => context.push('/queue')),
-          ],
+          const SizedBox(height: 16),
+          PrimaryButton(label: 'See a doctor', onPressed: () => context.push('/queue')),
         ],
       ),
     );

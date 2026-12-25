@@ -66,19 +66,16 @@
     "emptyChange": "Move or cancel yu visit from here"
   },
   "row": {
-    "procedure": "Procedure request",
     "timeRange": "{{start}} to {{end}}",
     "arrive": "kam {{time}}",
     "givenBack": "place don go back",
-    "asked": "yu ask {{day}} · dem go set di time",
-    "theRequest": " di request wey yu make fo ",
     "theVisit": " di visit fo "
   },
   "until": {
     "tomorrow": "Tomorrow"
   },
   "state": {
-    "REQUESTED": "Don request",
+    "REQUESTED": "Don close",
     "DECLINED": "Dem refuse",
     "BOOKED": "Don confam",
     "CONFIRMED": "Don confam",

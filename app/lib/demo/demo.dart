@@ -12,7 +12,7 @@ import 'mock_api.dart';
 ///     r.owona@example.com       unit manager, Medical Unit
 ///     k.ngassa@example.com      front desk, outpatient department (runs the queue)
 ///     w.mbua@example.com        outpatient doctor (calls the queue)
-///     e.ekane@example.com       surgeon (places procedure requests)
+///     e.ekane@example.com       surgeon
 ///     s.eyenga@example.com      administrator (sent to the web console)
 ///     new.*@example.com         staff first sign-in (sets a password)
 ///     totp.*@example.com        staff with an authenticator code

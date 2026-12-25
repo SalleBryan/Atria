@@ -77,8 +77,6 @@ VISIT_ACTIONS = (
     "start",
     "complete",
     "no-show",
-    "place",
-    "decline",
     "urgent",
     "invite-reply",
 )
@@ -122,7 +120,6 @@ ROUTES: dict[tuple[str, str], Route] = {
     ("POST", "/sessions/{id}/close"): Route(
         "session.close", WRITE, "SESSION", "id", patient_data=False
     ),
-    ("GET", "/clinics/{id}/requests"): Route("request.inbox", READ, "CLINIC", "id"),
     ("GET", "/patients"): Route("patient.search", READ, "REGISTER"),
     ("GET", "/patients/{id}"): Route("patient.read", READ, "PATIENT", "id"),
     ("POST", "/patients"): Route(

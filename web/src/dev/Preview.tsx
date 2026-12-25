@@ -88,19 +88,6 @@ const PEOPLE: Record<string, Me> = {
     clinicId: "u-rhb-surgery",
     languages: ["en"],
   },
-  // The surgical unit's manager, whose unit has procedure requests to answer.
-  "surgery-manager": {
-    ...BASE,
-    personId: "p-surgery-manager",
-    givenName: "Clarisse",
-    familyName: "Moukoko",
-    email: null,
-    roles: ["CLINIC_MANAGER"],
-    patientProfileId: null,
-    staffId: "s-surgery-manager",
-    clinicId: "u-rhb-surgery",
-    languages: ["en"],
-  },
   receptionist: {
     ...BASE,
     personId: "p-desk",

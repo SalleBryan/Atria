@@ -1,0 +1,375 @@
+/*
+ * Signing in (pages/PatientSignIn.tsx), after the landing page: white, navy
+ * and one blue, pill actions that change shape under a finger, and the
+ * landing page's own photograph. The fields are people.css's outlined ones.
+ *
+ * Laptop: the form, and the photograph in a panel beside it. Upright tablet:
+ * the photograph above. Phone: no photograph, and the actions at the foot.
+ */
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: var(--fit-width, 100vw);
+  height: var(--fit-height, 100vh);
+  min-height: 616px;
+  zoom: var(--fit, 1);
+  color: var(--ink-primary);
+  background: #ffffff;
+}
+
+/* ------------------------------------------------------------ the photograph */
+
+.entry-photo {
+  position: relative;
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  margin: 16px 16px 16px 0;
+  padding: 44px;
+  border-radius: 44px;
+  color: #ffffff;
+  background: var(--gradient-brand);
+  animation: fade-in var(--fade-slow) both;
+}
+.entry-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+.entry-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(18, 58, 140, 0.12) 20%, rgba(14, 45, 112, 0.9) 82%);
+}
+.entry-photo p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  animation: rise var(--move-slow) both;
+}
+.entry-pitch {
+  max-width: 460px;
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.entry-photo .entry-pitch-sub {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 24px;
+  animation-delay: 80ms;
+}
+
+/* ------------------------------------------------------------------ the form */
+
+.entry-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 40px;
+}
+.entry-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 80px;
+}
+.entry-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-right: auto;
+  border-radius: 16px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: inherit;
+  text-decoration: none;
+}
+.entry-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  color: #ffffff;
+  background: var(--gradient-primary);
+}
+.entry-staff,
+.entry-language {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-800);
+  text-decoration: none;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--fade-fast),
+    border-radius var(--move-fast);
+}
+.entry-staff {
+  padding: 0 18px;
+  white-space: nowrap;
+}
+.entry-language {
+  width: 48px;
+}
+.entry-staff:hover,
+.entry-language:hover,
+.entry-language[aria-expanded="true"] {
+  background: #eef3fd;
+}
+.entry-staff:active,
+.entry-language:active {
+  border-radius: 14px;
+  background: #dce8fd;
+}
+
+.entry-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  animation: rise var(--move) both;
+}
+.entry-main h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.entry-lede {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-650);
+}
+.entry-form {
+  gap: 16px;
+  margin-top: 14px;
+}
+.entry-form .input input:autofill {
+  box-shadow: inset 0 0 0 60px #ffffff;
+  -webkit-text-fill-color: var(--ink-primary);
+}
+.entry-form .input-reveal {
+  width: 46px;
+  height: 46px;
+  margin-right: -12px;
+  border-radius: 22px;
+}
+.entry-aux {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: -8px 0 -6px;
+}
+.entry-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue-700);
+  text-decoration: none;
+}
+.entry-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.entry-dock {
+  display: grid;
+  justify-items: center;
+}
+.entry-go,
+.entry-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 56px;
+  border: 0;
+  border-radius: 28px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    width var(--move),
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    background-color var(--fade-fast);
+}
+.entry-go {
+  color: #ffffff;
+  background: var(--blue-700);
+}
+.entry-go:hover {
+  background: var(--blue-650);
+}
+.entry-google {
+  border: 1.5px solid #8a94a8;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  background: #ffffff;
+}
+.entry-google:hover {
+  background: #eef3fd;
+}
+:is(.entry-go, .entry-google):active:not(:disabled) {
+  border-radius: 16px;
+  transform: scale(0.98);
+}
+:is(.entry-go, .entry-google):disabled {
+  cursor: default;
+}
+/* Working, then accepted: the button closes to a circle and shows a check. */
+.entry-go-round {
+  width: 56px;
+}
+.entry-go .loading-shape {
+  fill: #ffffff;
+}
+.entry-done {
+  display: grid;
+  animation: pop var(--move-fast) both;
+}
+.entry-dock .divider {
+  width: 100%;
+  padding: 10px 0;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.entry-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--ink-650);
+}
+.entry-help {
+  flex: none;
+  margin: 0;
+  padding: 0 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--ink-650);
+}
+
+/* ------------------------------------------------------------ upright tablet */
+
+@media (min-width: 768px) and (orientation: portrait) {
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 36% minmax(0, 1fr);
+  }
+  .entry-photo {
+    order: 0;
+    margin: 20px 20px 0;
+  }
+  .entry-pitch {
+    max-width: none;
+    font-size: 64px;
+  }
+  .entry-photo .entry-pitch-sub {
+    font-size: 20px;
+  }
+  .entry-photo img {
+    object-position: 50% 55%;
+  }
+  /* The canvas is zoomed out to a tablet's width; the form is not, so a
+     finger still finds every part of it. */
+  .entry-side {
+    zoom: 1.45;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) and (orientation: landscape) {
+  .entry-side {
+    zoom: 1.18;
+    padding: 0 28px;
+  }
+}
+
+/* --------------------------------------------------------------------- phone */
+
+@media (max-width: 767px) {
+  .entry {
+    display: block;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    zoom: 1;
+  }
+  .entry-photo {
+    display: none;
+  }
+  .entry-side {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 0 20px;
+  }
+  .entry-bar {
+    height: 68px;
+    margin-right: -12px;
+  }
+  .entry-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+  }
+  .entry-main {
+    flex: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding-top: clamp(4px, 5vh, 48px);
+  }
+  .entry-main h1 {
+    font-size: 40px;
+  }
+  .entry-form {
+    flex: 1;
+    grid-template-rows: none;
+    align-content: start;
+  }
+  /* The actions take what height is left and sit at its foot. */
+  .entry-form {
+    display: flex;
+    flex-direction: column;
+  }
+  .entry-dock {
+    margin-top: auto;
+  }
+  .entry-help {
+    padding: 0 0 calc(14px + env(safe-area-inset-bottom));
+  }
+}

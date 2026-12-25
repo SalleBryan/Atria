@@ -53,9 +53,9 @@ def make_token(signing_key, **overrides) -> str:
         "iss": ISSUER,
         "iat": now,
         "exp": now + dt.timedelta(hours=1),
-        "custom:tenantId": "t-cm-001",
-        "custom:personId": "p-1",
-        "custom:roles": "RECEPTIONIST",
+        "tenantId": "t-cm-001",
+        "personId": "p-1",
+        "roles": "RECEPTIONIST",
     }
     payload.update(overrides)
     payload = {k: v for k, v in payload.items() if v is not None}
@@ -71,7 +71,7 @@ class TestVerify:
 
     def test_several_roles_are_split(self, signing_key):
         claims = token_module.verify(
-            make_token(signing_key, **{"custom:roles": "CLINICIAN,CLINIC_MANAGER"}),
+            make_token(signing_key, roles="CLINICIAN,CLINIC_MANAGER"),
             issuer=ISSUER,
             audiences=AUDIENCES,
         )
@@ -112,30 +112,20 @@ class TestVerify:
         # No tenant or person attribute yet: the account cannot be used.
         with pytest.raises(Unauthenticated, match="not provisioned"):
             token_module.verify(
-                make_token(signing_key, **{"custom:tenantId": None}),
+                make_token(signing_key, tenantId=None),
                 issuer=ISSUER,
                 audiences=AUDIENCES,
             )
 
-    def test_the_plain_claim_names_from_the_trigger_are_read(self, signing_key):
-        """The access token carries tenantId, not custom:tenantId."""
-        plain = make_token(
+    def test_what_the_account_says_about_itself_is_not_read(self, signing_key):
+        """A person may be able to write custom: attributes on their own account."""
+        own_words = make_token(
             signing_key,
-            **{
-                "custom:tenantId": None,
-                "custom:personId": None,
-                "custom:roles": None,
-                "tenantId": "t-cm-002",
-                "personId": "p-2",
-                "roles": "CLINICIAN",
-            },
+            roles=None,
+            **{"custom:roles": "TENANT_ADMIN", "custom:staffId": "s-1"},
         )
-        claims = token_module.verify(plain, issuer=ISSUER, audiences=AUDIENCES)
-        assert (claims.tenant_id, claims.person_id, claims.roles) == (
-            "t-cm-002",
-            "p-2",
-            ("CLINICIAN",),
-        )
+        with pytest.raises(Unauthenticated, match="not provisioned"):
+            token_module.verify(own_words, issuer=ISSUER, audiences=AUDIENCES)
 
     def test_an_empty_token_is_refused(self):
         with pytest.raises(Unauthenticated):
@@ -185,7 +175,7 @@ class TestHandler:
     def test_an_unknown_role_in_the_token_is_denied(self, signing_key):
         # A misprovisioned account must not be treated as having no permissions;
         # it is refused outright.
-        token = make_token(signing_key, **{"custom:roles": "SUPERUSER"})
+        token = make_token(signing_key, **{"roles": "SUPERUSER"})
         result = handler.handler(request_event(f"Bearer {token}"), None)
         assert result["policyDocument"]["Statement"][0]["Effect"] == "Deny"
 

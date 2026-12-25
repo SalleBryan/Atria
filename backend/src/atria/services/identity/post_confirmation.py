@@ -67,6 +67,16 @@ def birthdate(raw: object) -> str | None:
     return born.isoformat() if born.year >= 1900 and born <= today else None
 
 
+# As long as a name may be when a person edits it. An account is already
+# confirmed when this runs, so a longer one is cut rather than refused: a
+# record that cannot be written leaves an account nobody can use.
+NAME_LENGTH = 60
+
+
+def name(raw: object) -> str:
+    return " ".join(str(raw or "").split())[:NAME_LENGTH].strip()
+
+
 def federated(event: dict[str, Any]) -> bool:
     """A first sign-in through Google: its username is the provider's, google_..."""
     return "_" in str(event.get("userName") or "") and str(event.get("userName")).split("_")[0] in (
@@ -113,8 +123,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     person, profile = people().create_patient_account(
         tenant_id=DEFAULT_TENANT_ID,
         cognito_sub=subject,
-        given_name=str(attributes.get("given_name") or ""),
-        family_name=str(attributes.get("family_name") or ""),
+        given_name=name(attributes.get("given_name")),
+        family_name=name(attributes.get("family_name")),
         phone_e164=str(attributes.get("phone_number") or ""),
         email=str(attributes.get("email") or "") or None,
         date_of_birth=birthdate(attributes.get("birthdate")),

@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api, ApiError } from "../api/client";
 import { describeFailure } from "../api/failure";
@@ -16,6 +17,7 @@ import { useOnReconnect } from "../api/network";
 import { Notice, RippleButton } from "../components/controls";
 import { Alert, Calendar } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
+import { refusalText } from "../components/refusals";
 import { type Appointment, clock, usePatientData } from "./data";
 
 interface Slot {
@@ -35,6 +37,7 @@ export function NewTimeOffer({
   onMoved: (moved: Appointment) => Promise<void>;
   onMore: () => void;
 }) {
+  const { t } = useTranslation("visitPage");
   const [offers, setOffers] = useState<Slot[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -83,8 +86,8 @@ export function NewTimeOffer({
     } catch (caught) {
       setBusy(null);
       if (caught instanceof ApiError && caught.status === 409) {
-        // Only a conflict means the time is gone.
-        setFailed("That time was just taken. Choose another.");
+        // The time is gone, or the server names another reason.
+        setFailed(refusalText(t, caught, "patient") ?? "That time was just taken. Choose another.");
         setOffers((current) => current?.filter((s) => s.startAt !== slot.startAt) ?? null);
         return;
       }

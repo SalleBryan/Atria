@@ -39,7 +39,8 @@
     "late_one": "{{count}} min late",
     "late_other": "{{count}} min late",
     "check": "Dem come?",
-    "newTime": "E need new time"
+    "newTime": "E need new time",
+    "unconfirmed": "Dem never confirm"
   },
   "state": {
     "ARRIVED": "Dey wait",
@@ -69,7 +70,7 @@
     "reminder": "Text reminder",
     "reminderAt": "E go go {{at}}",
     "reminderDue": "E for don go {{at}}",
-    "noReminder": "No reminder, dem book am inside 24 hours"
+    "noReminder": "No reminder, dem book am after e time"
   },
   "channel": {
     "ONLINE": "Online",

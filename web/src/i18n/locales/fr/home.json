@@ -16,12 +16,13 @@
     "calendar": "Ajouter au calendrier",
     "emptyTag": "AUCUNE VISITE PRÉVUE",
     "emptyTitle": "Trouvez un créneau qui vous convient.",
-    "emptyBody": "Choisissez un médecin, un jour et réservez un créneau. Un SMS vous le rappelle la veille.",
+    "emptyBody": "Choisissez un médecin, un jour et réservez un créneau. Un SMS vous le rappelle avant.",
     "findCare": "Trouver des soins",
     "today": "Aujourd'hui",
     "when": "{{day}}, {{time}}",
     "reminder": "Nous vous enverrons un SMS {{day}} à {{time}}",
-    "directions": "Itinéraire"
+    "directions": "Itinéraire",
+    "confirm": "Confirmer l'heure"
   },
   "newTime": {
     "title_one": "Votre visite a besoin d'un nouvel horaire",
@@ -61,7 +62,7 @@
     "title": "À venir",
     "empty": "Vos visites seront affichées ici",
     "emptyWho": "Qui vous voyez, où et quand",
-    "emptyReminder": "Un SMS la veille de chaque visite",
+    "emptyReminder": "Un SMS avant chaque visite",
     "emptyChange": "Déplacez ou annulez une visite d'ici"
   },
   "row": {
@@ -86,7 +87,8 @@
     "AWAITING_FEEDBACK": "Effectuée",
     "CLINIC_CANCELLED": "Annulé par l'hôpital",
     "PATIENT_CANCELLED": "Annulé",
-    "NO_SHOW": "Manqué"
+    "NO_SHOW": "Manqué",
+    "confirmTime": "Confirmez l'heure"
   },
   "services": {
     "label": "Se faire soigner",
@@ -95,6 +97,7 @@
   },
   "openings": {
     "title": "Libres aujourd'hui",
-    "label": "{{doctor}}, {{specialty}}, prochaine place à {{time}}"
+    "label": "{{doctor}}, {{specialty}}, prochaine place à {{time}}",
+    "unread": "Les heures libres du jour n'ont pas pu être lues."
   }
 }

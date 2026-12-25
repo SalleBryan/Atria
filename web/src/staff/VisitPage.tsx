@@ -25,11 +25,12 @@ import { EmptyState } from "../components/EmptyState";
 import { FeeRecord } from "../components/FeeRecord";
 import { ArrowLeft, Bell, Calendar, Check, CheckMark, Clock, Close, Lock } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
-import { MoveVisit } from "../components/MoveVisit";
+import { MoveVisit, toldText } from "../components/MoveVisit";
 import { FeePayment } from "../components/SandboxPayment";
 import { VisitHistory } from "../components/VisitHistory";
 import { useTier } from "../layout/fit";
 import { AnswerList } from "../patient/BeforeVisit";
+import { unconfirmed } from "../patient/answers";
 import { ACTIVE_STATES, type Appointment, type CareContext, clock, initials } from "../patient/data";
 import { dayShort } from "../patient/homeText";
 import { CancelVisit } from "./CancelVisit";
@@ -45,10 +46,10 @@ import {
   type PatientName,
   patientName,
   readsOwnCalendar,
-  reminderAt,
   roleOf,
   scheduleUrl,
   today,
+  useReminderAt,
   useSchedule,
   useStaffData,
 } from "./data";
@@ -68,6 +69,7 @@ export function VisitPage() {
   const [params, setParams] = useSearchParams();
   const { state: session } = useSession();
   const { state: directory } = useStaffData();
+  const reminderAt = useReminderAt();
   const [visit, setVisit] = useState<Read>({ status: "loading" });
   const [fresh, setFresh] = useState(0);
   // A booking made at the desk lands here, saying what it did; the week says where to go back to.
@@ -161,15 +163,18 @@ export function VisitPage() {
 
   const joined = joinDirectory(directory.status === "ready" ? directory.data : undefined, appointment);
   const { state } = appointment;
-  const { tone } = staffState(state);
-  const stateWords = (of: string) => t(`state.${of}`, { defaultValue: of });
+  // A procedure's time waits for its patient's yes, so it never reads as confirmed.
+  const waits = unconfirmed(appointment, joined.type);
+  const tone = waits ? "awaiting" : staffState(state).tone;
+  const stateWords = (of: string) => (waits ? t("state.unconfirmed") : t(`state.${of}`, { defaultValue: of }));
   const cancelled = CANCELLED_STATES.includes(state);
   const ahead = Date.parse(appointment.startAt) > Date.now();
   const scheduled = SCHEDULED.includes(state);
   // Each action as the matrix allows it: an administrator reads every visit
   // but books, moves, cancels and checks in none (audit 2026-10-05).
-  const canCancel = can(role, "appointment.cancel") && ACTIVE_STATES.includes(state) && ahead;
-  const canMove = can(role, "appointment.reschedule") && scheduled && ahead;
+  const canCancel = can(role, "appointment.cancel") && ACTIVE_STATES.includes(state) && (ahead || state === "DISRUPTED");
+  // A place in the queue has no time of its own to move, and the API refuses it.
+  const canMove = can(role, "appointment.reschedule") && scheduled && !appointment.sessionId && (ahead || state === "DISRUPTED");
   const consults = Boolean(me?.roles.some((r) => r === "CLINICIAN" || r === "CLINIC_MANAGER"));
   const over = noShowDue(appointment);
   const asks = can(role, "appointment.mark_no_show") && over;
@@ -282,11 +287,31 @@ export function VisitPage() {
         </Fact>
         {scheduled && !over && (
           <Fact label={t("facts.reminder")}>
-            {!reminder ? t("reminder.none") : t(reminder.getTime() > Date.now() ? "reminder.at" : "reminder.due", { at: at(reminder) })}
+            {!reminder ? t("reminder.none") : t(reminder.getTime() > Date.now() ? "reminder.at" : "reminder.wasDue", { at: at(reminder) })}
           </Fact>
         )}
         <FeeRecord appointmentId={appointment.appointmentId} state={state} />
-        <FeePayment appointmentId={appointment.appointmentId} />
+        <FeePayment appointmentId={appointment.appointmentId} state={state} />
+        {appointment.patientPhone && (
+          <Fact label={t("facts.phone")}>
+            <a className="link" href={`tel:${appointment.patientPhone}`}>
+              {appointment.patientPhone}
+            </a>
+          </Fact>
+        )}
+        {appointment.callbackPhone && appointment.callbackPhone !== appointment.patientPhone && (
+          <Fact label={t("facts.callback")}>
+            <a className="link" href={`tel:${appointment.callbackPhone}`}>
+              {appointment.callbackPhone}
+            </a>
+          </Fact>
+        )}
+        {appointment.referral && (
+          <Fact label={t("facts.referred")}>
+            {[appointment.referral.referringClinicianName, appointment.referral.referringFacility].filter(Boolean).join(", ")}
+          </Fact>
+        )}
+        {appointment.referral?.referralNote && <Fact label={t("facts.referralNote")}>{appointment.referral.referralNote}</Fact>}
       </dl>
       {clinician && (
         <div className="vp-person">
@@ -405,7 +430,7 @@ export function VisitPage() {
                 reference: moved.reference,
                 day: dayShort(moved.startAt, lng),
                 time: clock.time(moved.startAt),
-                name: patient,
+                told: toldText(t, appointment, "CLINIC", patient),
               }),
             );
             setFresh((n) => n + 1);

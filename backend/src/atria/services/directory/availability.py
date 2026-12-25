@@ -22,9 +22,9 @@ manager their unit's. Marking a clinician unavailable is session.disrupt,
 which the front desk also holds, because it is usually the desk that learns
 a clinician is not coming in.
 
-The time off is written before the visits inside it are read, so a booking
-that lands between the two cannot slip past: the free search no longer offers
-that time, and the read that follows sees any booking that beat it.
+The time off is written before the visits inside it are read: a booking or a
+move checks it before holding any time (services/booking/free_time), and the
+read that follows sees any booking that beat it.
 """
 
 from __future__ import annotations
@@ -104,7 +104,23 @@ def read(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[
     store = availability(data)
     hours = store.hours(principal.tenant_id, clinician_id)
     unit = data.clinic(principal.tenant_id, clinic_id)
+    counted: dict[str, Any] = {}
+    if requests.query_parameter(event, "from"):
+        # How many visits that time holds, so a person sees it before taking it away.
+        asked: dict[str, object] = {
+            name: requests.query_parameter(event, name)
+            for name in ("from", "to", "startTime", "endTime")
+        }
+        days = schedule.exception_days(asked, today=dt.date.fromisoformat(today))
+        start, end = schedule.exception_span(asked, days=days)
+        windows = schedule.exception_windows(days, start, end, zone=data.zone(principal.tenant_id))
+        counted["visitsInside"] = sum(
+            1
+            for a in _inside(data, principal.tenant_id, clinician_id, windows)
+            if a.get("state") != "DISRUPTED"
+        )
     return {
+        **counted,
         "clinicianProfileId": clinician_id,
         "clinicId": clinic_id,
         # No hours of their own means the unit's opening hours apply.
@@ -138,7 +154,12 @@ def set_hours(principal: Principal, event: dict[str, Any], *, data: Booking) -> 
 def _inside(
     data: Booking, tenant_id: str, clinician_id: str, windows: list[schedule.Window]
 ) -> list[dict[str, Any]]:
-    """The visits still holding time inside any of the windows."""
+    """The visits still holding time inside any of the windows.
+
+    One that has already ended is left out: its patient came or did not, and
+    a clinician leaving afterwards changes neither.
+    """
+    now = data.now()
     since = rules.instant(min(w.opens_at for w in windows) - dt.timedelta(days=1))
     until = rules.instant(max(w.closes_at for w in windows))
     found = data.calendar(tenant_id, clinician_id, since=since, until=until)
@@ -146,6 +167,7 @@ def _inside(
         a
         for a in found
         if lifecycle.is_scheduled(str(a.get("state")))
+        and rules.parse_instant(a["endAt"], name="endAt") > now
         and any(
             schedule.overlaps(
                 w,
@@ -200,7 +222,11 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
         )
 
     disrupted: list[dict[str, Any]] = []
+    unchanged: list[dict[str, Any]] = []
     for appointment in affected:
+        if appointment.get("state") == "DISRUPTED":
+            # Asked already, for time taken away earlier.
+            continue
         try:
             moved, _event = data.move(
                 tenant_id=tenant_id,
@@ -213,7 +239,9 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
                 fields={"disruptedAt": rules.instant(now), "disruptionGroupId": group},
             )
         except Conflict:
-            # It changed while this ran (cancelled, arrived); it is no longer ours to move.
+            # It changed while this ran (cancelled, arrived). Staff are told, so
+            # that nobody is left waiting for a clinician who has gone.
+            unchanged.append(appointment_view(appointment))
             continue
         disrupted.append(appointment_view(moved))
     logger.info(
@@ -223,6 +251,7 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
             "kind": kind,
             "days": len(days),
             "disrupted": len(disrupted),
+            "unchanged": len(unchanged),
         },
     )
     return {
@@ -233,13 +262,22 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
         "startTime": start,
         "endTime": end,
         "disrupted": disrupted,
+        "unchanged": unchanged,
     }
 
 
 def give_back(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[str, Any]:
-    """Undo a block or leave. Disrupted visits stay disrupted: each patient was already asked."""
-    clinician_id, _clinic_id = _clinician(principal, event, data, "availability.write")
+    """Undo time off. Disrupted visits stay disrupted: each patient was already asked.
+
+    Whoever may mark a clinician away may also take that back (session.disrupt),
+    or the desk that picked the wrong name could not put it right. A block or
+    leave is the clinician's own or their manager's to undo.
+    """
     group = requests.path_parameter(event, "groupId")
+    held = availability(data).exceptions(principal.tenant_id, requests.path_parameter(event, "id"))
+    sources = {str(item.get("source")) for item in held if item.get("groupId") == group}
+    permission = "session.disrupt" if sources == {"UNAVAILABLE"} else "availability.write"
+    clinician_id, _clinic_id = _clinician(principal, event, data, permission)
     removed = availability(data).remove_group(principal.tenant_id, clinician_id, group)
     return {"groupId": group, "dates": [item["exceptionDate"] for item in removed]}
 

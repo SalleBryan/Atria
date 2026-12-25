@@ -1,5 +1,5 @@
 import { calendarEntry, googleCalendarLink, outlookCalendarLink } from "./calendar";
-import { type Appointment, clock, feeText, past, stateLabel, ticketSubtitle, ticketWaits, until, upcoming } from "./data";
+import { type Appointment, clock, feeText, past, reminderAt, stateLabel, ticketSubtitle, ticketWaits, until, upcoming } from "./data";
 
 const visit = (overrides: Partial<Appointment> = {}): Appointment => ({
   appointmentId: "a-1",
@@ -61,6 +61,29 @@ describe("visits", () => {
     const visitNow = visit({ appointmentId: "visit", startAt: "2026-09-24T11:50:00Z", endAt: "2026-09-24T12:20:00Z" });
     expect(upcoming([place, visitNow], now).map((a) => a.appointmentId)).toEqual(["place"]);
     expect(past([place, visitNow], now).map((a) => a.appointmentId)).toEqual(["visit"]);
+  });
+
+  it("keeps someone who has checked in among the current visits, first, until that day is over", () => {
+    const now = new Date("2026-09-24T12:00:00Z");
+    const here = visit({ appointmentId: "here", state: "ARRIVED", startAt: "2026-09-24T11:50:00Z", endAt: "2026-09-24T12:20:00Z" });
+    const left = visit({ appointmentId: "left", state: "ARRIVED", startAt: "2026-09-23T11:50:00Z", endAt: "2026-09-23T12:20:00Z" });
+    const soon = visit({ appointmentId: "soon" });
+    expect(upcoming([soon, here, left], now).map((a) => a.appointmentId)).toEqual(["here", "soon"]);
+    expect(past([soon, here, left], now).map((a) => a.appointmentId)).toEqual(["left"]);
+  });
+
+  it("puts every visit in one list or the other", () => {
+    const now = new Date("2026-09-24T12:00:00Z");
+    const gone = visit({ appointmentId: "gone", state: "PATIENT_CANCELLED", sessionId: "se-1", endAt: "2026-09-24T12:20:00Z" });
+    expect(upcoming([gone], now)).toEqual([]);
+    expect(past([gone], now)).toEqual([gone]);
+  });
+
+  it("times a reminder by the hospital's own lead", () => {
+    const booked = { startAt: "2026-09-26T09:00:00Z", createdAt: "2026-09-24T12:00:00Z" };
+    expect(reminderAt(booked, 24)?.toISOString()).toBe("2026-09-25T09:00:00.000Z");
+    // Booked inside a 48 hour lead: its confirmation was the text.
+    expect(reminderAt(booked, 48)).toBeUndefined();
   });
 
   it("names every state in the patient's words", () => {

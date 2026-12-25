@@ -1,0 +1,76 @@
+{
+  "signIn": "Sign in",
+  "you": {
+    "title": "Create your account",
+    "lede": "Your name as it is on your ID card."
+  },
+  "contact": {
+    "title": "How to reach you",
+    "lede": "Every booking and every change is sent here."
+  },
+  "password": {
+    "title": "Choose a password",
+    "lede": "You sign in with it and your email address.",
+    "label": "Password"
+  },
+  "givenName": "Given name",
+  "familyName": "Family name",
+  "born": "Date of birth",
+  "bornHint": "It tells you apart from someone with the same name.",
+  "email": "Email address",
+  "emailHint": "We send a code here next, to confirm it is yours.",
+  "phone": "Mobile number",
+  "phoneHint": "For your visit messages. Never for adverts.",
+  "confirm": "Confirm password",
+  "next": "Continue",
+  "go": "Create account",
+  "going": "Creating your account",
+  "missing": {
+    "givenName": "Enter your given name",
+    "familyName": "Enter your family name",
+    "nameWrong": "Use letters only, 60 at most",
+    "born": "Enter day, month and year, like 02/04/1990",
+    "email": "Enter your email address",
+    "emailWrong": "Enter a full email address, like name@example.com",
+    "phoneHome": "Enter a Cameroonian mobile number, like 6 70 00 00 00",
+    "phone": "Enter a mobile number that works in {{country}}",
+    "password": "Choose a password",
+    "passwordWrong": "Meet every rule below",
+    "confirm": "Type the password again",
+    "confirmWrong": "The two passwords do not match",
+    "terms": "Agree to the terms to create an account"
+  },
+  "verify": {
+    "title": "Confirm your email",
+    "lede": "Enter the six-digit code sent to <b>{{email}}</b>. It works for 24 hours.",
+    "ledeEarlier": "Enter the six-digit code sent to <b>{{email}}</b> when you signed up. If it is more than 24 hours old, ask for a new one.",
+    "code": "Confirmation code",
+    "incomplete": "Enter all six digits.",
+    "go": "Confirm",
+    "going": "Checking the code",
+    "done": "Email confirmed",
+    "confirmed": "Email confirmed. Sign in to continue.",
+    "resend": "Send a new code",
+    "resendIn": "New code in {{time}}",
+    "sent": "A new code is on its way. Only the latest one works.",
+    "change": "Change the email",
+    "help": "Nothing yet? Look in spam or promotions, and check the address is spelled right."
+  },
+  "finish": {
+    "title": "Finish your account",
+    "lede": "Check your name, then add what is missing.",
+    "go": "Confirm",
+    "going": "Saving",
+    "done": "Saved",
+    "notYou": "Not you?",
+    "signOut": "Sign out"
+  },
+  "google": {
+    "title": "Signing you in",
+    "lede": "One moment while Google confirms it is you.",
+    "stopped": "Google sign-in stopped",
+    "stoppedLede": "Nothing was changed. Try again, or use your email address.",
+    "failed": "Google sign-in did not complete.",
+    "back": "Back to sign in"
+  }
+}

@@ -7,6 +7,7 @@
  */
 
 import { type ClipboardEvent, type KeyboardEvent, useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 export const CODE_LENGTH = 6;
 
@@ -21,6 +22,7 @@ export function CodeInput({
   label: string;
   invalid?: boolean;
 }) {
+  const { t } = useTranslation("common");
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   // Held as six fixed positions, a space for an empty box, so clearing one
   // box never shifts the digits after it.
@@ -71,7 +73,7 @@ export function CodeInput({
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}
           maxLength={CODE_LENGTH}
-          aria-label={`Digit ${index + 1} of ${CODE_LENGTH}`}
+          aria-label={t("digit", { at: index + 1, of: CODE_LENGTH })}
           aria-invalid={invalid || undefined}
           value={digit}
           onChange={(event) => {

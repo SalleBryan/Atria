@@ -2,7 +2,6 @@
   "_review": "Draft for the hospital and a lawyer. Every statement was checked against the code and docs on 2026-12-22. A block named gap marks something the product or the hospital has not settled: fill it or remove it, never guess. Raise version and date on every change of meaning.",
   "language": "en",
   "agree": "I agree to the Atria <terms>terms</terms> and <privacy>privacy notice</privacy>.",
-  "byCreating": "By creating an account you agree to the Atria <terms>terms</terms> and the <privacy>privacy notice</privacy> of {{hospital}}.",
   "switchLabel": "Terms and privacy",
   "tabs": { "terms": "Terms", "privacy": "Privacy notice" },
   "home": "Go to Atria",

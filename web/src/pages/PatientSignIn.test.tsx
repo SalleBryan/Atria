@@ -92,7 +92,7 @@ describe("PatientSignIn", () => {
     auth.signIn.mockRejectedValue(cognitoError("UserNotConfirmedException"));
     renderAt("/sign-in", <PatientSignIn />);
     await fillAndSubmit();
-    expect(await screen.findByTestId("landed")).toHaveTextContent('/verify-email {"email":"amina@example.com"}');
+    expect(await screen.findByTestId("landed")).toHaveTextContent('/verify-email {"email":"amina@example.com","earlier":true}');
   });
 
   it("does not say whether the email or the password was wrong", async () => {

@@ -1,0 +1,77 @@
+{
+  "_review": "Draft. A native speaker has to read it.",
+  "signIn": "Sign in",
+  "you": {
+    "title": "Create your account",
+    "lede": "Your name as e dey for your ID card."
+  },
+  "contact": {
+    "title": "How we go reach you",
+    "lede": "Every booking and every change go come here."
+  },
+  "password": {
+    "title": "Choose password",
+    "lede": "You go sign in with am and your email address.",
+    "label": "Password"
+  },
+  "givenName": "First name",
+  "familyName": "Family name",
+  "born": "Day wey dem born you",
+  "bornHint": "E dey help make dem no mix you with person wey get the same name.",
+  "email": "Email address",
+  "emailHint": "We go send code here next, to confirm say na your own.",
+  "phone": "Mobile number",
+  "phoneHint": "For your visit messages. Never for advert.",
+  "confirm": "Write the password again",
+  "next": "Continue",
+  "go": "Create account",
+  "going": "We dey create your account",
+  "missing": {
+    "givenName": "Write your first name",
+    "familyName": "Write your family name",
+    "nameWrong": "Use only letters, no pass 60",
+    "born": "Write day, month and year, like 02/04/1990",
+    "email": "Write your email address",
+    "emailWrong": "Write the full email address, like name@example.com",
+    "phoneHome": "Write Cameroon mobile number, like 6 70 00 00 00",
+    "phone": "Write mobile number wey dey work for {{country}}",
+    "password": "Choose password",
+    "passwordWrong": "Follow all the rules wey dey below",
+    "confirm": "Write the password again",
+    "confirmWrong": "The two passwords no be the same",
+    "terms": "Agree with the terms before you create account"
+  },
+  "verify": {
+    "title": "Confirm your email",
+    "lede": "Write the six-number code wey we send to <b>{{email}}</b>. E dey work for 24 hours.",
+    "ledeEarlier": "Write the six-number code wey we send to <b>{{email}}</b> when you create account. If e don pass 24 hours, ask for new one.",
+    "code": "Confirmation code",
+    "incomplete": "Write all the six numbers.",
+    "go": "Confirm",
+    "going": "We dey check the code",
+    "done": "Email don confirm",
+    "confirmed": "Email don confirm. Sign in to continue.",
+    "resend": "Send new code",
+    "resendIn": "New code for {{time}}",
+    "sent": "New code dey come. Na only the last one dey work.",
+    "change": "Change the email",
+    "help": "Nothing come? Look for spam or promotions, and check say the address correct."
+  },
+  "finish": {
+    "title": "Finish your account",
+    "lede": "Check your name, then add wetin remain.",
+    "go": "Confirm",
+    "going": "We dey save",
+    "done": "E don save",
+    "notYou": "No be you?",
+    "signOut": "Sign out"
+  },
+  "google": {
+    "title": "We dey sign you in",
+    "lede": "Wait small, Google dey confirm say na you.",
+    "stopped": "Google sign-in stop",
+    "stoppedLede": "Nothing change. Try again, or use your email address.",
+    "failed": "Google sign-in no finish.",
+    "back": "Go back to sign in"
+  }
+}

@@ -40,5 +40,7 @@
     "temporaryExpired": "This temporary password has expired. Ask your administrator to issue a new one; it is valid for 7 days.",
     "unavailable": "Signing in is not available right now. Try again in a few minutes.",
     "unknown": "Something went wrong. Try again."
-  }
+  },
+  "back": "Back to the step before",
+  "step": "Step {{at}} of {{of}}"
 }

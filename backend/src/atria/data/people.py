@@ -314,6 +314,11 @@ class People:
             ]
         return found
 
+    def memberships(self, tenant_id: str) -> list[Item]:
+        """Every staff membership of a tenant, suspended ones too."""
+        found = self._repo.query_index(DIRECTORY_INDEX, "directoryKey", staff_list_key(tenant_id))
+        return [m for m in found if m.get("tenantId") == tenant_id]
+
     def staff_accounts(self, tenant_id: str) -> list[tuple[Item, Item]]:
         """Every staff account of a tenant with its person, by family name.
 
@@ -322,10 +327,7 @@ class People:
         still listed, with an empty person, so no account goes missing from
         the list an administrator acts on.
         """
-        memberships = self._repo.query_index(
-            DIRECTORY_INDEX, "directoryKey", staff_list_key(tenant_id)
-        )
-        memberships = [m for m in memberships if m.get("tenantId") == tenant_id]
+        memberships = self.memberships(tenant_id)
         wanted = sorted({str(m["personId"]) for m in memberships if m.get("personId")})
         found = self._repo.get_many([keys.person(p) for p in wanted])
         listed = []
@@ -580,7 +582,11 @@ class People:
         return self._repo.update_existing(key, set_values=values, what="clinician")
 
     def set_roles(self, *, tenant_id: str, staff_id: str, roles: tuple[str, ...]) -> Item:
-        """Change the roles on an account. Effective at its next sign-in."""
+        """Change the roles on an account. Effective at its next sign-in.
+
+        An account that stops being a clinician leaves the directory with the
+        same call, or patients would go on being offered its times.
+        """
         membership = self.staff(tenant_id, staff_id)
         updated = self._repo.update_existing(
             keys.staff_membership(tenant_id, staff_id),
@@ -588,15 +594,28 @@ class People:
             what="staff account",
         )
         self._sync_person(membership["personId"], updated)
+        if "CLINICIAN" in roles or "CLINICIAN" in membership.get("roles", []):
+            self._sync_directory(
+                tenant_id,
+                staff_id,
+                status=str(updated.get("status")) if "CLINICIAN" in roles else "ENDED",
+            )
         return updated
 
-    def set_status(self, *, tenant_id: str, staff_id: str, status: str) -> Item:
+    def set_status(
+        self, *, tenant_id: str, staff_id: str, status: str, status_before: str | None = None
+    ) -> Item:
+        """Change an account's status, keeping what it was when a caller means to put it back."""
         if status not in rules.MEMBERSHIP_STATUSES:
             raise Invalid("unknown status", detail={"allowed": list(rules.MEMBERSHIP_STATUSES)})
         membership = self.staff(tenant_id, staff_id)
         updated = self._repo.update_existing(
             keys.staff_membership(tenant_id, staff_id),
-            set_values={"status": status, "statusChangedAt": now()},
+            set_values={
+                "status": status,
+                "statusChangedAt": now(),
+                **({"statusBefore": status_before} if status_before else {}),
+            },
             what="staff account",
         )
         self._sync_person(membership["personId"], updated)

@@ -359,3 +359,52 @@ class TestEditingOneself:
         assert self.call("POST", "/me/email")["statusCode"] == 409
         pool.verified = "true"
         assert body_of(self.call("POST", "/me/email"))["email"] == "new@example.com"
+
+
+class TestAStaffMobile:
+    """A colleague with no email signs in with their mobile, so both change or neither."""
+
+    class Pool:
+        def __init__(self, code: str | None = None) -> None:
+            self.code = code
+            self.calls: list[dict] = []
+
+        def admin_update_user_attributes(self, **kwargs) -> None:
+            if self.code:
+                error = RuntimeError(self.code)
+                error.response = {"Error": {"Code": self.code}}
+                raise error
+            self.calls.append(kwargs)
+
+    def change(self, wired, monkeypatch, pool):
+        wired.put(
+            keys.person("p-1"),
+            {
+                "type": "PERSON",
+                "personId": "p-1",
+                "cognitoSub": "sub-1",
+                "phoneE164": "+12025550142",
+            },
+        )
+        monkeypatch.setattr(identity, "USER_POOL_ID", "pool")
+        monkeypatch.setattr(identity, "cognito", lambda: pool)
+        request = {
+            **event(roles="RECEPTIONIST", staffId="s-1", clinicId="c-1"),
+            "httpMethod": "PATCH",
+            "resource": "/me",
+            "body": json.dumps({"phoneE164": "+12025550199"}),
+        }
+        return identity.handler(request, None)
+
+    def test_the_sign_in_changes_with_the_record(self, wired, monkeypatch):
+        pool = self.Pool()
+        assert self.change(wired, monkeypatch, pool)["statusCode"] == 200
+        assert pool.calls[0]["Username"] == "sub-1"
+        assert {"Name": "phone_number", "Value": "+12025550199"} in pool.calls[0]["UserAttributes"]
+        assert wired.get(keys.person("p-1"))["phoneE164"] == "+12025550199"
+
+    @pytest.mark.parametrize(("code", "status"), [("AliasExistsException", 409), ("Other", 500)])
+    def test_a_number_that_cannot_be_moved_changes_nothing(self, wired, monkeypatch, code, status):
+        refused = self.change(wired, monkeypatch, self.Pool(code))
+        assert refused["statusCode"] == status
+        assert wired.get(keys.person("p-1"))["phoneE164"] == "+12025550142"

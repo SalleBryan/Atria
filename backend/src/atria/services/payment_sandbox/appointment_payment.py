@@ -31,7 +31,7 @@ from atria.data import keys
 from atria.data.booking import Booking
 from atria.data.keys import Key
 from atria.data.repository import Item, Repository
-from atria.http import requests, responses
+from atria.http import audit, requests, responses
 from atria.services.booking.fees import FeeLookup
 from atria.services.payment_sandbox.fapshi import (
     Credentials,
@@ -156,6 +156,7 @@ def route(event: dict[str, Any], repo: Repository, principal: Principal) -> dict
     main = Repository()
     appointment_id = requests.path_parameter(event, "id")
     appointment = _appointment(main, principal, appointment_id)
+    audit.about(str(appointment.get("patientProfileId") or ""))
     fee = _fee(main, principal.tenant_id, appointment)
     latest_key = _latest_key(principal.tenant_id, appointment_id)
     latest = repo.get(latest_key, consistent=True)

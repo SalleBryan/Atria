@@ -39,7 +39,7 @@ import { type AppointmentType, type Clinic, type Clinician, clock, initials } fr
 import { dayShort } from "../patient/homeText";
 import { TENANT } from "../tenant";
 import { ACTION_LABEL, type AuditEntry } from "./AuditLog";
-import { mondayOf, noonOf, roleOf, today } from "./data";
+import { noonOf, roleOf, today } from "./data";
 import { NeedCard } from "./dayParts";
 import {
   type Capacity,
@@ -49,9 +49,10 @@ import {
   hospitalNeeds,
   type HospitalReport,
   lacksOf,
-  messagesSince,
+  deliveredOf,
 } from "./hospitalView";
 import { HospitalCharts, WavyShare } from "./HospitalCharts";
+import { signInsOf } from "./peopleView";
 import { type Live, useLive } from "./useLive";
 
 type Show = "needs" | "charts" | "units" | "changes";
@@ -92,7 +93,11 @@ export function AdminOverview() {
   const capacity = useLive<Capacity>(mine ? "/capacity" : null, SLOW);
   const delivery = useLive<Delivery>(mine ? "/messages/delivery?days=7" : null, SLOW);
   const staff = useLive<{ facets: { status: Record<string, number> } }>(mine ? "/admin/staff?limit=1" : null, SLOW);
-  const audit = useLive<{ entries: AuditEntry[] }>(mine ? `/audit?kind=WRITE&from=${since}&to=${day}&limit=40` : null, SLOW);
+  // Asked for by role: a busy desk would otherwise fill the page before an administrator's change is reached.
+  const audit = useLive<{ entries: AuditEntry[] }>(
+    mine ? `/audit?kind=WRITE&role=TENANT_ADMIN&from=${since}&to=${day}&limit=${CHANGES_SHOWN}` : null,
+    SLOW,
+  );
 
   // Seen once this session, "/console" is the schedule again (StaffShell).
   useEffect(() => {
@@ -112,14 +117,14 @@ export function AdminOverview() {
   const places = dataOf(directory.live);
   const needs = hospitalNeeds({
     capacity: dataOf(capacity.live),
-    failedToday: messagesSince(dataOf(delivery.live), day).failed,
+    unreached: dataOf(delivery.live)?.unreached,
     directory: places,
     awaiting: dataOf(staff.live)?.facets.status.awaiting ?? 0,
   });
   const checks = [directory, capacity, delivery, staff];
   const unread = checks.filter((c) => c.live.status === "failed");
   const checking = checks.some((c) => c.live.status === "loading");
-  const changes = (dataOf(audit.live)?.entries ?? []).filter((e) => e.actorRole === "TENANT_ADMIN").slice(0, CHANGES_SHOWN);
+  const changes = dataOf(audit.live)?.entries ?? [];
 
   const add = (
     <Link className="desk-book" to="/console/staff?create=1" aria-label={t("add")}>
@@ -161,7 +166,16 @@ export function AdminOverview() {
         </NeedCard>
       )}
       {needs.map((need) => (
-        <NeedRow key={need.id === "leave" ? `${need.leave.clinicianProfileId}-${need.leave.from}` : need.id} need={need} />
+        <NeedRow
+          key={
+            need.id === "leave"
+              ? `${need.leave.clinicianProfileId}-${need.leave.from}`
+              : need.id === "left"
+                ? need.left.clinicianProfileId
+                : need.id
+          }
+          need={need}
+        />
       ))}
       {!needs.length && !unread.length && checking && <LoadingPane label={t("checking")} />}
       {!needs.length && !unread.length && !checking && (
@@ -219,7 +233,13 @@ export function AdminOverview() {
 
       <div className="desk-cols">
         <div className="unit-main">
-          <Week report={report.live} again={report.again} delivery={dataOf(delivery.live)} places={places} />
+          <Week
+            report={report.live}
+            again={report.again}
+            delivery={dataOf(delivery.live)}
+            staff={signInsOf(dataOf(staff.live)?.facets.status ?? {}).able}
+            places={places}
+          />
           {wide && charts}
         </div>
         <section className="desk-list" aria-label={t(`tab.${show}`)}>
@@ -248,18 +268,25 @@ function Week({
   report,
   again,
   delivery,
+  staff,
   places,
 }: {
   report: Live<HospitalReport>;
   again: () => void;
   delivery: Delivery | null;
+  /** How many can sign in to the console; 0 until it is read. */
+  staff: number;
   places: HospitalDirectory | null;
 }) {
-  const { t } = useTranslation(["hospital", "desk"]);
+  const { t, i18n } = useTranslation(["hospital", "desk"]);
   const fresh = places !== null && !places.clinics.length;
   const found = dataOf(report);
   const due = found ? found.attended + found.noShow : 0;
-  const sent = messagesSince(delivery, mondayOf(today()));
+  const messages = deliveredOf(delivery);
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  // Rounded down: one message lost among a thousand is not "100%".
+  const percent = (share: number) =>
+    new Intl.NumberFormat(lng === "fr" ? "fr-FR" : "en-GB", { style: "percent" }).format(Math.floor(share * 100) / 100);
   const title = fresh
     ? t("week.fresh")
     : report.status === "loading"
@@ -281,11 +308,8 @@ function Week({
       ) : (
         <>
           {found && due > 0 && <p className="care-who">{t("week.booked", { count: found.booked })}</p>}
-          {sent.sent > 0 && (
-            <p className="care-where">
-              {t("week.sent", { count: sent.sent })}, {sent.failed ? t("week.failed", { count: sent.failed }) : t("week.noneFailed")}
-            </p>
-          )}
+          {messages && <p className="care-where">{t("week.delivered", { count: messages.sent, share: percent(messages.share) })}</p>}
+          {staff > 0 && <p className="care-where">{t("week.staff", { count: staff })}</p>}
         </>
       )}
       {(fresh || report.status === "failed" || (found && found.booked > 0)) && (
@@ -402,6 +426,7 @@ function Units({
 }
 
 const NEED_ICON: Record<HospitalNeed["id"], ComponentType<{ size?: number }>> = {
+  left: Alert,
   leave: Calendar,
   cover: Clock,
   messages: Mail,
@@ -415,6 +440,15 @@ function NeedRow({ need }: { need: HospitalNeed }) {
   const day = (date: string) => dayShort(noonOf(date), lng);
   const said = ((): { title: string; body: string; to: string } => {
     switch (need.id) {
+      case "left": {
+        const { clinicianName, clinicianProfileId, clinicId, firstStartAt, booked } = need.left;
+        const first = clock.isoDate(firstStartAt);
+        return {
+          title: t("left.title", { name: `Dr ${clinicianName}` }),
+          body: t("left.body", { count: booked, day: day(first) }),
+          to: `/console/week?date=${first}&clinic=${encodeURIComponent(clinicId)}&clinician=${encodeURIComponent(clinicianProfileId)}`,
+        };
+      }
       case "leave": {
         const { clinicianName, clinicianProfileId, clinicId, from, to, booked } = need.leave;
         return {
@@ -442,7 +476,11 @@ function NeedRow({ need }: { need: HospitalNeed }) {
             };
       }
       case "messages":
-        return { title: t("messages.title", { count: need.count }), body: t("messages.body"), to: "/console/messages" };
+        return {
+          title: t("messages.title", { count: need.count }),
+          body: t("messages.body"),
+          to: `/console/messages?${need.day ? `date=${need.day}&` : ""}show=FAILED`,
+        };
       case "setup": {
         const [only] = need.units;
         return need.units.length === 1 && only

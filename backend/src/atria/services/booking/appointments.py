@@ -27,7 +27,7 @@ from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
 from atria.data.audit import POTENTIAL_SELF_BENEFIT
-from atria.data.booking import FUTURE_YEARS, HISTORY_YEARS, Booking
+from atria.data.booking import AHEAD_STATES, FUTURE_YEARS, HISTORY_YEARS, Booking
 from atria.data.idempotency import COMPLETED, Idempotency, validate_key
 from atria.data.ledger import Ledger, entry_view
 from atria.data.messages import Messages
@@ -623,7 +623,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
 
 
 # The states a visit is still to come in, and so can be called off.
-STILL_AHEAD = ("BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED")
+STILL_AHEAD = AHEAD_STATES
 
 
 def place_given_back(tenant_id: str, appointment: dict[str, Any]) -> None:

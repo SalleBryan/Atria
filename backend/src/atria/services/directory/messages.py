@@ -29,6 +29,7 @@ from typing import Any
 import boto3
 from aws_lambda_powertools import Logger
 
+from atria.core import booking as rules
 from atria.core import permissions, schedule
 from atria.core import usage as usage_rules
 from atria.core.errors import Invalid
@@ -205,7 +206,38 @@ def delivery(principal: Principal, event: dict[str, Any], *, data: Booking) -> d
         "senders": senders(),
         "sms": sms_account(),
         "totals": figures([r for rows in by_day.values() for r in rows]),
+        "unreached": unreached(data, principal.tenant_id, by_day),
         "days": per_day,
+    }
+
+
+def unreached(data: Booking, tenant_id: str, by_day: dict[str, list[Item]]) -> dict[str, Any]:
+    """Visits still to come whose patient a message failed to reach, and the last day one failed.
+
+    Counted by visit, not by message or by day: a text that failed on Friday
+    for a visit on Tuesday matters until Tuesday. A message of the same kind
+    that did go, such as the email copy of a reminder, settles it.
+    """
+    failed: dict[tuple[str, str], str] = {}
+    went: set[tuple[str, str]] = set()
+    for day, rows in by_day.items():
+        for row in rows:
+            about = (str(row.get("appointmentId")), str(row.get("kind")))
+            if row.get("deliveryState") == FAILED:
+                failed[about] = max(day, failed.get(about, day))
+            elif row.get("deliveryState") in (SENT, DELIVERED):
+                went.add(about)
+    waiting = {about: day for about, day in failed.items() if about not in went}
+    visits = _by_key(data, [keys.appointment(tenant_id, visit) for visit, _kind in waiting])
+    now = rules.instant(data.now())
+    ahead = {
+        about: day
+        for about, day in waiting.items()
+        if str(visits.get(keys.appointment(tenant_id, about[0]).pk, {}).get("startAt") or "") > now
+    }
+    return {
+        "visits": len({visit for visit, _kind in ahead}),
+        "day": max(ahead.values(), default=None),
     }
 
 

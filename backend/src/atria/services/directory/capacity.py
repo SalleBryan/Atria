@@ -24,7 +24,7 @@ from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data.booking import Booking
 from atria.data.catalogue import Catalogue
-from atria.data.people import People
+from atria.data.people import LISTED_STATUSES, People
 from atria.http import requests
 from atria.services.directory import availability as availability_views
 from atria.services.directory.roster import TAKING_TIME
@@ -49,6 +49,41 @@ def spans(days: list[dt.date]) -> list[tuple[dt.date, dt.date]]:
         else:
             runs.append((day, day))
     return runs
+
+
+def left_behind(
+    tenant_id: str, names: dict[str, Any], *, data: Booking, people: People
+) -> list[dict[str, Any]]:
+    """Clinicians nobody can book any more, with visits still booked with them.
+
+    Suspended, deleted, or given another role. They are out of the directory,
+    so nothing else on the overview would name them, and their patients would
+    come for a doctor who is not there.
+    """
+    rows = []
+    for membership in people.memberships(tenant_id):
+        clinician = "CLINICIAN" in membership.get("roles", [])
+        works = membership.get("status") in LISTED_STATUSES
+        if (clinician and works) or not (clinician or membership.get("rolesChangedAt")):
+            continue
+        staff_id = str(membership["staffMembershipId"])
+        ahead = data.ahead_of(tenant_id, staff_id)
+        if not ahead:
+            continue
+        person = people.person_record(str(membership["personId"]))
+        clinic_id = str(ahead[0].get("clinicId") or membership.get("clinicId") or "")
+        rows.append(
+            {
+                "clinicianProfileId": staff_id,
+                "clinicianName": name_of(person),
+                "clinicId": clinic_id,
+                "clinicName": names.get(clinic_id),
+                "booked": len(ahead),
+                "firstStartAt": ahead[0]["startAt"],
+            }
+        )
+    rows.sort(key=lambda row: str(row["firstStartAt"]))
+    return rows
 
 
 def week(
@@ -155,6 +190,10 @@ def week(
                 }
             )
 
+    names = {
+        str(c["clinicId"]): c.get("name")
+        for c in Catalogue(data.repository).clinics(principal.tenant_id)
+    }
     leave.sort(key=lambda row: (-int(row["booked"]), str(row["from"])))
     uncovered.sort(key=lambda row: -len(row["days"]))
     covered.sort(key=lambda row: -int(row["freeHours"]))
@@ -163,6 +202,7 @@ def week(
         "to": days[-1].isoformat(),
         "cliniciansOnShift": len(on_shift),
         "leave": leave,
+        "left": left_behind(principal.tenant_id, names, data=data, people=people),
         "uncovered": uncovered,
         "covered": covered,
     }

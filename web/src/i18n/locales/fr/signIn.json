@@ -40,5 +40,7 @@
     "temporaryExpired": "Ce mot de passe temporaire a expiré. Demandez-en un nouveau à votre administrateur ; il est valable 7 jours.",
     "unavailable": "La connexion n'est pas disponible pour le moment. Réessayez dans quelques minutes.",
     "unknown": "Un problème est survenu. Réessayez."
-  }
+  },
+  "back": "Revenir à l'étape précédente",
+  "step": "Étape {{at}} sur {{of}}"
 }

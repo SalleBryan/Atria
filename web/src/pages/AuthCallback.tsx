@@ -7,14 +7,16 @@
 
 import { Hub } from "aws-amplify/utils";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
 
 import { useSession } from "../auth/session";
-import { AuthLayout, PATIENT_FOOTER, PatientBrand } from "../components/AuthLayout";
 import { Notice } from "../components/controls";
+import { EntryPage } from "../components/EntryPage";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 
 export function AuthCallback() {
+  const { t } = useTranslation("signUp");
   const { state } = useSession();
   const [failed, setFailed] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -25,36 +27,29 @@ export function AuthCallback() {
     () =>
       Hub.listen("auth", ({ payload }) => {
         if (payload.event === "signInWithRedirect_failure") {
-          setFailed("Google sign-in did not complete.");
+          setFailed(t("google.failed"));
         }
       }),
-    [],
+    [t],
   );
 
   if (state.status === "signed-in") return <Navigate to="/home" replace />;
 
+  const problem = failed ?? (state.status === "unresolved" ? state.message : null);
   return (
-    <AuthLayout product="PATIENT ACCOUNT" brandKey="patient" brand={<PatientBrand />} footer={PATIENT_FOOTER}>
-      <h1 className="title">{failed ? "Google sign-in stopped." : "Signing you in."}</h1>
-      <p className="lede">
-        {failed ? "Nothing was changed. You can try again or sign in with your email." : "One moment while Atria finishes with Google."}
-      </p>
-      {!failed && state.status !== "unresolved" && (
-        <div className="waiting">
-          <LoadingIndicator size={52} contained label="Signing you in" />
+    <EntryPage title={t(problem ? "google.stopped" : "google.title")} lede={t(problem ? "google.stoppedLede" : "google.lede")}>
+      {problem ? (
+        <div className="entry-form entry-wait">
+          <Notice tone="error">{problem}</Notice>
+          <Link className="entry-go" to="/sign-in">
+            {t("google.back")}
+          </Link>
+        </div>
+      ) : (
+        <div className="entry-form entry-wait">
+          <LoadingIndicator size={52} contained label={t("google.title")} />
         </div>
       )}
-      {failed && (
-        <>
-          <Notice tone="error">{failed}</Notice>
-          <p className="legal">
-            <Link className="link" to="/sign-in">
-              Back to sign in
-            </Link>
-          </p>
-        </>
-      )}
-      {state.status === "unresolved" && <Notice tone="error">{state.message}</Notice>}
-    </AuthLayout>
+    </EntryPage>
   );
 }

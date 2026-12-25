@@ -276,3 +276,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 ## 2026-12-25 (patient sign-in)
 - Branch `feat/patient-sign-in`, web only: the first of the sign-in screens in the new design. What it changed and what is still in the old design are in the handoff, section 8.
 - `auth/errors.ts` reads its sentences from `signIn.json`, so the other sign-in screens now refuse in French and Pidgin too, though the rest of their words are still English.
+
+## 2026-12-25 (creating a patient account)
+- Branch `feat/create-account`: web pages, plus one backend change (consent version at sign-up). Details and the four known gaps are in the handoff, section 8.
+- New working rule from the owner: read the SRS, TD, Design Spec and ADRs for a feature before redesigning it, then check the workflow still holds.
+- `TERMS_VERSION` went from "2026-09" to "0.1", the version printed on the documents. Records made before keep the old value.

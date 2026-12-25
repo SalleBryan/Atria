@@ -1,4 +1,4 @@
-import { birthDate } from "./CompleteProfile";
+import { birthDate } from "./BirthDateField";
 
 describe("birthDate", () => {
   it("reads day, month and year", () => {

@@ -1,0 +1,76 @@
+{
+  "signIn": "Connexion",
+  "you": {
+    "title": "Créez votre compte",
+    "lede": "Votre nom tel qu'il figure sur votre carte d'identité."
+  },
+  "contact": {
+    "title": "Vos coordonnées",
+    "lede": "Chaque réservation et chaque changement y sont envoyés."
+  },
+  "password": {
+    "title": "Choisissez un mot de passe",
+    "lede": "Il sert à vous connecter, avec votre adresse e-mail.",
+    "label": "Mot de passe"
+  },
+  "givenName": "Prénom",
+  "familyName": "Nom",
+  "born": "Date de naissance",
+  "bornHint": "Elle vous distingue d'une personne du même nom.",
+  "email": "Adresse e-mail",
+  "emailHint": "Nous y envoyons ensuite un code pour la confirmer.",
+  "phone": "Numéro de mobile",
+  "phoneHint": "Pour les messages de vos visites. Jamais de publicité.",
+  "confirm": "Confirmez le mot de passe",
+  "next": "Continuer",
+  "go": "Créer le compte",
+  "going": "Création de votre compte",
+  "missing": {
+    "givenName": "Saisissez votre prénom",
+    "familyName": "Saisissez votre nom",
+    "nameWrong": "Des lettres seulement, 60 au plus",
+    "born": "Saisissez jour, mois et année, par exemple 02/04/1990",
+    "email": "Saisissez votre adresse e-mail",
+    "emailWrong": "Saisissez une adresse complète, par exemple nom@example.com",
+    "phoneHome": "Saisissez un mobile camerounais, par exemple 6 70 00 00 00",
+    "phone": "Saisissez un mobile valable pour ce pays : {{country}}",
+    "password": "Choisissez un mot de passe",
+    "passwordWrong": "Respectez toutes les règles ci-dessous",
+    "confirm": "Saisissez à nouveau le mot de passe",
+    "confirmWrong": "Les deux mots de passe sont différents",
+    "terms": "Acceptez les conditions pour créer un compte"
+  },
+  "verify": {
+    "title": "Confirmez votre adresse",
+    "lede": "Saisissez le code à six chiffres envoyé à <b>{{email}}</b>. Il est valable 24 heures.",
+    "ledeEarlier": "Saisissez le code à six chiffres envoyé à <b>{{email}}</b> lors de votre inscription. S'il a plus de 24 heures, demandez-en un nouveau.",
+    "code": "Code de confirmation",
+    "incomplete": "Saisissez les six chiffres.",
+    "go": "Confirmer",
+    "going": "Vérification du code",
+    "done": "E-mail confirmé",
+    "confirmed": "E-mail confirmé. Connectez-vous pour continuer.",
+    "resend": "Envoyer un nouveau code",
+    "resendIn": "Nouveau code dans {{time}}",
+    "sent": "Un nouveau code arrive. Seul le dernier fonctionne.",
+    "change": "Changer l'e-mail",
+    "help": "Rien reçu ? Regardez dans les spams ou les promotions, et vérifiez l'adresse."
+  },
+  "finish": {
+    "title": "Terminez votre compte",
+    "lede": "Vérifiez votre nom, puis ajoutez ce qui manque.",
+    "go": "Confirmer",
+    "going": "Enregistrement",
+    "done": "Enregistré",
+    "notYou": "Ce n'est pas vous ?",
+    "signOut": "Se déconnecter"
+  },
+  "google": {
+    "title": "Connexion en cours",
+    "lede": "Un instant, Google confirme que c'est bien vous.",
+    "stopped": "Connexion Google interrompue",
+    "stoppedLede": "Rien n'a été modifié. Réessayez, ou utilisez votre adresse e-mail.",
+    "failed": "La connexion avec Google n'a pas abouti.",
+    "back": "Retour à la connexion"
+  }
+}

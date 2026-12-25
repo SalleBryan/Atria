@@ -41,5 +41,7 @@
     "temporaryExpired": "Dis temporary password don expire. Ask yu administrator fo new one; e good fo 7 days.",
     "unavailable": "Sign in no dey available now. Try again after some minutes.",
     "unknown": "Something go wrong. Try again."
-  }
+  },
+  "back": "Go back one step",
+  "step": "Step {{at}} for {{of}}"
 }

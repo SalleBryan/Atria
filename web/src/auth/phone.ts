@@ -39,15 +39,18 @@ const MAIN_COUNTRY: Record<string, CountryCode> = {
 
 export const dialCode = (country: CountryCode): string => `+${getCountryCallingCode(country)}`;
 
+/** Country names in French for French, in English for the rest: no browser has them in Pidgin. */
+const regionNames = (language: string) => new Intl.DisplayNames([language === "fr" ? "fr" : "en"], { type: "region" });
+
 /** Every country with its calling code, the home country first and the rest by name. */
-export function countries(): { code: CountryCode; name: string; dial: string }[] {
-  const names = new Intl.DisplayNames(["en"], { type: "region" });
+export function countries(language = "en"): { code: CountryCode; name: string; dial: string }[] {
+  const names = regionNames(language);
   const all = getCountries().map((code) => ({ code, name: names.of(code) ?? code, dial: dialCode(code) }));
   all.sort((a, b) => (a.code === HOME_COUNTRY ? -1 : b.code === HOME_COUNTRY ? 1 : a.name.localeCompare(b.name)));
   return all;
 }
 
-export const countryName = (country: CountryCode): string => new Intl.DisplayNames(["en"], { type: "region" }).of(country) ?? country;
+export const countryName = (country: CountryCode, language = "en"): string => regionNames(language).of(country) ?? country;
 
 /**
  * The country a number written with its code (+237..., 00237...) belongs to,

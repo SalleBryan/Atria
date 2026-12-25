@@ -396,7 +396,6 @@ class _ThreeWaysState extends State<_ThreeWays> {
     const ways = [
       ('stethoscope', 'Book a specialist', 'Pick a day and a free time'),
       ('listOrdered', 'See a doctor today', 'A place in the queue'),
-      ('clipboard', 'Request a procedure', 'The unit offers a time'),
     ];
     return Center(
       child: FractionallySizedBox(
@@ -404,7 +403,7 @@ class _ThreeWaysState extends State<_ThreeWays> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < ways.length; i++)
               PopIn(
                 delay: 120 + 110 * i,
                 child: AnimatedScale(

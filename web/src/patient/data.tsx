@@ -37,7 +37,7 @@ export interface Appointment {
   position?: number | null;
   arrivalWindowStart?: string | null;
   arrivalWindowEnd?: string | null;
-  /** A procedure request: what was asked, and why it was declined (FR-BKG-14). */
+  /** Only on an old procedure request (ADR 0026): what was asked, and why it was declined. */
   requestNote?: string | null;
   declineReason?: string | null;
 }
@@ -275,18 +275,16 @@ export function join(data: Loaded, appointment: Appointment) {
   };
 }
 
-/** Whether a visit is still ahead: a request holds no time yet, so it is
- * ahead until placed or declined, and a queue place stays ahead until its
- * arrival window closes, not only until it opens. */
+/** Whether a visit is still ahead: a queue place stays ahead until its arrival
+ * window closes, not only until it opens. */
 function ahead(a: Appointment, now: Date): boolean {
-  if (a.state === "REQUESTED") return true;
   return new Date(a.sessionId ? a.endAt : a.startAt) > now;
 }
 
 /** Booked and still ahead, soonest first. */
 export function upcoming(appointments: readonly Appointment[], now = new Date()): Appointment[] {
   return appointments
-    .filter((a) => ACTIVE_STATES.includes(a.state) || a.state === "REQUESTED")
+    .filter((a) => ACTIVE_STATES.includes(a.state))
     .filter((a) => ahead(a, now))
     .sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
@@ -365,7 +363,7 @@ export const SENIORITY: Record<Clinician["seniorityBand"], string> = {
  * Confirmed is the Rev A wording for a booked visit.
  */
 export const STATE_LABEL: Record<AppointmentState, { label: string; tone: "confirmed" | "awaiting" | "cancelled" | "neutral" }> = {
-  REQUESTED: { label: "Requested", tone: "awaiting" },
+  REQUESTED: { label: "Closed", tone: "neutral" },
   DECLINED: { label: "Declined", tone: "cancelled" },
   BOOKED: { label: "Confirmed", tone: "confirmed" },
   CONFIRMED: { label: "Confirmed", tone: "confirmed" },
@@ -395,15 +393,6 @@ export function ticketSubtitle(appointment: { state: string; startAt: string }):
   if (ticketWaits(appointment.state)) return `arrive ${clock.time(appointment.startAt)}`;
   if (appointment.state.endsWith("CANCELLED")) return "place given back";
   return clock.time(appointment.startAt);
-}
-
-/**
- * What a procedure request says in a list. A request holds no time, and its
- * start is only when it was asked, so the list says "asked" with that day
- * beside "time to be set" rather than showing it as the date of a visit.
- */
-export function requestSubtitle(appointment: { startAt: string }): string {
-  return `asked ${clock.day(appointment.startAt)} · time to be set`;
 }
 
 /** A visit the patient can still act on: booked or confirmed, and ahead. */

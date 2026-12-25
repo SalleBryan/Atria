@@ -23,7 +23,7 @@
   "details": "Détails",
   "activity": "Activité",
   "state": {
-    "REQUESTED": "Demandée",
+    "REQUESTED": "Clôturée",
     "DECLINED": "Refusée",
     "BOOKED": "Confirmée",
     "CONFIRMED": "Confirmée par le patient",

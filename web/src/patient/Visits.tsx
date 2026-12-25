@@ -22,9 +22,11 @@
 
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { api } from "../api/client";
+import { refusalText } from "../components/refusals";
 import { Notice, RippleButton } from "../components/controls";
 import { FailureNotice } from "../components/FailureNotice";
 import { LoadingPane } from "../components/LoadingPane";
@@ -64,14 +66,15 @@ import {
   initials,
   join,
   past,
+  reminderAt,
   stateLabel,
   ticketSubtitle,
   upcoming,
+  useContact,
   usePatientData,
   directionsTo,
 } from "./data";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const REASONS = ["Feeling better", "Schedule clash", "Cost", "Booked elsewhere", "Other"] as const;
 const BOOKED_VIA: Record<string, string> = {
   ONLINE: "Atria web",
@@ -118,6 +121,7 @@ function hoursUntil(instant: string, now = Date.now()): number {
 
 export function Visits() {
   const { state, reload } = usePatientData();
+  const contact = useContact();
   const { id } = useParams();
   const phone = useTier() === "mobile";
   const [params, setParams] = useSearchParams();
@@ -134,12 +138,8 @@ export function Visits() {
   const askFor = (a: Appointment) => (data ? askOf(a, join(data, a).type) : null);
   const asking = data ? data.appointments.filter((a) => askFor(a)).sort((a, b) => a.startAt.localeCompare(b.startAt)) : [];
   const ahead = data ? upcoming(data.appointments).filter((a) => !asking.includes(a)) : [];
-  const behind = data ? past(data.appointments).filter((a) => !asking.includes(a)) : [];
-  // A cancelled visit that was still ahead belongs with the past: it is over.
-  const cancelledAhead = data
-    ? data.appointments.filter((a) => !ACTIVE_STATES.includes(a.state) && Date.parse(a.startAt) > Date.now())
-    : [];
-  const earlier = [...cancelledAhead, ...behind];
+  // A cancelled visit that was still ahead is in here too: it is over.
+  const earlier = data ? past(data.appointments).filter((a) => !asking.includes(a)) : [];
   const selectedVisit = data?.appointments.find((a) => a.appointmentId === id);
   const tab =
     params.get("show") === "past" || (selectedVisit && !ahead.includes(selectedVisit) && !asking.includes(selectedVisit))
@@ -255,7 +255,7 @@ export function Visits() {
     const status = stateLabel(appointment.state);
     const ask = askFor(appointment);
     const on = appointment === selected;
-    const card = phone && tab === "upcoming" && (ask !== null || ACTIVE_STATES.includes(appointment.state));
+    const card = phone && tab === "upcoming";
     const to = `/visits/${appointment.appointmentId}`;
     return (
       <li key={appointment.appointmentId} className={[card && "visit-card", ask && "visit-asks"].filter(Boolean).join(" ") || undefined}>
@@ -279,7 +279,7 @@ export function Visits() {
         </Link>
         {card && (
           <div className="visit-card-actions">
-            {Date.parse(appointment.startAt) > Date.now() && (
+            {ACTIVE_STATES.includes(appointment.state) && Date.parse(appointment.startAt) > Date.now() && (
               <Link className="outline-danger" to={`${to}?cancel=1`}>
                 Cancel visit
               </Link>
@@ -302,7 +302,7 @@ export function Visits() {
           <h1 id="visits-title">Your visits</h1>
           <p>
             {asking.length > 0 && `${asking.length} ${asking.length === 1 ? "needs" : "need"} your answer · `}
-            {ahead.length} upcoming · {behind.filter((a) => ["COMPLETED", "AWAITING_FEEDBACK"].includes(a.state)).length} completed
+            {ahead.length} upcoming · {earlier.filter((a) => ["COMPLETED", "AWAITING_FEEDBACK"].includes(a.state)).length} completed
           </p>
         </header>
         <div className="visits-tabs" role="tablist" aria-label="Visits">
@@ -473,7 +473,7 @@ export function Visits() {
           onMoved={(moved) =>
             settle(
               selected.appointmentId,
-              `Moved to ${clock.day(moved.startAt)} at ${clock.time(moved.startAt)}. Your reference stays ${moved.reference}, and we have emailed you.`,
+              `Moved to ${clock.day(moved.startAt)} at ${clock.time(moved.startAt)}. Your reference stays ${moved.reference}${contact.email ? ", and we have emailed you" : ""}.`,
             )
           }
         />
@@ -503,6 +503,7 @@ function VisitDetail({
   onConfirmed: () => Promise<void>;
 }) {
   const { state } = usePatientData();
+  const contact = useContact();
   const [confirming, setConfirming] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   if (state.status !== "ready") return null;
@@ -516,7 +517,11 @@ function VisitDetail({
   // Cancelled or without a time: nothing on the page may read as a time to come at.
   const cancelled = appointment.state.endsWith("CANCELLED");
   const off = cancelled || appointment.state === "DISRUPTED";
-  const reminderAt = new Date(Date.parse(appointment.startAt) - DAY_MS);
+  const lead = state.data.reminderLeadHours;
+  const reminder = reminderAt(appointment, lead);
+  // A visit the hospital disrupted can be called off for as long as it stays open.
+  const canCancel = active || appointment.state === "DISRUPTED";
+  const going = !off && [...ACTIVE_STATES, "ARRIVED", "IN_CONSULTATION"].includes(appointment.state);
   const directions = clinic ? directionsTo(clinic) : "https://www.google.com/maps";
   // Tablet (52:2) and phone (36:115) hold the actions outside the cards.
   const tablet = useTier() !== "desktop";
@@ -588,7 +593,7 @@ function VisitDetail({
           Move visit
         </RippleButton>
       )}
-      {active && (
+      {canCancel && (
         <RippleButton className="outline-danger" onClick={onCancel}>
           Cancel visit
         </RippleButton>
@@ -609,7 +614,7 @@ function VisitDetail({
     return (
       <TicketDetail
         appointment={appointment}
-        payment={waiting ? <PayFee appointmentId={appointment.appointmentId} service={type?.name} /> : null}
+        payment={<PayFee appointmentId={appointment.appointmentId} service={type?.name} asks={going} />}
         actions={
           <div className="visit-actions">
             {waiting && (
@@ -728,15 +733,17 @@ function VisitDetail({
                   <dd>
                     {appointment.state === "DISRUPTED"
                       ? "Set again once you choose"
-                      : reminderAt.getTime() > Date.now()
-                        ? "SMS and email, 24 hours before"
-                        : "SMS sent at booking"}
+                      : reminder && reminder.getTime() > Date.now()
+                        ? `${contact.email ? "SMS and email" : "SMS"}, ${lead} ${lead === 1 ? "hour" : "hours"} before`
+                        : reminder
+                          ? `Was due ${clock.day(reminder)}, ${clock.time(reminder)}`
+                          : "SMS sent at booking"}
                   </dd>
                 </div>
               )}
             </dl>
           </section>
-          {active && <PayFee appointmentId={appointment.appointmentId} service={type?.name} />}
+          <PayFee appointmentId={appointment.appointmentId} service={type?.name} asks={going} />
         </div>
 
         <section className="panel inner-card" aria-labelledby="activity-title">
@@ -758,17 +765,19 @@ function VisitDetail({
                     </span>
                   </span>
                 </li>
-                <li>
-                  <span className="timeline-dot dot-blue-tint">
-                    <Mail size={11} />
-                  </span>
-                  <span>
-                    <span className="timeline-title">Confirmation email sent</span>
-                    <span className="timeline-sub">
-                      {clock.day(appointment.createdAt)}, {clock.time(appointment.createdAt)}
+                {contact.email && (
+                  <li>
+                    <span className="timeline-dot dot-blue-tint">
+                      <Mail size={11} />
                     </span>
-                  </span>
-                </li>
+                    <span>
+                      <span className="timeline-title">Confirmation email sent</span>
+                      <span className="timeline-sub">
+                        {clock.day(appointment.createdAt)}, {clock.time(appointment.createdAt)}
+                      </span>
+                    </span>
+                  </li>
+                )}
                 {appointment.state.endsWith("CANCELLED") ? (
                   <li>
                     <span className="timeline-dot dot-red">
@@ -800,16 +809,12 @@ function VisitDetail({
                 </span>
                 <span>
                   <span className="timeline-title">
-                    {reminderAt.getTime() > Date.parse(appointment.createdAt)
-                      ? reminderAt.getTime() > Date.now()
-                        ? "SMS reminder scheduled"
-                        : "SMS reminder"
-                      : "SMS confirmation sent"}
+                    {reminder ? (reminder.getTime() > Date.now() ? "SMS reminder scheduled" : "SMS reminder") : "SMS confirmation sent"}
                   </span>
                   <span className="timeline-sub">
-                    {reminderAt.getTime() > Date.parse(appointment.createdAt)
-                      ? `${clock.day(reminderAt)}, ${clock.time(reminderAt)} · 24h before`
-                      : "The visit was less than a day away when booked"}
+                    {reminder
+                      ? `${clock.day(reminder)}, ${clock.time(reminder)} · ${lead}h before`
+                      : `The visit was less than ${lead} hours away when booked`}
                   </span>
                 </span>
               </li>
@@ -850,7 +855,9 @@ function CancelDialog({
   onClose: () => void;
   onCancelled: (message: string) => Promise<void>;
 }) {
+  const { t } = useTranslation("visitPage");
   const { state } = usePatientData();
+  const contact = useContact();
   const [reason, setReason] = useState<string | null>(null);
   const [other, setOther] = useState("");
   const [busy, setBusy] = useState(false);
@@ -880,7 +887,11 @@ function CancelDialog({
   const { clinician, clinic, type } = join(state.data, appointment);
   const windowHours = (type?.cancellationWindowMinutes ?? 1440) / 60;
   const away = hoursUntil(appointment.startAt);
-  const late = away < windowHours;
+  // A time the hospital took away is never the patient's late cancellation (core/booking.cancellation).
+  const disrupted = appointment.state === "DISRUPTED";
+  const late = !disrupted && away < windowHours;
+  const flagged = !disrupted && (preview ? preview.entitlement !== "FULL" : late);
+  const minutes = Math.round((Date.parse(appointment.endAt) - Date.parse(appointment.startAt)) / 60000);
   const awayText = away >= 48 ? `${Math.round(away / 24)} days` : `${Math.max(1, Math.round(away))} hours`;
 
   async function cancel(event: FormEvent) {
@@ -898,7 +909,9 @@ function CancelDialog({
           : `Visit ${appointment.reference} cancelled. The time is free for someone else, and your reminder is removed.`,
       );
     } catch (caught) {
-      setFailure(caught instanceof Error ? caught.message : "The visit could not be cancelled. Try again.");
+      setFailure(
+        refusalText(t, caught, "patient") ?? (caught instanceof Error ? caught.message : "The visit could not be cancelled. Try again."),
+      );
       setBusy(false);
     }
   }
@@ -918,7 +931,10 @@ function CancelDialog({
         </span>
         <h2 id="cancel-title">Cancel this visit?</h2>
         <p className="dialog-lede">
-          The time goes back on the calendar straight away, your reminder is removed, and a cancellation notice is emailed to you.
+          {disrupted
+            ? "The hospital could not keep this time. Cancelling closes the visit instead of choosing a new time"
+            : "The time goes back on the calendar straight away and your reminder is removed"}
+          {contact.email ? ". A cancellation notice is emailed to you." : "."}
         </p>
         <div className="dialog-visit">
           <span className="clinician-avatar" style={{ background: "var(--gradient-primary)" }} aria-hidden="true">
@@ -928,7 +944,11 @@ function CancelDialog({
             <span className="clinician-name">
               {clinician ? clinicianName(clinician) : appointment.sessionId ? "General consultation" : (type?.name ?? "Your visit")}
             </span>
-            <span className="who-sub">{[clinician?.specialty, clinic?.name].filter(Boolean).join(" · ")}</span>
+            <span className="who-sub">
+              {[clinician?.specialty, clinic?.name, !appointment.sessionId && minutes > 0 ? `${minutes} minutes` : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
           </span>
           <span className="dialog-when">
             <span>{clock.time(appointment.startAt)}</span>
@@ -964,12 +984,14 @@ function CancelDialog({
               onChange={(event) => setOther(event.target.value)}
             />
           )}
-          <div className={`dialog-note${(preview ? preview.entitlement !== "FULL" : late) ? " dialog-note-late" : " dialog-note-calm"}`}>
-            {(preview ? preview.entitlement !== "FULL" : late) ? <Alert size={15} /> : <Info size={15} />}
+          <div className={`dialog-note${flagged ? " dialog-note-late" : " dialog-note-calm"}`}>
+            {flagged ? <Alert size={15} /> : <Info size={15} />}
             <p>
-              {late
-                ? `This visit is ${awayText} away, inside the ${windowHours} hour cancellation window, so it will be recorded as a late cancellation.`
-                : `Cancelling inside ${windowHours} hours of a visit is recorded by the hospital. This one is ${awayText} away, so nothing is flagged.`}
+              {disrupted
+                ? "The hospital took this time away, so nothing is recorded against you, whenever you cancel."
+                : late
+                  ? `This visit is ${awayText} away, inside the ${windowHours} hour cancellation window, so it will be recorded as a late cancellation.`
+                  : `Cancelling inside ${windowHours} hours of a visit is recorded by the hospital. This one is ${awayText} away, so nothing is flagged.`}
             </p>
           </div>
           <dl className="fee-band" aria-label="What cancelling now records">

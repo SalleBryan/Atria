@@ -114,6 +114,39 @@ describe("One visit, from the desk", () => {
     expect(screen.getByRole("heading", { name: "Activity" })).toBeInTheDocument();
   });
 
+  it("fr_stf_14: reads back how to reach the patient and what the referral said", async () => {
+    respond({
+      ...VISIT,
+      patientPhone: "+237600000001",
+      callbackPhone: "+237600000002",
+      patientHasEmail: false,
+      referral: { referringFacility: "A district clinic", referringClinicianName: "Dr Abena" },
+    });
+    renderVisit();
+    expect(await screen.findByRole("link", { name: "+237600000002" })).toHaveAttribute("href", "tel:+237600000002");
+    expect(screen.getByRole("link", { name: "+237600000001" })).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveTextContent("Referred byDr Abena, A district clinic");
+  });
+
+  it("never calls a procedure confirmed before its patient says so", async () => {
+    respond();
+    const base = api.getMockImplementation() as (path: string) => Promise<unknown>;
+    api.mockImplementation(async (path: string) =>
+      path === "/appointment-types"
+        ? { appointmentTypes: [{ appointmentTypeId: "at-follow", name: "Endoscopy", serviceLine: "PROCEDURE" }] }
+        : base(path),
+    );
+    renderVisit();
+    expect(await screen.findByText("Not confirmed yet", { selector: ".desk-standing" })).toBeInTheDocument();
+  });
+
+  it("offers no move for a place in the queue", async () => {
+    respond({ ...VISIT, sessionId: "se-1", position: 3 });
+    renderVisit();
+    expect(await screen.findByRole("button", { name: "Cancel visit" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Move visit" })).not.toBeInTheDocument();
+  });
+
   it("fr_vis_03: cancels from the page, and the page shows it", async () => {
     respond();
     renderVisit();

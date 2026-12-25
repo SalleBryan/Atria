@@ -18,6 +18,7 @@
  */
 
 import { type CSSProperties, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api, ApiError } from "../api/client";
@@ -31,6 +32,7 @@ import { Alert, ChevronLeft, ChevronRight, Clock, Close, Filter, Lock, Repeat, S
 import { ChipRow, FilterMenu } from "../components/FilterMenu";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { LoadingIndicator } from "../components/LoadingIndicator";
+import { refusalOf, refusalText } from "../components/refusals";
 import { rank, SearchSuggest } from "../components/SearchSuggest";
 import { careChoices, careSuggestions } from "./careSearch";
 import {
@@ -43,6 +45,7 @@ import {
   clock,
   experience,
   feeText,
+  hoursText,
   initials,
   SENIORITY,
   usePatientData,
@@ -108,6 +111,14 @@ function newKey(): string {
     : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Until when a visit can be given up at no cost, said before it is booked (FR-BKG-05). */
+function freeUntil(type: AppointmentType, slot: Slot): string {
+  const until = Date.parse(slot.startAt) - (type.cancellationWindowMinutes ?? 0) * 60000;
+  return until > Date.now()
+    ? `Cancel free of charge until ${clock.day(new Date(until))}, ${clock.time(new Date(until))}`
+    : "This soon, cancelling counts as late";
+}
+
 /** The first choice on Find care: a doctor without an appointment, and when there is a place. */
 function GeneralCare({ sessions, failed }: { sessions: Session[] | null; failed: boolean }) {
   const { start, layer } = useRipples();
@@ -145,6 +156,7 @@ function GeneralCare({ sessions, failed }: { sessions: Session[] | null; failed:
 }
 
 export function FindCare() {
+  const { t } = useTranslation("visitPage");
   const { state, reload } = usePatientData();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -167,7 +179,11 @@ export function FindCare() {
   const [key, setKey] = useState(newKey);
   const [booking, setBooking] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<{ slot: Slot; clinician: Clinician; date: string } | null>(null);
+  const [conflict, setConflict] = useState<{ slot: Slot; clinician: Clinician; date: string; answers?: IntakeAnswers } | null>(null);
+  // The week could not be read, which is not the same as nothing being free.
+  const [unread, setUnread] = useState<string | null>(null);
+  // Answers already given and agreed to: a refused time does not lose them.
+  const [kept, setKept] = useState<IntakeAnswers | null>(null);
   // Bumped to fetch the week's free starts again, after a conflict.
   const [freshness, setFreshness] = useState(0);
 
@@ -247,10 +263,11 @@ export function FindCare() {
     const open = week.filter((date) => date >= today && !(lastBookable && date > lastBookable));
     const none = Object.fromEntries(week.filter((date) => !open.includes(date)).map((date) => [date, [] as Slot[]]));
     setCounts(none);
+    setUnread(null);
     if (open.length) {
       freeWeek(selected.clinicianProfileId, type.appointmentTypeId, open[0]!, open[open.length - 1]!)
         .then((days) => current && setCounts({ ...none, ...Object.fromEntries(open.map((date) => [date, days[date] ?? []])) }))
-        .catch(() => current && setCounts({ ...none, ...Object.fromEntries(open.map((date) => [date, [] as Slot[]])) }));
+        .catch((caught: unknown) => current && setUnread(describeFailure(caught).text));
     }
     return () => {
       current = false;
@@ -270,6 +287,8 @@ export function FindCare() {
     setFailure(null);
   }, [selected?.clinicianProfileId, type?.appointmentTypeId, day]);
   useEffect(() => setKey(newKey()), [slot?.startAt, selected?.clinicianProfileId, type?.appointmentTypeId]);
+  // The questions belong to a kind of visit, so another kind starts them afresh.
+  useEffect(() => setKept(null), [type?.appointmentTypeId]);
 
   // A type with an intake form asks its questions before the time is held
   // (FR-BKG-15); the patient can book without answering.
@@ -289,6 +308,7 @@ export function FindCare() {
     if (!slot || !selected || !type) return;
     setBooking(true);
     setFailure(null);
+    if (answers) setKept(answers);
     try {
       const made = await api<Appointment>("/appointments", {
         method: "POST",
@@ -303,9 +323,18 @@ export function FindCare() {
       await reload();
       navigate(`/booked/${made.appointmentId}`, { state: { appointment: made } });
     } catch (caught) {
+      const refused = refusalText(t, caught, "patient");
+      if (refused) {
+        // Nobody took this time: say what is in the way, beside the times.
+        setAsking(false);
+        setFailure(refused);
+        if (refusalOf(caught) === "STILL_PROCESSING") void reload();
+        if (refusalOf(caught) === "CLINICIAN_NOT_WORKING") setFreshness((n) => n + 1);
+        return;
+      }
       if (caught instanceof ApiError && caught.status === 409 && day) {
         setAsking(false);
-        setConflict({ slot, clinician: selected, date: day });
+        setConflict({ slot, clinician: selected, date: day, ...(answers ? { answers } : {}) });
         return;
       }
       const failed = describeFailure(caught, { write: true, fallback: "The booking did not go through." });
@@ -338,7 +367,7 @@ export function FindCare() {
         taken={conflict}
         type={type}
         minutes={minutes}
-        clinicians={data.clinicians}
+        clinicians={data.bookable}
         clinicName={(clinician) => clinicOf(clinician)?.name}
         onBack={() => {
           setConflict(null);
@@ -509,9 +538,14 @@ export function FindCare() {
               <p className="detail-bio">
                 {SENIORITY[selected.seniorityBand]} {selected.specialty?.toLowerCase()} practitioner at {clinic?.name ?? "the clinic"}
                 {clinic?.address ? `, ${clinic.address}` : ""}. Consults in {languages.join(" and ") || "French"}.
+                {selected.registrationYear ? ` On the medical register since ${selected.registrationYear}.` : ""}
+                {selected.qualifications?.length ? ` Qualifications: ${selected.qualifications.join(", ")}.` : ""}
               </p>
               <p className="detail-pay">
                 Nothing is charged now. You can pay at the hospital. If it takes mobile money, you will see that choice on your visit.
+                {type.cancellationWindowMinutes
+                  ? ` Cancelling is free until ${hoursText(type.cancellationWindowMinutes)} before the visit.`
+                  : ""}
               </p>
             </div>
 
@@ -590,7 +624,11 @@ export function FindCare() {
                       <span className="day-number">{Number(date.slice(8))}</span>
                       <span className="day-free">
                         {free === undefined ? (
-                          <LoadingIndicator size={12} label="Checking" />
+                          unread ? (
+                            "Not read"
+                          ) : (
+                            <LoadingIndicator size={12} label="Checking" />
+                          )
                         ) : free.length ? (
                           `${free.length} free`
                         ) : (
@@ -623,7 +661,15 @@ export function FindCare() {
                   );
                 })}
                 {slots && !slots.length && <p className="empty">No times left on this day.</p>}
-                {!slots && day && <LoadingPane label="Finding free times" />}
+                {!slots && unread && (
+                  <Notice tone="error">
+                    {unread} The free times could not be read.{" "}
+                    <button type="button" className="link" onClick={() => setFreshness((n) => n + 1)}>
+                      Try again
+                    </button>
+                  </Notice>
+                )}
+                {!slots && day && !unread && <LoadingPane label="Finding free times" />}
               </div>
             </div>
 
@@ -631,6 +677,7 @@ export function FindCare() {
               <IntakeDialog
                 form={type.intakeForm}
                 clinician={clinicianName(selected)}
+                initial={kept}
                 mode="book"
                 onClose={() => setAsking(false)}
                 onSubmit={(answers) => send(answers)}
@@ -649,6 +696,7 @@ export function FindCare() {
                       <span className="dock-title" key={slot.startAt}>
                         {clinicianName(selected)}, {type.name.toLowerCase()}
                       </span>
+                      <span className="dock-label dock-notice">{freeUntil(type, slot)}</span>
                     </>
                   ) : (
                     <>
@@ -701,7 +749,8 @@ function Conflict({
   onBack,
   onBooked,
 }: {
-  taken: { slot: Slot; clinician: Clinician; date: string };
+  /** With the answers already given and agreed to, if any: they go with the new time. */
+  taken: { slot: Slot; clinician: Clinician; date: string; answers?: IntakeAnswers };
   type: AppointmentType;
   minutes: number;
   clinicians: Clinician[];
@@ -709,8 +758,11 @@ function Conflict({
   onBack: () => void;
   onBooked: (made: Appointment) => Promise<void>;
 }) {
+  const { t } = useTranslation("visitPage");
   const [range, setRange] = useState<Range>("day");
   const [openings, setOpenings] = useState<{ clinician: Clinician; slot: Slot }[] | null>(null);
+  // Nothing could be read, which is not the same as nothing being open.
+  const [unread, setUnread] = useState(false);
   const [choice, setChoice] = useState<{ clinician: Clinician; slot: Slot } | null>(null);
   const [key, setKey] = useState(newKey);
   const [busy, setBusy] = useState(false);
@@ -719,7 +771,10 @@ function Conflict({
 
   // The same specialty, nearest first: the taken clinician, then colleagues.
   const peers = useMemo(
-    () => [taken.clinician, ...clinicians.filter((c) => c !== taken.clinician && c.specialty === taken.clinician.specialty)],
+    () => [
+      taken.clinician,
+      ...clinicians.filter((c) => c.clinicianProfileId !== taken.clinician.clinicianProfileId && c.specialty === taken.clinician.specialty),
+    ],
     [clinicians, taken.clinician],
   );
 
@@ -733,14 +788,17 @@ function Conflict({
         dates.map((date) =>
           freeStarts(clinician.clinicianProfileId, type.appointmentTypeId, date)
             .then((slots) => slots.map((slot) => ({ clinician, slot })))
-            .catch(() => []),
+            .catch(() => null),
         ),
       ),
-    ).then((found) => {
+    ).then((read) => {
       if (!current) return;
+      const found = read.filter((openings) => openings !== null);
+      setUnread(!found.length);
       const soonest = found
         .flat()
-        .filter((o) => o.slot.startAt !== taken.slot.startAt)
+        // Only the time that was taken is gone: a colleague may be free at the same hour.
+        .filter((o) => o.slot.startAt !== taken.slot.startAt || o.clinician !== taken.clinician)
         .sort(
           (a, b) =>
             Math.abs(Date.parse(a.slot.startAt) - Date.parse(taken.slot.startAt)) -
@@ -770,12 +828,18 @@ function Conflict({
           appointmentTypeId: type.appointmentTypeId,
           clinicianProfileId: choice.clinician.clinicianProfileId,
           startAt: choice.slot.startAt,
+          ...(taken.answers ? { intake: { answers: taken.answers, consent: true, method: "WEB" } } : {}),
         },
       });
       await onBooked(made);
     } catch (caught) {
       const failed = describeFailure(caught, { write: true, fallback: "The booking did not go through." });
-      if (caught instanceof ApiError && caught.status === 409) {
+      const refused = refusalText(t, caught, "patient");
+      if (refused) {
+        setFailure(refused);
+        setChoice(null);
+        setFreshness((n) => n + 1);
+      } else if (caught instanceof ApiError && caught.status === 409) {
         setFailure("That one has just gone too. Choose another.");
         setChoice(null);
         setFreshness((n) => n + 1);
@@ -865,11 +929,13 @@ function Conflict({
             <p>
               {openings === null
                 ? "Looking for openings"
-                : openings.length === 1
-                  ? "1 opening matches"
-                  : openings.length
-                    ? `${openings.length} openings match, soonest first`
-                    : "No other openings in this range"}
+                : unread
+                  ? "The openings could not be read"
+                  : openings.length === 1
+                    ? "1 opening matches"
+                    : openings.length
+                      ? `${openings.length} openings match, soonest first`
+                      : "No other openings in this range"}
             </p>
           </div>
           <div className="segmented" role="radiogroup" aria-label="How far to look">
@@ -920,13 +986,21 @@ function Conflict({
               </button>
             );
           })}
-          {openings && !openings.length && <p className="empty">Nothing open in this range. Try a wider one.</p>}
+          {openings && unread && (
+            <Notice tone="error">
+              Check your connection.{" "}
+              <button type="button" className="link" onClick={() => setFreshness((n) => n + 1)}>
+                Try again
+              </button>
+            </Notice>
+          )}
+          {openings && !unread && !openings.length && <p className="empty">Nothing open in this range. Try a wider one.</p>}
         </div>
         <form className="dock" onSubmit={hold}>
           {failure && <Notice tone="error">{failure}</Notice>}
           <div className="dock-row">
             <div className="dock-selection" aria-live="polite">
-              <span className="dock-label">Choose a replacement slot</span>
+              <span className="dock-label">{taken.answers ? "Your answers go with the new time" : "Choose a replacement slot"}</span>
               <span className="dock-title" key={choice?.slot.startAt ?? "none"}>
                 {choice
                   ? `${clock.day(choice.slot.startAt)}, ${clock.time(choice.slot.startAt)} with ${clinicianName(choice.clinician)}`

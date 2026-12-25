@@ -109,7 +109,12 @@
     "reasonMissing": "Say why.",
     "go": "Take the time",
     "holds": "Visits are booked in that time. Move or cancel them first, so each patient is told.",
-    "look": "See that day"
+    "look": "See that day",
+    "inside_one": "{{count}} visit is booked in this time. That patient will be asked to choose a new time.",
+    "inside_other": "{{count}} visits are booked in this time. Those patients will be asked to choose a new time.",
+    "insideBlock_one": "{{count}} visit is booked in this time. Move or cancel it first.",
+    "insideBlock_other": "{{count}} visits are booked in this time. Move or cancel them first.",
+    "insideNone": "No visits are booked in this time."
   },
   "give": {
     "open": "Give back",
@@ -124,7 +129,9 @@
     "taken": "Time off recorded. No visits were affected.",
     "disrupted_one": "Time off recorded. {{count}} patient is asked to choose a new time.",
     "disrupted_other": "Time off recorded. {{count}} patients are asked to choose a new time.",
-    "given": "Time given back. It can be booked again."
+    "given": "Time given back. It can be booked again.",
+    "unchanged_one": "{{count}} visit changed while this was saved and was left as it is. Look at the day.",
+    "unchanged_other": "{{count}} visits changed while this was saved and were left as they are. Look at the day."
   },
   "unsure": {
     "hours": "The answer did not arrive, so the hours may have been saved. Saving again is safe.",

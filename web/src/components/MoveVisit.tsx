@@ -13,6 +13,7 @@
  * taken, which is true until the move lands.
  */
 
+import type { TFunction } from "i18next";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -24,7 +25,18 @@ import { Notice } from "./controls";
 import { Clock, Close } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { MOVE_REASONS, type Side, type VisitReason } from "./visitReasons";
+import { refusalText } from "./refusals";
 import { type Slot, WeekSlots } from "./WeekSlots";
+
+/**
+ * How the patient learns of a change staff made to their visit, as the sender
+ * does it (services/notify/sender.py): by email, or by text when they have no
+ * address and the change was the hospital's. Said from what is on their record.
+ */
+export function toldText(t: TFunction<"visitPage">, visit: Appointment, by: Side, name: string): string {
+  const how = visit.patientHasEmail !== false ? "email" : by === "PATIENT" ? "none" : visit.patientPhone ? "text" : "nobody";
+  return t(`told.${how}`, { name });
+}
 
 function sentence(text: string): string {
   const trimmed = text.trim();
@@ -92,7 +104,9 @@ export function MoveVisit({
       });
       onMoved(moved);
     } catch (caught) {
-      setFailure(t("move.unchanged", { why: sentence(caught instanceof Error ? caught.message : t("move.failed")) }));
+      const why =
+        refusalText(t, caught, byStaff ? "staff" : "patient") ?? sentence(caught instanceof Error ? caught.message : t("move.failed"));
+      setFailure(t("move.unchanged", { why }));
       setBusy(false);
       // The time may have been taken; read the week again.
       setFresh((n) => n + 1);
@@ -118,7 +132,9 @@ export function MoveVisit({
             <Clock size={22} />
           </span>
           <h2 id="move-title">{t("move.title")}</h2>
-          <p className="dialog-lede">{t(byStaff ? "move.ledeStaff" : "move.ledePatient")}</p>
+          <p className="dialog-lede">
+            {byStaff ? t("move.ledeStaff", { told: toldText(t, appointment, "CLINIC", who.label) }) : t("move.ledePatient")}
+          </p>
           <div className="dialog-visit">
             <span className="clinician-avatar" style={{ background: "var(--gradient-primary)" }} aria-hidden="true">
               {initials(who.givenName, who.familyName) || "?"}

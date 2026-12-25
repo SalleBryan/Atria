@@ -130,6 +130,7 @@ class TestAppointmentTypes:
     def test_lengths_come_with_the_grid_they_are_counted_in(self, wired):
         body = call("/appointment-types")
         assert body["gridUnitMinutes"] == 10
+        assert body["reminderLeadHours"] == 24
         assert body["appointmentTypes"][0]["durationUnits"] == 3
 
     def test_no_fee_band_or_internal_field_leaks(self, wired):

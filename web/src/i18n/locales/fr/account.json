@@ -49,7 +49,7 @@
   "notifications": {
     "lede": "Les reçus de réservation vont toujours à votre e-mail, car ils gardent la trace de la visite.",
     "sms": "Rappels par SMS",
-    "smsSub": "Un SMS 24 heures avant chaque visite",
+    "smsSub": "Un SMS avant chaque visite",
     "emailConfirm": "Confirmations par e-mail",
     "emailConfirmSub": "Reçus de réservation et d'annulation",
     "shortNotice": "Réservations de dernière minute",

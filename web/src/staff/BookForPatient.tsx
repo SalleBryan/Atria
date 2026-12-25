@@ -27,6 +27,7 @@ import { EmptyState } from "../components/EmptyState";
 import { ArrowLeft, Calendar, Check, ListOrdered, Stethoscope } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
+import { refusalText } from "../components/refusals";
 import type { Slot } from "../components/WeekSlots";
 import { useTier } from "../layout/fit";
 import { type Appointment, clock, feeText, offeredAt } from "../patient/data";
@@ -45,6 +46,11 @@ const BOOKED_MS = 500;
 
 export function BookForPatient() {
   const { t, i18n } = useTranslation(["deskBooking", "people"]);
+  const { t: tv } = useTranslation("visitPage");
+  // One form, one booking: sending the same choices again after a lost answer
+  // returns the first booking, and the next form starts a new one. Without it,
+  // booking the same time again after a cancellation answered with the old visit.
+  const [opening] = useState(() => crypto.randomUUID());
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const { state } = useSession();
   const { state: directory } = useStaffData();
@@ -200,7 +206,7 @@ export function BookForPatient() {
     try {
       const booked = await api<Appointment>("/appointments", {
         method: "POST",
-        headers: { "Idempotency-Key": `desk-${patient.patientProfileId}-${slot.startAt}-${clinician.clinicianProfileId}` },
+        headers: { "Idempotency-Key": `desk-${opening}-${patient.patientProfileId}-${slot.startAt}-${clinician.clinicianProfileId}` },
         json: {
           patientProfileId: patient.patientProfileId,
           clinicianProfileId: clinician.clinicianProfileId,
@@ -228,7 +234,7 @@ export function BookForPatient() {
       // The answer was lost, so it may be booked. The same request again is
       // safe: its key makes the server answer with the first booking.
       if (caught instanceof ApiError && caught.outcomeUnknown) return setFailure(t("unsure"));
-      setFailure(`${reasonOf(caught, t("failed"))} ${t("nothing")}`);
+      setFailure(`${refusalText(tv, caught, "staff") ?? reasonOf(caught, t("failed"))} ${t("nothing")}`);
       setSlot(null);
       setRefused(false);
       setFresh((n) => n + 1);

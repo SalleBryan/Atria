@@ -244,7 +244,33 @@ def compose_for(
         channel=channel,
         app_url=APP_URL,
         fee=appointment_fee(tenant_id, appointment),
+        procedure=is_procedure(tenant_id, appointment),
     )
+
+
+def is_procedure(tenant_id: str, appointment: Item) -> bool:
+    """Whether staff placed this visit, so that the patient has yet to say yes (AD-05)."""
+    kind = booking().repository.get(
+        keys.appointment_type(tenant_id, str(appointment.get("appointmentTypeId")))
+    )
+    return (kind or {}).get("serviceLine") == "PROCEDURE"
+
+
+def must_reach(kind: str, appointment: Item) -> bool:
+    """Whether a patient without this notice may travel for nothing.
+
+    One who cancelled or moved the visit themselves already knows, so they
+    are not sent a text the hospital pays for.
+    """
+    if kind == notices.QUEUE_MOVED:
+        return True
+    if kind not in notices.SMS_WITHOUT_EMAIL:
+        return False
+    if kind == notices.BOOKING_CANCELLATION:
+        return appointment.get("state") == "CLINIC_CANCELLED"
+    if kind == notices.BOOKING_RESCHEDULED:
+        return bool(appointment.get("rescheduledByRole"))
+    return True
 
 
 # ------------------------------------------------------------------ sending
@@ -502,15 +528,22 @@ def send_on_channel(
     person, recipient = recipient_for(profile, channel)
     notice = compose_for(tenant_id, appointment, person, kind, channel)
 
+    if recipient is None and channel == "EMAIL" and must_reach(kind, appointment):
+        # No email address, so the same news goes to their phone.
+        return send_on_channel(
+            {**job, "channel": "SMS"}, message_id=message_id, queued_at=queued_at
+        )
+
     if recipient is None:
         # FR-MSG-01 sends an email where the patient has one. Having none is
         # not a failure. A reminder already has a row, and it is closed rather
-        # than left SCHEDULED for ever.
+        # than left SCHEDULED for ever; and a notice that must arrive leaves a
+        # failed row, so the desk finds it in Messages and phones.
         logger.info(
             "no address for that channel",
             extra={"appointmentId": appointment_id, "channel": channel},
         )
-        if job.get("messageLogId"):
+        if job.get("messageLogId") or must_reach(kind, appointment):
             log = messages().scheduled(
                 tenant_id=tenant_id,
                 notice=notice,
@@ -523,6 +556,7 @@ def send_on_channel(
                 clinic_id=appointment.get("clinicId"),
             )
             messages().failed(log, reason=f"no {channel.lower()} address at send time")
+        email_the_reminder(job, message_id=message_id, queued_at=queued_at)
         return "no-address"
 
     # Logged before the provider is called, so a send that vanishes leaves a
@@ -556,6 +590,7 @@ def send_on_channel(
                 "notice refused by the provider, not retried",
                 extra={"appointmentId": appointment_id, "kind": kind, "channel": channel},
             )
+            email_the_reminder(job, message_id=message_id, queued_at=queued_at)
             return "refused"
         raise
 
@@ -576,7 +611,7 @@ def send_on_channel(
 def email_the_reminder(
     job: dict[str, Any], *, message_id: str | None, queued_at: dt.datetime | None
 ) -> None:
-    """Send a fired reminder's email copy, once its SMS has gone (2026-09-29).
+    """Send a fired reminder's email copy, once its SMS has gone or cannot go (2026-09-29).
 
     Only a reminder that fired from its schedule has one, and the copy has a
     log row of its own, beside the SMS's. It never fails the job: a retry

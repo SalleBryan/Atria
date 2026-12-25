@@ -16,6 +16,7 @@ import { apiAll } from "../api/client";
 import { describeFailure } from "../api/failure";
 import { useOnReconnect } from "../api/network";
 import { PACK } from "../auth/phone";
+import { SessionContext } from "../auth/session";
 import type { AppointmentState } from "../generated/lifecycle";
 
 export interface Appointment {
@@ -40,6 +41,11 @@ export interface Appointment {
   /** Only on an old procedure request (ADR 0026): what was asked, and why it was declined. */
   requestNote?: string | null;
   declineReason?: string | null;
+  /** To staff who opened the visit (FR-STF-14): how to reach the patient, and what the referral says. */
+  callbackPhone?: string | null;
+  patientPhone?: string | null;
+  patientHasEmail?: boolean;
+  referral?: { referringFacility?: string | null; referringClinicianName?: string | null; referralNote?: string | null } | null;
 }
 
 export interface Clinician {
@@ -128,6 +134,12 @@ export function feeText(type: Pick<AppointmentType, "feeAmountMinor" | "feeCurre
   return `${new Intl.NumberFormat("en-GB").format(type.feeAmountMinor)} ${type.feeCurrency ?? "XAF"}`;
 }
 
+/** A cancellation window in words: "24 hours", "1 hour", "90 minutes". */
+export function hoursText(minutes: number): string {
+  if (minutes % 60) return `${minutes} minutes`;
+  return minutes === 60 ? "1 hour" : `${minutes / 60} hours`;
+}
+
 /** One question on an intake form. */
 export interface IntakeField {
   id: string;
@@ -187,6 +199,8 @@ export interface Loaded {
   clinics: Clinic[];
   types: AppointmentType[];
   gridUnitMinutes: number;
+  /** How long before a visit its reminder goes: the hospital's own setting (FR-REM-01). */
+  reminderLeadHours: number;
 }
 
 type State = { status: "loading" } | { status: "ready"; data: Loaded } | { status: "failed"; message: string };
@@ -203,7 +217,7 @@ async function load(): Promise<Loaded> {
     apiAll<{ appointments: Appointment[]; nextCursor?: string | null }>("/patients/me/appointments?when=all", "appointments"),
     apiAll<{ clinicians: Clinician[]; nextCursor?: string | null }>("/clinicians", "clinicians"),
     apiAll<{ clinics: Clinic[]; nextCursor?: string | null }>("/clinics", "clinics"),
-    apiAll<{ appointmentTypes: AppointmentType[]; gridUnitMinutes: number; nextCursor?: string | null }>(
+    apiAll<{ appointmentTypes: AppointmentType[]; gridUnitMinutes: number; reminderLeadHours?: number; nextCursor?: string | null }>(
       "/appointment-types",
       "appointmentTypes",
     ),
@@ -215,6 +229,7 @@ async function load(): Promise<Loaded> {
     clinics: clinics.clinics,
     types: types.appointmentTypes,
     gridUnitMinutes: types.gridUnitMinutes,
+    reminderLeadHours: types.reminderLeadHours ?? DEFAULT_LEAD_HOURS,
   };
 }
 
@@ -252,6 +267,27 @@ export function usePatientData(): PatientData {
   return value;
 }
 
+/**
+ * Whether the signed-in patient can be written to: a page says "emailed" or
+ * "texted" only when it is true (finding 20 of the workflow check).
+ */
+export function useContact(): { email: boolean; phone: boolean } {
+  const session = useContext(SessionContext);
+  const me = session?.state.status === "signed-in" ? session.state.me : undefined;
+  return { email: !me || Boolean(me.email), phone: !me || Boolean(me.phoneE164) };
+}
+
+/* -------------------------------------------------------------- reminders */
+
+/** The lead the API uses where a hospital has set none (core/reminders.py). */
+export const DEFAULT_LEAD_HOURS = 24;
+
+/** When a visit's reminder goes, or nothing for one booked inside the lead: its confirmation is the reminder (FR-REM-06). */
+export function reminderAt(visit: Pick<Appointment, "startAt" | "createdAt">, leadHours: number): Date | undefined {
+  const fires = Date.parse(visit.startAt) - leadHours * 3600 * 1000;
+  return Date.parse(visit.createdAt) <= fires ? new Date(fires) : undefined;
+}
+
 /* ----------------------------------------------------------------- joins */
 
 export function clinicianName(clinician: Pick<Clinician, "givenName" | "familyName"> | undefined): string {
@@ -275,23 +311,28 @@ export function join(data: Loaded, appointment: Appointment) {
   };
 }
 
+/** Checked in or with the clinician, today: the visit is happening, whatever its time says. */
+export function happening(a: Appointment, now = new Date()): boolean {
+  return ["ARRIVED", "IN_CONSULTATION"].includes(a.state) && clock.isoDate(a.startAt) === clock.isoDate(now);
+}
+
 /** Whether a visit is still ahead: a queue place stays ahead until its arrival
  * window closes, not only until it opens. */
 function ahead(a: Appointment, now: Date): boolean {
   return new Date(a.sessionId ? a.endAt : a.startAt) > now;
 }
 
-/** Booked and still ahead, soonest first. */
+/** The visit happening now, then those booked and still ahead, soonest first. */
 export function upcoming(appointments: readonly Appointment[], now = new Date()): Appointment[] {
   return appointments
-    .filter((a) => ACTIVE_STATES.includes(a.state))
-    .filter((a) => ahead(a, now))
-    .sort((a, b) => a.startAt.localeCompare(b.startAt));
+    .filter((a) => happening(a, now) || (ACTIVE_STATES.includes(a.state) && ahead(a, now)))
+    .sort((a, b) => Number(happening(b, now)) - Number(happening(a, now)) || a.startAt.localeCompare(b.startAt));
 }
 
-/** Everything already behind, most recent first. */
+/** Everything over, most recent first: its time has gone, or it was cancelled or closed before it came. */
 export function past(appointments: readonly Appointment[], now = new Date()): Appointment[] {
-  return appointments.filter((a) => !ahead(a, now)).sort((a, b) => b.startAt.localeCompare(a.startAt));
+  const current = upcoming(appointments, now);
+  return appointments.filter((a) => !current.includes(a)).sort((a, b) => b.startAt.localeCompare(a.startAt));
 }
 
 /* --------------------------------------------------------------- the clock */

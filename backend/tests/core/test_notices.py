@@ -36,6 +36,10 @@ SENT_PAIRS = [
     (notices.BOOKING_CONFIRMATION, "SMS"),
     (notices.BOOKING_RESCHEDULED, "EMAIL"),
     (notices.BOOKING_DISRUPTED, "EMAIL"),
+    # To a patient with no email address.
+    (notices.BOOKING_CANCELLATION, "SMS"),
+    (notices.BOOKING_RESCHEDULED, "SMS"),
+    (notices.BOOKING_DISRUPTED, "SMS"),
     (notices.QUEUE_MOVED, "SMS"),
     (notices.EARLY_CALL_INVITE, "SMS"),
 ]
@@ -299,9 +303,54 @@ class TestSms:
         assert notice.subject.startswith(("Reminder", "Rappel"))
         assert notice.html
 
-    def test_a_cancellation_is_not_sent_by_sms(self):
+    def test_a_queue_move_is_not_sent_by_email(self):
         with pytest.raises(Invalid):
-            compose(notices.BOOKING_CANCELLATION, channel="SMS")
+            compose(notices.QUEUE_MOVED, channel="EMAIL")
+
+    def test_every_text_fits_one_segment_with_long_names_and_a_fee(self):
+        """Whatever the notice, in every language: two segments cost twice as much."""
+        ticket = {
+            **APPOINTMENT,
+            "sessionId": "se-1",
+            "position": 24,
+            "arrivalWindowEnd": "2026-03-04T08:30:00Z",
+        }
+        called_off = {**APPOINTMENT, "state": "CLINIC_CANCELLED"}
+        cases = [(kind, APPOINTMENT, False) for kind, channel in SENT_PAIRS if channel == "SMS"]
+        cases += [
+            (notices.BOOKING_CONFIRMATION, APPOINTMENT, True),
+            (notices.BOOKING_CONFIRMATION, ticket, False),
+            (notices.APPOINTMENT_REMINDER, ticket, False),
+            (notices.BOOKING_CANCELLATION, called_off, False),
+        ]
+        for language in notices.LANGUAGES:
+            for kind, appointment, procedure in cases:
+                text = compose(
+                    kind,
+                    channel="SMS",
+                    language=language,
+                    appointment=appointment,
+                    procedure=procedure,
+                    clinic_name="Hopital General de Douala",
+                    clinician_name="Dr Marie-Claire Nkengfack",
+                    fee=(150000, "XAF"),
+                ).body
+                assert text.isascii(), text
+                assert len(text) <= notices.SMS_SEGMENT, (len(text), text)
+
+
+class TestWhoCancelled:
+    def test_the_hospital_says_so_and_does_not_blame_the_patient(self):
+        called_off = {**APPOINTMENT, "state": "CLINIC_CANCELLED"}
+        notice = compose(notices.BOOKING_CANCELLATION, appointment=called_off, language="en")
+        assert notice.kind == notices.BOOKING_CANCELLATION
+        assert "The hospital cancelled your appointment" in notice.body
+        assert "not counted against you" in notice.body
+
+    def test_a_patients_own_cancellation_reads_as_before(self):
+        own = {**APPOINTMENT, "state": "PATIENT_CANCELLED"}
+        notice = compose(notices.BOOKING_CANCELLATION, appointment=own, language="en")
+        assert "Your appointment has been cancelled" in notice.body
 
 
 class TestFee:

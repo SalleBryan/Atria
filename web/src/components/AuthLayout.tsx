@@ -4,16 +4,13 @@
  * orbs behind. Below 960px the brand pane folds into a header strip, as the
  * tablet and mobile frames do.
  *
- * Motion (src/styles/motion.css): the form side arrives on every screen, by
- * rising on a fresh visit or sliding along the axis between Sign in and
- * Create account; the brand pane plays its entrance only when what it shows
- * changes, so switching tabs does not replay it.
+ * Motion (src/styles/motion.css): the form side rises on every screen; the
+ * brand pane plays its entrance only when what it shows changes.
  */
 
 import { type ComponentType, type CSSProperties, type ReactNode, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
 
-import { brandEnters, enterFrom, remember } from "../motion/memory";
+import { brandEnters, remember } from "../motion/memory";
 import { TENANT } from "../tenant";
 import { Bell, Calendar, CheckMark, Pulse, Shield } from "./icons";
 
@@ -30,10 +27,8 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ product, brand, footer, children, paneWidth = 620, boxWidth = 480, brandKey }: AuthLayoutProps) {
-  const { pathname } = useLocation();
-  const [enter] = useState(() => enterFrom(pathname));
   const [brandEnter] = useState(() => brandEnters(brandKey));
-  useEffect(() => remember.screen(pathname, brandKey), [pathname, brandKey]);
+  useEffect(() => remember.screen(brandKey), [brandKey]);
 
   return (
     <div
@@ -72,7 +67,7 @@ export function AuthLayout({ product, brand, footer, children, paneWidth = 620, 
         <span className="orb orb-form-bottom" aria-hidden="true" />
         {/* The orbs sit outside the scrolling layer, so they never add scroll. */}
         <div className="form-scroll">
-          <div className="auth-box" data-enter={enter}>
+          <div className="auth-box" data-enter="rise">
             {children}
           </div>
         </div>

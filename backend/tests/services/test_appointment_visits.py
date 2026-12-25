@@ -213,6 +213,10 @@ class TestReschedule:
         assert result["statusCode"] == 403
 
 
+# 08:50 in Douala on the day of the visit: the desk is open and the patient is early.
+ON_THE_DAY = dt.datetime(2026, 3, 4, 7, 50, tzinfo=dt.UTC)
+
+
 class TestTheVisit:
     def test_the_patient_confirms_and_staff_cannot_do_it_for_them(self, wired):
         _repo, clinician = wired
@@ -224,6 +228,7 @@ class TestTheVisit:
     def test_arrival_then_consultation_then_completed(self, wired):
         _repo, clinician = wired
         booked = book(clinician)
+        CLOCK["now"] = ON_THE_DAY
         appointment_id = booked["appointmentId"]
         arrived = act(appointment_id, "arrive", context=staff_context())
         assert body_of(arrived)["state"] == "ARRIVED"
@@ -235,10 +240,18 @@ class TestTheVisit:
     def test_arrival_is_recorded_against_the_staff_account(self, wired):
         repository, clinician = wired
         booked = book(clinician)
+        CLOCK["now"] = ON_THE_DAY
         act(booked["appointmentId"], "arrive", context=staff_context())
         arrived = [e for e in events(repository, booked["appointmentId"]) if e["kind"] == "ARRIVED"]
         assert arrived[0]["actorPersonId"] == "p-rec"
         assert arrived[0]["actorRole"] == "RECEPTIONIST"
+
+    def test_an_arrival_on_another_day_is_refused(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)
+        early = act(booked["appointmentId"], "arrive", context=staff_context())
+        assert early["statusCode"] == 409
+        assert json.loads(early["body"])["detail"] == {"rule": "NOT_TODAY", "date": "2026-03-04"}
 
     def test_a_patient_cannot_record_their_own_arrival(self, wired):
         _repo, clinician = wired
@@ -248,6 +261,7 @@ class TestTheVisit:
     def test_a_clinician_can_record_arrival_at_their_clinic(self, wired):
         _repo, clinician = wired
         booked = book(clinician)
+        CLOCK["now"] = ON_THE_DAY
         response = act(booked["appointmentId"], "arrive", context=clinician_context(clinician))
         assert response["statusCode"] == 200
         assert body_of(response)["state"] == "ARRIVED"
@@ -255,6 +269,7 @@ class TestTheVisit:
     def test_the_desk_does_not_open_a_consultation(self, wired):
         _repo, clinician = wired
         booked = book(clinician)
+        CLOCK["now"] = ON_THE_DAY
         act(booked["appointmentId"], "arrive", context=staff_context())
         assert act(booked["appointmentId"], "start", context=staff_context())["statusCode"] == 403
 
@@ -267,6 +282,7 @@ class TestTheVisit:
     def test_two_arrivals_at_once_record_one(self, wired):
         _repo, clinician = wired
         booked = book(clinician)
+        CLOCK["now"] = ON_THE_DAY
         act(booked["appointmentId"], "arrive", context=staff_context())
         again = act(booked["appointmentId"], "arrive", context=staff_context())
         assert again["statusCode"] == 409
@@ -287,6 +303,7 @@ class TestNoShow:
     def test_a_patient_who_arrived_is_not_a_no_show(self, wired):
         _repo, clinician = wired
         booked = book(clinician)
+        CLOCK["now"] = ON_THE_DAY
         act(booked["appointmentId"], "arrive", context=staff_context())
         CLOCK["now"] = dt.datetime(2026, 3, 4, 12, 0, tzinfo=dt.UTC)
         result = act(booked["appointmentId"], "no-show", context=staff_context())

@@ -153,12 +153,16 @@ class Sessions:
 
     # ----------------------------------------------------------------- tickets
     def tickets(self, tenant_id: str, session_id: str) -> list[Item]:
-        """The session's tickets in position order, each with its appointment."""
+        """The session's tickets in position order, each with its appointment.
+
+        Read as they are now, not as they were a moment ago: who is called next
+        and who a closing session cancels are decided from this.
+        """
         found = self._repo.query_partition(
-            keys.session(tenant_id, session_id).pk, sk_prefix="TICKET#"
+            keys.session(tenant_id, session_id).pk, sk_prefix="TICKET#", consistent=True
         )
         wanted = [keys.appointment(tenant_id, str(t["appointmentId"])) for t in found]
-        appointments = self._repo.get_many(wanted)
+        appointments = self._repo.get_many(wanted, consistent=True)
         joined = []
         for _ticket, key in zip(found, wanted, strict=True):
             appointment = appointments.get((key.pk, key.sk))
@@ -177,9 +181,14 @@ class Sessions:
         actor_person_id: str,
         actor_role: str | None,
         window: tuple[dt.datetime, dt.datetime],
+        given_up: int = 0,
         extra: dict[str, Any] | None = None,
     ) -> Item:
-        """A ticket in the session at the next position, or Conflict when it is full."""
+        """A ticket in the session at the next position, or Conflict when it is full.
+
+        `given_up` is how many places were cancelled: each leaves room for one
+        more, while numbers only ever go up.
+        """
         session_id = str(session["sessionId"])
         current = session
         for _attempt in range(RETRIES):
@@ -187,7 +196,7 @@ class Sessions:
             capacity = int(current.get("capacity") or 0)
             if current.get("status") == "CLOSED":
                 raise Conflict("that session has closed")
-            if issued >= capacity:
+            if issued - given_up >= capacity:
                 raise Conflict("that session is full", detail={"capacity": capacity})
             position = issued + 1
             appointment_id = new_id("a")
@@ -258,8 +267,10 @@ class Sessions:
                     updates=[
                         (
                             keys.session(tenant_id, session_id),
-                            {"issuedTickets": position, "status": current.get("status") or "OPEN"},
-                            ("issuedTickets", issued),
+                            {"issuedTickets": position},
+                            # The status too, or a place taken as the session
+                            # closes would be left in it with nobody told.
+                            {"issuedTickets": issued, "status": current.get("status")},
                         )
                     ],
                     conflict="the queue moved on",
@@ -276,6 +287,14 @@ class Sessions:
         self._repo.update_existing(
             keys.appointment(tenant_id, appointment_id), set_values=fields, what="appointment"
         )
+
+    def recount(self, tenant_id: str, session_id: str) -> int:
+        """Keep how many places were given back, for lists that show what is left."""
+        given_up = sum(
+            1 for t in self.tickets(tenant_id, session_id) if t.get("state") in queue.GIVEN_UP
+        )
+        self.update(tenant_id, session_id, {"cancelledTickets": given_up})
+        return given_up
 
     def set_window(
         self, tenant_id: str, appointment_id: str, window: tuple[dt.datetime, dt.datetime]

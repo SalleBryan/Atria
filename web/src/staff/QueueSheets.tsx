@@ -1,19 +1,22 @@
 /** The queue's forms: a reason or a yes before a call, a walk-in, and publishing or closing a session. */
 
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
+import { E164, type CountryCode, HOME_COUNTRY, nationalInput, normalisePhone } from "../auth/phone";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { Alert, Calendar, Clipboard, Search, Users } from "../components/icons";
+import { PhoneField } from "../components/PhoneField";
 import { DatePicker, SelectMenu } from "../components/Pickers";
+import { staffFailure } from "../components/refusals";
 import { timeOptions } from "../components/WeekHours";
 import { clock, initials } from "../patient/data";
 import { fullName, type RegisterEntry, useRegisterSearch } from "./Patients";
 import { Face, Go, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
-import type { Session } from "./queueView";
+import { type LiveQueue, type Session, sortQueue } from "./queueView";
 
 /** The most the API keeps of a reason (services/booking/queue.py). */
 const REASON_MAX = 200;
@@ -118,25 +121,47 @@ export function WalkInSheet({
   onDone: (message: string) => void;
 }) {
   const { t } = useTranslation("queue");
+  const { t: tv } = useTranslation("visitPage");
   const [query, setQuery] = useState("");
   const { results, busy: looking } = useRegisterSearch(query);
   const [patient, setPatient] = useState<RegisterEntry | null>(null);
   const [channel, setChannel] = useState<"WALK_IN" | "PHONE">("WALK_IN");
+  const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState<CountryCode>(HOME_COUNTRY);
+  const fields = useTouched<"phone">();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const id = useId();
 
-  async function add() {
+  const callback = normalisePhone(phone, country);
+  // Someone who phoned is not here: the desk needs the number they answer on.
+  const wrong = channel === "PHONE" && !E164.test(callback) ? t("walkIn.phoneWrong") : null;
+
+  function pick(found: RegisterEntry) {
+    setPatient(found);
+    const known = nationalInput(found.phoneE164 ?? "", HOME_COUNTRY);
+    setCountry(known.country);
+    setPhone(known.text);
+  }
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
     if (!patient) return;
+    if (wrong) {
+      fields.refuse(["phone"]);
+      return;
+    }
     setBusy(true);
     setFailure(null);
     try {
       const made = await api<{ position: number }>(`/sessions/${sessionId}/tickets`, {
         method: "POST",
-        json: { patientProfileId: patient.patientProfileId, channel },
+        json: { patientProfileId: patient.patientProfileId, channel, ...(channel === "PHONE" ? { callbackPhone: callback } : {}) },
       });
-      onDone(t("said.added", { name: fullName(patient), place: made.position }));
+      onDone(t(channel === "WALK_IN" ? "said.addedHere" : "said.added", { name: fullName(patient), place: made.position }));
     } catch (caught) {
-      setFailure(`${reasonOf(caught, t("failed"))} ${t("walkIn.nothing")}`);
+      const lost = caught instanceof ApiError && caught.outcomeUnknown;
+      setFailure(lost ? t("walkIn.lost") : `${staffFailure(tv, caught, t("failed"))} ${t("walkIn.nothing")}`);
       setBusy(false);
     }
   }
@@ -160,11 +185,11 @@ export function WalkInSheet({
       foot={
         <>
           <Cancel held={busy} onClose={onClose} />
-          <Go text={t("walkIn.go")} busyText={t("walkIn.adding")} busy={busy} disabled={!patient} onClick={() => void add()} />
+          <Go text={t("walkIn.go")} busyText={t("walkIn.adding")} busy={busy} disabled={!patient} form={`${id}-form`} />
         </>
       }
     >
-      <div className="people-form qd-walk-in">
+      <form id={`${id}-form`} ref={fields.form} className="people-form qd-walk-in" onSubmit={(event) => void add(event)} noValidate>
         {patient ? (
           <div className="person qd-chosen">
             {person(patient)}
@@ -179,7 +204,7 @@ export function WalkInSheet({
               <ul className="qd-found" aria-label={t("walkIn.found")}>
                 {results.slice(0, MATCHES).map((p) => (
                   <li key={p.patientProfileId}>
-                    <RippleButton className="person" onClick={() => setPatient(p)}>
+                    <RippleButton className="person" onClick={() => pick(p)}>
                       {person(p)}
                     </RippleButton>
                   </li>
@@ -207,9 +232,24 @@ export function WalkInSheet({
             </RippleButton>
           ))}
         </div>
-        {fee && <p className="people-note">{fee === t("fee.free") ? t("walkIn.free") : t("walkIn.fee", { amount: fee })}</p>}
+        <p className="people-note">
+          {t(`walkIn.about.${channel}`)}
+          {fee && <> {fee === t("fee.free") ? t("walkIn.free") : t("walkIn.fee", { amount: fee })}</>}
+        </p>
+        {channel === "PHONE" && (
+          <div className="people-field" {...fields.leaving("phone")}>
+            <PhoneField
+              label={t("walkIn.phone")}
+              value={phone}
+              country={country}
+              onCountry={setCountry}
+              onChange={setPhone}
+              error={fields.said("phone", wrong)}
+            />
+          </div>
+        )}
         {failure && <Notice tone="error">{failure}</Notice>}
-      </div>
+      </form>
     </Sheet>
   );
 }
@@ -263,17 +303,7 @@ export function PublishSheet({ clinicId, onClose, onDone }: { clinicId: string; 
           </div>
           <div className="field">
             <span className="field-label">{t("publish.doctors")}</span>
-            <SelectMenu
-              className="people-select"
-              label={t("publish.doctors")}
-              value={rostered}
-              width={220}
-              options={Array.from({ length: MAX_ROSTERED }, (_, n) => ({
-                id: String(n + 1),
-                label: t("publish.count", { count: n + 1 }),
-              }))}
-              onChange={setRostered}
-            />
+            <DoctorCount value={rostered} onChange={setRostered} />
           </div>
           <div className="field">
             <span className="field-label">{t("publish.from")}</span>
@@ -309,7 +339,61 @@ export function PublishSheet({ clinicId, onClose, onDone }: { clinicId: string; 
   );
 }
 
-/** Closing ends a session for good, so it is asked first. */
+/** How many doctors run it now: its places and everyone's arrival time follow. */
+export function DoctorsSheet({ session, onClose, onDone }: { session: Session; onClose: () => void; onDone: (message: string) => void }) {
+  const { t } = useTranslation("queue");
+  const { t: tv } = useTranslation("visitPage");
+  const [count, setCount] = useState(String(session.rosteredClinicianCount));
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setFailure(null);
+    try {
+      const { moved } = await api<{ moved: number }>(`/sessions/${encodeURIComponent(session.sessionId)}`, {
+        method: "PATCH",
+        json: { rosteredClinicianCount: Number(count) },
+      });
+      onDone(moved ? t("said.doctorsMoved", { count: moved }) : t("said.doctors"));
+    } catch (caught) {
+      setFailure(staffFailure(tv, caught, t("failed")));
+      setBusy(false);
+    }
+  }
+  return (
+    <Sheet
+      title={t("doctors.title")}
+      lede={t("doctors.lede")}
+      icon={Users}
+      onClose={onClose}
+      held={busy}
+      foot={
+        <>
+          <Cancel held={busy} onClose={onClose} />
+          <Go
+            text={t("doctors.go")}
+            busyText={t("working")}
+            busy={busy}
+            disabled={Number(count) === session.rosteredClinicianCount}
+            onClick={() => void save()}
+          />
+        </>
+      }
+    >
+      <div className="people-form">
+        <div className="field">
+          <span className="field-label">{t("publish.doctors")}</span>
+          <DoctorCount value={count} onChange={setCount} />
+        </div>
+        <p className="people-note">{t("doctors.none")}</p>
+        {failure && <Notice tone="error">{failure}</Notice>}
+      </div>
+    </Sheet>
+  );
+}
+
+/** Closing ends a session for good and calls off whoever still waits, so who that is comes first. */
 export function CloseSheet({
   session,
   name,
@@ -322,16 +406,39 @@ export function CloseSheet({
   onDone: (message: string) => void;
 }) {
   const { t } = useTranslation("queue");
+  const { t: tv } = useTranslation("visitPage");
+  const [who, setWho] = useState<{ waiting: number; here: number } | null>(null);
+  const [unread, setUnread] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const path = `/sessions/${encodeURIComponent(session.sessionId)}`;
+  useEffect(() => {
+    let live = true;
+    api<LiveQueue>(`${path}/queue`)
+      .then((queue) => {
+        if (!live) return;
+        const { waiting, here, with: inside } = sortQueue(queue.appointments);
+        // Someone already late did not come: they are not called off (services/booking/queue.py).
+        setWho({ waiting: waiting.filter((ticket) => !ticket.late).length, here: here.length + inside.length });
+      })
+      .catch(() => live && setUnread(true));
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  // While it runs, nobody who is here is closed on. Afterwards it can be closed all the same.
+  const now = new Date();
+  const running = `${clock.isoDate(now)}T${clock.time(now)}` < `${session.sessionDate}T${session.endTime}`;
+  const held = running && !!who?.here;
+
   async function close() {
     setBusy(true);
     setFailure(null);
     try {
-      await api(`/sessions/${session.sessionId}/close`, { method: "POST" });
-      onDone(t("said.closed"));
+      const { cancelled } = await api<{ cancelled: number }>(`${path}/close`, { method: "POST" });
+      onDone(cancelled ? t("said.closedTold", { count: cancelled }) : t("said.closed"));
     } catch (caught) {
-      setFailure(reasonOf(caught, t("failed")));
+      setFailure(staffFailure(tv, caught, t("failed")));
       setBusy(false);
     }
   }
@@ -345,11 +452,39 @@ export function CloseSheet({
       foot={
         <>
           <Cancel held={busy} onClose={onClose} />
-          <Go text={t("close.go")} busyText={t("working")} busy={busy} onClick={() => void close()} />
+          <Go text={t("close.go")} busyText={t("working")} busy={busy} disabled={held || (!who && !unread)} onClick={() => void close()} />
         </>
       }
     >
-      {failure && <Notice tone="error">{failure}</Notice>}
+      <div className="people-form">
+        <Notice tone={held ? "error" : "info"}>
+          {unread
+            ? t("close.unread")
+            : !who
+              ? t("close.looking")
+              : held
+                ? t("close.here", { count: who.here })
+                : who.waiting
+                  ? t("close.waiting", { count: who.waiting })
+                  : t("close.nobody")}
+        </Notice>
+        {failure && <Notice tone="error">{failure}</Notice>}
+      </div>
     </Sheet>
+  );
+}
+
+/** A number of doctors, from one to the most a session may have. */
+function DoctorCount({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation("queue");
+  return (
+    <SelectMenu
+      className="people-select"
+      label={t("publish.doctors")}
+      value={value}
+      width={220}
+      options={Array.from({ length: MAX_ROSTERED }, (_, n) => ({ id: String(n + 1), label: t("publish.count", { count: n + 1 }) }))}
+      onChange={onChange}
+    />
   );
 }

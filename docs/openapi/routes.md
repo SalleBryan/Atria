@@ -31,6 +31,7 @@ changes roles and suspends from, and is what FR-ACC-18 needs in practice.
 | --- | --- | --- | --- |
 | GET and PUT | `/clinicians/{id}/availability` | availability.read and availability.write | Weekly template on the grid unit |
 | POST | `/clinicians/{id}/unavailability` | session.disrupt | Mark a clinician unavailable for a window; starts disruption |
+| PATCH | `/sessions/{id}` | session.disrupt | How many doctors run it now; places and arrival times follow |
 | POST | `/sessions/{id}/disrupt` | session.disrupt | Shift every ticket's arrival window and notify |
 
 `GET /clinicians`, `GET /clinicians/{id}/slots`, `GET /clinicians/{id}/calendar`
@@ -87,7 +88,7 @@ above, which is kept as the Technical Document wrote it:
   roster `GET /clinics/{id}/roster`; `PUT /admin/staff/{id}/priority-allowance`;
   the week's changes `GET /audit/changes`.
 - Sessions per unit, `GET` and `POST /clinics/{id}/sessions`, then
-  `GET /sessions/{id}`, `POST /sessions/{id}/tickets`, `GET /sessions/{id}/queue`,
+  `GET` and `PATCH /sessions/{id}`, `POST /sessions/{id}/tickets`, `GET /sessions/{id}/queue`,
   `POST /sessions/{id}/next` and `POST /sessions/{id}/close`.
 - Procedure requests are gone for every role ([ADR 0026](../adr/0026-no-procedure-requests.md)):
   `POST /procedure-requests`, `GET /clinics/{id}/requests`, and

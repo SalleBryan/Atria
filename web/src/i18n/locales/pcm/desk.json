@@ -119,5 +119,16 @@
   "minutes_one": "{{count}} min",
   "minutes_other": "{{count}} min",
   "ask_one": "1 visit finish and nobody mark say dem come",
-  "ask_other": "{{count}} visit finish and nobody mark say dem come"
+  "ask_other": "{{count}} visit finish and nobody mark say dem come",
+  "sum": {
+    "label": "The day for number",
+    "booked_one": "{{count}} booked",
+    "booked_other": "{{count}} booked",
+    "arrived_one": "{{count}} don reach",
+    "arrived_other": "{{count}} don reach",
+    "waiting_one": "{{count}} di wait",
+    "waiting_other": "{{count}} di wait",
+    "missed_one": "{{count}} no come",
+    "missed_other": "{{count}} no come"
+  }
 }

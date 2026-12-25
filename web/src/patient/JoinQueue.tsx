@@ -10,6 +10,7 @@
  */
 
 import { type FormEvent, useId, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
 import { api } from "../api/client";
@@ -20,6 +21,7 @@ import { FailureNotice } from "../components/FailureNotice";
 import { ArrowLeft, ChevronRight, Clock, Info, Users } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
+import { refusalText } from "../components/refusals";
 import { type Appointment, type AppointmentType, clock, feeText, hoursText, useContact, usePatientData } from "./data";
 import { nextPlaces, PART, queueUnit, sessionWhen, useQueueSessions } from "./queueSessions";
 
@@ -90,6 +92,7 @@ function QueueFacts({ type }: { type: AppointmentType | undefined }) {
 export function JoinQueue() {
   const { state, reload } = usePatientData();
   const navigate = useNavigate();
+  const { t: tv } = useTranslation("visitPage");
   const data = state.status === "ready" ? state.data : undefined;
   const found = useMemo(() => queueUnit(data), [data]);
   const unit = found?.unit;
@@ -121,12 +124,13 @@ export function JoinQueue() {
       navigate(`/visits/${made.appointmentId}`);
     } catch (caught) {
       const failed = describeFailure(caught, { write: true });
+      const refused = refusalText(tv, caught, "patient");
       setFailure(
         failed.outcomeUnknown
           ? `${failed.text} Look in My visits before you try again, so you do not take two places.`
           : failed.kind === "offline" || failed.kind === "server"
             ? `${failed.text} No place was taken. Your choice is kept.`
-            : `${sentence(failed.text)} No place was taken.`,
+            : `${refused ?? sentence(failed.text)} No place was taken.`,
       );
       setBusy(false);
       // The places left may be why it was refused.

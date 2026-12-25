@@ -88,7 +88,10 @@
     "finished": "This session",
     "finishedTitle": "Everyone has been called",
     "finishedBody": "Someone who takes a place now goes straight to the top.",
-    "finishedClosed": "This session is closed."
+    "finishedClosed": "This session is closed.",
+    "heldNext": "The next free doctor waits",
+    "phoneSoon": "Phone them now, before a doctor is free.",
+    "noPhone": "No number is on record."
   },
   "mine": {
     "label": "With you now"
@@ -153,7 +156,11 @@
     "urgentNamed": "Mark {{name}} urgent",
     "clear": "Not urgent",
     "clearNamed": "{{name}} is no longer urgent",
-    "finishNamed": "{{name}} is done"
+    "finishNamed": "{{name}} is done",
+    "invited": "What {{name}} said about coming earlier",
+    "askedEarlier": "Asked to come earlier",
+    "coming": "Coming",
+    "notComing": "Not earlier"
   },
   "urgent": {
     "title": "Mark {{name}} urgent",
@@ -234,8 +241,15 @@
   },
   "close": {
     "title": "Close {{name}}?",
-    "lede": "Arrival times stop being updated, and its pace is used to size the next sessions. It cannot be opened again.",
-    "go": "Close the session"
+    "lede": "Its pace is used to size the next sessions. It cannot be opened again.",
+    "go": "Close the session",
+    "looking": "Looking at who still waits.",
+    "unread": "We could not read who still waits. Anyone who does is cancelled and told.",
+    "nobody": "Nobody is waiting for this session.",
+    "waiting_one": "{{count}} patient still waits. Closing cancels their place, keeps their full entitlement and tells them.",
+    "waiting_other": "{{count}} patients still wait. Closing cancels their places, keeps their full entitlement and tells them.",
+    "here_one": "{{count}} patient is here. See them before closing.",
+    "here_other": "{{count}} patients are here. See them before closing."
   },
   "publish": {
     "open": "Publish a session",
@@ -268,7 +282,14 @@
     "free": "This visit is free.",
     "go": "Give a place",
     "adding": "Adding",
-    "nothing": "No place was taken."
+    "nothing": "No place was taken.",
+    "about": {
+      "WALK_IN": "They are marked as here and can be called.",
+      "PHONE": "They are not here yet, so the desk needs a number to call back."
+    },
+    "phone": "Number to call back",
+    "phoneWrong": "Enter the whole number.",
+    "lost": "We did not hear back, so the place may have been given. Close this and look for them in the queue before you try again."
   },
   "said": {
     "called": "The next patient is called in.",
@@ -283,6 +304,24 @@
     "published_other": "The session is published with {{count}} places.",
     "closed": "The session is closed.",
     "sessionRules": "The rules for this session are saved.",
-    "unitRules": "The unit's queue rules are saved."
+    "unitRules": "The unit's queue rules are saved.",
+    "coming": "{{name}} is coming earlier.",
+    "notComing": "{{name}} keeps the time they had.",
+    "addedHere": "{{name}} has place {{place}} and can be called.",
+    "doctors": "The number of doctors is saved.",
+    "doctorsMoved_one": "Saved. {{count}} arrival time moved.",
+    "doctorsMoved_other": "Saved. {{count}} arrival times moved.",
+    "closedTold_one": "The session is closed. {{count}} patient was cancelled and told.",
+    "closedTold_other": "The session is closed. {{count}} patients were cancelled and told."
+  },
+  "doctors": {
+    "open_one": "{{count}} doctor. Change",
+    "open_other": "{{count}} doctors. Change",
+    "named_one": "{{count}} doctor, {{part}}, {{day}}. Change",
+    "named_other": "{{count}} doctors, {{part}}, {{day}}. Change",
+    "title": "How many doctors?",
+    "lede": "Places and arrival times follow from it. Anyone whose time moves a lot is told. Nobody loses a place.",
+    "none": "No doctor left? Close the session instead, so everyone waiting is told.",
+    "go": "Save"
   }
 }

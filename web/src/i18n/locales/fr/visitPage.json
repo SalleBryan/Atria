@@ -246,13 +246,24 @@
       "PATIENT_HAS_VISIT": "Vous avez déjà une visite à cette heure : {{reference}}, {{at}}. Choisissez une autre heure, ou déplacez d'abord cette visite.",
       "CLINICIAN_NOT_WORKING": "Le médecin ne reçoit plus à cette heure. Choisissez une autre heure.",
       "VISIT_STARTED": "Cette visite a déjà commencé, elle ne peut plus être modifiée ici. Adressez-vous à l'accueil.",
-      "STILL_PROCESSING": "Votre réservation est en cours. Regardez vos visites dans un instant avant de réessayer."
+      "STILL_PROCESSING": "Votre réservation est en cours. Regardez vos visites dans un instant avant de réessayer.",
+      "TURN_AFTER_CLOSING": "Cette session se termine avant votre tour. Choisissez une autre session."
     },
     "staff": {
       "PATIENT_HAS_VISIT": "Ce patient a déjà une visite à cette heure : {{reference}}, {{at}}. Choisissez une autre heure, ou déplacez d'abord cette visite.",
       "CLINICIAN_NOT_WORKING": "Le médecin ne travaille plus à cette heure. Choisissez une autre heure.",
       "VISIT_STARTED": "Cette visite a déjà commencé.",
-      "STILL_PROCESSING": "Cette réservation est en cours. Regardez les visites du patient dans un instant avant de réessayer."
-    }
-  }
+      "STILL_PROCESSING": "Cette réservation est en cours. Regardez les visites du patient dans un instant avant de réessayer.",
+      "TURN_AFTER_CLOSING": "Cette session se termine avant son tour. Choisissez une autre session.",
+      "NOT_TODAY": "Cette visite est prévue le {{day}}, pas aujourd'hui : l'arrivée ne peut pas être enregistrée.",
+      "CALLED_FROM_QUEUE": "Une place dans la file est appelée depuis la page File d'attente.",
+      "CLINICIAN_AWAY": "Ce médecin est noté absent en ce moment. Choisissez un autre médecin.",
+      "DOCTOR_HAS_PATIENT": "Ce médecin est encore avec un patient ({{reference}}). Terminez cette visite, ou choisissez un autre médecin.",
+      "HELD_FOR_BOOKED_PATIENT": "Le médecin attend la place {{place}}, qui n'est pas arrivée. Appelez cette personne, ou faites entrer quelqu'un d'autre avec un motif.",
+      "PATIENTS_HERE_one": "{{count}} patient est sur place. Recevez-le avant de fermer la session.",
+      "PATIENTS_HERE_other": "{{count}} patients sont sur place. Recevez-les avant de fermer la session."
+    },
+    "lost": "Aucune réponse reçue : l'action a peut-être abouti. Regardez ce qui est affiché avant de réessayer."
+  },
+  "ticketLate": "Venez au plus tard {{count}} minutes après la fin de votre heure d'arrivée. Au-delà, vous gardez votre place, mais les personnes déjà présentes passent avant."
 }

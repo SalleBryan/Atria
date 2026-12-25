@@ -79,7 +79,9 @@ export function DoctorDay({ me }: { me: Me }) {
       {open.state === "IN_CONSULTATION" && (
         <MainAction text={t("act.complete")} busy={busy !== null} onPress={() => void record(open, "complete")} />
       )}
-      {open.state === "ARRIVED" && <MainAction text={t("act.start")} busy={busy !== null} onPress={() => void record(open, "start")} />}
+      {open.state === "ARRIVED" && !open.sessionId && (
+        <MainAction text={t("act.start")} busy={busy !== null} onPress={() => void record(open, "start")} />
+      )}
       {isToday && groupOf(open) === "due" && (
         <MainAction text={t("act.here")} busy={busy !== null} onPress={() => void record(open, "arrive")} />
       )}

@@ -118,5 +118,16 @@
   "minutes_one": "{{count}} min",
   "minutes_other": "{{count}} min",
   "ask_one": "1 visite terminée sans arrivée notée",
-  "ask_other": "{{count}} visites terminées sans arrivée notée"
+  "ask_other": "{{count}} visites terminées sans arrivée notée",
+  "sum": {
+    "label": "La journée en chiffres",
+    "booked_one": "{{count}} réservée",
+    "booked_other": "{{count}} réservées",
+    "arrived_one": "{{count}} arrivée",
+    "arrived_other": "{{count}} arrivées",
+    "waiting_one": "{{count}} en attente",
+    "waiting_other": "{{count}} en attente",
+    "missed_one": "{{count}} absence",
+    "missed_other": "{{count}} absences"
+  }
 }

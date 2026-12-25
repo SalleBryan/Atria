@@ -7,7 +7,7 @@
  *          the same rule as noShowDue): the desk is asked whether they came
  *   done   attended, missed or cancelled
  *
- * A procedure request made before ADR 0025 has no time, so it is on no list here.
+ * An old procedure request (ADR 0026) has no time, so it is on no list here.
  */
 
 import type { Appointment } from "../patient/data";

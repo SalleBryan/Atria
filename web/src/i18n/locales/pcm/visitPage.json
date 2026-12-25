@@ -24,7 +24,7 @@
   "details": "Details",
   "activity": "Wetin happen",
   "state": {
-    "REQUESTED": "Dem ask for am",
+    "REQUESTED": "Don close",
     "DECLINED": "Dem no gree",
     "BOOKED": "Confirmed",
     "CONFIRMED": "Patient don confirm",

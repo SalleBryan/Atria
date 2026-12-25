@@ -89,10 +89,10 @@ above, which is kept as the Technical Document wrote it:
 - Sessions per unit, `GET` and `POST /clinics/{id}/sessions`, then
   `GET /sessions/{id}`, `POST /sessions/{id}/tickets`, `GET /sessions/{id}/queue`,
   `POST /sessions/{id}/next` and `POST /sessions/{id}/close`.
-- Patients no longer request procedures ([ADR 0025](../adr/0025-staff-book-procedures.md)),
-  so `POST /procedure-requests` is gone. What was asked before is answered from
-  the inbox `GET /clinics/{id}/requests` with `POST /appointments/{id}/place` and
-  `/decline`.
+- Procedure requests are gone for every role ([ADR 0026](../adr/0026-no-procedure-requests.md)):
+  `POST /procedure-requests`, `GET /clinics/{id}/requests`, and
+  `POST /appointments/{id}/place` and `/decline`. Staff book a procedure with
+  `POST /appointments`.
 - The weekly report `GET /clinics/{id}/report` and `GET /reports`; the fee
   ledger's entry is on `GET /appointments/{id}` rather than its own route.
 - The message log `GET /clinics/{id}/messages` (message.read, which the

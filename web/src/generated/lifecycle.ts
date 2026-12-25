@@ -29,9 +29,6 @@ export type AppointmentState = (typeof APPOINTMENT_STATES)[number];
 
 export const APPOINTMENT_TRANSITIONS: readonly Transition<AppointmentState>[] = [
   { from: null, to: "BOOKED", trigger: "slot taken or ticket issued", note: "A specialist booking locks its units, or a general consultation is issued a ticket" },
-  { from: null, to: "REQUESTED", trigger: "a patient's request, before ADR 0025", note: "No longer created. No time is held until staff size and place it" },
-  { from: "REQUESTED", to: "BOOKED", trigger: "staff size it and place it", note: "Staff set the duration and the start" },
-  { from: "REQUESTED", to: "DECLINED", trigger: "staff decline", note: "Terminal; the patient is told why" },
   { from: "BOOKED", to: "CONFIRMED", trigger: "patient confirms", note: "Confirmation is the patient's own act" },
   { from: "BOOKED", to: "RESCHEDULED", trigger: "either side moves it", note: "New units are locked in the same transaction" },
   { from: "CONFIRMED", to: "RESCHEDULED", trigger: "either side moves it", note: "New units are locked in the same transaction" },
@@ -59,6 +56,7 @@ export const APPOINTMENT_TRANSITIONS: readonly Transition<AppointmentState>[] = 
   { from: "BOOKED", to: "NO_SHOW", trigger: "scheduled end passes", note: "Entitlement NONE; a strike if the tenant counts them" },
   { from: "CONFIRMED", to: "NO_SHOW", trigger: "scheduled end passes", note: "Entitlement NONE; a strike if the tenant counts them" },
   { from: "RESCHEDULED", to: "NO_SHOW", trigger: "scheduled end passes", note: "Entitlement NONE; a strike if the tenant counts them" },
+  { from: "REQUESTED", to: null, trigger: "requests withdrawn", note: "Terminal; read as closed" },
   { from: "DECLINED", to: null, trigger: "resolved", note: "Terminal" },
   { from: "CLINIC_CANCELLED", to: null, trigger: "resolved", note: "Terminal" },
   { from: "PATIENT_CANCELLED", to: null, trigger: "resolved", note: "Terminal" },
@@ -121,6 +119,7 @@ export const SCHEDULED_STATES = [
 ] as const satisfies readonly AppointmentState[];
 
 export const TERMINAL_APPOINTMENT_STATES = [
+  "REQUESTED",
   "DECLINED",
   "AWAITING_FEEDBACK",
   "CLINIC_CANCELLED",

@@ -518,30 +518,6 @@ for (const t of todayQueue) {
   if (queueShown === "held" && t.position === 4) t.bypassCount = 1;
   if (queueShown === "breach" && t.position === 4) t.arrivalWindowEnd = iso(new Date(Date.now() + 8 * 60000));
 }
-// Procedure requests waiting in the surgical unit's inbox.
-const requests: Record<string, unknown>[] = [
-  ["pp-kamga", "at-minor-proc", "A cyst on my left wrist, getting bigger"],
-  ["pp-beyala", "at-minor-proc", "Ingrown toenail, referred by Muea health centre"],
-  ["pp-essomba", "at-major-proc", "Hernia review the GP asked for"],
-].map(([patient, type, note], i) => ({
-  appointmentId: `a-r${i}`,
-  reference: `APT-R${2000 + i}`,
-  tenantId: "t-cm-001",
-  clinicId: "u-rhb-surgery",
-  patientProfileId: patient,
-  appointmentTypeId: type,
-  clinicianProfileId: null,
-  sessionId: null,
-  startAt: iso(new Date(Date.now() - (i + 1) * DAY_MS)),
-  endAt: iso(new Date(Date.now() - (i + 1) * DAY_MS)),
-  state: "REQUESTED",
-  channel: "ONLINE",
-  requestNote: note,
-  version: 1,
-  // Oldest first, as the server lists them.
-  createdAt: iso(new Date(Date.now() - (9 - i * 4) * DAY_MS)),
-}));
-
 // Priority allowances by staff id (atria.services.identity.staff.set_priority).
 const allowances: Record<string, { quotaPerMonth: number; usedThisMonth: number }> = { "s-desk": { quotaPerMonth: 2, usedThisMonth: 1 } };
 
@@ -576,7 +552,8 @@ const appointments: Record<string, unknown>[] = [
  * The patient's own list for the states a seed cannot hold all at once:
  *     &visits=none        an account that has never booked
  *     &visits=today       a queue place for now, whatever the hour
- *     &visits=procedure   a procedure the unit has placed, to be confirmed
+ *     &visits=procedure   a procedure the unit has booked, to be confirmed
+ *     &visits=request     a procedure request from before ADR 0026, never answered
  * and the front desk's day, whatever the hour of the run:
  *     &day=busy           visits around now: here, late, next and never came
  *     &day=none           nobody booked
@@ -605,11 +582,18 @@ if (visitsShown === "today") {
 if (visitsShown === "procedure") {
   const surgeon = clinicians.find((c) => c.clinicId === "u-rhb-surgery");
   if (surgeon) {
-    appointments.push({
-      ...appointment(surgeon.clinicianProfileId, "at-minor-proc", local(6, 10), "BOOKED", 4),
-      requestNote: "A cyst on my left wrist, getting bigger",
-    });
+    appointments.push(appointment(surgeon.clinicianProfileId, "at-minor-proc", local(6, 10), "BOOKED", 4));
   }
+}
+if (visitsShown === "request") {
+  const asked = local(-60, 10);
+  appointments.push({
+    ...appointment(null as unknown as string, "at-minor-proc", asked, "REQUESTED", 0),
+    clinicId: "u-rhb-surgery",
+    endAt: asked,
+    createdAt: asked,
+    requestNote: "A cyst on my left wrist, getting bigger",
+  });
 }
 
 const dayShown = new URLSearchParams(window.location.search).get("day");
@@ -1472,41 +1456,6 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       session.actualThroughputPerHour = "3.8";
       return json(200, sessionView(session), 400);
     }
-  }
-  const inbox = path.match(/^\/clinics\/([^/]+)\/requests$/);
-  // Its other states: ?requests=none | broken | many | taken.
-  const requestsShown = new URLSearchParams(window.location.search).get("requests");
-  if (method === "GET" && inbox) {
-    if (requestsShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);
-    const here = requests.filter((r) => r.clinicId === inbox[1] && r.state === "REQUESTED");
-    const waiting =
-      requestsShown === "none"
-        ? []
-        : requestsShown === "many"
-          ? Array.from({ length: 60 }, (_, i) => ({ ...here[i % 3], appointmentId: `a-r${i}`, reference: `APT-R${2000 + i}` }))
-          : here;
-    return json(200, { clinicId: inbox[1], count: waiting.length, appointments: waiting, patients }, 300);
-  }
-  const decided = path.match(/^\/appointments\/([^/]+)\/(place|decline)$/);
-  if (method === "POST" && decided) {
-    const found = requests.find((r) => r.appointmentId === decided[1]);
-    if (!found) return json(404, { code: "not_found", message: "no such request" });
-    if (requestsShown === "taken")
-      return json(409, { code: "conflict", message: "that time is no longer free, or the request was placed already" }, 500);
-    if (decided[2] === "decline") {
-      const reason = (body as { reason?: string }).reason;
-      if (!reason) return json(400, { code: "invalid_request", message: "a reason is required to decline" });
-      Object.assign(found, { state: "DECLINED", declineReason: reason });
-    } else {
-      const placed = body as { clinicianProfileId: string; startAt: string };
-      Object.assign(found, {
-        state: "BOOKED",
-        clinicianProfileId: placed.clinicianProfileId,
-        startAt: placed.startAt,
-        endAt: placed.startAt,
-      });
-    }
-    return json(200, found, 500);
   }
   // The unit's message log, failures first (FR-MSG-05). Fictional numbers only.
   const unitMessages = path.match(/^\/clinics\/([^/]+)\/messages$/);

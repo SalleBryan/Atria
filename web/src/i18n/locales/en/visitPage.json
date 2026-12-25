@@ -23,7 +23,7 @@
   "details": "Details",
   "activity": "Activity",
   "state": {
-    "REQUESTED": "Requested",
+    "REQUESTED": "Closed",
     "DECLINED": "Declined",
     "BOOKED": "Confirmed",
     "CONFIRMED": "Patient confirmed",

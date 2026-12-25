@@ -30,7 +30,6 @@ APPOINTMENT_REMINDER = "APPOINTMENT_REMINDER"
 BOOKING_RESCHEDULED = "BOOKING_RESCHEDULED"
 BOOKING_DISRUPTED = "BOOKING_DISRUPTED"
 QUEUE_MOVED = "QUEUE_MOVED"
-BOOKING_DECLINED = "BOOKING_DECLINED"
 # A booked patient who is not here yet is asked to come earlier (ADR 0022 R4).
 EARLY_CALL_INVITE = "EARLY_CALL_INVITE"
 
@@ -41,7 +40,6 @@ KINDS = (
     BOOKING_RESCHEDULED,
     BOOKING_DISRUPTED,
     QUEUE_MOVED,
-    BOOKING_DECLINED,
     EARLY_CALL_INVITE,
 )
 
@@ -80,7 +78,6 @@ NOTICE_FOR_STATE = {
     "CLINIC_CANCELLED": BOOKING_CANCELLATION,
     "RESCHEDULED": BOOKING_RESCHEDULED,
     "DISRUPTED": BOOKING_DISRUPTED,
-    "DECLINED": BOOKING_DECLINED,
 }
 
 
@@ -316,29 +313,6 @@ TEXT[TICKET_CONFIRMATION] = {
     },
 }
 
-TEXT[BOOKING_DECLINED] = {
-    "fr": {
-        "subject": "Votre demande n'a pas été retenue, référence {reference}",
-        "preheader": "{clinic} ne peut pas programmer cette demande.",
-        "tag": "Demande non retenue",
-        "heading": "Votre demande n'a pas été retenue",
-        "rows": (("Lieu", "{clinic}"),),
-        "closing": "L'équipe du service a indiqué pourquoi dans l'application Atria. Vous "
-        "pouvez prendre une consultation pour en parler avec un médecin.",
-        "action": "Voir la demande",
-    },
-    "en": {
-        "subject": "Your request was not scheduled, reference {reference}",
-        "preheader": "{clinic} cannot schedule this request.",
-        "tag": "Request declined",
-        "heading": "Your request was not scheduled",
-        "rows": (("Unit", "{clinic}"),),
-        "closing": "The unit has said why in the Atria app. You can book a consultation to "
-        "talk it through with a doctor.",
-        "action": "See the request",
-    },
-}
-
 # The words around the parts, per language. French sets a space before a colon.
 GREETING = {"fr": "Bonjour,", "en": "Hello,", "pcm": pidgin.GREETING}
 REFERENCE = {"fr": "Référence", "en": "Reference", "pcm": pidgin.REFERENCE}
@@ -425,7 +399,6 @@ EMAIL_TONE = {
     BOOKING_RESCHEDULED: "brand",
     BOOKING_DISRUPTED: "cancelled",
     TICKET_CONFIRMATION: "brand",
-    BOOKING_DECLINED: "cancelled",
     APPOINTMENT_REMINDER: "brand",
     TICKET_REMINDER_TEXT: "brand",
 }
@@ -435,7 +408,6 @@ EMAIL_LINK = {
     BOOKING_RESCHEDULED: "/visits/{appointmentId}",
     BOOKING_DISRUPTED: "/visits/{appointmentId}",
     TICKET_CONFIRMATION: "/visits/{appointmentId}",
-    BOOKING_DECLINED: "/visits/{appointmentId}",
     APPOINTMENT_REMINDER: "/visits/{appointmentId}",
     TICKET_REMINDER_TEXT: "/visits/{appointmentId}",
 }

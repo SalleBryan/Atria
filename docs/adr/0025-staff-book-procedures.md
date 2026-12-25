@@ -1,6 +1,6 @@
 # 0025. Staff book procedures; patients do not request them
 
-Status: accepted (the owner's decision, 2026-12-23)
+Status: accepted (the owner's decision, 2026-12-23); its inbox for old requests is replaced by [ADR 0026](0026-no-procedure-requests.md)
 Replaces: the patient's request in [ADR 0005](0005-procedures-are-staff-sized.md) and FR-BKG-14
 
 ## Context

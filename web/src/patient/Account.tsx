@@ -202,9 +202,9 @@ function NextReminder() {
   const { state } = usePatientData();
   if (state.status !== "ready") return null;
   const { data } = state;
-  // A visit a reminder is sent for: a set time with a named clinician, neither
-  // a queue place nor a procedure still waiting for a time.
-  const next = upcoming(data.appointments).find((a) => a.clinicianProfileId && a.state !== "REQUESTED");
+  // A visit a reminder is sent for: a set time with a named clinician, not
+  // a queue place.
+  const next = upcoming(data.appointments).find((a) => a.clinicianProfileId);
   if (!next) {
     return (
       <EmptyState icon={Bell} title={t("notifications.none")} body={t("notifications.noneBody")}>

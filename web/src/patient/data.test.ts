@@ -1,5 +1,5 @@
 import { calendarEntry, googleCalendarLink, outlookCalendarLink } from "./calendar";
-import { type Appointment, clock, feeText, past, requestSubtitle, stateLabel, ticketSubtitle, ticketWaits, until, upcoming } from "./data";
+import { type Appointment, clock, feeText, past, stateLabel, ticketSubtitle, ticketWaits, until, upcoming } from "./data";
 
 const visit = (overrides: Partial<Appointment> = {}): Appointment => ({
   appointmentId: "a-1",
@@ -135,9 +135,13 @@ describe("the calendar links", () => {
   });
 });
 
-describe("a procedure request in a list", () => {
-  it("says when it was asked rather than showing that day as a visit date", () => {
-    expect(requestSubtitle({ startAt: "2026-09-30T08:00:00Z" })).toBe("asked Wed 30 Sep · time to be set");
+describe("a procedure request from before they were withdrawn (ADR 0026)", () => {
+  it("is behind the patient, never something still to come, and reads as closed", () => {
+    const asked = visit({ state: "REQUESTED", startAt: "2026-09-20T08:00:00Z", endAt: "2026-09-20T08:00:00Z" });
+    const now = new Date("2026-09-25T08:00:00Z");
+    expect(upcoming([asked], now)).toEqual([]);
+    expect(past([asked], now)).toEqual([asked]);
+    expect(stateLabel("REQUESTED").label).toBe("Closed");
   });
 });
 

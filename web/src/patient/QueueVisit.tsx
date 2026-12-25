@@ -1,5 +1,5 @@
 /**
- * A queue ticket and a procedure request, as a patient reads them (FR-BKG-11, FR-BKG-14).
+ * A queue ticket, and an old procedure request, as a patient reads them (FR-BKG-11, ADR 0026).
  *
  * A ticket shows the day and part of day, the facility, an arrival window,
  * the place as Nth of M, and that the patient is texted if the queue moves.
@@ -405,6 +405,7 @@ export function TicketDetail({
   );
 }
 
+/** A procedure asked for before requests were withdrawn (ADR 0026): closed, whether or not the unit answered. */
 export function RequestDetail({ appointment, actions }: { appointment: Appointment; actions: React.ReactNode }) {
   const { state } = usePatientData();
   if (state.status !== "ready") return null;
@@ -414,9 +415,9 @@ export function RequestDetail({ appointment, actions }: { appointment: Appointme
 
   return (
     <>
-      <div className={`visit-hero visit-hero-${declined ? "cancelled" : "awaiting"}`}>
+      <div className={`visit-hero visit-hero-${declined ? "cancelled" : "neutral"}`}>
         <span className="hero-bloom" aria-hidden="true" />
-        <span className="hero-tag">{declined ? "NOT SCHEDULED" : "REQUESTED"}</span>
+        <span className="hero-tag">{declined ? "NOT SCHEDULED" : "CLOSED"}</span>
         <h2>{type?.name ?? "Procedure"}</h2>
         <p>{[clinic?.name, `asked on ${clock.day(appointment.createdAt)}`].filter(Boolean).join(" · ")}</p>
         <dl className="visit-cells">
@@ -426,7 +427,7 @@ export function RequestDetail({ appointment, actions }: { appointment: Appointme
           </div>
           <div>
             <dt>TIME</dt>
-            <dd>{declined ? "None" : "To be set"}</dd>
+            <dd>None</dd>
           </div>
           <div>
             <dt>REF</dt>
@@ -441,12 +442,13 @@ export function RequestDetail({ appointment, actions }: { appointment: Appointme
           {declined ? (
             <p className="queue-note queue-note-declined">
               <Alert size={16} />
-              {appointment.declineReason ?? "The unit could not schedule this."} You can book a consultation to talk it through.
+              {appointment.declineReason ?? "The unit could not schedule this."} A doctor can talk it through with you.
             </p>
           ) : (
             <p className="queue-note">
               <Clock size={16} />
-              No time is held yet. The unit sizes the procedure and places it with a clinician; you then confirm the time.
+              No time was set for this, and procedures are no longer asked for here. See a doctor: if you need it, the hospital books it for
+              you.
             </p>
           )}
           <dl className="facts-list">

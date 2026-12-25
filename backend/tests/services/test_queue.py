@@ -1,13 +1,12 @@
 # ruff: noqa: F401, F811  the wired fixture is imported, and pytest passes it by name
-"""Sessions, the general queue and procedure requests.
+"""Sessions and the general queue.
 
 Verifies FR-BKG-09 (three lines; a general consultation is queued), FR-BKG-10
 (a manager publishes a session; capacity is derived, never typed, and learns
 from measured throughput), FR-BKG-11 (the server assigns the position; the
 ticket shows Nth of M and an arrival window; no doctor is named), FR-BKG-13
 (walk-ins join the same queue; a doctor is assigned when called; planned
-against actual), FR-BKG-14 and FR-STF-15 (a request holds no time; staff size,
-place or decline it) and FR-STF-11 (a client-supplied position is refused).
+against actual) and FR-STF-11 (a client-supplied position is refused).
 
 The wiring is the cancellation tests'. 2026-03-04 is a Wednesday; NOW is
 10:00 in Douala on 2026-03-01.
@@ -439,94 +438,20 @@ class TestOutboxForTheQueue:
 
 
 class TestProcedureRequests:
-    def request(self, repository):
-        """One made before ADR 0025, as it was stored then."""
-        item = {
-            "type": "APPOINTMENT",
-            "appointmentId": "a-asked",
-            "reference": "APT-ASKED",
-            "tenantId": TENANT,
-            "clinicId": DOUALA,
-            "patientProfileId": PATIENT,
-            "appointmentTypeId": "at-minor",
-            "sessionId": None,
-            "startAt": "2026-03-02T09:00:00Z",
-            "endAt": "2026-03-02T09:00:00Z",
-            "clinicDay": f"{DOUALA}#REQUESTS",
-            "state": "REQUESTED",
-            "channel": "ONLINE",
-            "bookedByPersonId": "p-patient",
-            "requestNote": "A cyst on my wrist",
-            "version": 1,
-            "createdAt": "2026-03-02T09:00:00Z",
-        }
-        repository.put(keys.appointment(TENANT, "a-asked"), item)
-        return item
+    """Gone for patients (ADR 0025) and for staff (ADR 0026)."""
 
-    def test_adr_0025_a_patient_can_no_longer_ask(self, opd):
-        result = call(
-            "POST",
-            "/procedure-requests",
-            context=patient_context(),
-            body={"appointmentTypeId": "at-minor", "clinicId": DOUALA},
-        )
+    @pytest.mark.parametrize(
+        ("method", "resource"),
+        [
+            ("POST", "/procedure-requests"),
+            ("GET", "/clinics/{id}/requests"),
+            ("POST", "/appointments/{id}/place"),
+            ("POST", "/appointments/{id}/decline"),
+        ],
+    )
+    def test_adr_0026_no_route_serves_them(self, opd, method, resource):
+        result = call(method, resource, context=MANAGER, path={"id": DOUALA}, body={})
         assert result["statusCode"] == 500  # no handler; the API has no such route
-        inbox = call("GET", "/clinics/{id}/requests", context=MANAGER, path={"id": DOUALA})
-        assert body_of(inbox)["count"] == 0
-
-    def test_fr_stf_15_the_inbox_lists_it_and_staff_place_it(self, opd, repository):
-        _repo, clinician = opd
-        made = self.request(repository)
-        inbox = body_of(call("GET", "/clinics/{id}/requests", context=MANAGER, path={"id": DOUALA}))
-        assert [a["appointmentId"] for a in inbox["appointments"]] == [made["appointmentId"]]
-        placed = act(
-            made["appointmentId"],
-            "place",
-            context=MANAGER,
-            body={
-                "clinicianProfileId": clinician,
-                "startAt": "2026-03-04T09:00:00Z",
-                "durationUnits": 6,
-            },
-        )
-        assert placed["statusCode"] == 200
-        assert (body_of(placed)["state"], body_of(placed)["clinicianProfileId"]) == (
-            "BOOKED",
-            clinician,
-        )
-        assert repository.get(keys.slot_lock(TENANT, clinician, "2026-03-04T09:00:00Z")) is not None
-        assert (
-            body_of(call("GET", "/clinics/{id}/requests", context=MANAGER, path={"id": DOUALA}))[
-                "count"
-            ]
-            == 0
-        )
-
-    def test_the_desk_cannot_place(self, opd, repository):
-        _repo, clinician = opd
-        made = self.request(repository)
-        refused = act(
-            made["appointmentId"],
-            "place",
-            body={"clinicianProfileId": clinician, "startAt": "2026-03-04T09:00:00Z"},
-        )
-        assert refused["statusCode"] == 403
-
-    def test_declined_with_a_reason(self, opd, repository):
-        made = self.request(repository)
-        assert act(made["appointmentId"], "decline", context=MANAGER, body={})["statusCode"] == 400
-        declined = body_of(
-            act(
-                made["appointmentId"],
-                "decline",
-                context=MANAGER,
-                body={"reason": "Needs a surgical review first"},
-            )
-        )
-        assert (declined["state"], declined["declineReason"]) == (
-            "DECLINED",
-            "Needs a surgical review first",
-        )
 
 
 class TestIndexKeys:

@@ -102,16 +102,6 @@ TEXT: dict[str, dict[str, Sequence[Sequence[str]]]] = {
         "slow pass how wi tink, wi go text yu new time fo arrive.",
         "action": "Look my place",
     },
-    "BOOKING_DECLINED": {
-        "subject": "Dem no schedule yu request, reference {reference}",
-        "preheader": "{clinic} no fit schedule dis request.",
-        "tag": "Request no pass",
-        "heading": "Dem no schedule yu request",
-        "rows": (("Unit", "{clinic}"),),
-        "closing": "Di unit don talk why inside Atria app. Yu fit book consultation fo "
-        "talk am wit doctor.",
-        "action": "Look di request",
-    },
     "APPOINTMENT_REMINDER": {
         "subject": "Reminder: appointment {date} fo {time}, reference {reference}",
         "preheader": "{date} fo {time}, {clinic}.",

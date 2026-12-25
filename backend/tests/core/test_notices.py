@@ -38,7 +38,6 @@ SENT_PAIRS = [
     (notices.BOOKING_DISRUPTED, "EMAIL"),
     (notices.QUEUE_MOVED, "SMS"),
     (notices.EARLY_CALL_INVITE, "SMS"),
-    (notices.BOOKING_DECLINED, "EMAIL"),
 ]
 
 

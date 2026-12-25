@@ -11,7 +11,7 @@ import type { AppointmentState } from "../generated/lifecycle";
 export type Tone = "booked" | "confirmed" | "awaiting" | "cancelled" | "neutral";
 
 export const STAFF_STATE: Record<AppointmentState, { label: string; tone: Tone }> = {
-  REQUESTED: { label: "Requested", tone: "awaiting" },
+  REQUESTED: { label: "Closed", tone: "neutral" },
   DECLINED: { label: "Declined", tone: "cancelled" },
   BOOKED: { label: "Confirmed", tone: "booked" },
   CONFIRMED: { label: "Patient confirmed", tone: "booked" },

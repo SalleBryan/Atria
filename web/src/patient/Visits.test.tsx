@@ -192,6 +192,13 @@ describe("Visits that need the patient's answer", () => {
     expect(api).toHaveBeenCalledWith("/appointments/placed/confirm", { method: "POST" });
   });
 
+  it.each(["REQUESTED", "DECLINED"])("adr_0026: an old procedure request (%s) is closed, and leads to a doctor", async (state) => {
+    respond([procedure("asked", -90 * 24, state)]);
+    renderVisits("/visits/asked");
+    expect(await screen.findByRole("link", { name: "See a doctor" })).toHaveAttribute("href", "/find-care/queue");
+    expect(screen.queryByText(/sizes the procedure|To be set/)).not.toBeInTheDocument();
+  });
+
   it("after an answer stays on that visit, and says what was done there only", async () => {
     let list = [visit("soon", 30), visit("lost", 90, "DISRUPTED")];
     respond([]);

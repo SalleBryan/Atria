@@ -104,7 +104,6 @@ class MockHospital {
   var _registerNext = 300;
   final List<Map<String, dynamic>> sessions = [];
   final List<Map<String, dynamic>> _todayQueue = [];
-  late final List<Map<String, dynamic>> requests;
   final List<Map<String, dynamic>> appointments = [];
   final Map<String, Map<String, dynamic>> _availability = {};
   var _sequence = 4821;
@@ -168,7 +167,6 @@ class MockHospital {
           'durationUnits': t['durationUnits'],
           'bufferUnits': t['bufferUnits'],
           'bookableBy': t['bookableBy'],
-          'patientRequestable': t['patientRequestable'] ?? false,
           'clinicIds': t['clinicIds'] == null ? null : [...t['clinicIds'] as List],
           'feeBandId': t['feeBandId'],
           'intakeFormId': t['intakeFormId'],
@@ -263,33 +261,6 @@ class MockHospital {
         });
       }
     }
-
-    // Procedure requests waiting in the surgical unit's inbox.
-    final asked = [
-      ('pp-kamga', 'at-minor-proc', 'A cyst on my left wrist, getting bigger'),
-      ('pp-beyala', 'at-minor-proc', 'Ingrown toenail, referred by Muea health centre'),
-      ('pp-essomba', 'at-major-proc', 'Hernia review the GP asked for'),
-    ];
-    requests = [
-      for (var i = 0; i < asked.length; i++)
-        {
-          'appointmentId': 'a-r$i',
-          'reference': 'APT-R${2000 + i}',
-          'tenantId': 't-cm-001',
-          'clinicId': 'u-rhb-surgery',
-          'patientProfileId': asked[i].$1,
-          'appointmentTypeId': asked[i].$2,
-          'clinicianProfileId': null,
-          'sessionId': null,
-          'startAt': iso(DateTime.now().toUtc().subtract(_day * (i + 1))),
-          'endAt': iso(DateTime.now().toUtc().subtract(_day * (i + 1))),
-          'state': 'REQUESTED',
-          'channel': 'ONLINE',
-          'requestNote': asked[i].$3,
-          'version': 1,
-          'createdAt': iso(DateTime.now().toUtc().subtract(_day * (i + 1))),
-        },
-    ];
 
     const desk = (role: 'RECEPTIONIST', channel: 'WALK_IN');
     void add(
@@ -868,55 +839,6 @@ class MockHospital {
       }
     }
 
-    final inbox = match(r'^/clinics/([^/]+)/requests$');
-    if (method == 'GET' && inbox != null) {
-      final waiting = requests.where((r) => r['clinicId'] == inbox.group(1) && r['state'] == 'REQUESTED').toList();
-      return {'clinicId': inbox.group(1), 'count': waiting.length, 'appointments': waiting, 'patients': patients};
-    }
-    if (method == 'POST' && p == '/procedure-requests') {
-      final now = iso(DateTime.now());
-      final note = '${b['note'] ?? ''}';
-      final made = {
-        'appointmentId': 'a-r${_hex(6)}',
-        'reference': 'APT-R${_random.nextInt(9000) + 1000}',
-        'tenantId': 't-cm-001',
-        'clinicId': b['clinicId'],
-        'patientProfileId': 'pp-preview',
-        'appointmentTypeId': b['appointmentTypeId'],
-        'clinicianProfileId': null,
-        'sessionId': null,
-        'startAt': now,
-        'endAt': now,
-        'state': 'REQUESTED',
-        'channel': 'ONLINE',
-        'requestNote': note.isEmpty ? null : note,
-        'version': 1,
-        'createdAt': now,
-      };
-      appointments.add(made);
-      requests.add(made);
-      return made;
-    }
-    final decided = match(r'^/appointments/([^/]+)/(place|decline)$');
-    if (method == 'POST' && decided != null) {
-      final found = requests.where((r) => r['appointmentId'] == decided.group(1)).firstOrNull;
-      if (found == null) _fail(404, 'not_found', 'no such request');
-      if (decided.group(2) == 'decline') {
-        final reason = b['reason'] as String?;
-        if (reason == null || reason.isEmpty) _fail(400, 'invalid_request', 'a reason is required to decline');
-        found
-          ..['state'] = 'DECLINED'
-          ..['declineReason'] = reason;
-      } else {
-        found
-          ..['state'] = 'BOOKED'
-          ..['clinicianProfileId'] = b['clinicianProfileId']
-          ..['startAt'] = b['startAt']
-          ..['endAt'] = b['startAt'];
-      }
-      return found;
-    }
-
     // The unit's message log, failures first. Fictional numbers only.
     final unitMessages = match(r'^/clinics/([^/]+)/messages$');
     if (method == 'GET' && unitMessages != null) {
@@ -1407,7 +1329,7 @@ class MockHospital {
     final now = DateTime.now().toUtc();
     var done = 0;
     for (final v in appointments.where((a) => a['patientProfileId'] == patientProfileId)) {
-      if (!const ['BOOKED', 'CONFIRMED', 'RESCHEDULED', 'DISRUPTED', 'REQUESTED'].contains(v['state'])) continue;
+      if (!const ['BOOKED', 'CONFIRMED', 'RESCHEDULED', 'DISRUPTED'].contains(v['state'])) continue;
       final ticket = v['sessionId'] != null;
       final ends = DateTime.parse(v['endAt'] as String), starts = DateTime.parse(v['startAt'] as String);
       if ((ticket && ends.isBefore(now)) || (!ticket && !starts.isAfter(now))) continue;

@@ -525,10 +525,9 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     """POST /appointments, GET /patients/me/appointments, GET /appointments/{id},
     DELETE /appointments/{id}, POST /appointments/{id}/<action> (visits.py) and
     GET and PUT /appointments/{id}/care-context (care.py)."""
-    # Imported here: visits, the queue and requests build on this module's helpers.
+    # Imported here: visits and the queue build on this module's helpers.
     from atria.data.people import People
     from atria.services.booking import care, queue, visits
-    from atria.services.booking import requests as procedure_requests
 
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
@@ -545,8 +544,6 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             resource.endswith("/sessions") or resource.endswith("/tickets")
         )
         return responses.created(queued) if created else responses.ok(queued)
-    if method == "GET" and resource.endswith("/clinics/{id}/requests"):
-        return responses.ok(procedure_requests.inbox(principal, event, people=staff_people))
 
     if method == "POST" and resource.startswith("/appointments/{id}/"):
         action = visits.ACTIONS.get(resource.rsplit("/", 1)[-1])

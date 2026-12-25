@@ -1825,7 +1825,7 @@
     padding: 4px 8px;
   }
 
-  /* See a doctor and Request a procedure, as the specialist's booking: the
+  /* See a doctor, as the specialist's booking: the
      page scrolls, and the action stays at the bottom in place of the
      navigation, which the back button leads to. */
   .patient-app:has(.queue-page) .bottom-nav {

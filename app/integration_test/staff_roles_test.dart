@@ -23,12 +23,6 @@ void main() {
     await tour.shot('roles-4-walkin');
   });
 
-  testWidgets('a surgeon places a procedure request', (tester) async {
-    final tour = await Tour.boot(tester, email: 'e.ekane@example.com', audience: Audience.staff);
-    await tour.go('/console/requests');
-    await tour.shot('roles-5-requests');
-  });
-
   testWidgets('the unit manager', (tester) async {
     final tour = await Tour.boot(tester, email: 'r.owona@example.com', audience: Audience.staff);
     for (final place in ['roster', 'availability', 'messages', 'reports', 'audit']) {

@@ -47,7 +47,7 @@ KEYS = [
 INDEXES = [
     ('PatientIndex', 'patientProfileId', 'startAt', "A patient's own appointments and tickets, all four range views"),
     ('ClinicianIndex', 'clinicianProfileId', 'startAt', "A clinician's calendar"),
-    ('ClinicDayIndex', 'clinicId#date', 'startAt', 'The clinic day, the week and the requests inbox'),
+    ('ClinicDayIndex', 'clinicId#date', 'startAt', 'The clinic day and the week'),
     ('PersonIndex', 'cognitoSub', 'none', 'Resolving the signed-in person on every request'),
     ('OutboxIndex', 'outboxShard', 'createdAt', 'Change capture into the FIFO outbox, keyed on appointment id'),
     ('DirectoryIndex', 'directoryKey', 'directorySort', "A tenant's clinicians, clinics, offered types and staff"),

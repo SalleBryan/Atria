@@ -266,3 +266,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - `exceljs` asks for an older unzipper, so it is overridden. The app never unzips with it: it only writes workbooks, and reads imports with SheetJS.
 - One lock file: `web/package-lock.json` is gone, and CI and the deployment install with pnpm, so Dependabot's web pull requests can pass on their own.
 - Same branch: between midnight and 1am the shared date picker's "Today" went to the day before, because it read the universal date. It and the credentials file name now use the hospital's day (`clock.isoDate`); so does the one booking test that failed in that hour.
+
+## 2026-12-25 (procedure requests dropped)
+- Branch `feat/drop-procedure-requests`, the owner's decision (ADR 0026). Removed for every role: the inbox, place and decline routes, `procedure.size_and_place`, the `BOOKING_DECLINED` message in all three languages, the web's Requests page and the app's request screens. Staff booking a procedure is unchanged.
+- `REQUESTED` and `DECLINED` are retired states in `spec/atria_spec/lifecycle.py`. Seven unanswered requests on dev were not touched: patients read them as closed. Preview: `as=patient&visits=request`.
+- For the languages lane: `core/pidgin.py` lost its `BOOKING_DECLINED` block only.
+- The app was touched only to remove the option; other app work is still deferred.

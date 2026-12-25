@@ -262,7 +262,8 @@
       "DOCTOR_HAS_PATIENT": "That doctor still get patient ({{reference}}). Finish that visit first, or choose another doctor.",
       "HELD_FOR_BOOKED_PATIENT": "Doctor di wait for place {{place}}, weh never reach. Call dem, or call another person and talk why.",
       "PATIENTS_HERE_one": "{{count}} patient dey here. See am before you close the session.",
-      "PATIENTS_HERE_other": "{{count}} patients dey here. See dem before you close the session."
+      "PATIENTS_HERE_other": "{{count}} patients dey here. See dem before you close the session.",
+      "SESSION_CLOSED": "Dis session don close. Give di patient place for di next one."
     },
     "lost": "We no hear back, so e fit don work. Look weti dey show now before you try again."
   },

@@ -161,7 +161,9 @@
     "invited": "Weti {{name}} talk about coming early",
     "askedEarlier": "We ask dem make dem come early",
     "coming": "Dem di come",
-    "notComing": "No fit"
+    "notComing": "No fit",
+    "absent": "No come",
+    "absentNamed": "{{name}} no come"
   },
   "urgent": {
     "title": "Mark {{name}} urgent",
@@ -313,7 +315,8 @@
     "doctorsMoved_one": "Saved. {{count}} arrival time change.",
     "doctorsMoved_other": "Saved. {{count}} arrival times change.",
     "closedTold_one": "The session don close. We cancel {{count}} patient and tell dem.",
-    "closedTold_other": "The session don close. We cancel {{count}} patients and tell dem."
+    "closedTold_other": "The session don close. We cancel {{count}} patients and tell dem.",
+    "absent": "We don record say {{name}} no come."
   },
   "doctors": {
     "open_one": "{{count}} doctor. Change am",

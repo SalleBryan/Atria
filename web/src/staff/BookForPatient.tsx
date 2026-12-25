@@ -449,6 +449,10 @@ export function BookForPatient() {
             setAdding(false);
             choose(made);
           }}
+          onPick={(known) => {
+            setAdding(false);
+            choose(known);
+          }}
         />
       )}
     </div>

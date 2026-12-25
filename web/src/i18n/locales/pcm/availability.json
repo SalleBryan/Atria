@@ -115,7 +115,10 @@
     "inside_other": "{{count}} visit dey inside dis time. Dem go choose new time.",
     "insideBlock_one": "{{count}} visit dey inside dis time. Move am or cancel am first.",
     "insideBlock_other": "{{count}} visit dey inside dis time. Move dem or cancel dem first.",
-    "insideNone": "No visit dey inside dis time."
+    "insideNone": "No visit dey inside dis time.",
+    "here_one": "{{count}} patient don already dey here di wait.",
+    "here_other": "{{count}} patients don already dey here di wait.",
+    "already": "Dis time don already comot."
   },
   "give": {
     "open": "Give back",
@@ -131,8 +134,8 @@
     "disrupted_one": "Time off don record. {{count}} patient go choose new time.",
     "disrupted_other": "Time off don record. {{count}} patient go choose new time.",
     "given": "Time don go back. Patient fit book am again.",
-    "unchanged_one": "{{count}} visit change when we dey save, so we leave am. Check dat day.",
-    "unchanged_other": "{{count}} visit change when we dey save, so we leave dem. Check dat day."
+    "unchanged_one": "{{count}} patient don already dey here or just change. Tell am yourself.",
+    "unchanged_other": "{{count}} patients don already dey here or just change. Tell dem yourself."
   },
   "unsure": {
     "hours": "Answer no come, so di hours fit don save. You fit save again, no problem.",

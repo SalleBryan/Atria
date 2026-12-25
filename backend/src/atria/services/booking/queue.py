@@ -251,6 +251,9 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
 
     zone = data.zone(principal.tenant_id)
     today = data.now().astimezone(zone).date()
+    if channel == "WALK_IN" and str(session["sessionDate"]) > today.isoformat():
+        # A walk-in is someone at the desk now, as it is for a visit.
+        raise Invalid("a walk-in joins today's queue; for another day, take it as a phone call")
     if (
         str(session["sessionDate"]) < today.isoformat()
         or data.now() >= window_of(session, zone).closes_at
@@ -261,10 +264,7 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         raise Invalid("this queue is joined at the desk")
 
     tickets = store.tickets(principal.tenant_id, str(session["sessionId"]))
-    if any(
-        t.get("patientProfileId") == patient_id and t.get("state") not in queue.DONE
-        for t in tickets
-    ):
+    if queue.has_place(tickets, patient_id):
         raise Conflict("this patient already has a place in that session")
 
     window = window_of(session, zone)
@@ -959,13 +959,18 @@ def set_doctors(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     if unknown:
         raise Invalid("only the number of doctors can be changed", detail={"unknown": unknown})
     rostered = queue.rostered_count(body.get("rosteredClinicianCount"))
-    _was, per_hour = _pace(session)
+    was, per_hour = _pace(session)
     changed = store.update(
         principal.tenant_id,
         session_id,
         {
             "rosteredClinicianCount": rostered,
             "capacity": queue.capacity(_window(session), rostered=rostered, per_hour=per_hour),
+            # Kept with its time, so the pace is measured on the hours really worked.
+            "doctorChanges": [
+                *(session.get("doctorChanges") or []),
+                {"at": rules.instant(booking().now()), "was": int(was), "count": rostered},
+            ],
         },
     )
     return {**session_view(changed), "moved": recalculate(principal.tenant_id, session_id)}
@@ -1022,9 +1027,9 @@ def cancel_waiting(principal: Principal, tenant_id: str, tickets: list[dict[str,
 def close(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     """The manager closes a session: its pace is measured and nobody is left waiting.
 
-    During its hours it is not closed over somebody who is here or with a
-    doctor. After them it is, or a patient who left unseen would keep it open
-    for good. Closing again finishes what an interrupted closing left.
+    It is not closed over somebody who is here or with a doctor, at any hour:
+    once it is closed nobody can call them, and their visit would stay open
+    without an outcome. Closing again finishes what an interrupted closing left.
     """
     session_id = requests.path_parameter(event, "id")
     store = sessions()
@@ -1048,7 +1053,7 @@ def close(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         closed = session
     else:
         here = sum(1 for t in tickets if t.get("state") in ("ARRIVED", "IN_CONSULTATION"))
-        if here and now < window.closes_at:
+        if here:
             raise Conflict(
                 "there are patients here; see them before closing the session",
                 detail={"rule": "PATIENTS_HERE", "here": here},
@@ -1058,6 +1063,7 @@ def close(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             window=window,
             rostered=int(session.get("rosteredClinicianCount") or 1),
             closed_at=now,
+            changes=session.get("doctorChanges") or [],
         )
         # Closed first, so nobody takes a place while the others are called off;
         # then read again for one taken a moment before.

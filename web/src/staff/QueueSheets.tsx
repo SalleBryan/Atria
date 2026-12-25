@@ -2,7 +2,6 @@
 
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 
 import { api, ApiError } from "../api/client";
 import { E164, type CountryCode, HOME_COUNTRY, nationalInput, normalisePhone } from "../auth/phone";
@@ -14,7 +13,7 @@ import { DatePicker, SelectMenu } from "../components/Pickers";
 import { staffFailure } from "../components/refusals";
 import { timeOptions } from "../components/WeekHours";
 import { clock, initials } from "../patient/data";
-import { fullName, type RegisterEntry, useRegisterSearch } from "./Patients";
+import { fullName, NewPatient, type RegisterEntry, useRegisterSearch } from "./Patients";
 import { Face, Go, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
 import { type LiveQueue, type Session, sortQueue } from "./queueView";
 
@@ -110,22 +109,29 @@ export function AskSheet({
 /** A place for someone at the desk or on the phone: find them, say how they came, and they have a number. */
 export function WalkInSheet({
   sessionId,
+  today,
+  registers,
   fee,
   onClose,
   onDone,
 }: {
   sessionId: string;
+  /** Only today's queue takes someone who is here now; a later one takes a phone call. */
+  today: boolean;
+  /** Whether this person may add someone new to the register. */
+  registers: boolean;
   /** What they will be asked for at the hospital; nothing when the visit has no fee band. */
   fee: string | null;
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
-  const { t } = useTranslation("queue");
+  const { t } = useTranslation(["queue", "patients"]);
   const { t: tv } = useTranslation("visitPage");
   const [query, setQuery] = useState("");
-  const { results, busy: looking } = useRegisterSearch(query);
+  const { results, more, busy: looking } = useRegisterSearch(query);
+  const [adding, setAdding] = useState(false);
   const [patient, setPatient] = useState<RegisterEntry | null>(null);
-  const [channel, setChannel] = useState<"WALK_IN" | "PHONE">("WALK_IN");
+  const [channel, setChannel] = useState<"WALK_IN" | "PHONE">(today ? "WALK_IN" : "PHONE");
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState<CountryCode>(HOME_COUNTRY);
   const fields = useTouched<"phone">();
@@ -175,6 +181,14 @@ export function WalkInSheet({
     </>
   );
 
+  // Registered here, so the place being given is not lost on the way.
+  if (adding) {
+    const chosen = (p: RegisterEntry) => {
+      pick(p);
+      setAdding(false);
+    };
+    return <NewPatient start={query} books={false} onClose={() => setAdding(false)} onDone={chosen} onPick={chosen} />;
+  }
   return (
     <Sheet
       title={t("walkIn.title")}
@@ -201,26 +215,31 @@ export function WalkInSheet({
           <>
             <PeopleSearch value={query} onChange={setQuery} label={t("walkIn.find")} busy={looking} focus />
             {results?.length ? (
-              <ul className="qd-found" aria-label={t("walkIn.found")}>
-                {results.slice(0, MATCHES).map((p) => (
-                  <li key={p.patientProfileId}>
-                    <RippleButton className="person" onClick={() => pick(p)}>
-                      {person(p)}
-                    </RippleButton>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="qd-found" aria-label={t("walkIn.found")}>
+                  {results.slice(0, MATCHES).map((p) => (
+                    <li key={p.patientProfileId}>
+                      <RippleButton className="person" onClick={() => pick(p)}>
+                        {person(p)}
+                      </RippleButton>
+                    </li>
+                  ))}
+                </ul>
+                {(more || results.length > MATCHES) && <p className="people-note">{t("patients:typeMore")}</p>}
+              </>
             ) : results && !looking ? (
               <EmptyState icon={Search} title={t("walkIn.noMatch", { words: query.trim() })} body={t("walkIn.noMatchBody")}>
-                <Link className="people-pill" to="/console/patients">
-                  {t("walkIn.register")}
-                </Link>
+                {registers && (
+                  <RippleButton className="people-pill" onClick={() => setAdding(true)}>
+                    {t("walkIn.register")}
+                  </RippleButton>
+                )}
               </EmptyState>
             ) : null}
           </>
         )}
         <div className="qd-choice" role="radiogroup" aria-label={t("walkIn.how")}>
-          {(["WALK_IN", "PHONE"] as const).map((c) => (
+          {(today ? (["WALK_IN", "PHONE"] as const) : (["PHONE"] as const)).map((c) => (
             <RippleButton
               key={c}
               role="radio"
@@ -426,10 +445,8 @@ export function CloseSheet({
       live = false;
     };
   }, [path]);
-  // While it runs, nobody who is here is closed on. Afterwards it can be closed all the same.
-  const now = new Date();
-  const running = `${clock.isoDate(now)}T${clock.time(now)}` < `${session.sessionDate}T${session.endTime}`;
-  const held = running && !!who?.here;
+  // Nobody who is here is closed on, at any hour: they could no longer be called.
+  const held = !!who?.here;
 
   async function close() {
     setBusy(true);

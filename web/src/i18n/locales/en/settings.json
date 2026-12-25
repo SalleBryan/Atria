@@ -371,7 +371,7 @@
   "fees": {
     "none": "No fees yet",
     "noneBody": "The hospital's fee schedule is loaded when Atria is set up. Each amount then appears here.",
-    "note": "Amounts are recorded in the fee ledger at every visit's close. No money moves through Atria yet, and a rating never changes a fee.",
+    "note": "Amounts are recorded in the fee ledger at every visit's close. The hospital makes any refund itself, and a rating never changes a fee.",
     "uses_one": "{{count}} visit type",
     "uses_other": "{{count}} visit types",
     "since": "Since {{date}}",

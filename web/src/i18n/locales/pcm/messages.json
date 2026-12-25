@@ -2,20 +2,42 @@
   "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
   "title": "Message dem",
   "views": "Different view for message",
-  "view": { "log": "Wetin go", "delivery": "Wetin reach", "usage": "Total" },
+  "view": {
+    "log": "Wetin go",
+    "delivery": "Wetin reach",
+    "usage": "Total"
+  },
   "unit": "Unit",
   "every": "All unit",
   "today": "Today",
   "period": "Period",
   "month": "Month",
-  "step": { "back": "Day before", "next": "Next day", "pick": "Choose day" },
+  "step": {
+    "back": "Day before",
+    "next": "Next day",
+    "pick": "Choose day"
+  },
   "summary": "For short",
   "list": "Message wey go",
   "loading": "Dey load di message dem",
   "broken": "We no fit load di message dem",
-  "show": { "all": "All", "charts": "Chart dem" },
-  "state": { "FAILED": "Fail", "DELIVERED": "Reach", "SENT": "Go", "CANCELLED": "No go" },
-  "channel": { "label": "How e go", "every": "Text and email", "SMS": "Text", "EMAIL": "Email", "VOICE": "Voice call" },
+  "show": {
+    "all": "All",
+    "charts": "Chart dem"
+  },
+  "state": {
+    "FAILED": "Fail",
+    "DELIVERED": "Reach",
+    "SENT": "Go",
+    "CANCELLED": "No go"
+  },
+  "channel": {
+    "label": "How e go",
+    "every": "Text and email",
+    "SMS": "Text",
+    "EMAIL": "Email",
+    "VOICE": "Voice call"
+  },
   "total_one": "message",
   "total_other": "message",
   "chart": {
@@ -85,7 +107,10 @@
     "unreadable": "We no fit prepare di message. Tell yua administrator.",
     "network": "Network no deliver am. Maybe di phone off or e dey far.",
     "failed": "We no fit send am.",
-    "said": "Di service talk say: {{words}}"
+    "said": "Di service talk say: {{words}}",
+    "neverWent": "Di reminder suppose go and e no go. Call di patient.",
+    "tooLate": "We hold am: di time don already pass.",
+    "budget": "Di SMS money for di day don finish."
   },
   "call": "Call {{number}}",
   "callNamed": "Call {{name}} for {{number}}",

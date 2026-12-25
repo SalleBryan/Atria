@@ -642,7 +642,7 @@ class MockHospital {
           ...found,
           'outcome': byClinic ? 'CLINIC_CANCELLED' : (late ? 'CANCELLED_LATE' : 'CANCELLED_IN_WINDOW'),
           'entitlement': byClinic || !late ? 'FULL' : 'PARTIAL',
-          'note': 'The time is free again. The refund is a record only; nothing is paid through Atria.',
+          'note': 'The time is free again. The refund is a record; the hospital makes it itself.',
         };
       }
     }

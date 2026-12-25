@@ -42,5 +42,6 @@
     "unknown": "Something went wrong. Try again."
   },
   "back": "Back to the step before",
-  "step": "Step {{at}} of {{of}}"
+  "step": "Step {{at}} of {{of}}",
+  "ended": "Your sign-in has ended on this device. Sign in again to go back to where you were."
 }

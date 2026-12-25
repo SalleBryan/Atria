@@ -2,14 +2,13 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 
-import { api } from "../api/client";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { cognitoError, renderAt as renderPage } from "../test/render";
 import { CreateAccount } from "./CreateAccount";
 import { draft } from "./signUpDraft";
 import { VerifyEmail } from "./VerifyEmail";
 
-const auth = vi.hoisted(() => ({ confirmSignUp: vi.fn(), autoSignIn: vi.fn(), resendSignUpCode: vi.fn() }));
+const auth = vi.hoisted(() => ({ confirmSignUp: vi.fn(), autoSignIn: vi.fn(), resendSignUpCode: vi.fn(), signOut: vi.fn() }));
 const session = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("aws-amplify/auth", () => auth);
 vi.mock("../auth/config", () => ({ configureFor: vi.fn() }));
@@ -60,8 +59,6 @@ describe("VerifyEmail", () => {
     pasteCode("419285");
     await userEvent.setup().click(screen.getByRole("button", { name: "Confirm" }));
     expect(auth.confirmSignUp).toHaveBeenCalledWith({ username: "amina@example.com", confirmationCode: "419285" });
-    // Their messages come in the language they signed up in.
-    expect(api).toHaveBeenCalledWith("/me", { method: "PATCH", json: { preferredLanguage: "en" } });
     expect(await screen.findByTestId("landed")).toHaveTextContent("/home");
   });
 
@@ -71,6 +68,25 @@ describe("VerifyEmail", () => {
     pasteCode("419285");
     await userEvent.setup().click(screen.getByRole("button", { name: "Confirm" }));
     expect(await screen.findByTestId("landed")).toHaveTextContent("Email confirmed. Sign in to continue.");
+  });
+
+  it("never shows an accepted code as wrong when signing in for them fails", async () => {
+    auth.confirmSignUp.mockResolvedValue({ nextStep: { signUpStep: "COMPLETE_AUTO_SIGN_IN" } });
+    auth.autoSignIn.mockRejectedValue(new Error("lost"));
+    renderAt("/verify-email", <VerifyEmail />, EMAIL);
+    pasteCode("419285");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByTestId("landed")).toHaveTextContent("Email confirmed. Sign in to continue.");
+  });
+
+  it("goes on when the first try had confirmed the account and its answer was lost", async () => {
+    auth.confirmSignUp.mockRejectedValue(
+      Object.assign(cognitoError("NotAuthorizedException"), { message: "User cannot be confirmed. Current status is CONFIRMED" }),
+    );
+    renderAt("/verify-email", <VerifyEmail />, EMAIL);
+    pasteCode("419285");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByTestId("landed")).toHaveTextContent("/sign-in");
   });
 
   it("clears the boxes and explains a wrong code", async () => {

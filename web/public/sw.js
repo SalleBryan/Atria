@@ -13,7 +13,10 @@ self.addEventListener("push", (event) => {
       icon: "/apple-touch-icon.png",
       badge: "/favicon-32.png",
       data: { url: notice.url },
+      // One notice per visit, the latest, and each new one is heard: "a doctor
+      // is free sooner" must not slip in silently over "the queue moved".
       tag: notice.url,
+      renotify: true,
     }),
   );
 });

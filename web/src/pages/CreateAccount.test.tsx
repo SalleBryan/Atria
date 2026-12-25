@@ -7,7 +7,7 @@ import { LanguageProvider } from "../i18n/LanguageProvider";
 import { cognitoError, renderAt as renderPage } from "../test/render";
 import { CreateAccount } from "./CreateAccount";
 
-const auth = vi.hoisted(() => ({ signUp: vi.fn(), signInWithRedirect: vi.fn() }));
+const auth = vi.hoisted(() => ({ signUp: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn(), resendSignUpCode: vi.fn() }));
 vi.mock("aws-amplify/auth", () => auth);
 vi.mock("../auth/config", () => ({ configureFor: vi.fn() }));
 
@@ -63,6 +63,7 @@ describe("CreateAccount", () => {
           given_name: "Amina",
           family_name: "Ngo",
           birthdate: "1990-04-02",
+          locale: "en",
         },
       },
     });
@@ -98,6 +99,7 @@ describe("CreateAccount", () => {
 
   it("takes a taken email back to its field, with the rest kept", async () => {
     auth.signUp.mockRejectedValue(cognitoError("UsernameExistsException"));
+    auth.resendSignUpCode.mockRejectedValue(cognitoError("InvalidParameterException"));
     renderAt("/create-account", <CreateAccount />);
     const user = await fill();
     expect(await screen.findByText(/An account already uses that email/)).toBeInTheDocument();
@@ -106,6 +108,16 @@ describe("CreateAccount", () => {
     expect(screen.getByLabelText("Mobile number")).toHaveValue("6 70 00 00 00");
     await user.type(email, "x");
     expect(screen.queryByText(/An account already uses that email/)).not.toBeInTheDocument();
+  });
+
+  it("sends a new code to a sign-up begun before and never finished, and carries on from there", async () => {
+    auth.signUp.mockRejectedValue(cognitoError("UsernameExistsException"));
+    auth.resendSignUpCode.mockResolvedValue({});
+    renderAt("/create-account", <CreateAccount />);
+    await fill();
+    expect(await screen.findByTestId("landed")).toHaveTextContent(
+      '/verify-email {"email":"amina@example.com","earlier":true,"resent":true}',
+    );
   });
 
   it("needs the terms agreed, as a choice of its own", async () => {

@@ -51,5 +51,9 @@ class Subscriptions:
     def remove(self, person_id: str, endpoint: str) -> None:
         self.repository.delete(keys.push_subscription(person_id, subscription_id(endpoint)))
 
+    def remove_all(self, person_id: str) -> None:
+        for item in self.of(person_id):
+            self.repository.delete(keys.Key(str(item["pk"]), str(item["sk"])))
+
     def of(self, person_id: str) -> list[Item]:
         return self.repository.query_partition(f"PERSON#{person_id}", sk_prefix=PREFIX)

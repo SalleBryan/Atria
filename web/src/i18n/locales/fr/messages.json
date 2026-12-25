@@ -1,20 +1,42 @@
 {
   "title": "Messages",
   "views": "Vues des messages",
-  "view": { "log": "Envois", "delivery": "Réception", "usage": "Volume" },
+  "view": {
+    "log": "Envois",
+    "delivery": "Réception",
+    "usage": "Volume"
+  },
   "unit": "Unité",
   "every": "Toutes les unités",
   "today": "Aujourd'hui",
   "period": "Période",
   "month": "Mois",
-  "step": { "back": "Jour précédent", "next": "Jour suivant", "pick": "Choisir un jour" },
+  "step": {
+    "back": "Jour précédent",
+    "next": "Jour suivant",
+    "pick": "Choisir un jour"
+  },
   "summary": "En bref",
   "list": "Messages envoyés",
   "loading": "Chargement des messages",
   "broken": "Les messages n'ont pas pu être chargés",
-  "show": { "all": "Tous", "charts": "Graphiques" },
-  "state": { "FAILED": "Échec", "DELIVERED": "Reçu", "SENT": "Envoyé", "CANCELLED": "Non envoyé" },
-  "channel": { "label": "Envoyé par", "every": "SMS et e-mail", "SMS": "SMS", "EMAIL": "E-mail", "VOICE": "Appel vocal" },
+  "show": {
+    "all": "Tous",
+    "charts": "Graphiques"
+  },
+  "state": {
+    "FAILED": "Échec",
+    "DELIVERED": "Reçu",
+    "SENT": "Envoyé",
+    "CANCELLED": "Non envoyé"
+  },
+  "channel": {
+    "label": "Envoyé par",
+    "every": "SMS et e-mail",
+    "SMS": "SMS",
+    "EMAIL": "E-mail",
+    "VOICE": "Appel vocal"
+  },
   "total_one": "message",
   "total_other": "messages",
   "chart": {
@@ -84,7 +106,10 @@
     "unreadable": "Le message n'a pas pu être composé. Prévenez votre administrateur.",
     "network": "Le réseau ne l'a pas remis. Le téléphone est peut-être éteint ou hors de portée.",
     "failed": "Il n'a pas pu être envoyé.",
-    "said": "Réponse du service : {{words}}"
+    "said": "Réponse du service : {{words}}",
+    "neverWent": "Le rappel était prévu et n'est pas parti. Appelez le patient.",
+    "tooLate": "Retenu : l'heure était déjà passée.",
+    "budget": "Le budget SMS du jour était épuisé."
   },
   "call": "Appeler le {{number}}",
   "callNamed": "Appeler {{name}} au {{number}}",

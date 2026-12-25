@@ -20,7 +20,7 @@ import datetime as dt
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
-from atria.core import mail, pidgin
+from atria.core import mail, pidgin, sms
 from atria.core.errors import Invalid
 
 # What happened, which is what FR-MSG-03 calls the kind.
@@ -634,6 +634,9 @@ def wording_for(kind: str, appointment: dict[str, object], *, procedure: bool = 
         if ticket:
             return TICKET_CONFIRMATION
         return PROCEDURE_QUESTION if procedure else kind
+    if kind == BOOKING_RESCHEDULED and procedure and appointment.get("rescheduledByRole"):
+        # Moved by staff, so its patient is asked again (ADR 0027).
+        return PROCEDURE_QUESTION
     if kind == APPOINTMENT_REMINDER and ticket:
         return TICKET_REMINDER_TEXT
     if kind == BOOKING_CANCELLATION and appointment.get("state") == "CLINIC_CANCELLED":
@@ -718,7 +721,7 @@ def compose(
             language=chosen,
             template=f"{wording.lower()}.sms.{chosen}",
             subject="",
-            body=SMS_TEXT[wording][chosen].format(**values),
+            body=sms.plain_letters(SMS_TEXT[wording][chosen].format(**values)),
         )
 
     parts = TEXT[wording][chosen]

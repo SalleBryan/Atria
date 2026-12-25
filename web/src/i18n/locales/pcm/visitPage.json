@@ -147,7 +147,7 @@
     "record": "Fee record",
     "noBand": "No fee",
     "refund": "Refund",
-    "basis": "{{refund}} · {{outcome}}. Na record only; nobody dey pay through Atria.",
+    "basis": "{{refund}} · {{outcome}}. Na record; di hospital go give any refund by demsef.",
     "FULL": "Full refund",
     "PARTIAL": "Part refund",
     "NONE": "No refund",
@@ -266,5 +266,27 @@
     },
     "lost": "We no hear back, so e fit don work. Look weti dey show now before you try again."
   },
-  "ticketLate": "Come inside {{count}} minutes after your arrival time finish. After that you still keep your place, but people weh dey here go enter first."
+  "ticketLate": "Come inside {{count}} minutes after your arrival time finish. After that you still keep your place, but people weh dey here go enter first.",
+  "pay": {
+    "title": "Visit fee",
+    "thisVisit": "Dis visit",
+    "isPaid": "Don pay",
+    "isWaiting": "Dey wait",
+    "isFailed": "E no go through",
+    "isUnpaid": "Never pay",
+    "paidLine": "Fee don pay, {{amount}}.",
+    "waitingFor": "We dey wait di payment",
+    "approve": "Approve di payment for yu phone.",
+    "prompt": "We don send am go {{phone}}.",
+    "unsure": "We dey check if di payment message don go.",
+    "updates": "Dis page go change by itsef.",
+    "failed": "Di payment no go through. Try again, or pay for hospital.",
+    "ways": "Yu fit pay for hospital dat day, or now with mobile money.",
+    "number": "Mobile money number",
+    "numberHint": "Put Cameroon mobile number, like 6 70 00 00 00.",
+    "sending": "We dey send di payment message",
+    "pay": "Pay {{amount}} with mobile money",
+    "refused": "Yu no fit pay dis visit here now. Yu fit pay for hospital.",
+    "notStarted": "We no fit start di payment. Try again, or pay for hospital."
+  }
 }

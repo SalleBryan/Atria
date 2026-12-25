@@ -78,21 +78,6 @@ void main() {
     );
   });
 
-  test('procedure requests asked for, placed and declined', () {
-    expect((get('/clinics/u-rhb-surgery/requests')['appointments'] as List), hasLength(3));
-    final made = post('/procedure-requests', {
-      'appointmentTypeId': 'at-minor-proc',
-      'clinicId': 'u-rhb-surgery',
-      'note': 'A lump',
-    });
-    expect(made['state'], 'REQUESTED');
-    expect(post('/appointments/a-r0/decline', {'reason': 'Seen elsewhere'})['state'], 'DECLINED');
-    expect(
-      post('/appointments/a-r1/place', {'clinicianProfileId': 's-ekane', 'startAt': '2026-10-02T09:00:00Z'})['state'],
-      'BOOKED',
-    );
-  });
-
   test('messages, reports, roster, register and audit', () {
     expect(get('/clinics/u-rhb-medicine/messages?day=$today')['counts'], isA<Map>());
     expect(get('/clinics/u-rhb-medicine/report?week=$today')['byChannel'], hasLength(4));

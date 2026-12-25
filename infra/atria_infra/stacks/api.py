@@ -47,8 +47,6 @@ VISIT_ACTIONS = (
     "start",
     "complete",
     "no-show",
-    "place",
-    "decline",
     "urgent",
     "invite-reply",
 )
@@ -543,14 +541,13 @@ class ApiStack(Stack):
         # The front desk's day. appointment.read at clinic scope decides who
         # reaches it; a clinician's scope is their own and is refused.
         one_clinic = clinics.add_resource("{id}")
-        # Sessions, the queue and procedure requests (services/booking/queue.py
-        # and requests.py), on the booking function: they write appointments.
+        # Sessions and the queue (services/booking/queue.py), on the booking
+        # function: they write appointments.
         sessions = one_clinic.add_resource("sessions")
         one_session = self.api.root.add_resource("sessions").add_resource("{id}")
         for resource, method in (
             (sessions, "GET"),
             (sessions, "POST"),
-            (one_clinic.add_resource("requests"), "GET"),
             (one_session, "GET"),
             (one_session.add_resource("tickets"), "POST"),
             (one_session.add_resource("queue"), "GET"),

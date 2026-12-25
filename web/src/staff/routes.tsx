@@ -14,7 +14,6 @@ import { QueuePage } from "./Queue";
 import { Messages } from "./Messages";
 import { Onboarding } from "./Onboarding";
 import { Reports } from "./Reports";
-import { RequestsPage } from "./Requests";
 import { RosterPage } from "./Roster";
 import { DaySchedule } from "./DaySchedule";
 import { Settings } from "./Settings";
@@ -40,7 +39,6 @@ export const staffRoutes = (
     <Route path="/console/book" element={<BookForPatient />} />
     <Route path="/console/roster" element={<RosterPage />} />
     <Route path="/console/queue" element={<QueuePage />} />
-    <Route path="/console/requests" element={<RequestsPage />} />
     <Route path="/console/reports" element={<Reports />} />
     <Route path="/console/messages" element={<Messages />} />
     <Route path="/console/onboarding" element={<Onboarding />} />

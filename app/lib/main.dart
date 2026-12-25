@@ -11,7 +11,6 @@ import 'patient/shell.dart';
 import 'staff/data.dart';
 import 'staff/oversight.dart';
 import 'staff/queue.dart';
-import 'staff/requests.dart';
 import 'staff/roster.dart';
 import 'staff/patients.dart';
 import 'staff/schedule.dart';
@@ -23,7 +22,6 @@ import 'screens/account_flows.dart';
 import 'screens/find_care.dart';
 import 'screens/onboarding.dart';
 import 'screens/queue.dart';
-import 'screens/request.dart';
 import 'screens/home.dart';
 import 'screens/sign_in.dart';
 import 'screens/visits.dart';
@@ -226,10 +224,6 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
         builder: (_, _) => JoinQueueScreen(store: storeFor()),
       ),
       GoRoute(
-        path: '/request',
-        builder: (_, _) => RequestProcedureScreen(store: storeFor()),
-      ),
-      GoRoute(
         path: '/queue/:id',
         builder: (_, state) => QueueTicketScreen(id: state.pathParameters['id']!, store: storeFor()),
       ),
@@ -282,10 +276,6 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       GoRoute(
         path: '/console/queue',
         pageBuilder: (context, state) => staffTab(state, StaffQueueScreen(store: staffFor())),
-      ),
-      GoRoute(
-        path: '/console/requests',
-        pageBuilder: (context, state) => staffTab(state, RequestsScreen(store: staffFor())),
       ),
       GoRoute(
         path: '/console/roster',

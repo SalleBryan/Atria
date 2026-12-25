@@ -58,7 +58,7 @@ export const KEY_PATTERNS: readonly KeyPattern[] = [
 export const INDEXES: readonly IndexDefinition[] = [
   { name: "PatientIndex", pk: "patientProfileId", sk: "startAt", answers: "A patient's own appointments and tickets, all four range views" },
   { name: "ClinicianIndex", pk: "clinicianProfileId", sk: "startAt", answers: "A clinician's calendar" },
-  { name: "ClinicDayIndex", pk: "clinicId#date", sk: "startAt", answers: "The clinic day, the week and the requests inbox" },
+  { name: "ClinicDayIndex", pk: "clinicId#date", sk: "startAt", answers: "The clinic day and the week" },
   { name: "PersonIndex", pk: "cognitoSub", sk: "none", answers: "Resolving the signed-in person on every request" },
   { name: "OutboxIndex", pk: "outboxShard", sk: "createdAt", answers: "Change capture into the FIFO outbox, keyed on appointment id" },
   { name: "DirectoryIndex", pk: "directoryKey", sk: "directorySort", answers: "A tenant's clinicians, clinics, offered types and staff" },

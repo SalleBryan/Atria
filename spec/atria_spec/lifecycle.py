@@ -27,19 +27,17 @@ SCHEDULED_STATES = ["BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED"]
 # on to AWAITING_FEEDBACK, so it is an end state only for a tenant with the
 # programme off. Use lifecycle.is_terminal for the general question.
 TERMINAL_APPOINTMENT_STATES = [
-    "DECLINED", "AWAITING_FEEDBACK",
+    "REQUESTED", "DECLINED", "AWAITING_FEEDBACK",
     "CLINIC_CANCELLED", "PATIENT_CANCELLED", "NO_SHOW",
 ]
+
+# Procedure requests are gone (ADR 0026). Nothing enters or leaves these two;
+# they stay so that the few appointments already in them can still be read.
+RETIRED_APPOINTMENT_STATES = ["REQUESTED", "DECLINED"]
 
 APPOINTMENT_TRANSITIONS = [
     (None, "BOOKED", "slot taken or ticket issued",
      "A specialist booking locks its units, or a general consultation is issued a ticket"),
-    # History only: no endpoint creates a request any more (ADR 0025). The state
-    # is kept so that what patients asked for before then can still be answered.
-    (None, "REQUESTED", "a patient's request, before ADR 0025",
-     "No longer created. No time is held until staff size and place it"),
-    ("REQUESTED", "BOOKED", "staff size it and place it", "Staff set the duration and the start"),
-    ("REQUESTED", "DECLINED", "staff decline", "Terminal; the patient is told why"),
     ("BOOKED", "CONFIRMED", "patient confirms", "Confirmation is the patient's own act"),
     ("BOOKED", "RESCHEDULED", "either side moves it", "New units are locked in the same transaction"),
     ("CONFIRMED", "RESCHEDULED", "either side moves it", "New units are locked in the same transaction"),
@@ -69,6 +67,7 @@ APPOINTMENT_TRANSITIONS = [
     ("BOOKED", "NO_SHOW", "scheduled end passes", "Entitlement NONE; a strike if the tenant counts them"),
     ("CONFIRMED", "NO_SHOW", "scheduled end passes", "Entitlement NONE; a strike if the tenant counts them"),
     ("RESCHEDULED", "NO_SHOW", "scheduled end passes", "Entitlement NONE; a strike if the tenant counts them"),
+    ("REQUESTED", None, "requests withdrawn", "Terminal; read as closed"),
     ("DECLINED", None, "resolved", "Terminal"),
     ("CLINIC_CANCELLED", None, "resolved", "Terminal"),
     ("PATIENT_CANCELLED", None, "resolved", "Terminal"),

@@ -4,7 +4,9 @@
     python tools/redrive.py outbox  [--write]      notices the sender gave up on
     python tools/redrive.py reminder [--write]     reminders the scheduler could not deliver
     python tools/redrive.py stream  [--write]      stream records the dispatcher could not handle
+    python tools/redrive.py delivery-report [--write]   SES reports the log could not take
 
+They work on the development environment; add --env production for another.
 Without --write it only says what it would do. The procedure, and when to use
 each, is docs/runbooks/redrive.md. Fix the cause first: a message redriven
 into the same fault comes straight back.
@@ -31,14 +33,15 @@ from typing import Any
 import boto3
 
 REGION = "us-east-1"
-PREFIX = "atria-dev"
 QUEUES = {
-    "outbox": f"{PREFIX}-outbox-dlq.fifo",
-    "reminder": f"{PREFIX}-reminder-failures",
-    "stream": f"{PREFIX}-stream-failures",
+    "outbox": "outbox-dlq.fifo",
+    "reminder": "reminder-failures",
+    "stream": "stream-failures",
+    "delivery-report": "delivery-report-failures",
 }
-OUTBOX = f"{PREFIX}-outbox.fifo"
-DISPATCHER = f"{PREFIX}-outboxdispatcher"
+OUTBOX = "outbox.fifo"
+DISPATCHER = "outboxdispatcher"
+STATUS = "deliverystatus"
 
 
 def queue_url(sqs: Any, name: str) -> str:  # noqa: ANN401  a boto3 client
@@ -64,6 +67,12 @@ def drain(sqs: Any, url: str) -> list[dict[str, Any]]:  # noqa: ANN401
         if not batch:
             return messages
         messages += batch
+
+
+def environment(args: list[str]) -> str:
+    """The prefix of the environment asked for, development unless one is named."""
+    name = args[args.index("--env") + 1] if "--env" in args[:-1] else "dev"
+    return f"atria-{name}-"
 
 
 def back_to_outbox(message: dict[str, Any]) -> dict[str, str]:
@@ -106,31 +115,47 @@ def stream_event(streams: Any, pointer: dict[str, Any]) -> tuple[list[dict[str, 
 
 
 def main() -> int:
+    prefix = environment(sys.argv)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--env" in sys.argv[:-1]:
+        args.remove(sys.argv[sys.argv.index("--env") + 1])
     write = "--write" in sys.argv
     sqs = boto3.client("sqs", region_name=REGION)
 
     if not args:
         for name, queue in QUEUES.items():
-            print(f"{name:9} {waiting(sqs, queue_url(sqs, queue))} waiting")
+            print(f"{name:15} {waiting(sqs, queue_url(sqs, prefix + queue))} waiting")
         return 0
     which = args[0]
     if which not in QUEUES:
         print(f"no queue called {which}; choose from {', '.join(QUEUES)}")
         return 2
 
-    url = queue_url(sqs, QUEUES[which])
+    url = queue_url(sqs, prefix + QUEUES[which])
     messages = drain(sqs, url)
     verb = "redrove" if write else "would redrive"
     done = 0
 
     if which in ("outbox", "reminder"):
-        outbox = queue_url(sqs, OUTBOX)
+        outbox = queue_url(sqs, prefix + OUTBOX)
         for message in messages:
             send = back_to_outbox(message)
             print(f"{verb} {send['MessageGroupId']}: {message['Body'][:120]}")
             if write:
                 sqs.send_message(QueueUrl=outbox, **send)
+                sqs.delete_message(QueueUrl=url, ReceiptHandle=message["ReceiptHandle"])
+            done += 1
+    elif which == "delivery-report":
+        functions = boto3.client("lambda", region_name=REGION)
+        for message in messages:
+            print(f"{verb} {message['MessageId']}")
+            if write:
+                result = functions.invoke(
+                    FunctionName=prefix + STATUS, Payload=message["Body"].encode()
+                )
+                if result.get("FunctionError"):
+                    print("the log still refused it; left on the queue")
+                    continue
                 sqs.delete_message(QueueUrl=url, ReceiptHandle=message["ReceiptHandle"])
             done += 1
     else:
@@ -144,7 +169,7 @@ def main() -> int:
             print(f"{verb} {len(records)} stream records")
             if write:
                 payload = json.dumps({"Records": records}, default=str).encode()
-                result = functions.invoke(FunctionName=DISPATCHER, Payload=payload)
+                result = functions.invoke(FunctionName=prefix + DISPATCHER, Payload=payload)
                 answer = json.loads(result["Payload"].read() or b"{}")
                 if result.get("FunctionError") or answer.get("batchItemFailures"):
                     print(f"the dispatcher still refused some: {answer}; left on the queue")

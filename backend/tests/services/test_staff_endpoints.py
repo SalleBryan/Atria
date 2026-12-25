@@ -327,8 +327,32 @@ class TestSomebodyIsLeftToRunTheHospital:
         for staff_id in (first, second):
             people.activate(tenant_id=TENANT, staff_id=staff_id)
         assert act(second, "suspend", as_staff=first)["statusCode"] == 200
-        # The second still holds a token for up to an hour, and may not use it.
+        # The second still holds a token for up to an hour, and it opens nothing.
         assert act(first, "suspend", as_staff=second)["statusCode"] == 403
+
+    def test_a_new_password_for_each_does_not_open_a_way_round(self, wired):
+        people = People(wired)
+        first = make(ADMIN_BODY)
+        second = make(ADMIN_BODY, phoneE164="+237600000003", email="rose@example.com")
+        for staff_id in (first, second):
+            people.activate(tenant_id=TENANT, staff_id=staff_id)
+        assert act(second, "temporary-password", as_staff=first)["statusCode"] == 200
+        assert act(first, "temporary-password", as_staff=second)["statusCode"] == 200
+        refused = act(first, "suspend", as_staff=second)
+        assert body_of(refused)["detail"]["rule"] == "LAST_ADMINISTRATOR"
+
+    def test_an_administrator_made_a_receptionist_administers_nothing(self, wired):
+        people = People(wired)
+        first = make(ADMIN_BODY)
+        second = make(
+            ADMIN_BODY, phoneE164="+237600000003", email="rose@example.com", clinicId=CLINIC
+        )
+        for staff_id in (first, second):
+            people.activate(tenant_id=TENANT, staff_id=staff_id)
+        changed = act(second, "roles", as_staff=first, body={"roles": ["RECEPTIONIST"]})
+        assert (changed["statusCode"], body_of(changed)["sessionsEnded"]) == (200, True)
+        # The old token still says administrator. The record does not.
+        assert act(first, "temporary-password", as_staff=second)["statusCode"] == 403
 
     def test_the_last_working_administrator_stays(self, wired):
         people = People(wired)

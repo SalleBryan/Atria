@@ -22,8 +22,10 @@ lifecycle has no move for it that a clock could make honestly: the patient
 was there, and whether they were seen is the clinician's to say.
 
 Each visit is closed on its own; one that fails stays open and is tried again
-the next hour. The days looked at reach back LOOKBACK_DAYS, so a run that
-missed a day, or the first run after this was deployed, catches up.
+the next hour, and the run ends in an error, which raises an alarm: until then
+its no-show or refund is missing from the ledger. The days looked at reach back
+LOOKBACK_DAYS, so a run that missed a day, or the first run after this was
+deployed, catches up.
 """
 
 from __future__ import annotations
@@ -136,5 +138,12 @@ def close_past(tenant_id: str, now: dt.datetime) -> dict[str, int]:
     return {"closed": closed, "failed": failed}
 
 
+class ClosingIncompleteError(RuntimeError):
+    """Some visits whose day is over are still open."""
+
+
 def handler(_event: dict[str, Any], _context: Any) -> dict[str, int]:
-    return close_past(TENANT_ID, dt.datetime.now(tz=dt.UTC))
+    result = close_past(TENANT_ID, dt.datetime.now(tz=dt.UTC))
+    if result["failed"]:
+        raise ClosingIncompleteError(f"{result['failed']} visits could not be closed")
+    return result

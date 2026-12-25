@@ -81,3 +81,18 @@ class TestClosing:
         closing.close_past(TENANT, NEXT_DAY)
         closed = repository.get(key)
         assert (closed["state"], closed["entitlement"]) == ("CLINIC_CANCELLED", "FULL")
+
+    def test_a_visit_that_cannot_be_closed_is_an_error_somebody_hears(self, listed, monkeypatch):
+        """The alarm watches for an error: a count in the log would tell nobody."""
+        _repository, clinician = listed
+        book(clinician)
+
+        def broken(*_args):
+            raise RuntimeError("the table is not answering")
+
+        monkeypatch.setattr(closing, "_no_show", broken)
+        result = closing.close_past(TENANT, NEXT_DAY)
+        assert result == {"closed": 0, "failed": 1}
+        monkeypatch.setattr(closing, "close_past", lambda *_args: result)
+        with pytest.raises(closing.ClosingIncompleteError):
+            closing.handler({}, None)

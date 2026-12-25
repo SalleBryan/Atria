@@ -36,6 +36,7 @@ from atria_infra.config import Environment
 from atria_infra.stacks.api import ApiStack
 from atria_infra.stacks.async_stack import AsyncStack
 from atria_infra.stacks.data import DataStack
+from atria_infra.stacks.identity import IdentityStack
 
 FIVE_MINUTES = Duration.minutes(5)
 
@@ -50,6 +51,7 @@ class ObservabilityStack(Stack):
         api: ApiStack,
         async_: AsyncStack,
         data: DataStack,
+        identity: IdentityStack,
         **kwargs: Any,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -120,6 +122,13 @@ class ObservabilityStack(Stack):
             "patients": api.patient_service,
             # Erasure that fails keeps details a person asked to have removed.
             "purge": api.purge_service,
+            # Until a day is closed its no-shows and refunds are not in the ledger.
+            "closing": api.closing_service,
+            # Without the first of these nobody can sign in.
+            "pre-token": identity.pre_token,
+            "post-confirmation": identity.post_confirmation,
+            "custom-message": identity.custom_message,
+            **api.optional_services,
             "dispatcher": async_.dispatcher,
             "sender": async_.sender,
             "delivery-status": async_.status,

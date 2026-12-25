@@ -642,3 +642,75 @@ class TestEarlyCallInvite:
 
     def test_an_invitation_pushes_itself_as_a_queue_move_does(self):
         assert sender.pushes({"kind": notices.EARLY_CALL_INVITE, "channel": "SMS"})
+
+
+class TestNoEmailAddress:
+    """CX-4: a patient with only a phone is still told not to travel for nothing."""
+
+    MOVED = {"state": "RESCHEDULED", "rescheduledByRole": "RECEPTIONIST"}
+
+    @pytest.fixture
+    def phone_only(self, wired, monkeypatch):
+        repository, clinician, ses = wired
+        fake = FakeSns()
+        monkeypatch.setattr(sender, "_sns", fake)
+        monkeypatch.setattr(sender.push, "notify", lambda *a, **k: 0)
+        repository.update_existing(keys.person(PERSON), set_values={"email": ""}, what="person")
+        put_appointment(repository, clinician)
+        return repository, ses, fake
+
+    def change(self, repository, **values):
+        repository.update_existing(
+            keys.appointment(TENANT, "a-1"), set_values=values, what="appointment"
+        )
+
+    @pytest.mark.parametrize(
+        ("kind", "values", "says"),
+        [
+            (notices.BOOKING_DISRUPTED, {"state": "DISRUPTED"}, "Ne venez pas"),
+            (notices.BOOKING_CANCELLATION, {"state": "CLINIC_CANCELLED"}, "l'hopital a annule"),
+            (notices.BOOKING_RESCHEDULED, MOVED, "deplace"),
+        ],
+    )
+    def test_the_news_goes_by_text(self, phone_only, kind, values, says):
+        repository, ses, sns = phone_only
+        self.change(repository, **values)
+        sender.handler(job(kind), None)
+        assert ses.sent == []
+        assert [says in sent["Message"] for sent in sns.sent] == [True]
+        logged = Messages(repository).for_day(TENANT, "2026-03-01")
+        assert [(row["channel"], row["deliveryState"]) for row in logged] == [("SMS", "SENT")]
+
+    @pytest.mark.parametrize(
+        ("kind", "values"),
+        [
+            (notices.BOOKING_CANCELLATION, {"state": "PATIENT_CANCELLED"}),
+            (notices.BOOKING_RESCHEDULED, {"state": "RESCHEDULED"}),
+        ],
+    )
+    def test_what_the_patient_did_themselves_is_not_texted(self, phone_only, kind, values):
+        repository, _ses, sns = phone_only
+        self.change(repository, **values)
+        sender.handler(job(kind), None)
+        assert sns.sent == []
+        assert Messages(repository).for_day(TENANT, "2026-03-01") == []
+
+    def test_with_no_phone_either_the_desk_finds_it_among_the_failures(self, phone_only):
+        repository, _ses, sns = phone_only
+        repository.update_existing(keys.person(PERSON), set_values={"phoneE164": ""}, what="person")
+        self.change(repository, state="DISRUPTED")
+        assert sender.handler(job(notices.BOOKING_DISRUPTED), None)["batchItemFailures"] == []
+        assert sns.sent == []
+        row = Messages(repository).for_day(TENANT, "2026-03-01")[0]
+        assert (row["kind"], row["deliveryState"]) == ("BOOKING_DISRUPTED", "FAILED")
+
+    def test_a_visit_staff_placed_is_asked_about_not_called_confirmed(self, wired):
+        repository, clinician, ses = wired
+        repository.put(
+            keys.appointment_type(TENANT, "at-spec-first"),
+            {"type": "APPOINTMENT_TYPE", "serviceLine": "PROCEDURE", "tenantId": TENANT},
+        )
+        put_appointment(repository, clinician)
+        sender.handler(job(), None)
+        subject = ses.sent[0]["Content"]["Simple"]["Subject"]["Data"]
+        assert subject.startswith("Merci de confirmer")

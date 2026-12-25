@@ -110,7 +110,12 @@
     "reasonMissing": "Talk why.",
     "go": "Take the time",
     "holds": "Visit dey inside dat time. Move or cancel dem first, so each patient go know.",
-    "look": "See dat day"
+    "look": "See dat day",
+    "inside_one": "{{count}} visit dey inside dis time. Dat patient go choose new time.",
+    "inside_other": "{{count}} visit dey inside dis time. Dem go choose new time.",
+    "insideBlock_one": "{{count}} visit dey inside dis time. Move am or cancel am first.",
+    "insideBlock_other": "{{count}} visit dey inside dis time. Move dem or cancel dem first.",
+    "insideNone": "No visit dey inside dis time."
   },
   "give": {
     "open": "Give back",
@@ -125,7 +130,9 @@
     "taken": "Time off don record. No visit get problem.",
     "disrupted_one": "Time off don record. {{count}} patient go choose new time.",
     "disrupted_other": "Time off don record. {{count}} patient go choose new time.",
-    "given": "Time don go back. Patient fit book am again."
+    "given": "Time don go back. Patient fit book am again.",
+    "unchanged_one": "{{count}} visit change when we dey save, so we leave am. Check dat day.",
+    "unchanged_other": "{{count}} visit change when we dey save, so we leave dem. Check dat day."
   },
   "unsure": {
     "hours": "Answer no come, so di hours fit don save. You fit save again, no problem.",

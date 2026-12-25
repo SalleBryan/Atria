@@ -19,7 +19,7 @@ import { startPolling } from "../api/network";
 import { Notice } from "../components/controls";
 import { Alert, Bell, CheckMark, Clock, Close, Mail } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
-import { type Appointment, clock, join, stateLabel, ticketWaits, usePatientData } from "./data";
+import { type Appointment, clock, join, stateLabel, ticketWaits, useContact, usePatientData } from "./data";
 
 interface SessionSummary {
   sessionId: string;
@@ -213,6 +213,7 @@ export function TicketDetail({
   payment?: React.ReactNode;
 }) {
   const { state } = usePatientData();
+  const contact = useContact();
   const session = useSession(appointment.sessionId);
   const waitingNow = ticketWaits(appointment.state) || appointment.state === "ARRIVED";
   const { found: outlook, asOf, stale } = useOutlook(appointment.appointmentId, waitingNow);
@@ -339,7 +340,7 @@ export function TicketDetail({
               {waiting ? (
                 <div>
                   <dt>If the queue moves</dt>
-                  <dd>We text you a new arrival time</dd>
+                  <dd>{contact.phone ? "We text you a new arrival time" : "The new arrival time shows here"}</dd>
                 </div>
               ) : null}
             </dl>
@@ -361,15 +362,17 @@ export function TicketDetail({
                 </span>
               </span>
             </li>
-            <li>
-              <span className="timeline-dot dot-blue-tint">
-                <Mail size={11} />
-              </span>
-              <span>
-                <span className="timeline-title">Confirmation email sent</span>
-                <span className="timeline-sub">With your arrival window</span>
-              </span>
-            </li>
+            {contact.email && (
+              <li>
+                <span className="timeline-dot dot-blue-tint">
+                  <Mail size={11} />
+                </span>
+                <span>
+                  <span className="timeline-title">Confirmation email sent</span>
+                  <span className="timeline-sub">With your arrival window</span>
+                </span>
+              </li>
+            )}
             {appointment.state.endsWith("CANCELLED") ? (
               <li>
                 <span className="timeline-dot dot-red">
@@ -389,7 +392,9 @@ export function TicketDetail({
                   <span className="timeline-title">{waiting ? "Watching the queue for you" : status.label}</span>
                   <span className="timeline-sub">
                     {waiting
-                      ? "An SMS if your arrival time moves, and a reminder the day before"
+                      ? contact.phone
+                        ? "An SMS if your arrival time moves, and a reminder before the day"
+                        : "This page follows your arrival time"
                       : appointment.state === "NO_SHOW"
                         ? "No arrival was recorded for this place"
                         : "Thank you for coming"}

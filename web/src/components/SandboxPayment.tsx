@@ -18,6 +18,8 @@ interface AppointmentPayment {
 
 const money = (amount: number, currency: string | null) => `${new Intl.NumberFormat("en-GB").format(amount)} ${currency ?? "XAF"}`;
 const OPEN = ["INITIATING", "CREATED", "PENDING", "INITIATION_UNKNOWN"];
+/** The visit did not happen, so an unpaid fee is not asked for; what a late cancellation leaves is on the fee record. */
+const NOTHING_OWED = ["DISRUPTED", "NO_SHOW", "PATIENT_CANCELLED", "CLINIC_CANCELLED", "REQUESTED", "DECLINED"];
 const RETRY = ["FAILED", "EXPIRED", "INITIATION_REJECTED"];
 
 function usePayment(appointmentId: string, poll = false) {
@@ -88,13 +90,17 @@ function usePayment(appointmentId: string, poll = false) {
  * The patient's side: what the fee is for, that it can be paid at the hospital
  * as well, and where a mobile money payment stands. Nothing is shown where
  * there is no fee, or where the hospital does not take mobile money.
+ *
+ * A payment made, or on its way, is shown whatever became of the visit: money
+ * that left a patient's phone never disappears from its page. It is asked for
+ * only while the visit is going ahead (`asks`).
  */
-export function PayFee({ appointmentId, service }: { appointmentId: string; service?: string }) {
+export function PayFee({ appointmentId, service, asks }: { appointmentId: string; service?: string; asks: boolean }) {
   const { payment, open, busy, failure, start } = usePayment(appointmentId, true);
   const [phone, setPhone] = useState("");
   const field = useId();
   if (!payment || payment.amount == null || payment.amount <= 0) return null;
-  if (!payment.paid && !open && payment.amount < 100) return null;
+  if (!payment.paid && !open && (!asks || payment.amount < 100)) return null;
   const owed = money(payment.amount, payment.currency);
   const failed = !payment.paid && !open && RETRY.includes(payment.status);
   const sent = payment.status === "PENDING" || payment.status === "CREATED";
@@ -184,10 +190,12 @@ export function PayFee({ appointmentId, service }: { appointmentId: string; serv
   );
 }
 
-export function FeePayment({ appointmentId }: { appointmentId: string }) {
+/** The desk's side. An unpaid fee is owed only where the visit went ahead or still will. */
+export function FeePayment({ appointmentId, state }: { appointmentId: string; state: string }) {
   const { t } = useTranslation("visitPage");
   const { payment, open, busy, failure, check } = usePayment(appointmentId);
   if (!payment || payment.amount == null || payment.amount <= 0) return null;
+  if (!payment.paid && !open && NOTHING_OWED.includes(state)) return null;
   const owed = money(payment.amount, payment.currency);
   const said = payment.paid
     ? `${t("fee.paid", { amount: owed })}${payment.payerPhone ? ` (${payment.payerPhone})` : ""}`

@@ -826,7 +826,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       feeAmountMinor: feeBands.find((b) => b.feeBandId === t.feeBandId)?.baseAmountMinor ?? null,
       feeCurrency: "XAF",
     }));
-    return json(200, { gridUnitMinutes: GRID, appointmentTypes: withForms, count: types.length });
+    return json(200, { gridUnitMinutes: GRID, reminderLeadHours: 24, appointmentTypes: withForms, count: types.length });
   }
   if (method === "GET" && path === "/patients/me/appointments") {
     const mine = appointments.filter((a) => a.patientProfileId === "pp-preview");
@@ -978,9 +978,25 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       const band = feeBands.find((b) => b.feeBandId === type?.feeBandId);
       const closedStates = ["COMPLETED", "NO_SHOW", "PATIENT_CANCELLED", "CLINIC_CANCELLED"];
       const hoursAway = (Date.parse(String(found.startAt)) - Date.now()) / 3600000;
-      const late = hoursAway < 24;
+      const late = hoursAway < 24 && found.state !== "DISRUPTED";
       return json(200, {
         ...found,
+        // How the desk reaches them (FR-STF-14). Every third person has no email address, so both notices show.
+        ...(callerRole === "PATIENT"
+          ? {}
+          : {
+              patientPhone: "+237600000000",
+              patientHasEmail: Object.keys(patients).indexOf(String(found.patientProfileId)) % 3 !== 2,
+              callbackPhone: found.channel === "PHONE" ? "+237600000019" : null,
+              referral:
+                found.channel === "REFERRAL"
+                  ? {
+                      referringFacility: "Example District Hospital",
+                      referringClinicianName: "Dr Example",
+                      ...(callerRole === "CLINICIAN" ? { referralNote: "Short of breath for two weeks." } : {}),
+                    }
+                  : null,
+            }),
         // "By you" is the caller's own step, as the API compares it: a
         // patient's booking reads "by the patient" to the receptionist.
         history: historyOf(found).map((e) => ({
@@ -1018,7 +1034,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       });
     }
     if (method === "DELETE") {
-      const late = new Date(String(found.startAt)).getTime() - Date.now() < DAY_MS;
+      const late = found.state !== "DISRUPTED" && new Date(String(found.startAt)).getTime() - Date.now() < DAY_MS;
       const byClinic = String((body as { cancelledBy?: string } | undefined)?.cancelledBy ?? "").toUpperCase() === "CLINIC";
       historyOf(found);
       found.state = byClinic ? "CLINIC_CANCELLED" : "PATIENT_CANCELLED";
@@ -1053,6 +1069,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         hours: held.hours,
         unitHours,
         timeOff: held.timeOff,
+        ...(url.searchParams.get("from") ? { visitsInside: hoursShown === "visits" ? 2 : 0 } : {}),
       });
     }
     if (method === "PUT" && avail[2] === "hours") {
@@ -1085,7 +1102,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         reason: request.reason,
       };
       held.timeOff.push(item);
-      return json(201, { ...item, disrupted: hoursShown === "visits" ? [{}, {}] : [] }, 500);
+      return json(201, { ...item, disrupted: hoursShown === "visits" ? [{}, {}] : [], unchanged: [] }, 500);
     }
     if (method === "DELETE" && avail[2] === "time-off") {
       held.timeOff = held.timeOff.filter((t) => t.groupId !== avail[3]);
@@ -2493,6 +2510,18 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     };
     const date = request.startAt ? new Date(new Date(request.startAt).getTime() + OFFSET_MS).toISOString().slice(0, 10) : "";
     const free = freeStarts(request.clinicianProfileId, date, request.appointmentTypeId).some((s) => s.startAt === request.startAt);
+    // One visit at a time (FR-BKG-06), as services/booking/free_time.py refuses it.
+    const already = appointments.find(
+      (a) =>
+        a.patientProfileId === (request.patientProfileId ?? "pp-preview") &&
+        ["BOOKED", "CONFIRMED", "RESCHEDULED"].includes(String(a.state)) &&
+        String(a.startAt) <= request.startAt &&
+        request.startAt < String(a.endAt),
+    );
+    if (already) {
+      const detail = { rule: "PATIENT_HAS_VISIT", startAt: already.startAt, endAt: already.endAt, reference: already.reference };
+      return json(409, { code: "conflict", message: "the patient already has a visit at that time", detail }, 400);
+    }
     // Ten o'clock slots are "just taken" once, so the conflict screen can be seen.
     if (!free || (request.startAt.endsWith("09:00:00Z") && !conflictShown)) {
       conflictShown = true;

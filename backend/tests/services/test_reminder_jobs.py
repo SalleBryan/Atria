@@ -509,6 +509,8 @@ class TestRefusals:
         (row,) = rows(repository)
         assert row["deliveryState"] == FAILED
         assert "OptedOut" in row["failureReason"]
+        # The email copy still goes: it is the one way left to reach them.
+        assert len(fakes["ses"].sent) == 1
 
     def test_a_throttle_is_logged_and_retried(self, world, monkeypatch):
         repository, clinician, fakes = world

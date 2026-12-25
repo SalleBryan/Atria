@@ -38,7 +38,8 @@
     "late_one": "{{count}} min late",
     "late_other": "{{count}} min late",
     "check": "Did they come?",
-    "newTime": "New time needed"
+    "newTime": "New time needed",
+    "unconfirmed": "Not confirmed yet"
   },
   "state": {
     "ARRIVED": "Waiting",
@@ -68,7 +69,7 @@
     "reminder": "Text reminder",
     "reminderAt": "Goes out {{at}}",
     "reminderDue": "Was due {{at}}",
-    "noReminder": "None, booked inside 24 hours"
+    "noReminder": "None, booked after it was due"
   },
   "channel": {
     "ONLINE": "Online",

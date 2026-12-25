@@ -450,7 +450,7 @@ describe("Staff accounts", () => {
     await user.click(await screen.findByRole("button", { name: "Actions for Kofi Ngassa" }));
     await user.click(screen.getByRole("menuitem", { name: "Suspend" }));
     await user.click(within(screen.getByRole("dialog", { name: "Suspend Kofi Ngassa?" })).getByRole("button", { name: "Suspend" }));
-    expect(await screen.findByText(/could not be signed out/)).toBeInTheDocument();
+    expect(await screen.findByText(/sign-in could not be ended/)).toBeInTheDocument();
   });
 
   it("says why the only administrator cannot be suspended", async () => {

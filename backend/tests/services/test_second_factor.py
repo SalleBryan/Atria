@@ -97,10 +97,18 @@ class TestAuthoriser:
         result = self.call(signing_key, secondFactor="true", auth_time=fresh, **ADMIN_CLAIMS)
         assert result["policyDocument"]["Statement"][0]["Effect"] == "Allow"
 
-    def test_a_desk_session_is_not_held_to_it(self, signing_key):
-        stale = int(time.time()) - handler.ADMIN_SESSION_SECONDS - 60
-        result = self.call(signing_key, auth_time=stale)
+    def test_a_desk_session_lasts_a_working_day_whichever_page_it_came_through(self, signing_key):
+        within = int(time.time()) - handler.STAFF_SESSION_SECONDS + 60
+        over = int(time.time()) - handler.STAFF_SESSION_SECONDS - 60
+        for auth_time, effect in ((within, "Allow"), (over, "Deny")):
+            result = self.call(signing_key, auth_time=auth_time)
+            assert result["policyDocument"]["Statement"][0]["Effect"] == effect
+
+    def test_a_colleague_who_is_a_patient_stays_signed_in_as_one(self, signing_key):
+        over = int(time.time()) - handler.STAFF_SESSION_SECONDS - 60
+        result = self.call(signing_key, auth_time=over, roles="PATIENT,CLINICIAN")
         assert result["policyDocument"]["Statement"][0]["Effect"] == "Allow"
+        assert result["context"]["roles"] == "PATIENT"
 
 
 class TestPreToken:

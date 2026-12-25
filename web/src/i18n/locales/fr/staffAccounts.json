@@ -121,7 +121,7 @@
     "restoredSome": "{{done}} restaurés, {{failed}} en échec.",
     "imported_one": "{{count}} compte créé.",
     "imported_other": "{{count}} comptes créés.",
-    "stillIn": "{{name}} est suspendu, mais n'a pas pu être déconnecté. Une page ouverte peut fonctionner encore une heure.",
+    "stillIn": "{{name}} est suspendu et n'a plus accès à Atria. Sa session n'a pas pu être fermée : son écran peut encore sembler ouvert.",
     "reinstated": "{{name}} peut de nouveau se connecter.",
     "authenticator": "{{name}} configurera un nouvel authentificateur à sa prochaine connexion."
   },
@@ -129,8 +129,8 @@
     "title": "Supprimer {{name}} ?",
     "titleMany_one": "Supprimer {{count}} compte ?",
     "titleMany_other": "Supprimer {{count}} comptes ?",
-    "lede": "La personne ne peut plus se connecter à la console. Une page déjà ouverte peut fonctionner encore une heure au plus.",
-    "ledeMany": "Ces personnes ne peuvent plus se connecter à la console. Une page déjà ouverte peut fonctionner encore une heure au plus.",
+    "lede": "La personne perd aussitôt l'accès à la console.",
+    "ledeMany": "Ces personnes perdent aussitôt l'accès à la console.",
     "roles": "Les rôles prennent fin aussitôt, et un clinicien quitte l'annuaire.",
     "erase": "Après 30 jours, l'accès et les coordonnées sont effacés.",
     "do": "Supprimer le compte",
@@ -147,7 +147,7 @@
   },
   "suspend": {
     "title": "Suspendre {{name}} ?",
-    "lede": "La personne ne pourra plus se connecter tant que vous ne l'aurez pas réactivée. Une page déjà ouverte peut fonctionner encore une heure au plus.",
+    "lede": "La personne perd aussitôt l'accès et ne pourra pas se reconnecter tant que vous ne l'aurez pas réactivée.",
     "keep": "Garder le compte",
     "busy": "Suspension"
   },

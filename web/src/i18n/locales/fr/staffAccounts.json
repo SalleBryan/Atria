@@ -81,7 +81,7 @@
     "active": "Aucun compte actif",
     "activeBody": "Un compte est actif dès sa première connexion.",
     "suspended": "Personne n'est suspendu",
-    "suspendedBody": "Un compte suspendu ne peut pas se connecter et reste ici.",
+    "suspendedBody": "Un compte suspendu ne peut pas se connecter. Il reste ici jusqu'à sa réactivation.",
     "deleted": "Aucun compte en suppression",
     "deletedBody": "Un compte supprimé attend ici 30 jours et peut être restauré."
   },
@@ -93,18 +93,19 @@
     "details": "Modifier les données du clinicien",
     "role": "Changer de rôle",
     "suspend": "Suspendre",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "reinstate": "Réactiver",
+    "authenticator": "Réinitialiser l'authentificateur"
   },
   "why": {
     "suspended": "Le compte est suspendu",
-    "already": "Déjà suspendu",
     "self": "Pas pour votre propre compte",
     "admin": "Pas pour un administrateur"
   },
   "said": {
     "created": "Compte créé pour {{name}}.",
     "role": "{{name}} aura le rôle {{role}} à sa prochaine connexion.",
-    "suspended": "{{name}} est suspendu et déconnecté partout.",
+    "suspended": "{{name}} est suspendu.",
     "allowance_one": "{{name}} dispose de {{count}} place prioritaire par mois.",
     "allowance_other": "{{name}} dispose de {{count}} places prioritaires par mois.",
     "noAllowance": "{{name}} n'a pas de place prioritaire.",
@@ -119,20 +120,23 @@
     "restored_other": "{{count}} comptes restaurés. La connexion est de nouveau possible.",
     "restoredSome": "{{done}} restaurés, {{failed}} en échec.",
     "imported_one": "{{count}} compte créé.",
-    "imported_other": "{{count}} comptes créés."
+    "imported_other": "{{count}} comptes créés.",
+    "stillIn": "{{name}} est suspendu, mais n'a pas pu être déconnecté. Une page ouverte peut fonctionner encore une heure.",
+    "reinstated": "{{name}} peut de nouveau se connecter.",
+    "authenticator": "{{name}} configurera un nouvel authentificateur à sa prochaine connexion."
   },
   "deletion": {
     "title": "Supprimer {{name}} ?",
     "titleMany_one": "Supprimer {{count}} compte ?",
     "titleMany_other": "Supprimer {{count}} comptes ?",
-    "lede": "La personne est déconnectée partout et ne peut plus se connecter à la console.",
-    "ledeMany": "Chaque personne est déconnectée partout et ne peut plus se connecter à la console.",
+    "lede": "La personne ne peut plus se connecter à la console. Une page déjà ouverte peut fonctionner encore une heure au plus.",
+    "ledeMany": "Ces personnes ne peuvent plus se connecter à la console. Une page déjà ouverte peut fonctionner encore une heure au plus.",
     "roles": "Les rôles prennent fin aussitôt, et un clinicien quitte l'annuaire.",
-    "restore": "Le compte peut être restauré depuis cette liste pendant 30 jours.",
     "erase": "Après 30 jours, l'accès et les coordonnées sont effacés.",
     "do": "Supprimer le compte",
     "doMany_one": "Supprimer {{count}} compte",
-    "doMany_other": "Supprimer {{count}} comptes"
+    "doMany_other": "Supprimer {{count}} comptes",
+    "kept": "Leurs visites passées et ce que le journal d'audit a enregistré sont conservés."
   },
   "change": {
     "title": "Changer le rôle de {{name}}",
@@ -143,7 +147,7 @@
   },
   "suspend": {
     "title": "Suspendre {{name}} ?",
-    "lede": "La personne est déconnectée maintenant et ne peut plus se connecter. Les réservations passées restent, et le compte reste dans cette liste.",
+    "lede": "La personne ne pourra plus se connecter tant que vous ne l'aurez pas réactivée. Une page déjà ouverte peut fonctionner encore une heure au plus.",
     "keep": "Garder le compte",
     "busy": "Suspension"
   },
@@ -252,5 +256,24 @@
     "fr": "Français",
     "en": "Anglais",
     "pcm": "Pidgin"
+  },
+  "reinstate": {
+    "title": "Réactiver {{name}} ?",
+    "lede": "Le compte revient tel qu'il était, avec le même rôle et la même unité. Un clinicien est de nouveau visible des patients.",
+    "keep": "Laisser suspendu",
+    "busy": "Réactivation"
+  },
+  "authenticator": {
+    "title": "Réinitialiser l'authentificateur de {{name}} ?",
+    "lede": "Pour un téléphone perdu ou changé. La personne est déconnectée et configure un nouvel authentificateur à sa prochaine connexion. Vérifiez que la demande vient bien d'elle.",
+    "keep": "Laisser tel quel",
+    "do": "Réinitialiser",
+    "busy": "Réinitialisation"
+  },
+  "ahead": {
+    "checking": "Vérification des visites réservées",
+    "unknown": "Les visites réservées avec cette personne n'ont pas pu être vérifiées. Regardez sa semaine avant de continuer.",
+    "count_one": "{{count}} visite est encore réservée, le {{day}}. Elle reste prévue tant que l'unité ne la déplace ou ne l'annule pas, et votre tableau de bord l'affiche jusque-là.",
+    "count_other": "{{count}} visites sont encore réservées, la première le {{day}}. Elles restent prévues tant que l'unité ne les déplace ou ne les annule pas, et votre tableau de bord les affiche jusque-là."
   }
 }

@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
+from atria.core.audited import READ, WRITE
 from atria.data import keys
 from atria.data.people import new_id
 from atria.data.repository import Item, Repository
@@ -24,11 +25,10 @@ from atria.data.repository import Item, Repository
 # not a screen.
 MAX_DAYS = 31
 
+__all__ = ["READ", "WRITE", "AuditLog", "entry_item"]
+
 # The only flag the rules raise today (guard rule REASONED_AND_AUDITED).
 POTENTIAL_SELF_BENEFIT = "POTENTIAL_SELF_BENEFIT"
-
-READ = "READ"
-WRITE = "WRITE"
 
 # A screen that refreshes itself (the live queue, every 30 seconds) is one
 # viewing while its reads keep coming at least this often. A longer gap, such
@@ -53,9 +53,10 @@ def entry_item(
     flags: list[str],
     source: dict[str, str],
     status: int,
+    changes: list[dict[str, Any]] | None = None,
     audit_entry_id: str | None = None,
 ) -> Item:
-    return {
+    item: Item = {
         "type": "AUDIT_ENTRY",
         "auditEntryId": audit_entry_id or new_id("au"),
         "tenantId": tenant_id,
@@ -74,6 +75,10 @@ def entry_item(
         "status": status,
         "occurredAt": occurred_at,
     }
+    if changes:
+        # What a role, a fee or a setting was, and what it became (FR-ACC-18).
+        item["changes"] = changes
+    return item
 
 
 class AuditLog:

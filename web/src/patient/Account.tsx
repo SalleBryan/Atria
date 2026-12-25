@@ -23,7 +23,7 @@ import { EmptyState } from "../components/EmptyState";
 import { Bell, Pin, User } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { TENANT } from "../tenant";
-import { clock, initials, join, upcoming, usePatientData } from "./data";
+import { clock, initials, join, reminderAt, upcoming, usePatientData } from "./data";
 import { EditDetails, type Editing, shownDateIn } from "./EditDetails";
 import { HospitalUnits } from "./HospitalUnits";
 
@@ -203,8 +203,8 @@ function NextReminder() {
   if (state.status !== "ready") return null;
   const { data } = state;
   // A visit a reminder is sent for: a set time with a named clinician, not
-  // a queue place.
-  const next = upcoming(data.appointments).find((a) => a.clinicianProfileId);
+  // a queue place, booked before the moment the reminder goes.
+  const next = upcoming(data.appointments).find((a) => a.clinicianProfileId && reminderAt(a, data.reminderLeadHours));
   if (!next) {
     return (
       <EmptyState icon={Bell} title={t("notifications.none")} body={t("notifications.noneBody")}>
@@ -215,7 +215,7 @@ function NextReminder() {
     );
   }
   const { clinic, clinician } = join(data, next);
-  const at = new Date(Date.parse(next.startAt) - 24 * 3600 * 1000);
+  const at = reminderAt(next, data.reminderLeadHours)!;
   return (
     <figure className="account-sms">
       <figcaption>

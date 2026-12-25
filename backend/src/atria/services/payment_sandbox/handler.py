@@ -27,7 +27,7 @@ from atria.core import permissions
 from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid, NotFound
 from atria.data.keys import Key
 from atria.data.repository import Item, Repository
-from atria.http import requests, responses
+from atria.http import audit, requests, responses
 from atria.services.payment_sandbox.fapshi import (
     TRANSACTION_ID,
     Credentials,
@@ -232,7 +232,9 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             # Imported here: the appointment flow builds on this module's helpers.
             from atria.services.payment_sandbox import appointment_payment
 
-            return appointment_payment.route(event, repo, principal)
+            # Staff who open or start a patient's payment are on the audit log.
+            audit.begin()
+            return audit.after(event, appointment_payment.route(event, repo, principal))
         permissions.require(principal, PERMISSION)
         attempt_id = _attempt_id(event)
         key = _payment_key(principal.tenant_id, attempt_id)

@@ -101,11 +101,11 @@
     "noneBody": "Dans ce cas, chacune s'affiche ici avec son auteur et le motif.",
     "before": "Voir la semaine dernière",
     "now": "Revenir à cette semaine",
-    "total_one": "{{count, number}} visite déplacée ou annulée",
-    "total_other": "{{count, number}} visites déplacées ou annulées",
+    "total_one": "{{count, number}} visite modifiée par le personnel",
+    "total_other": "{{count, number}} visites modifiées par le personnel",
     "flagged_one": "{{count}} à vérifier",
     "flagged_other": "{{count}} à vérifier",
-    "said": "Par le personnel, pas par les patients. Celles à vérifier sont en premier.",
+    "said": "Déplacées, annulées ou privées d'horaire par l'absence d'un médecin. Pas par les patients. Celles à vérifier sont en premier.",
     "why": "À vérifier : la personne a sa propre visite avec le même clinicien à moins d'un jour d'écart. Demandez-lui avant de juger.",
     "chart": "Par personne",
     "chartNote": "Touchez une barre pour voir ses chiffres",
@@ -114,7 +114,10 @@
     "movedCount_one": "{{count}} déplacée",
     "movedCount_other": "{{count}} déplacées",
     "cancelledCount_one": "{{count}} annulée",
-    "cancelledCount_other": "{{count}} annulées"
+    "cancelledCount_other": "{{count}} annulées",
+    "disrupted": "À replacer",
+    "disruptedCount_one": "{{count}} patient à replacer",
+    "disruptedCount_other": "{{count}} patients à replacer"
   },
   "did": {
     "appointment_read": "a ouvert une visite",
@@ -177,6 +180,40 @@
     "settings_form_create": "a ajouté un formulaire d'accueil",
     "settings_form_change": "a modifié un formulaire d'accueil",
     "settings_fee_band": "a modifié un tarif",
-    "audit_export": "a exporté le journal d'audit"
+    "audit_export": "a exporté le journal d'audit",
+    "staff_reinstate": "a réactivé un compte du personnel",
+    "staff_delete": "a supprimé un compte du personnel",
+    "staff_restore": "a restauré un compte du personnel supprimé",
+    "staff_reset_authenticator": "a réinitialisé l'authentificateur d'un collègue",
+    "patient_delete": "a supprimé un compte patient",
+    "patient_restore": "a restauré un compte patient supprimé",
+    "message_log": "a consulté le journal des messages",
+    "payment_read": "a vérifié le paiement d'une visite",
+    "payment_start": "a demandé le paiement d'une visite",
+    "session_doctors": "a modifié les médecins d'une session de file"
+  },
+  "changed": {
+    "line": "{{field}} : {{before}}, désormais {{after}}",
+    "only": "{{field}} : modifié",
+    "more_one": "et {{count}} autre, dans l'export",
+    "more_other": "et {{count}} autres, dans l'export",
+    "nothing": "rien",
+    "yes": "activé",
+    "no": "désactivé"
+  },
+  "field": {
+    "roles": "Rôle",
+    "status": "Statut",
+    "name": "Nom",
+    "amount": "Tarif",
+    "phoneE164": "Téléphone",
+    "active": "Proposé",
+    "durationMinutes": "Minutes"
+  },
+  "status": {
+    "ACTIVE": "actif",
+    "INVITED": "jamais connecté",
+    "SUSPENDED": "suspendu",
+    "DELETION_PENDING": "supprimé"
   }
 }

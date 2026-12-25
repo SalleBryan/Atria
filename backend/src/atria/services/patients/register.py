@@ -6,6 +6,7 @@
 
 A regional hospital keeps one register, so the desk of any unit can find any
 of its patients to book them: patient.read at clinic scope reaches the search.
+A clinician may search too, but without a search sees only their own patients.
 What the record then shows is bounded by that scope: a receptionist or unit
 manager sees the visits in their unit, a clinician their own, an administrator
 all of them. Care context is never on the record (FR-STF-07, FR-PRV-10), and
@@ -21,6 +22,7 @@ from typing import Any
 
 from atria_spec import region_packs
 
+from atria.core import booking as rules
 from atria.core import permissions
 from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid, NotFound
 from atria.core.permissions import Subject
@@ -76,6 +78,11 @@ def search(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     if not query:
         # No search: the register itself, a page at a time (2026-09-28).
         everyone = [e for e in Register(repository()).everyone(principal.tenant_id) if shown(e)]
+        if scope == "own":
+            # A clinician looks anybody up by name to book them, but browses
+            # only the patients who have been booked with them.
+            theirs = seen_by(principal)
+            everyone = [e for e in everyone if e.get("patientProfileId") in theirs]
         if sort == "name_asc":
             everyone.sort(
                 key=lambda e: (
@@ -130,6 +137,19 @@ def search(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         "nextCursor": None,
         "results": [view(e) for e in found],
     }
+
+
+def seen_by(principal: Principal) -> set[str]:
+    """The patients ever booked with this clinician, or booked with them now."""
+    data = Booking(repository())
+    now = data.now()
+    visits = data.calendar(
+        principal.tenant_id,
+        str(principal.staff_id),
+        since=rules.instant(now - dt.timedelta(days=365 * HISTORY_YEARS)),
+        until=rules.instant(now + dt.timedelta(days=365 * FUTURE_YEARS)),
+    )
+    return {str(v["patientProfileId"]) for v in visits if v.get("patientProfileId")}
 
 
 def permissions_error(permission: str) -> AtriaError:

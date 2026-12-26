@@ -816,8 +816,8 @@ class TestFeeInReminders:
         self.priced(world[0])
         assert "Tarif: 5 000 XAF." in self.reminder_text(world)
 
-    def test_the_fee_is_the_one_in_force_on_the_day_of_the_visit(self, world):
-        # A later change must not rewrite what a booked visit was told.
+    def test_the_fee_is_the_one_the_visit_was_booked_at(self, world):
+        # A later change must not rewrite what a booked visit was told (ADR 0034).
         self.priced(world[0], amounts=(("2026-01-01", 5000), ("2026-06-01", 9000)))
         text = self.reminder_text(world)
         assert "5 000 XAF" in text

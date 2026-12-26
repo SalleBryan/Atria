@@ -1404,6 +1404,16 @@ class TestFeeOnTheDesk:
         assert live["appointments"][0]["fee"] == {"amountMinor": 5000, "currency": "XAF"}
         assert live["walkInFee"] == {"amountMinor": 5000, "currency": "XAF"}
 
+    def test_a_place_keeps_its_price_and_the_next_walk_in_pays_the_new_one(self, opd, repository):
+        self.band(repository, 5000, on="2026-02-01")
+        self.attach(repository)
+        session = body_of(publish())
+        ticket(session["sessionId"])
+        self.band(repository, 6000, on="2026-02-02")
+        live = self.live(session["sessionId"])
+        assert live["appointments"][0]["fee"]["amountMinor"] == 5000
+        assert live["walkInFee"]["amountMinor"] == 6000
+
     def test_a_free_visit_shows_zero_not_nothing(self, opd, repository):
         self.band(repository, 0, on="2026-02-01")
         self.attach(repository)

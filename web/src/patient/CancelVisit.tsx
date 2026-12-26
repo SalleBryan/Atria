@@ -68,7 +68,7 @@ export function CancelVisit({
   if (state.status !== "ready") return null;
   const joined = join(state.data, appointment);
   const ticket = Boolean(appointment.sessionId);
-  const hours = (joined.type?.cancellationWindowMinutes ?? DEFAULT_WINDOW_MINUTES) / 60;
+  const hours = (appointment.cancellationWindowMinutes ?? joined.type?.cancellationWindowMinutes ?? DEFAULT_WINDOW_MINUTES) / 60;
   const ahead = (Date.parse(appointment.startAt) - Date.now()) / 3600000;
   // A time the hospital took away is never the patient's late cancellation (core/booking.cancellation).
   const disrupted = appointment.state === "DISRUPTED";

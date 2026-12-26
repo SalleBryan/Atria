@@ -31,6 +31,8 @@ export interface Appointment {
   state: string;
   /** How a cancelled visit ended; LEFT_UNSEEN when they were here and nobody saw them (ADR 0033). */
   outcome?: string | null;
+  /** How long ahead it may be cancelled for a full refund, as it stood when booked (ADR 0034). */
+  cancellationWindowMinutes?: number | null;
   channel: string | null;
   bookedByRole: string | null;
   createdAt: string;

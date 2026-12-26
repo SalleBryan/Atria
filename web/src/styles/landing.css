@@ -149,6 +149,10 @@
   border-radius: 12px;
   transform: scale(0.97);
 }
+/* Phones only: the links move into it. */
+.landing-menu {
+  display: none;
+}
 .landing-help {
   position: absolute;
   top: 84px;
@@ -602,20 +606,35 @@
   }
 }
 @media (max-width: 767px) {
-  /* The phone hero: a clean bar, one row of links that scrolls sideways, a
-     deeper gradient so every line reads, and the portrait with two of the
-     app's cards below the actions. */
+  /* The phone hero is one calm screen: a slim bar, the portrait with one card
+     in the room that is left, then the headline and the two ways in, under
+     the thumb. The deeper blue lets every line read. */
   .landing {
     height: auto;
-    min-height: 100vh;
-    overflow: clip;
-    background: linear-gradient(170deg, #0f3485 0%, #2458d0 45%, #3f79ec 78%, #6f9ef4 100%);
+    min-height: max(var(--fit-height, 100vh), 560px);
+    background: linear-gradient(172deg, #0f3485 0%, #1f50c4 48%, #2f69e2 100%);
+  }
+  .landing-orb-a {
+    top: -260px;
+    right: -260px;
+    opacity: 0.22;
+  }
+  .landing-orb-b {
+    opacity: 0.35;
+  }
+  .landing-orb-c,
+  .landing-wide,
+  .landing-links,
+  .landing-staff,
+  .landing-sign-in,
+  .landing-trust,
+  .landing-scroll {
+    display: none;
   }
   .landing-bar {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 16px 16px 0;
-    gap: 8px;
+    justify-content: space-between;
+    height: 72px;
+    padding: 0 12px 0 20px;
   }
   .landing-logo .logo-mark {
     width: 40px;
@@ -625,56 +644,47 @@
   .landing-wordmark {
     font-size: 18px;
   }
-  .landing-staff {
-    height: 40px;
-    padding: 0 14px;
-    border-radius: 20px;
-    font-size: 12.5px;
-  }
-  .landing-sign-in {
-    height: 40px;
-    padding: 0 16px;
-    border-radius: 20px;
-    font-size: 12.5px;
-  }
-  .landing-links {
-    order: 3;
-    flex: 1 0 100%;
-    gap: 4px;
-    margin: 6px -16px 0;
-    padding: 0 16px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .landing-links::-webkit-scrollbar {
+  .landing-push {
     display: none;
   }
-  .landing-link {
-    flex: none;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 18px;
-    white-space: nowrap;
+  .landing-menu {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 24px;
+    color: var(--ink-inverse);
+    background: rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    transition:
+      border-radius var(--ex-move-fast, var(--move-fast)),
+      transform var(--ex-move-fast, var(--move-fast));
   }
-  .landing-link-on {
-    border-radius: 12px;
+  .landing-menu:active {
+    border-radius: 14px;
+    transform: scale(0.94);
   }
   .landing-help {
-    top: 120px;
+    top: 72px;
     left: 16px;
     right: 16px;
     width: auto;
+    transform-origin: top right;
   }
   .landing-main {
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: stretch;
-    padding: 30px 16px 36px;
+    justify-content: flex-start;
+    padding: 0 20px calc(20px + env(safe-area-inset-bottom));
   }
   .landing-hero {
+    flex: none;
     width: 100%;
     margin: 0;
   }
   .landing-eyebrow {
+    gap: 8px;
     font-size: 11px;
     letter-spacing: 0.12em;
   }
@@ -683,102 +693,176 @@
   }
   .landing-hero h1 {
     max-width: none;
-    margin-top: 14px;
-    font-size: 50px;
-    line-height: 0.98;
+    margin-top: 10px;
+    font-size: clamp(38px, 11.8vw, 54px);
+    line-height: 1;
   }
   .landing-lede {
     width: auto;
-    margin-top: 16px;
-    font-size: 15.5px;
+    margin-top: 12px;
+    font-size: 16px;
     line-height: 24px;
+    text-wrap: pretty;
   }
   .landing-cta {
     flex-direction: column;
-    gap: 10px;
-    margin-top: 24px;
+    gap: 4px;
+    margin-top: 22px;
   }
   .landing-create,
   .landing-have {
     width: 100%;
     height: 56px;
   }
-  .landing-trust {
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 22px;
+  .landing-create {
+    font-size: 16px;
   }
-  .landing-trust li {
-    font-size: 12.5px;
+  .landing-have {
+    height: 48px;
+    border-color: transparent;
+    background: transparent;
+  }
+  .landing-have svg {
+    display: none;
   }
 
+  /* The portrait takes what height the words leave. */
   .landing-stage {
     position: relative;
     inset: auto;
+    flex: 1 1 0;
     width: 100%;
-    height: 430px;
-    margin-top: 28px;
+    min-height: 200px;
+    margin-bottom: 26px;
+    container-type: size;
   }
   .landing-pulse,
-  .landing-card-week {
+  .landing-card-week,
+  .landing-card-reminder {
     display: none;
+  }
+  .landing-stage > * {
+    --photo: min(92cqh, 84cqw, 380px);
   }
   .hero-portrait,
   .hero-ring {
-    top: 54%;
-    left: 56%;
+    top: 50%;
+    left: 50%;
   }
   .hero-portrait {
-    width: 280px;
-    height: 280px;
+    width: var(--photo);
+    height: var(--photo);
   }
   .hero-ring {
-    width: 340px;
-    height: 340px;
+    width: calc(var(--photo) * 1.14);
+    height: calc(var(--photo) * 1.14);
   }
-  .landing-card {
-    padding: 14px 16px;
+  /* One line across the foot of the photo: whose visit it is, and when. */
+  .landing-card-visit {
+    top: calc(50% + var(--photo) / 2 - 46px);
+    left: calc(50% - 126px);
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    width: 252px;
+    padding: 10px 16px 10px 10px;
     border-radius: 24px;
   }
-  .landing-card-visit {
-    top: 0;
-    left: 0;
-    width: 180px;
-  }
-  .landing-card-visit .landing-card-when,
-  .landing-card-visit .landing-card-sub {
-    display: none;
-  }
-  .landing-card-visit .landing-card-who {
-    margin-bottom: 10px;
+  .landing-card-visit .landing-card-who,
+  .landing-card-visit .landing-card-who > :last-child {
+    display: contents;
   }
   .landing-card-visit .landing-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 13px;
+    grid-row: 1 / 3;
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
     font-size: 13px;
   }
   .landing-card-visit .landing-card-name {
-    font-size: 14px;
+    grid-column: 2;
+    align-self: end;
+    font-size: 13.5px;
+    white-space: nowrap;
   }
+  .landing-card-visit .landing-card-label {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    font-size: 10px;
+  }
+  .landing-card-visit .landing-time {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    margin: 0;
+    font-size: 22px;
+  }
+  .landing-card-visit .landing-card-sub,
   .landing-card-visit .landing-chips {
     display: none;
   }
-  .landing-time {
-    font-size: 32px;
+}
+
+/* A phone on its side has the width instead: the words, and the portrait beside them. */
+@media (max-width: 767px) and (max-height: 480px) {
+  .landing {
+    min-height: 0;
   }
-  .landing-card-reminder {
-    top: auto;
-    bottom: 0;
-    right: 0;
-    width: 186px;
+  .landing-main {
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
   }
-  .landing-big {
-    font-size: 22px;
+  .landing-hero {
+    flex: 1;
   }
-  .landing-scroll {
-    display: none;
+  .landing-hero h1 {
+    max-width: 8.6em;
+    font-size: 36px;
   }
+  .landing-stage {
+    flex: 0 0 36%;
+    align-self: stretch;
+    margin: 0;
+  }
+}
+
+/* The menu's links, each its own row to press. */
+.landing-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink-primary);
+  background: var(--care-ground);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    background-color var(--fade-fast);
+}
+.landing-menu-item svg {
+  color: var(--blue-700);
+}
+.landing-menu-item:hover {
+  background: var(--care-tint);
+}
+.landing-menu-item:active {
+  border-radius: 12px;
+  transform: scale(0.98);
+}
+.landing-menu-sheet .people-sheet-body {
+  gap: 8px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 
 /* On a short window the cue would meet the trust lines; the page still scrolls. */

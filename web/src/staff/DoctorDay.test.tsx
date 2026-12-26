@@ -198,7 +198,7 @@ describe("the doctor's day", () => {
   it("fr_stf_01: reads the doctor's own calendar and never tells them their own name", async () => {
     respond();
     renderConsole(DOCTOR);
-    expect(await card()).toHaveTextContent("WITH YOU NOW");
+    expect(await card()).toHaveTextContent("With you now");
     expect(api).toHaveBeenCalledWith(`/clinicians/s-desk/calendar?from=${today()}&to=${today()}`);
     expect(api).not.toHaveBeenCalledWith(expect.stringContaining("/day?"));
     expect(await card()).not.toHaveTextContent("Dr ");
@@ -231,10 +231,21 @@ describe("the doctor's day", () => {
     respond();
     renderConsole(DOCTOR);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Did they come/ }));
+    await user.click(await screen.findByRole("button", { name: "1 arrival to settle" }));
     await user.click(within(list()).getByRole("button", { name: "Did not come" }));
     expect(api).toHaveBeenCalledWith("/appointments/never/no-show", { method: "POST" });
     expect(await screen.findByText("Nothing left to check")).toBeInTheDocument();
+  });
+
+  it("gives no colour to a visit with nothing to do", async () => {
+    respond();
+    renderConsole(DOCTOR);
+    expect(await card()).not.toHaveClass("now-calm");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^Seen 1/ }));
+    await user.click(within(list()).getByRole("button", { name: /Joel Essomba/ }));
+    expect(await card()).toHaveClass("now-calm");
+    expect(within(await card()).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("says when everyone is seen, and leads to tomorrow", async () => {

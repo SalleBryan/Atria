@@ -475,3 +475,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Each visit under Coming up is a card of its own.
 - "Free today" shows once every doctor has answered. It used to sort itself again as each answer arrived, which could leave the row scrolled to its end.
 - `useFreeToday` reads those times once for the page. Wider screens still ask for them only when nothing is booked.
+
+## 2026-12-26 (the doctor's day and the week, to the same rules)
+- Branch `feat/clearer-calendar`, web only. Both use the shared title row, tabs and visit rows. No rule about who sees what changed (FR-STF-01).
+- The week's blue card is gone: what the week comes to is a line, and on a phone the visits start under the days. A phone lists six visits a day, not four, since each takes half the height. Reminders still to send are said on tablets and laptops only.
+- The doctor's day keeps one strong card, the patient of the moment, and it is white when there is nothing to do about the visit it shows. Visits with no arrival recorded are one line, as at the front desk.
+- A doctor's own week says how full it is without naming them, and on a phone after the visits.
+- "+3" in the week is outlined, not solid: solid blue is kept for the next thing to do.

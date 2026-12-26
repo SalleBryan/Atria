@@ -8,8 +8,8 @@
 
 They work on the development environment; add --env production for another.
 Without --write it only says what it would do. The procedure, and when to use
-each, is docs/runbooks/redrive.md. Fix the cause first: a message redriven
-into the same fault comes straight back.
+each, is under "When something goes wrong" in README.md. Fix the cause first: a
+message redriven into the same fault comes straight back.
 
 outbox and reminder go back onto the outbox queue, in the appointment's own
 message group so its notices stay in order. Each carries a deduplication id

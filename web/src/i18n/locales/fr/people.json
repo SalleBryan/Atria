@@ -6,6 +6,7 @@
   "done": "Terminé",
   "search": "Rechercher",
   "clearSearch": "Effacer la recherche",
+  "closeSearch": "Fermer la recherche",
   "tryAgain": "Réessayer",
   "brokenBody": "Vérifiez votre connexion et réessayez.",
   "nothingChanged": "{{reason}} Rien n'a été modifié.",

@@ -6,7 +6,14 @@
   "cancel": "Cancel",
   "working": "Working",
   "today": "Today",
-  "views": "Sessions of the day, or all of them",
+  "views": "Which session",
+  "when": {
+    "MORNING": "This morning",
+    "AFTERNOON": "This afternoon",
+    "EVENING": "This evening",
+    "today": "Today",
+    "sessions": "All sessions"
+  },
   "list": "Today's queue",
   "filters": "Show",
   "search": "Name, place or reference",
@@ -14,6 +21,7 @@
   "aPatient": "A patient",
   "place": "Place",
   "window": "{{from}} to {{to}}",
+  "until": "until {{at}}",
   "withDoctor": "With {{name}}",
   "sawDoctor": "Seen by {{name}}",
   "openVisit": "Open visit",
@@ -71,27 +79,32 @@
     "label": "What to do next",
     "call": "Next to call",
     "urgent": "Urgent, call now",
-    "absent": "Next expected, not here yet",
+    "absent": "Next expected",
     "held_one": "Doctor held, {{count}} min left",
     "held_other": "Doctor held, {{count}} min left",
     "heldEnding": "The hold is ending",
-    "heldFor": "Place {{place}}. Booked, and has not arrived.",
     "phone": "Phone them before calling someone else.",
-    "here": "Place {{place}}, here now. {{channel}}.",
-    "expected": "Place {{place}}, expected {{from}} to {{to}}",
     "passes": "Goes ahead of {{names}}, who is not here yet and is called next on arrival.",
     "passesMany": "Goes ahead of {{names}}, who are not here yet and are called next as they arrive.",
     "passed": "{{name}} (place {{place}}, window ends {{at}})",
     "passedPlain": "{{name}} (place {{place}})",
     "breach_one": "A consultation takes about {{count}} min, longer than their window has left.",
     "breach_other": "A consultation takes about {{count}} min, longer than their window has left.",
-    "finished": "This session",
     "finishedTitle": "Everyone has been called",
     "finishedBody": "Someone who takes a place now goes straight to the top.",
     "finishedClosed": "This session is closed.",
     "heldNext": "The next free doctor waits",
     "phoneSoon": "Phone them now, before a doctor is free.",
-    "noPhone": "No number is on record."
+    "noPhone": "No number is on record.",
+    "expected": "Expected {{from}} to {{to}}.",
+    "heldFor": "Place {{place}}, booked and not here yet.",
+    "at": "{{what}}, place {{place}}",
+    "hereNow": "Here now.",
+    "ahead": "Ahead of {{name}}, not here yet.",
+    "aheadMany_one": "Ahead of {{name}} and {{count}} more, not here yet.",
+    "aheadMany_other": "Ahead of {{name}} and {{count}} more, not here yet.",
+    "why": "Why",
+    "then": "After this, {{name}}, place {{place}}"
   },
   "mine": {
     "label": "With you now"
@@ -99,14 +112,16 @@
   "call": {
     "next": "Call next patient",
     "mine": "Call my next patient",
-    "anyway": "Call anyway"
+    "anyway": "Call anyway",
+    "short": "Call"
   },
   "doctor": {
     "label": "Doctor",
-    "choose": "Which doctor is free?",
+    "choose": "Which doctor?",
     "none": "No doctor works in this unit",
     "free": "Free",
-    "with": "With {{name}}"
+    "with": "With {{name}}",
+    "first": "Choose the doctor who is free first."
   },
   "invite": {
     "go": "Invite to come earlier",
@@ -126,7 +141,7 @@
   },
   "fee": {
     "free": "Free",
-    "amount": "Fee {{amount}}"
+    "label": "Fee"
   },
   "mark": {
     "next": "Next",
@@ -153,23 +168,17 @@
   "act": {
     "arrived": "Arrived",
     "arrivedNamed": "{{name}} has arrived",
-    "urgent": "Urgent",
-    "urgentNamed": "Mark {{name}} urgent",
-    "clear": "Not urgent",
-    "clearNamed": "{{name}} is no longer urgent",
+    "urgent": "Mark as urgent",
+    "clear": "No longer urgent",
     "finishNamed": "{{name}} is done",
-    "invited": "What {{name}} said about coming earlier",
-    "askedEarlier": "Asked to come earlier",
-    "coming": "Coming",
-    "notComing": "Not earlier",
+    "coming": "Coming earlier",
+    "notComing": "Not coming earlier",
     "absent": "Did not come",
-    "absentNamed": "{{name}} did not come",
-    "left": "Left",
-    "leftNamed": "{{name}} left before being seen",
+    "left": "Left before being seen",
+    "more": "More for {{name}}",
     "undo": {
-      "go": "Undo",
-      "arrival": "Undo the arrival of {{name}}",
-      "missed": "Undo the missed visit of {{name}}"
+      "arrival": "Undo the arrival",
+      "missed": "Undo the missed visit"
     }
   },
   "urgent": {
@@ -264,7 +273,6 @@
   },
   "publish": {
     "open": "Publish a session",
-    "short": "Publish",
     "lede": "How many places it has is worked out from the hours, the doctors and the pace earlier sessions kept.",
     "day": "Day",
     "doctors": "Doctors",
@@ -279,7 +287,6 @@
   },
   "walkIn": {
     "open": "Add a walk-in",
-    "short": "Add",
     "title": "Add to the queue",
     "lede": "They take the next number, in the same line as online bookings.",
     "find": "Name, mobile or patient number",

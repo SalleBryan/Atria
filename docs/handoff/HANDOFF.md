@@ -94,6 +94,13 @@ Gotchas (Windows, Git Bash, OneDrive):
 
 ## 8. Current state (updated 2026-12-26, pain lane, My visits, Find care, every sign-in page and the legal pages redesigned)
 
+- **Every page is being given one clear order of importance, and colours by their job (branch `feat/clearer-queue`, owner approved the rules 2026-12-26).** Done one page at a time, each shown to the owner before the next; the Queue is first. The rules, for any page you touch:
+  - One strong card a page (`.care-next`), only where it holds the next thing to do. Where it would only state a fact, write one plain line under the title. With nothing to do there is no such card.
+  - One row at the top: `components/PageTop.tsx` (name, what it covers as a menu, search, one plain button). On phones the logo stays on Home only.
+  - Parts of a list are `components/Tabs.tsx`: bold words with a line under them, never a solid pill.
+  - One button on a list card; the rest behind three dots (`components/RowActions.tsx`, headed with the person's name).
+  - Colours and text sizes are named by their job in `styles/page.css`: `--next` solid once a screen, `--soft` for other buttons, `--detail` for what is read second, `--good`, `--wait` and `--bad` for status only and always with a word, seven sizes of text. Use these rather than a new hex value or size.
+  - In the Queue a doctor with a patient in the room sees that patient first; the next call comes once they are done, as the server already requires. Calling with no doctor chosen points at the choice.
 - **The phone front page has one calm first screen (branch `feat/landing-phone-hero`, web only, approved by the owner 2026-12-26).** Below 768px the bar keeps the logo and a menu (`components/Sheet.tsx`) that holds the links; the portrait carries one card, then come the headline and the two ways in. `landing-wide` in `pages/Landing.tsx` marks words only wider screens show. Wider screens must stay as they are: compare pictures before and after touching `styles/landing.css`. The page is still English only.
 - **A refused form leaves the cursor alone once somebody has moved on (branch `fix/refused-form-cursor`, web only).** `components/useTouched.ts` puts the cursor in the first wrong field one frame later; on a slow machine that could pull it out of the field being typed in. It failed CI on main after the pop-ups merged, so a test that types straight after a refused form is not flaky for this reason any more.
 - **The front page's photo has its shape from the first frame (branch `fix/landing-photo`, web only).** The morph waits a second to begin, so it needs `backwards` in `styles/landing.css`; the owner saw a bare square until then.

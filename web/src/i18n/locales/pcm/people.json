@@ -7,6 +7,7 @@
   "done": "Finish",
   "search": "Search",
   "clearSearch": "Clear search",
+  "closeSearch": "Close di search",
   "tryAgain": "Try again",
   "brokenBody": "Check yua network and try again.",
   "nothingChanged": "{{reason}} Nothing change.",

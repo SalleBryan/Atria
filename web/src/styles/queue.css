@@ -1,7 +1,8 @@
 /*
  * The outpatient queue (staff/Queue.tsx, QueueSessions.tsx, QueueSheets.tsx).
- * The head, tabs, cards and the blue statement are desk.css's and people.css's;
- * here is what a queue adds: a place number, the session's bar, its rules.
+ * The row at the top, the tabs and the colours are page.css's, the cards and the
+ * strong card's ground desk.css's; here is what a queue adds: a place number,
+ * the call, the session's bar, its rules.
  */
 
 .qd.desk:has(> .notice) {
@@ -13,9 +14,11 @@
 .qd .desk-list {
   gap: 12px;
 }
-/* The part of the day is the page's; the groups under it are the list's. */
-.qd-views .desk-tab-on {
-  background: var(--care-navy);
+/* Nobody in this part: the words take the whole list's width. */
+.qd .desk-list > .empty-state {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
 }
 
 /* ------------------------------------------------------------- a place */
@@ -23,25 +26,33 @@
 .qd-card {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   padding-right: 16px;
+  background: var(--card);
+}
+.qd-card:has(> .row-actions-button) {
+  padding-right: 4px;
+}
+/* The buttons line up whether or not a card has more behind the dots. */
+.qd-card:not(:has(> .row-actions-button)):has(> .desk-answer) {
+  padding-right: 44px;
 }
 .qd-open {
   position: relative;
   display: grid;
   flex: 1;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: 30px minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   min-width: 0;
-  min-height: 88px;
-  padding: 12px 0 12px 16px;
+  min-height: 74px;
+  padding: 12px 0 12px 10px;
   overflow: hidden;
   border: 0;
   border-radius: 24px;
   font: inherit;
   text-align: left;
-  color: var(--ink-primary);
+  color: var(--title);
   background: none;
   cursor: pointer;
 }
@@ -50,101 +61,66 @@
   cursor: default;
 }
 .qd-place {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 18px;
+  text-align: center;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-heading);
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--blue-800);
-  background: var(--care-tint);
-}
-.desk-card-on .qd-place {
-  border-radius: 26px;
-  color: #ffffff;
-  background: var(--blue-700);
-}
-.desk-card-done .qd-place {
-  color: var(--ink-650);
-  background: var(--care-ground);
+  color: var(--on-soft);
 }
 .qd-who {
   display: grid;
   gap: 1px;
   min-width: 0;
-  font-size: 13.5px;
-  line-height: 19px;
+  font-size: var(--text-detail);
+  line-height: 20px;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .qd-who b {
-  font-size: 16px;
-  line-height: 21px;
+  font-size: var(--text-name);
+  line-height: 22px;
   overflow-wrap: anywhere;
-  color: var(--ink-primary);
+  color: var(--title);
 }
-.desk-card-done .qd-who b {
-  color: var(--ink-650);
+.desk-card-done :is(.qd-place, .qd-who b) {
+  color: var(--detail);
 }
-.qd-marks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  max-width: 190px;
-}
-.qd .qd-marks .desk-standing {
-  padding: 5px 11px;
-}
-.qd-acts {
-  display: flex;
-  flex: none;
-  gap: 8px;
-}
-.qd-quiet {
-  padding: 0 16px;
-  color: var(--ink-650);
-  background: var(--care-ground);
-}
-/* Asked to come earlier, and answering on the phone: what was asked, then the two answers. */
-.qd-card:has(> .qd-asked) {
-  flex-wrap: wrap;
-}
-.qd-card:has(> .qd-asked) > .qd-open {
-  flex: 1 1 0;
-}
-/* A strip of its own inside the card, as wide as the card's content and with the same room on every side. */
-.qd-acts.qd-asked {
-  flex: 1 1 calc(100% - 16px);
-  order: 1;
-  align-items: center;
-  margin: 0 0 16px 16px;
-  padding: 8px 8px 8px 18px;
-  border-radius: 20px;
-  background: var(--care-ground);
-}
-.qd-asked > span:not(.ripple) {
-  flex: 1;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-650);
-}
-.qd-asked .desk-answer {
-  background: #fff;
-}
-.qd-call {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin: -8px 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
+.qd-who strong {
   white-space: nowrap;
+  font-weight: 700;
+}
+.qd-is-booked {
+  color: var(--on-soft);
+}
+.qd-is-confirmed {
+  color: var(--good);
+}
+.qd-is-awaiting {
+  color: var(--wait);
+}
+.qd-is-cancelled {
+  color: var(--bad);
+}
+.qd-fee {
+  flex: none;
+  padding: 0 6px;
+  font-size: var(--text-body);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--title);
+}
+.qd-card .row-actions-button {
+  width: 36px;
+}
+.qd-card .desk-answer {
+  flex: none;
+  gap: 6px;
+  padding: 0 15px 0 12px;
+  color: var(--on-soft);
+  background: var(--soft);
 }
 .qd-doctors {
   position: relative;
@@ -157,140 +133,138 @@
   overflow: hidden;
   font: inherit;
   font-weight: 600;
-  color: var(--blue-700);
+  color: var(--on-soft);
   background: none;
   border: 0;
   border-radius: 20px;
   cursor: pointer;
 }
-@container (max-width: 640px) {
-  .qd-card:has(> .qd-asked) {
-    flex-wrap: nowrap;
-  }
-  .qd-card:has(> .qd-asked) > .qd-open {
-    flex: none;
-  }
-  .qd-acts.qd-asked {
-    flex: none;
-    flex-wrap: wrap;
-    order: 0;
-    margin: 0 18px 12px;
-    padding: 12px;
-  }
-  .qd-asked > span:not(.ripple) {
-    flex: 1 0 100%;
-    padding: 0 4px;
-  }
-  .qd-card {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 0;
-  }
+@container (max-width: 345px) {
   .qd-open {
-    grid-template-columns: 52px minmax(0, 1fr);
-    gap: 10px 14px;
-    min-height: 0;
-    padding: 16px 18px;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 10px;
   }
-  .qd-place {
-    align-self: start;
+  .qd-card .desk-answer {
+    padding: 0 14px;
   }
-  .qd-marks {
-    grid-column: 2;
-    justify-content: flex-start;
-    max-width: none;
-  }
-  .qd-marks:empty {
+  .qd-card .desk-answer svg {
     display: none;
-  }
-  /* Longer words, or a narrow fold: the buttons take a second row rather than leave the card. */
-  .qd-acts {
-    flex-wrap: wrap;
-    padding: 0 18px 16px;
-  }
-  .qd-acts .desk-answer {
-    flex: 1 1 auto;
-    height: 46px;
-    padding: 0 8px;
   }
 }
 
 /* -------------------------------------------------------- what to do next */
 
-.qd-now {
-  min-height: calc(230px + 60px * var(--tall));
+.qd .qd-now {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 22px 22px 20px;
+  border-radius: 28px;
 }
-.qd-now h2 {
-  font-size: 34px;
+.qd-now p {
+  font-size: var(--text-body);
+  line-height: 21px;
+  font-weight: 500;
+  text-wrap: pretty;
 }
-.qd-now .care-reminder {
+.qd-now .qd-now-what {
+  font-size: var(--text-detail);
   line-height: 20px;
+  font-weight: 600;
 }
-.qd-now .care-actions {
-  align-self: stretch;
+.qd .qd-now h2 {
+  max-width: none;
+  padding: 2px 0 4px;
+  font-size: var(--text-title);
+  line-height: 34px;
+  letter-spacing: -0.03em;
+}
+.qd-now p + p {
+  margin-top: 6px;
+}
+.qd-why {
+  margin: -10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  cursor: pointer;
+}
+.qd-now-acts {
+  display: flex;
   flex-wrap: wrap;
-  margin-top: 18px;
+  align-self: stretch;
+  gap: 8px;
+  margin-top: 16px;
 }
 .qd-now .care-action {
   flex: 1 1 auto;
   width: auto;
-  padding: 0 20px;
+  height: 48px;
   min-width: max-content;
+  padding: 0 20px;
+  border-radius: 24px;
+  font-size: var(--text-body);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.qd-now .care-action:active {
+  border-radius: 14px;
+}
+.qd-now .care-action:not(.care-action-main) {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: none;
 }
 .qd-now .care-action:disabled {
-  opacity: 1;
-  color: rgba(255, 255, 255, 0.86);
-  border-color: rgba(255, 255, 255, 0.36);
-  background: rgba(255, 255, 255, 0.14);
+  opacity: 0.6;
   cursor: default;
 }
-.qd-now .qd-doctor {
+/* The number to ring takes the line; the way round it sits under. */
+.qd-now .qd-phone {
   flex: 1 0 100%;
-  height: 52px;
-  padding: 0 16px 0 20px;
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
-  border-radius: 18px;
-  font-size: 15px;
-  font-weight: 700;
+}
+.qd-doctor-box {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.qd-doctor-box ~ .care-action {
+  flex: 0 1 auto;
+}
+.qd-now .qd-doctor {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px 0 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  font-size: var(--text-body);
+  font-weight: 600;
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
+  background: none;
 }
 .qd-now .qd-doctor :is(.picker-value, .picker-empty, .picker-chevron) {
   color: #ffffff;
 }
-.qd-now .qd-doctor:focus-visible {
+.qd-now :is(.qd-doctor, .care-action, .qd-why):focus-visible {
   outline-color: #ffffff;
 }
-.qd-mine {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 16px 16px 20px;
-  border-radius: 24px;
-  background: #ffffff;
-}
-.qd-mine > span {
-  display: grid;
-  min-width: 0;
-  font-size: 13.5px;
-  color: var(--ink-650);
-}
-.qd-mine b {
-  font-size: 17px;
-  line-height: 23px;
-  overflow-wrap: anywhere;
-  color: var(--ink-primary);
-}
-.qd-mine a {
-  justify-self: start;
-  margin-bottom: -10px;
-  padding: 12px 0;
+.qd-now .qd-missed {
+  flex: 1 0 100%;
+  font-size: var(--text-detail);
   font-weight: 700;
-  text-decoration: none;
-  color: var(--blue-700);
+}
+/* Who a doctor calls once the patient in the room is done with. */
+.qd-then {
+  margin: 0;
+  padding: 14px 20px;
+  border-radius: 24px;
+  font-size: var(--text-body);
+  line-height: 21px;
+  color: var(--detail);
+  background: var(--card);
 }
 
 /* -------------------------------------------------- the session's figures */
@@ -309,14 +283,14 @@
 .qd-panel h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-heading);
   line-height: 27px;
   letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
 .qd-panel p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--text-detail);
   line-height: 20px;
   color: var(--ink-650);
 }
@@ -358,7 +332,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: var(--text-detail);
   line-height: 20px;
 }
 .qd-key > div::before {
@@ -393,7 +367,7 @@
 }
 .qd-sessions h2 {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--ink-primary);
 }
@@ -417,12 +391,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 1px 10px;
-  font-size: 13.5px;
+  font-size: var(--text-detail);
   color: var(--ink-650);
 }
 .qd-session-head b {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-heading);
   letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
@@ -437,7 +411,7 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 20px;
-  font-size: 13.5px;
+  font-size: var(--text-detail);
   line-height: 19px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-650);
@@ -458,7 +432,7 @@
   border: 0;
   border-radius: 24px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--text-detail);
   line-height: 19px;
   text-align: left;
   color: var(--ink-650);
@@ -478,7 +452,7 @@
 }
 .qd-rules-open b {
   display: block;
-  font-size: 15.5px;
+  font-size: var(--text-body);
   color: var(--ink-primary);
 }
 
@@ -572,7 +546,7 @@
 }
 .qd-rule-group h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-body);
   color: var(--blue-800);
 }
 .qd-rule {
@@ -585,7 +559,7 @@
   background: var(--care-ground);
 }
 .qd-rule b {
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 20px;
 }
 .qd-rule .picker-field {
@@ -595,7 +569,7 @@
 }
 .qd-rule small {
   grid-column: 1 / 3;
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 19px;
   text-wrap: pretty;
   color: var(--ink-650);
@@ -609,13 +583,6 @@
     order: 9;
     flex: 1 0 100%;
   }
-  .qd-now {
-    min-height: 0;
-  }
-  .qd .desk-tabs:not(.qd-views) {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
 }
 @media (min-width: 1101px) and (max-width: 1199px) {
   .qd .desk-cols:has(> .desk-open) {
@@ -623,15 +590,18 @@
   }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
-  /* The statement keeps its height and the list takes the rest. */
+  /* The strong card keeps its height and the list takes the rest. */
   .qd .desk-cols:has(> .desk-open) {
     grid-template-rows: auto minmax(0, 1fr);
   }
-  .qd-now .qd-doctor {
-    flex: 1 1 260px;
-  }
   .qd-now .care-action {
     flex: 0 1 auto;
+  }
+  .qd-now .qd-phone {
+    flex: 0 1 auto;
+  }
+  .qd-doctor-box {
+    flex: 0 1 320px;
   }
 }
 
@@ -641,46 +611,20 @@
   .qd .desk-cols {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 10px;
   }
   .qd .desk-open {
     order: -1;
     overflow: visible;
   }
-  .qd-now {
-    min-height: 0;
-    padding: 20px 20px 20px;
-    border-radius: 28px;
+  .qd .qd-now {
+    padding: 18px 20px 20px;
   }
-  .qd-now h2 {
-    padding: 12px 0 6px;
-    font-size: 30px;
+  .qd .desk-list {
+    gap: 8px;
   }
-  .qd-now .care-who {
-    font-size: 15px;
-  }
-  .qd-now .care-action > span:not(.ripple) {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-  }
-  .qd .desk-tabs {
-    margin: 0 -16px;
-    padding: 0 16px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .qd .desk-tab {
-    flex: 0 0 auto;
-    padding: 0 16px;
-  }
-  .qd-views .desk-tab {
-    flex: 1 0 auto;
-  }
-  .qd .people-search {
-    flex: none;
+  .qd .desk-cards {
+    gap: 10px;
   }
   .qd-choice .desk-tab {
     flex: 1;

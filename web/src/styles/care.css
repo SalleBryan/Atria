@@ -176,7 +176,7 @@
   padding: 34px 36px 36px;
   border-radius: 40px;
   color: #ffffff;
-  background: linear-gradient(150deg, #123a8c 0%, #2c63de 58%, #4a83f0 100%);
+  background: var(--next-ground);
   box-shadow: 0 30px 60px -32px rgba(11, 36, 98, 0.6);
   overflow: hidden;
   isolation: isolate;

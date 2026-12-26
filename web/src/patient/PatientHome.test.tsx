@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -202,11 +202,33 @@ describe("PatientHome", () => {
           ],
         };
       }
+      if (path.includes("/slots")) return { slots: [] };
       return one(path);
     });
     await renderHome();
     expect(await screen.findByRole("link", { name: /Mbarga/ })).toHaveAttribute("href", expect.stringContaining("s-mbarga"));
     expect(screen.queryByText(/Tabi/)).not.toBeInTheDocument();
+  });
+
+  it("keeps working when today's openings come back as something else", async () => {
+    respond([visit({ state: "COMPLETED", startAt: "2026-11-01T09:00:00Z" })]);
+    const one = api.getMockImplementation()!;
+    let asked = 0;
+    api.mockImplementation(async (path: string) => {
+      if (path === "/clinicians") return { clinicians: [MBARGA] };
+      if (path === "/appointment-types") {
+        const type = { appointmentTypeId: "at-1", name: "First visit", serviceLine: "SPECIALIST", bookableBy: "BOTH", durationUnits: 3 };
+        return { gridUnitMinutes: 10, appointmentTypes: [{ ...type, clinicIds: ["c-akwa"] }] };
+      }
+      if (path.includes("/slots")) {
+        asked += 1;
+        return {};
+      }
+      return one(path);
+    });
+    await renderHome();
+    await waitFor(() => expect(asked).toBeGreaterThan(0));
+    expect(screen.getByRole("region", { name: "Coming up" })).toBeInTheDocument();
   });
 
   it("does not list a cancelled visit as upcoming", async () => {

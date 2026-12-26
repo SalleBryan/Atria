@@ -15,7 +15,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { apiAll } from "../api/client";
 import { describeFailure } from "../api/failure";
 import { useOnReconnect } from "../api/network";
-import { PACK } from "../auth/phone";
+import { PACK } from "../auth/regionPack";
 import { SessionContext } from "../auth/session";
 import type { AppointmentState } from "../generated/lifecycle";
 

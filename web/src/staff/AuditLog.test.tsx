@@ -232,6 +232,45 @@ describe("Audit log", () => {
     });
   });
 
+  it("reads the days up to one that is picked (FR-ADM-04)", async () => {
+    const user = userEvent.setup();
+    renderLog(MANAGER, "/console/audit?view=log&to=2026-08-14");
+    await screen.findByText(VIEWED);
+    const asks = () => new URL(asked.filter((p) => p.startsWith("/audit?")).at(-1)!, "http://x").searchParams;
+    expect([asks().get("from"), asks().get("to")]).toEqual(["2026-08-08", "2026-08-14"]);
+    await user.click(screen.getByRole("button", { name: /14 Aug/ }));
+    await user.click(await screen.findByRole("button", { name: "Today" }));
+    await waitFor(() => expect(asks().get("to")).not.toBe("2026-08-14"));
+  });
+
+  it("names whose account it was, and says which address the web host reported", async () => {
+    respond();
+    instead = {
+      "/audit?": {
+        count: 1,
+        nextCursor: null,
+        actors: [],
+        actions: [],
+        entries: [
+          {
+            ...ENTRIES[0],
+            action: "staff.suspend",
+            kind: "WRITE",
+            patientCount: 0,
+            subjectType: "STAFF",
+            subjectId: "s-9",
+            subjectName: "Ruth Abena",
+            source: { ip: "198.51.100.7", reportedIp: "196.202.10.20" },
+          },
+        ],
+      },
+    };
+    renderLog();
+    expect(await screen.findByText(/Ruth Abena/)).toBeInTheDocument();
+    expect(screen.getByText(/196\.202\.10\.20/)).toBeInTheDocument();
+    expect(screen.queryByText(/198\.51\.100\.7/)).not.toBeInTheDocument();
+  });
+
   it("filters by kind, person and action", async () => {
     const user = userEvent.setup();
     renderLog();

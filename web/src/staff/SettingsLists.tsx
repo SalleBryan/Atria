@@ -192,6 +192,7 @@ function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }
   const [services, setServices] = useState<string[]>(unit?.services ?? []);
   const [adding, setAdding] = useState("");
   const [week, setWeek] = useState<Week>(() => weekFrom(unit?.openingHours, NEW_UNIT_HOURS));
+  const [holidays, setHolidays] = useState(unit?.opensOnHolidays ?? false);
   const [building, setBuilding] = useState(unit?.location?.building ?? "");
   const [floor, setFloor] = useState(unit?.location?.floor ?? "");
   const [way, setWay] = useState(unit?.location?.directions ?? "");
@@ -253,6 +254,7 @@ function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }
       description: description.trim(),
       services,
       openingHours: daysOf(week),
+      opensOnHolidays: holidays,
       location,
     };
     try {
@@ -337,6 +339,10 @@ function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }
       </div>
       <span className="set-label">{t("unit.hours")}</span>
       <OpeningHours week={week} onChange={setWeek} />
+      <Checkbox checked={holidays} onChange={setHolidays}>
+        {t("unit.holidays")}
+      </Checkbox>
+      <p className="set-hint">{t("unit.holidaysHint")}</p>
       <span className="set-label">{t("unit.where")}</span>
       <p className="set-hint">{t("unit.whereHint")}</p>
       <span className="settings-pair">

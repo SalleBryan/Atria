@@ -19,6 +19,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { type Audience, configureFor } from "../auth/config";
 import { errorName, messageFor } from "../auth/errors";
 import { allMet, passwordRules } from "../auth/passwordRules";
+import { staffSignInName } from "../auth/phone";
 import { AuthLayout } from "../components/AuthLayout";
 import { CodeInput, isComplete } from "../components/CodeInput";
 import { Button, Field, Notice } from "../components/controls";
@@ -36,6 +37,9 @@ async function sentNewCode(email: string): Promise<boolean> {
   }
 }
 
+/** An account made without an email has nowhere to receive a code. */
+const NO_EMAIL = "That account has no email to send a code to. Ask your administrator for a new temporary password.";
+
 export function ResetPassword({ audience = "patient" }: { audience?: Audience }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,12 +54,15 @@ export function ResetPassword({ audience = "patient" }: { audience?: Audience })
 
   useEffect(() => configureFor(audience), [audience]);
 
+  // A colleague may sign in with their mobile; the code still goes to an email.
+  const name = staff ? staffSignInName(email) : email.trim();
+
   async function request(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      await resetPassword({ username: email.trim() });
+      await resetPassword({ username: name });
       setStep("confirm");
     } catch (caught) {
       // Refused for an address that was never confirmed: that comes first, and
@@ -64,7 +71,7 @@ export function ResetPassword({ audience = "patient" }: { audience?: Audience })
         navigate("/verify-email", { state: { email: email.trim(), earlier: true, resent: true } });
         return;
       }
-      setError(messageFor(caught));
+      setError(staff && errorName(caught) === "InvalidParameterException" ? NO_EMAIL : messageFor(caught));
     } finally {
       setBusy(false);
     }
@@ -78,7 +85,7 @@ export function ResetPassword({ audience = "patient" }: { audience?: Audience })
     setError(null);
     setBusy(true);
     try {
-      await confirmResetPassword({ username: email.trim(), confirmationCode: code, newPassword: password });
+      await confirmResetPassword({ username: name, confirmationCode: code, newPassword: password });
       navigate(staff ? "/staff/sign-in" : "/sign-in", {
         replace: true,
         state: { notice: "Password changed. Sign in with the new one." },
@@ -118,13 +125,17 @@ export function ResetPassword({ audience = "patient" }: { audience?: Audience })
       {step === "request" ? (
         <>
           <h1 className="title title-reset">Reset your password.</h1>
-          <p className="lede lede-large">Enter the email on your Atria account and we will send a code to set a new password.</p>
+          <p className="lede lede-large">
+            Enter the {staff ? "work email or mobile you sign in with" : "email on your Atria account"} and we will send a code to{" "}
+            {staff ? "the email on the account" : "set a new password"}.
+          </p>
           <form className="form-card" onSubmit={request} noValidate>
             {error && <Notice tone="error">{error}</Notice>}
             <Field
-              label="Email address"
+              label={staff ? "Work email or mobile" : "Email address"}
               icon={Mail}
-              type="email"
+              type={staff ? "text" : "email"}
+              autoCapitalize="none"
               autoComplete="email"
               placeholder="you@example.com"
               value={email}

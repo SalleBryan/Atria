@@ -4,8 +4,9 @@
     GET /audit/export?from=&to=&actor=&action=&kind=  the same entries as a CSV file
 
 audit.read decides who reaches it: a tenant administrator reads the tenant's
-entries, a unit manager their unit's, and nobody else any. Dates are UTC days,
-a week back by default and a month at most.
+entries, a unit manager their unit's, and nobody else any. Dates are days on
+the hospital's own clock, as the screen shows them: a week back by default and
+a month at most, ending on any day asked for.
 
 A listed entry says how many patients it touched, not who they were: the
 console shows aggregates by default (FR-ADM-05). The export names each
@@ -21,6 +22,7 @@ import csv
 import datetime as dt
 import io
 import json
+import re
 from typing import Any
 
 from atria.core import permissions, schedule
@@ -42,6 +44,7 @@ MAX_EXPORT = 10_000
 # words, as the Audit log screen shows them, with the action's code and every
 # identifier kept beside them so the file still answers an audit question.
 EXPORT_COLUMNS = (
+    "When (hospital's clock)",
     "When (UTC)",
     "Who",
     "Role",
@@ -49,13 +52,15 @@ EXPORT_COLUMNS = (
     "Action code",
     "Kind",
     "Record",
+    "Record name",
     "Record ID",
     "Unit ID",
     "Patient IDs",
     "Reason",
     "Before and after",
     "Flags",
-    "IP address",
+    "Address reported by the web host",
+    "Connecting address",
     "Device",
     "Request ID",
     "Entry ID",
@@ -68,6 +73,10 @@ ROLE_LABEL = {
     "CLINIC_MANAGER": "Unit manager",
     "TENANT_ADMIN": "Administrator",
 }
+
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+# A negative figure or a phone number is safe as it is.
+NUMBER = re.compile(r"[+-]?[\d .,]+$")
 
 KIND_LABEL = {"READ": "Read only", "WRITE": "Change"}
 
@@ -131,6 +140,8 @@ ACTION_LABEL = {
     "staff.priority_allowance": "Changed a priority allowance",
     "staff.reset_password": "Issued a temporary password",
     "staff.update_profile": "Corrected clinician details",
+    "staff.read_profile": "Opened clinician details",
+    "staff.own_mobile": "Changed their own mobile",
     "audit.export": "Exported the audit log",
 }
 
@@ -138,7 +149,7 @@ SUBJECT_LABEL = {
     "APPOINTMENT": "Visit",
     "APPOINTMENT_TYPE": "Visit type",
     "AUDIT_LOG": "Audit log",
-    "CLINIC": "Unit day list",
+    "CLINIC": "Unit",
     "CLINICIAN": "Clinician",
     "FEE_BAND": "Fee",
     "INTAKE_FORM": "Intake form",
@@ -151,9 +162,19 @@ SUBJECT_LABEL = {
 }
 
 
-def _when(instant: object) -> str:
+def _when(instant: object, zone: dt.tzinfo | None = None) -> str:
     """2026-10-07T14:09:31Z as 2026-10-07 14:09:31: a spreadsheet reads it as a time."""
+    if zone is not None and instant:
+        local = dt.datetime.fromisoformat(str(instant).replace("Z", "+00:00")).astimezone(zone)
+        return local.strftime("%Y-%m-%d %H:%M:%S")
     return str(instant or "").replace("T", " ").rstrip("Z")
+
+
+def _cell(value: object) -> object:
+    """Text a spreadsheet would run as a formula, held as text (web/src/utils/export/csv.ts)."""
+    if not isinstance(value, str) or value[:1] not in FORMULA_STARTS or NUMBER.match(value):
+        return value
+    return f"'{value}"
 
 
 def _value(value: object) -> str:
@@ -229,12 +250,44 @@ def names(repository: Repository, person_ids: set[str]) -> dict[str, str]:
     return named
 
 
+def zone_of(repository: Repository, tenant_id: str) -> dt.tzinfo:
+    """The hospital's clock, from its region pack."""
+    tenant = repository.get(keys.tenant(tenant_id)) or {}
+    pack = repository.get(keys.region_pack(str(tenant.get("regionPackCode") or "CM")))
+    return schedule.timezone_for(pack)
+
+
+def staff_names(repository: Repository, tenant_id: str, entries: list[Item]) -> dict[str, str]:
+    """Whose staff account each entry touched, by staff number (FR-PRV-06).
+
+    Read as the account stands now, like the name of whoever acted: one erased
+    since is named by its number alone.
+    """
+    staff = sorted(
+        {
+            str(e["subjectId"])
+            for e in entries
+            if e.get("subjectType") == "STAFF" and e.get("subjectId")
+        }
+    )
+    found = repository.get_many([keys.staff_membership(tenant_id, s) for s in staff])
+    people: dict[str, str] = {}
+    for staff_id in staff:
+        key = keys.staff_membership(tenant_id, staff_id)
+        person_id = str(found.get((key.pk, key.sk), {}).get("personId") or "")
+        if person_id:
+            people[staff_id] = person_id
+    named = names(repository, set(people.values()))
+    return {staff_id: named[person_id] for staff_id, person_id in people.items()}
+
+
 def selected(principal: Principal, event: dict[str, Any]) -> tuple[dict[str, Any], list[Item]]:
     """The range asked for, and the entries in it the caller may read and asked for."""
     permissions.require(principal, "audit.read")
     store = log()
-    first, last = date_range(event, today=store.now().date())
-    reachable = in_scope(principal, store.entries(principal.tenant_id, first, last))
+    zone = zone_of(store.repository, principal.tenant_id)
+    first, last = date_range(event, today=store.now().astimezone(zone).date())
+    reachable = in_scope(principal, store.local_entries(principal.tenant_id, first, last, zone))
     actor = requests.query_parameter(event, "actor") or None
     action = requests.query_parameter(event, "action") or None
     kind = (requests.query_parameter(event, "kind") or "").upper() or None
@@ -248,10 +301,11 @@ def selected(principal: Principal, event: dict[str, Any]) -> tuple[dict[str, Any
         "from": first.isoformat(),
         "to": last.isoformat(),
         "reachable": reachable,
+        "zone": zone,
     }, chosen
 
 
-def entry_view(entry: Item, named: dict[str, str]) -> dict[str, Any]:
+def entry_view(entry: Item, named: dict[str, str], staff: dict[str, str]) -> dict[str, Any]:
     actor = str(entry.get("actorPersonId") or "")
     return {
         "auditEntryId": entry.get("auditEntryId"),
@@ -263,19 +317,27 @@ def entry_view(entry: Item, named: dict[str, str]) -> dict[str, Any]:
         "kind": entry.get("kind"),
         "subjectType": entry.get("subjectType"),
         "subjectId": entry.get("subjectId"),
+        # A colleague's account is named; a patient never is (FR-ADM-05).
+        "subjectName": staff.get(str(entry.get("subjectId") or ""))
+        if entry.get("subjectType") == "STAFF"
+        else None,
         "clinicId": entry.get("clinicId"),
         "patientCount": len(entry.get("patientProfileIds") or []),
         "reason": entry.get("reason"),
         # What a role, a fee or a setting was, and what it became.
         "changes": list(entry.get("changes") or []),
         "flags": list(entry.get("flags") or []),
-        "source": {"ip": (entry.get("source") or {}).get("ip", "")},
+        "source": {
+            "ip": (entry.get("source") or {}).get("ip", ""),
+            "reportedIp": (entry.get("source") or {}).get("reportedIp"),
+        },
     }
 
 
 def listing(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     window, chosen = selected(principal, event)
     reachable = window.pop("reachable")
+    window.pop("zone")
     shown, more = paging.page(chosen, event)
     named = names(
         log().repository,
@@ -295,10 +357,11 @@ def listing(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         }.values(),
         key=lambda a: str(a["name"]),
     )
+    staff = staff_names(log().repository, principal.tenant_id, shown)
     return {
         **window,
         **more,
-        "entries": [entry_view(e, named) for e in shown],
+        "entries": [entry_view(e, named, staff) for e in shown],
         "actors": actors,
         "actions": sorted({str(e.get("action")) for e in reachable if e.get("action")}),
     }
@@ -314,36 +377,40 @@ def export(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     named = names(
         log().repository, {str(e["actorPersonId"]) for e in chosen if e.get("actorPersonId")}
     )
+    staff = staff_names(log().repository, principal.tenant_id, chosen)
+    zone = window["zone"]
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(EXPORT_COLUMNS)
     for e in chosen:
         source = e.get("source") or {}
         action = str(e.get("action") or "")
-        writer.writerow(
-            [
-                _when(e.get("occurredAt")),
-                named.get(str(e.get("actorPersonId") or ""), "Unknown account"),
-                ROLE_LABEL.get(str(e.get("actorRole") or ""), e.get("actorRole") or ""),
-                ACTION_LABEL.get(action, action),
-                action,
-                KIND_LABEL.get(str(e.get("kind") or ""), e.get("kind") or ""),
-                SUBJECT_LABEL.get(str(e.get("subjectType") or ""), e.get("subjectType") or ""),
-                e.get("subjectId"),
-                e.get("clinicId") or "",
-                " ".join(e.get("patientProfileIds") or []),
-                e.get("reason") or "",
-                "; ".join(
-                    f"{c.get('field')}: {_value(c.get('before'))} to {_value(c.get('after'))}"
-                    for c in e.get("changes") or []
-                ),
-                " ".join(e.get("flags") or []),
-                source.get("ip", ""),
-                source.get("userAgent", ""),
-                source.get("requestId", ""),
-                e.get("auditEntryId"),
-            ]
-        )
+        row = [
+            _when(e.get("occurredAt"), zone),
+            _when(e.get("occurredAt")),
+            named.get(str(e.get("actorPersonId") or ""), "Unknown account"),
+            ROLE_LABEL.get(str(e.get("actorRole") or ""), e.get("actorRole") or ""),
+            ACTION_LABEL.get(action, action),
+            action,
+            KIND_LABEL.get(str(e.get("kind") or ""), e.get("kind") or ""),
+            SUBJECT_LABEL.get(str(e.get("subjectType") or ""), e.get("subjectType") or ""),
+            staff.get(str(e.get("subjectId") or ""), "") if e.get("subjectType") == "STAFF" else "",
+            e.get("subjectId"),
+            e.get("clinicId") or "",
+            " ".join(e.get("patientProfileIds") or []),
+            e.get("reason") or "",
+            "; ".join(
+                f"{c.get('field')}: {_value(c.get('before'))} to {_value(c.get('after'))}"
+                for c in e.get("changes") or []
+            ),
+            " ".join(e.get("flags") or []),
+            source.get("reportedIp", ""),
+            source.get("ip", ""),
+            source.get("userAgent", ""),
+            source.get("requestId", ""),
+            e.get("auditEntryId"),
+        ]
+        writer.writerow([_cell(value) for value in row])
     name = f"Atria Audit log {window['from']} to {window['to']}.csv"
     csv_response = responses.response(
         200, None, headers={"Content-Disposition": f'attachment; filename="{name}"'}
@@ -364,13 +431,14 @@ def weekly_changes(principal: Principal, event: dict[str, Any]) -> dict[str, Any
     """Staff reschedules and cancellations in a week, grouped by who made them (FR-STF-13).
 
     Read-only, from the audit trail, so it cannot disagree with it. The week
-    is the Monday given (UTC days), this week by default. Each actor's changes
+    is the Monday given (the hospital's days), this week by default. Each actor's changes
     are listed with their reasons and flags, flagged ones first.
     """
     permissions.require(principal, "audit.read")
     store = log()
     raw = requests.query_parameter(event, "week")
-    today = store.now().date()
+    zone = zone_of(store.repository, principal.tenant_id)
+    today = store.now().astimezone(zone).date()
     monday = schedule.parse_date(raw, name="week") if raw else today
     monday -= dt.timedelta(days=monday.weekday())
     sunday = monday + dt.timedelta(days=6)
@@ -378,7 +446,8 @@ def weekly_changes(principal: Principal, event: dict[str, Any]) -> dict[str, Any
         [
             e
             for e in in_scope(
-                principal, store.entries(principal.tenant_id, monday, min(sunday, today))
+                principal,
+                store.local_entries(principal.tenant_id, monday, min(sunday, today), zone),
             )
             if e.get("kind") == WRITE
             and (

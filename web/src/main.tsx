@@ -32,8 +32,8 @@ import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { SessionProvider } from "./auth/session";
 import { fitToWindow } from "./layout/fit";
-import "./i18n";
-import { LanguageProvider } from "./i18n/LanguageProvider";
+import { readIn } from "./i18n";
+import { LanguageProvider, stored } from "./i18n/LanguageProvider";
 import { installMotion } from "./motion/springs";
 
 installMotion();
@@ -45,7 +45,7 @@ const root = createRoot(document.getElementById("root") as HTMLElement);
 // for looking at screens without signing in. The condition is a build-time
 // constant, so a production build drops this branch and src/dev with it.
 if (import.meta.env.DEV && window.location.pathname.startsWith("/__preview")) {
-  void Promise.all([import("./dev/mockApi"), import("./dev/Preview")]).then(([mock, preview]) => {
+  void Promise.all([import("./dev/mockApi"), import("./dev/Preview"), import("./i18n/all")]).then(([mock, preview]) => {
     mock.installMockApi();
     root.render(
       <StrictMode>
@@ -54,15 +54,18 @@ if (import.meta.env.DEV && window.location.pathname.startsWith("/__preview")) {
     );
   });
 } else {
-  root.render(
-    <StrictMode>
-      <BrowserRouter>
-        <SessionProvider>
-          <LanguageProvider>
-            <App />
-          </LanguageProvider>
-        </SessionProvider>
-      </BrowserRouter>
-    </StrictMode>,
+  // In the language this browser last read in, so nobody sees English first.
+  void readIn(stored()).then(() =>
+    root.render(
+      <StrictMode>
+        <BrowserRouter>
+          <SessionProvider>
+            <LanguageProvider>
+              <App />
+            </LanguageProvider>
+          </SessionProvider>
+        </BrowserRouter>
+      </StrictMode>,
+    ),
   );
 }

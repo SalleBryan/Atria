@@ -1,5 +1,5 @@
 /** What the entry pages and the patient app say, and what the console shares with them. */
-export default import.meta.glob("../locales/en/{account,common,home,legal,people,signIn,signUp,visitPage,visits}.json", {
+export default import.meta.glob("../locales/en/{account,common,findCare,home,legal,people,signIn,signUp,visitPage,visits}.json", {
   eager: true,
   import: "default",
 });

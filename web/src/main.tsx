@@ -15,6 +15,7 @@ import "./styles/account.css";
 import "./styles/desk.css";
 import "./styles/people.css";
 import "./styles/my-visits.css";
+import "./styles/find-care.css";
 import "./styles/settings-reports.css";
 import "./styles/messages-audit.css";
 import "./styles/week-visit.css";

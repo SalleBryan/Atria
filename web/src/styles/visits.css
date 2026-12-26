@@ -361,10 +361,6 @@
 }
 
 /* --------------------------------------------- account (152:2, as Phase 1 has it) */
-
-.find-care.account {
-  grid-template-columns: 404px minmax(0, 1fr);
-}
 .account-list {
   gap: 12px;
 }
@@ -594,9 +590,6 @@
 }
 
 @media (max-width: 767px) {
-  .find-care.account {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .hours {
     grid-template-columns: 1fr;
   }

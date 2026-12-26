@@ -1,0 +1,672 @@
+/*
+ * Find care (patient/FindCare.tsx): the list, the booking beside it
+ * (BookDoctor.tsx, JoinQueue.tsx), its pop-ups (TimeTaken.tsx,
+ * components/IntakeDialog.tsx) and the booked page (Booked.tsx). It stands in
+ * My visits' page and cards (my-visits.css, loaded before this).
+ */
+
+/* -------------------------------------------------------------- the list */
+
+.my-visits .care-list .top-search {
+  margin-top: 0;
+}
+.care-list .chip-row {
+  margin: 12px 0 0;
+}
+.care-list .chip-choice {
+  height: 44px;
+  padding: 0 16px;
+  border-color: #c3cde0;
+  border-radius: 22px;
+  font-size: 14px;
+  color: var(--ink-primary);
+}
+.care-list .chip-on {
+  border-color: transparent;
+  border-radius: 14px;
+  color: #ffffff;
+  background: var(--blue-700);
+  box-shadow: none;
+}
+.care-list > .notice {
+  margin-top: 14px;
+}
+.care-list > .care-item {
+  height: auto;
+  margin-top: 16px;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.care-face-small {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 58% 42% 48% 52% / 48% 56% 44% 52%;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.care-general {
+  background: var(--care-tint);
+  box-shadow: none;
+}
+.care-general.visit-item-on {
+  box-shadow: inset 0 0 0 2.5px var(--blue-600);
+}
+.care-general .care-face-small {
+  color: #ffffff;
+  background: var(--blue-700);
+}
+.care-general > svg,
+.care-general .visit-item-where {
+  color: var(--care-navy);
+}
+.care-free {
+  display: flex;
+  gap: 6px;
+  padding-top: 2px;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 600;
+  color: #0a5a3a;
+  animation: fade-in var(--fade) both;
+}
+.care-free svg {
+  flex: none;
+  margin-top: 2px;
+}
+.care-general .care-free {
+  color: var(--blue-800);
+}
+.care-free-none {
+  color: var(--ink-650);
+}
+/* Nobody to list: what will be here takes the room. */
+.find-care[data-step="none"] .empty-state {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ----------------------------------------------------------- the booking */
+
+.care-open > .visit-says {
+  padding: 24px 30px 26px;
+}
+.care-open > .visit-says h2 {
+  max-width: calc(100% - 150px);
+  padding: 14px 0 8px;
+  font-size: 36px;
+  line-height: 1.08;
+}
+.care-open > .visit-says .care-face,
+.care-open > .visit-says .care-ring {
+  top: 50%;
+  right: 44px;
+}
+.care-open > .visit-says .care-face {
+  width: 104px;
+  height: 104px;
+  margin-top: -52px;
+  font-size: 34px;
+}
+.care-open > .visit-says .care-ring {
+  width: 140px;
+  height: 140px;
+  margin: -70px -18px 0 0;
+}
+.care-open > .visit-says-off h2 {
+  max-width: none;
+  font-size: 34px;
+}
+.care-when {
+  justify-items: stretch;
+  gap: 12px;
+  padding-bottom: 0;
+}
+.care-when.care-queue .days {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+}
+.care-kinds {
+  padding-bottom: 4px;
+}
+.week-month {
+  margin-left: 10px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+.care-when .empty-state {
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--care-ground);
+  box-shadow: none;
+}
+.care-dock {
+  position: sticky;
+  z-index: 3;
+  bottom: -1px;
+  display: grid;
+  gap: 10px;
+  margin: 4px -26px 0;
+  padding: 14px 26px 18px;
+  border-radius: 0 0 32px 32px;
+  background: #ffffff;
+}
+/* A week with nothing free has nothing to book, and offers the next one instead. */
+.care-when:has(> .empty-state) {
+  padding-bottom: 26px;
+}
+.care-when:has(> .empty-state) > .slots,
+.care-when:has(> .empty-state) .care-dock {
+  display: none;
+}
+.care-dock-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.care-dock-text {
+  flex: 1;
+  min-width: 0;
+}
+.care-dock-text > span {
+  display: grid;
+  gap: 1px;
+  animation: fade-in var(--fade) both;
+}
+.care-dock-text b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+.care-dock-text > span > span {
+  font-size: 13.5px;
+  line-height: 18px;
+  color: var(--ink-650);
+}
+.care-dock .people-go {
+  flex: none;
+}
+
+/* A session is a part of a day, each its own card. */
+.care-sessions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.care-session,
+.care-opening {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  color: var(--ink-650);
+  background: var(--care-ground);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    background-color var(--fade-fast),
+    transform var(--move-fast);
+}
+.care-session b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--ink-primary);
+}
+.care-session > :last-child {
+  font-weight: 700;
+  color: #0a5a3a;
+}
+.care-session:active:not(:disabled),
+.care-opening:active {
+  transform: scale(0.97);
+}
+.care-session:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.care-session:disabled > :last-child {
+  color: inherit;
+}
+.care-session-on,
+.care-opening-on {
+  border-radius: 14px;
+  background: var(--blue-700);
+}
+.care-session-on > *,
+.care-opening-on > * {
+  color: #ffffff !important;
+}
+.care-no-session {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 24px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-650);
+  background: var(--care-ground);
+}
+.care-no-session svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.care-points {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.care-points li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.care-point-mark {
+  display: grid;
+  align-self: start;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--blue-800);
+  background: var(--care-tint);
+}
+.care-points b,
+.care-points span > span {
+  display: block;
+  font-size: 14.5px;
+  line-height: 21px;
+  text-wrap: pretty;
+}
+.care-points b {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.care-points span > span {
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-650);
+}
+
+/* ----------------------------------------------------------- the pop-ups */
+
+.care-taken {
+  display: grid;
+  gap: 12px;
+}
+.care-taken h3 {
+  margin: 0;
+  padding-left: 4px;
+  font-size: 15.5px;
+  color: var(--ink-primary);
+}
+.care-openings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.care-opening {
+  animation: pop-in var(--move-fast) both;
+}
+.care-opening .offer-at {
+  color: var(--ink-primary);
+}
+.care-opening-who {
+  font-weight: 600;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+.care-taken .empty-state {
+  padding: 20px;
+  background: var(--care-ground);
+  box-shadow: none;
+}
+
+.intake {
+  display: grid;
+  gap: 22px;
+  padding-top: 6px;
+}
+.intake-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.intake-label {
+  font-size: 15.5px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.intake-label span {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-650);
+}
+.intake-hint {
+  margin: -4px 0 0;
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-650);
+}
+.intake-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1.5px solid #8a94a8;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink-primary);
+  background: #ffffff;
+  transition: border-color var(--fade-fast);
+}
+textarea.intake-input {
+  min-height: 92px;
+  padding: 15px 18px;
+  line-height: 22px;
+  resize: vertical;
+}
+.intake-input:focus {
+  border-color: var(--blue-700);
+  outline: 1.5px solid var(--blue-700);
+  outline-offset: 0;
+}
+.intake-input[aria-invalid="true"] {
+  border-color: #c0322a;
+  outline-color: #c0322a;
+}
+.intake-number {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13.5px;
+  color: var(--ink-650);
+}
+.intake-number .intake-input {
+  width: 140px;
+}
+.intake-wrong {
+  margin: 0;
+  padding-left: 4px;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 600;
+  color: #a5231c;
+}
+.intake-consent {
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--care-ground);
+}
+.intake-consent-wrong {
+  box-shadow: inset 0 0 0 1.5px #c0322a;
+}
+.intake-consent .checkbox {
+  align-items: flex-start;
+  min-height: 44px;
+}
+.intake-consent .checkbox b,
+.intake-consent .checkbox b + span {
+  display: block;
+  font-size: 14.5px;
+  line-height: 21px;
+}
+.intake-consent .checkbox b + span {
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-650);
+}
+
+/* ---------------------------------------------------------------- booked */
+
+.booked .visit-none {
+  margin-top: 0;
+}
+.visit-list .booked-when {
+  margin: 0;
+  padding: 18px 0 14px;
+  font-family: var(--font-display);
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: inherit;
+  text-wrap: balance;
+}
+.booked-check .check-path {
+  stroke-width: 2.4;
+}
+.booked .visit-point > div {
+  min-width: 0;
+}
+.booked .visit-point p {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 500;
+  color: var(--ink-650);
+}
+.booked-add {
+  gap: 8px;
+}
+
+/* =============================================================== tablet */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .find-care .care-item {
+    gap: 12px;
+  }
+  .find-care .care-item > svg {
+    display: none;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  /* The button to book takes the place of the menu: the way back is above. */
+  .patient-app:has(.find-care[data-step="visit"]) .bottom-nav {
+    display: none;
+  }
+  .care-app .patient-main:has(> .find-care[data-step="visit"]) {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .care-list h1 {
+    padding-bottom: 14px;
+  }
+  .care-list .empty-state {
+    margin-top: 18px;
+  }
+  .care-openings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .booked .visit-none {
+    gap: 14px;
+    padding-top: 16px;
+  }
+  .booked .visit-none .visit-says {
+    flex: none;
+    min-height: 0;
+    padding: 24px 22px 22px;
+  }
+  .visit-list .booked-when {
+    padding: 44px 0 10px;
+    font-size: clamp(34px, 10.6vw, 46px);
+  }
+  .booked .visit-none .visit-says .care-face {
+    top: 20px;
+    right: 20px;
+    width: 68px;
+    height: 68px;
+    margin: 0;
+  }
+  .booked .visit-start {
+    align-self: stretch;
+    padding-top: 18px;
+  }
+  .booked .visit-none ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .booked .visit-point {
+    padding: 16px 18px;
+  }
+}
+
+/* ================================================= a narrow place to book */
+
+@container visit (max-width: 600px) {
+  /* Seven days do not squeeze into a narrow pane: the row slides, each day a thumb wide. */
+  .care-when .days,
+  .care-when.care-queue .days {
+    display: flex;
+    gap: 9px;
+    margin: 0 -18px;
+    padding: 2px 18px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 18px;
+  }
+  .care-when .days > * {
+    flex: 0 0 74px;
+    min-width: 74px;
+    scroll-snap-align: start;
+  }
+  .care-when .care-kinds {
+    flex-wrap: nowrap;
+    margin: 0 -18px;
+    padding: 0 18px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .care-kinds > * {
+    flex: none;
+  }
+  .care-open > .visit-says {
+    padding: 20px 22px 22px;
+  }
+  .care-open > .visit-says h2 {
+    max-width: none;
+    padding: 10px 0 6px;
+    font-size: clamp(27px, 7.8cqi, 36px);
+  }
+  .care-when {
+    padding: 18px 18px 0;
+  }
+  .care-dock {
+    margin: 4px -18px 0;
+    padding: 12px 18px 16px;
+    border-radius: 0 0 28px 28px;
+  }
+  .care-dock-text b {
+    font-size: 16px;
+    line-height: 21px;
+  }
+  .care-dock-text > span > span {
+    font-size: 13px;
+    line-height: 17px;
+  }
+  .care-dock .people-go {
+    min-width: 116px;
+  }
+  .care-when .empty-state {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .care-when .empty-text {
+    justify-items: center;
+  }
+}
+@container visit (max-width: 420px) {
+  .care-sessions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .care-session {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .care-session > :last-child {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
+
+/* A short phone: the times come into view with the days. */
+@media (max-width: 767px) and (max-height: 700px) {
+  .care-open > .visit-says {
+    padding: 14px 20px 16px;
+  }
+  .care-open > .visit-says h2 {
+    padding: 6px 0 2px;
+    font-size: 26px;
+  }
+  .care-when {
+    gap: 8px;
+    padding-top: 14px;
+  }
+  .care-dock {
+    padding: 8px 18px 12px;
+  }
+}
+
+/* A short laptop window: the day, the times and the button share one screen. */
+@media (min-width: 1200px) and (max-height: 640px) {
+  .care-open {
+    gap: 12px;
+  }
+  .care-open > .visit-says {
+    padding: 18px 28px 20px;
+  }
+  .care-open > .visit-says h2 {
+    padding: 8px 0 4px;
+    font-size: 32px;
+  }
+  .care-when {
+    padding-top: 16px;
+  }
+  .care-dock {
+    padding-top: 8px;
+    padding-bottom: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .care-list > .care-item,
+  .care-opening,
+  .care-free {
+    animation: none;
+  }
+}

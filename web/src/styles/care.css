@@ -208,18 +208,15 @@
   background: currentColor;
 }
 .care-next h2 {
-  max-width: 500px;
+  /* The date stops short of the circle beside it. */
+  max-width: min(500px, calc(100% - 240px));
   padding: 18px 0 14px;
   font-family: var(--font-display);
-  font-size: var(--when-size, 58px);
+  font-size: 50px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.04em;
   text-wrap: balance;
-}
-/* French dates are longer, and must stop short of the clinician's circle. */
-.care-next:lang(fr) {
-  --when-size: 50px;
 }
 .care-who {
   font-size: 19px;
@@ -828,6 +825,9 @@
   .care-ring {
     display: none;
   }
+  .care-next h2 {
+    max-width: 500px;
+  }
 
   .care-home .needs-time {
     gap: 10px 12px;
@@ -927,6 +927,9 @@
   .care-face,
   .care-ring {
     display: none;
+  }
+  .care-next h2 {
+    max-width: 500px;
   }
 }
 

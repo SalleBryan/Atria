@@ -2,22 +2,21 @@
  * The questions a visit asks before it (FR-BKG-15), and the patient's consent
  * to share the answers with their clinician (AD-06).
  *
- * Each field is drawn in the platform's own controls: text and long text as
- * inputs, a choice and a yes or no as segmented buttons, a number as a
- * numeric input. Only questions marked needed have to be answered; the rest
- * can be left. The consent box is required to send anything at all, and says
- * exactly who reads the answers.
+ * A question is often a whole sentence, so it stands above its answer rather
+ * than floating into a field's outline. Only questions marked needed have to
+ * be answered; the rest can be left. The consent box is required to send
+ * anything at all, and says exactly who reads the answers.
  */
 
 import { useId } from "react";
+import { useTranslation } from "react-i18next";
 
-import type { IntakeAnswers, IntakeForm } from "../patient/data";
-import { Checkbox } from "./controls";
+import type { IntakeAnswers, IntakeField, IntakeForm } from "../patient/data";
+import { Checkbox, RippleButton } from "./controls";
 
-/** The first needed question left unanswered, if any. */
-export function missingAnswer(form: IntakeForm, answers: IntakeAnswers): string | null {
-  const field = form.fields.find((f) => f.required && (answers[f.id] === undefined || answers[f.id] === ""));
-  return field ? field.label : null;
+/** The needed questions left unanswered. */
+export function missingAnswers(form: IntakeForm, answers: IntakeAnswers): IntakeField[] {
+  return form.fields.filter((f) => f.required && (answers[f.id] === undefined || answers[f.id] === ""));
 }
 
 /** Only what was answered, so an empty field is not sent as an answer. */
@@ -32,6 +31,8 @@ export function IntakeFields({
   consent,
   onConsent,
   clinician,
+  wrong,
+  consentWrong,
 }: {
   form: IntakeForm;
   answers: IntakeAnswers;
@@ -40,7 +41,11 @@ export function IntakeFields({
   onConsent: (consent: boolean) => void;
   /** Who reads the answers, by name where known. */
   clinician: string;
+  /** What to say about a question, if anything. */
+  wrong: (id: string) => string | undefined;
+  consentWrong?: string;
 }) {
+  const { t } = useTranslation("findCare");
   const id = useId();
   const set = (field: string, value: string | number | boolean | undefined) => {
     const next = { ...answers };
@@ -53,36 +58,45 @@ export function IntakeFields({
       {form.fields.map((field, i) => {
         const fieldId = `${id}-${field.id}`;
         const value = answers[field.id];
+        const say = wrong(field.id);
+        const about = [field.hint && `${fieldId}-hint`, say && `${fieldId}-wrong`].filter(Boolean).join(" ") || undefined;
+        const input = {
+          id: fieldId,
+          className: "intake-input",
+          "aria-invalid": Boolean(say),
+          "aria-describedby": about,
+        };
+        const choices = field.kind === "choice" || field.kind === "yesNo";
         return (
           <div key={field.id} className="intake-field" style={{ ["--i" as string]: i }}>
-            <label className="intake-label" htmlFor={fieldId}>
-              {field.label}
-              {field.required ? <span className="intake-needed"> needed</span> : <span className="intake-optional"> optional</span>}
+            <label className="intake-label" htmlFor={choices ? undefined : fieldId} id={`${fieldId}-label`}>
+              {field.label} <span>{t(field.required ? "intake.needed" : "intake.optional")}</span>
             </label>
-            {field.hint && <p className="intake-hint">{field.hint}</p>}
+            {field.hint && (
+              <p className="intake-hint" id={`${fieldId}-hint`}>
+                {field.hint}
+              </p>
+            )}
             {field.kind === "longText" && (
               <textarea
-                id={fieldId}
-                className="dialog-text intake-text"
+                {...input}
                 maxLength={field.max ?? 1000}
                 value={typeof value === "string" ? value : ""}
                 onChange={(e) => set(field.id, e.target.value)}
               />
             )}
             {field.kind === "text" && (
-              <div className="input intake-input">
-                <input
-                  id={fieldId}
-                  maxLength={field.max ?? 160}
-                  value={typeof value === "string" ? value : ""}
-                  onChange={(e) => set(field.id, e.target.value)}
-                />
-              </div>
+              <input
+                {...input}
+                maxLength={field.max ?? 160}
+                value={typeof value === "string" ? value : ""}
+                onChange={(e) => set(field.id, e.target.value)}
+              />
             )}
             {field.kind === "number" && (
-              <div className="input intake-input intake-number">
+              <span className="intake-number">
                 <input
-                  id={fieldId}
+                  {...input}
                   inputMode="numeric"
                   value={typeof value === "number" ? String(value) : ""}
                   onChange={(e) => {
@@ -90,43 +104,55 @@ export function IntakeFields({
                     set(field.id, digits ? Number(digits) : undefined);
                   }}
                 />
-                {field.min !== undefined && field.max !== undefined && (
-                  <span className="intake-range">
-                    {field.min} to {field.max}
-                  </span>
-                )}
-              </div>
+                {field.min !== undefined && field.max !== undefined && <span>{t("intake.range", { min: field.min, max: field.max })}</span>}
+              </span>
             )}
-            {(field.kind === "choice" || field.kind === "yesNo") && (
-              <div className="segmented intake-choices" role="radiogroup" aria-labelledby={fieldId} id={fieldId}>
+            {choices && (
+              <div
+                className="visit-reasons"
+                role="radiogroup"
+                aria-labelledby={`${fieldId}-label`}
+                aria-describedby={about}
+                aria-invalid={Boolean(say)}
+                tabIndex={say ? -1 : undefined}
+              >
                 {(field.kind === "yesNo"
                   ? [
-                      { id: "yes", label: "Yes", value: true },
-                      { id: "no", label: "No", value: false },
+                      { id: "yes", label: t("intake.yes"), value: true },
+                      { id: "no", label: t("intake.no"), value: false },
                     ]
                   : (field.options ?? []).map((o) => ({ ...o, value: o.id }))
                 ).map((option) => (
-                  <button
+                  <RippleButton
                     key={option.id}
-                    type="button"
                     role="radio"
                     aria-checked={value === option.value}
-                    className={`segment${value === option.value ? " segment-on" : ""}`}
+                    className={value === option.value ? "visit-reason-on" : undefined}
                     onClick={() => set(field.id, value === option.value ? undefined : option.value)}
                   >
                     {option.label}
-                  </button>
+                  </RippleButton>
                 ))}
               </div>
+            )}
+            {say && (
+              <p className="intake-wrong" id={`${fieldId}-wrong`} role="alert">
+                {say}
+              </p>
             )}
           </div>
         );
       })}
-      <div className="intake-consent">
+      <div className={`intake-consent${consentWrong ? " intake-consent-wrong" : ""}`}>
         <Checkbox checked={consent} onChange={onConsent}>
-          Share these answers with {clinician} only. The front desk and the hospital's administrators cannot read them, and they are deleted
-          90 days after the visit.
+          <b>{t("intake.share", { doctor: clinician })}</b>
+          <span>{t("intake.shareBody")}</span>
         </Checkbox>
+        {consentWrong && (
+          <p className="intake-wrong" role="alert">
+            {consentWrong}
+          </p>
+        )}
       </div>
     </div>
   );

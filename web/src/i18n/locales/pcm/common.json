@@ -15,7 +15,10 @@
   },
   "filters": {
     "close": "Close filter dem",
-    "clear": "Clear all"
+    "clear": "Clear all",
+    "all": "All",
+    "more": "{{count}} more",
+    "open": "Filter dem"
   },
   "dismiss": "Close am",
   "calendar": {
@@ -97,5 +100,14 @@
     "title": "Dis page no load",
     "body": "Try again. If e still dey happen, wait small minutes.",
     "offline": "Network no dey. Try again when e come back."
+  },
+  "tryAgain": "Try again",
+  "failure": {
+    "dropped": "Connection cut before we hear back, so we no sabi if e go through.",
+    "offlineWrite": "Yu no get connection, so we no send anything.",
+    "offlineRead": "We no fit reach Atria. Check yu connection.",
+    "timeout": "Atria no answer for time, so we no sabi if e go through.",
+    "server": "Atria get small problem now. Wait small and try again.",
+    "other": "E no go through."
   }
 }

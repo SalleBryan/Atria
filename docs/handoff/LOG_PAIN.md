@@ -438,3 +438,7 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - On a phone the first patient in the list used to start 633 px down; now it is at 335, and five patients fit on the first screen.
 - Urgent, Did not come, Undo, Left and the answer to an invitation are behind three dots. The booking reference is on the visit page only; the search still finds it. The fee shows once the patient is here.
 - The light end of the blue card is darker everywhere, so white reads on it (4.8 to 1, was 3.6).
+
+## 2026-12-26 (Payments, to the same rules)
+- The blue card with the count is now one line under the title. Each payment is a card with one button; the oldest one's is the page's only solid button. "No money taken" and the visit are behind three dots.
+- The words of a menu under three dots go on to a second line instead of being cut.

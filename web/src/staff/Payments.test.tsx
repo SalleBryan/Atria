@@ -87,12 +87,11 @@ test("each payment says who, how much and why it is here", async () => {
   expect(one.getByText("5,000 XAF")).toBeInTheDocument();
   expect(one.getByText("No answer")).toBeInTheDocument();
   expect(one.getByText("From 6.. ... 412")).toBeInTheDocument();
-  expect(one.getByRole("link")).toHaveAttribute("href", "/console/visits/a-1");
   const two = within(await card("Brice Tagne"));
   expect(two.getByText("Paid twice")).toBeInTheDocument();
   // Its answer is known: there is nothing to ask the service again.
   expect(two.queryByRole("button", { name: "Check again" })).not.toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "2 payments to look into" })).toBeInTheDocument();
+  expect(screen.getByText("2 payments to look into")).toBeInTheDocument();
 });
 
 test("asking again takes a paid one off the list", async () => {
@@ -128,7 +127,10 @@ test("closing one takes a few words, which are sent", async () => {
     return { paymentId: "pay-1", status: "PENDING", paid: false, listed: false };
   });
   open();
-  await userEvent.click(within(await card("Amina Ngo")).getByRole("button", { name: "No money taken" }));
+  await userEvent.click(within(await card("Amina Ngo")).getByRole("button", { name: "More for Amina Ngo" }));
+  const more = within(await screen.findByRole("menu", { name: "More for Amina Ngo" }));
+  expect(more.getByRole("menuitem", { name: /^Open the visit/ })).toBeInTheDocument();
+  await userEvent.click(more.getByRole("menuitem", { name: "No money taken" }));
   const sheet = within(await screen.findByRole("dialog"));
   expect(sheet.getByText("Amina Ngo can then pay the 5,000 XAF again. The visit stays unpaid.")).toBeInTheDocument();
   await userEvent.click(sheet.getByRole("button", { name: "Close it" }));

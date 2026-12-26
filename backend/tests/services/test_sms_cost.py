@@ -273,7 +273,8 @@ class TestPushFirst:
         monkeypatch.setattr(Booking, "ticket_opened", lambda _s, _t, a: opened.append(a))
         from atria.core.principal import Principal
 
-        event = {"pathParameters": {"id": "a-1"}}
+        asked = {"pathParameters": {"id": "a-1"}}
+        event = {**asked, "queryStringParameters": {"opened": "1"}}
         repository.update_existing(
             TICKET, set_values={"ticketAwaitedAt": "2026-03-01T09:00:00Z"}, what="appointment"
         )
@@ -291,9 +292,14 @@ class TestPushFirst:
         patient = Principal(
             person_id=jobs.PERSON, tenant_id=TENANT, roles=("PATIENT",), patient_profile_id=PATIENT
         )
-        for caller, expected in ((desk, []), (patient, ["a-1"])):
+        # A page left open asks again by itself; nobody may be looking at it.
+        for caller, request, expected in (
+            (desk, event, []),
+            (patient, asked, []),
+            (patient, event, ["a-1"]),
+        ):
             with pytest.raises(Stop):
-                queue_service.ticket_outlook(caller, event)
+                queue_service.ticket_outlook(caller, request)
             assert opened == expected
 
 

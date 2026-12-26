@@ -25,7 +25,7 @@ import { Notice } from "./controls";
 import { Clock, Close } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { MOVE_REASONS, type Side, type VisitReason } from "./visitReasons";
-import { refusalText } from "./refusals";
+import { failureText, lost, readBack } from "./refusals";
 import { type Slot, WeekSlots } from "./WeekSlots";
 
 /**
@@ -36,12 +36,6 @@ import { type Slot, WeekSlots } from "./WeekSlots";
 export function toldText(t: TFunction<"visitPage">, visit: Appointment, by: Side, name: string): string {
   const how = visit.patientHasEmail !== false ? "email" : by === "PATIENT" ? "none" : visit.patientPhone ? "text" : "nobody";
   return t(`told.${how}`, { name });
-}
-
-function sentence(text: string): string {
-  const trimmed = text.trim();
-  const capitalised = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-  return /[.!?]$/.test(capitalised) ? capitalised : `${capitalised}.`;
 }
 
 export function MoveVisit({
@@ -104,9 +98,16 @@ export function MoveVisit({
       });
       onMoved(moved);
     } catch (caught) {
-      const why =
-        refusalText(t, caught, byStaff ? "staff" : "patient") ?? sentence(caught instanceof Error ? caught.message : t("move.failed"));
-      setFailure(t("move.unchanged", { why }));
+      const unsure = lost(caught);
+      if (unsure) {
+        const now = await readBack(appointment.appointmentId);
+        if (now && Date.parse(now.startAt) === Date.parse(slot.startAt)) {
+          onMoved(now);
+          return;
+        }
+      }
+      const why = failureText(t, caught, t("move.failed"), byStaff ? "staff" : "patient");
+      setFailure(unsure ? why : t("move.unchanged", { why }));
       setBusy(false);
       // The time may have been taken; read the week again.
       setFresh((n) => n + 1);

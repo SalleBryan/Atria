@@ -8,7 +8,11 @@ import { type Appointment, PatientDataProvider } from "./data";
 import { TicketDetail, ticketDay } from "./QueueVisit";
 
 const api = vi.hoisted(() => vi.fn());
-vi.mock("../api/client", () => ({ api, apiAll: (path: string) => api(path) }));
+vi.mock("../api/client", async (original) => ({
+  ...(await original<typeof import("../api/client")>()),
+  api,
+  apiAll: (path: string) => api(path),
+}));
 
 const ME = { personId: "p-1", givenName: "Amina", familyName: "Ngo", patientProfileId: "pp-1" } as Me;
 
@@ -39,7 +43,7 @@ function respond(outlook: unknown | "fail") {
     if (path === "/sessions/s-1") {
       return { sessionId: "s-1", issuedTickets: 9, partOfDay: "MORNING", status: "OPEN", startTime: "08:00", endTime: "12:00" };
     }
-    if (path === "/appointments/a-9/ticket") {
+    if (path.startsWith("/appointments/a-9/ticket")) {
       if (outlook === "fail") throw new Error("offline");
       return outlook;
     }
@@ -208,5 +212,39 @@ describe("TicketDetail, an early-call invitation", () => {
     renderTicket();
     expect(await screen.findByText("3 patients")).toBeInTheDocument();
     expect(screen.queryByText(/A doctor is free sooner/)).not.toBeInTheDocument();
+  });
+});
+
+describe("TicketDetail, what changed since the list was read", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const live = { ahead: 0, expectedStartAt: "2026-11-13T09:45:00Z", next: false, sessionStatus: "OPEN", issuedTickets: 9 };
+  const reads = (start: string) => api.mock.calls.filter(([path]) => String(path).startsWith(start));
+
+  it("shows the window the server gives now, and reads the list again once", async () => {
+    respond({
+      ...live,
+      state: "CONFIRMED",
+      position: 4,
+      arrivalWindowStart: "2026-11-13T09:10:00Z",
+      arrivalWindowEnd: "2026-11-13T09:40:00Z",
+    });
+    renderTicket();
+    expect((await screen.findAllByText(/10:10/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/08:50/)).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(reads("/patients/me/appointments").length).toBe(2));
+  });
+
+  it("sends nobody to the desk of a session that has closed", async () => {
+    respond({ ...live, state: "CONFIRMED", position: 4, sessionStatus: "CLOSED" });
+    renderTicket();
+    expect(await screen.findByText(/This session has closed, so please do not come/)).toBeInTheDocument();
+  });
+
+  it("says a person opened it on the first read only", async () => {
+    respond(live);
+    renderTicket();
+    await vi.waitFor(() => expect(reads("/appointments/a-9/ticket").length).toBeGreaterThan(0));
+    expect(reads("/appointments/a-9/ticket")[0]?.[0]).toBe("/appointments/a-9/ticket?opened=1");
+    expect(reads("/appointments/a-9/ticket").filter(([path]) => String(path).includes("opened")).length).toBe(1);
   });
 });

@@ -9,11 +9,13 @@
  * (FR-ACC-04), and an administrator or unit manager the Audit log (FR-ADM-04).
  */
 
-import { type ComponentType, type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { type Me } from "../api/client";
+import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
+import { ToSignIn } from "../auth/ToSignIn";
 import { StaffAuthenticatorSetup } from "../pages/StaffAuthenticator";
 import {
   Calendar,
@@ -33,6 +35,7 @@ import { runsQueue } from "./Queue";
 import { ConnectionBanner } from "../components/ConnectionBanner";
 import { MenuBase } from "../components/MenuBase";
 import { MoreMenu } from "./MoreMenu";
+import { Unreachable } from "../components/Unreachable";
 import { Waiting } from "../components/Waiting";
 import { initials } from "../patient/data";
 import { roleOf, StaffDataProvider, useStaffData } from "./data";
@@ -49,7 +52,8 @@ interface Destination {
 export function StaffShell() {
   const { state } = useSession();
   if (state.status === "loading") return <Waiting />;
-  if (state.status !== "signed-in") return <Navigate to="/staff/sign-in" replace />;
+  if (state.status === "unreachable") return <Unreachable audience={state.audience} />;
+  if (state.status !== "signed-in") return <ToSignIn audience="staff" />;
   if (state.audience !== "staff") return <Navigate to="/home" replace />;
   // FR-ACC-11: nothing in the console opens until the administrator has one.
   if (state.me.secondFactorRequired) return <StaffAuthenticatorSetup me={state.me} />;
@@ -63,6 +67,7 @@ export function StaffShell() {
 function Shell({ me }: { me: Me }) {
   const { pathname, search } = useLocation();
   useScrollTopOnNavigate(pathname);
+  useEffect(() => returnTo.clear(), []);
   const { state } = useStaffData();
   const role = roleOf(me);
 

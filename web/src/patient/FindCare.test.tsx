@@ -119,9 +119,9 @@ function Landed() {
   return <p data-testid="landed">{location.pathname}</p>;
 }
 
-function renderFindCare() {
+function renderFindCare(at = "/find-care") {
   return render(
-    <MemoryRouter initialEntries={["/find-care"]}>
+    <MemoryRouter initialEntries={[at]}>
       <PatientDataProvider>
         <Routes>
           <Route path="/find-care" element={<FindCare />} />
@@ -272,6 +272,12 @@ describe("FindCare", () => {
     respond(() => ({}));
     renderFindCare();
     expect(await screen.findByText(/Nothing is charged now\. You can pay at the hospital\. If it takes mobile money/)).toBeInTheDocument();
+  });
+
+  it("says so when a link names a clinician who takes no bookings, instead of opening another", async () => {
+    respond(vi.fn());
+    renderFindCare("/find-care?clinician=s-gone");
+    expect(await screen.findByText(/The clinician in that link does not take bookings here any more/)).toBeInTheDocument();
   });
 
   it("narrows by specialty", async () => {

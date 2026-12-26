@@ -117,6 +117,13 @@ class TestSignUp:
         assert legal["terms"]["version"] == terms.TERMS_VERSION
         assert legal["privacy"]["version"] == terms.TERMS_VERSION
 
+    @pytest.mark.parametrize(
+        ("locale", "kept"), [("fr", "fr"), ("pcm", "pcm"), ("en-GB", "en"), ("de", None)]
+    )
+    def test_the_language_they_signed_up_in_is_kept(self, wired, locale, kept):
+        trigger.handler(event(locale=locale), None)
+        assert People(wired).patient_for(SUBJECT).get("preferredLanguage") == kept
+
     def test_an_impossible_date_of_birth_is_left_out(self, wired):
         trigger.handler(event(birthdate="2999-01-01"), None)
         person = People(wired).by_cognito_sub(SUBJECT)

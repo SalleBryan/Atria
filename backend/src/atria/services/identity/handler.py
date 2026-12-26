@@ -325,12 +325,23 @@ def push_route(principal: Principal, method: str, event: dict[str, Any]) -> dict
             principal.person_id, requests.json_body(event), at=dt.datetime.now(tz=dt.UTC)
         )
     if method == "DELETE":
-        endpoint = str(requests.json_body(event).get("endpoint") or "")
-        if endpoint:
+        body = requests.json_body(event)
+        endpoint = str(body.get("endpoint") or "")
+        if body.get("all") is True:
+            # Signing out of every device ends their notices on every device.
+            push.subscriptions().remove_all(principal.person_id)
+        elif endpoint:
             push.subscriptions().remove(principal.person_id, endpoint)
         return {"subscribed": False}
     key = push.vapid()
-    return {"publicKey": key.public_key if key else None}
+    return {
+        "publicKey": key.public_key if key else None,
+        # Which browsers are this person's, so one that belongs to whoever
+        # signed in before them is not shown as theirs.
+        "subscriptions": [
+            str(item["subscriptionId"]) for item in push.subscriptions().of(principal.person_id)
+        ],
+    }
 
 
 @api

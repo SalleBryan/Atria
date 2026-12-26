@@ -3,6 +3,7 @@ import { msToNextEnd, placeToday, queueOffer, type QueueSession } from "./queueT
 
 const session = (sessionDate: string, startTime: string, endTime: string, remaining = 5): QueueSession => ({
   sessionId: `${sessionDate}-${startTime}`,
+  clinicId: "c-opd",
   sessionDate,
   startTime,
   endTime,

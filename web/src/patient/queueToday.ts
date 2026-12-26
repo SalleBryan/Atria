@@ -10,7 +10,7 @@ import { type Appointment, clock } from "./data";
 import type { Session } from "./queueSessions";
 
 /** What Home reads of a session. */
-export type QueueSession = Pick<Session, "sessionId" | "sessionDate" | "startTime" | "endTime" | "remaining" | "partOfDay">;
+export type QueueSession = Pick<Session, "sessionId" | "clinicId" | "sessionDate" | "startTime" | "endTime" | "remaining" | "partOfDay">;
 
 export type QueueOffer =
   /** A place can be taken today. `started` when the session is already running. */

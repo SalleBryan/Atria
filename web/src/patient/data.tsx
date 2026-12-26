@@ -10,7 +10,7 @@
  * browser's, so a patient abroad still sees the time the clinic expects them.
  */
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { apiAll } from "../api/client";
 import { describeFailure } from "../api/failure";
@@ -201,6 +201,10 @@ export interface Loaded {
   gridUnitMinutes: number;
   /** How long before a visit its reminder goes: the hospital's own setting (FR-REM-01). */
   reminderLeadHours: number;
+  /** When the visits were read. */
+  readAt?: number;
+  /** The doctors, units or visit types could not all be read; what is missing is empty here, not absent. */
+  incomplete?: boolean;
 }
 
 type State = { status: "loading" } | { status: "ready"; data: Loaded } | { status: "failed"; message: string };
@@ -212,17 +216,34 @@ interface PatientData {
 
 const Context = createContext<PatientData | null>(null);
 
-async function load(): Promise<Loaded> {
+/**
+ * The visits come first: a doctors' list that will not load must not hide
+ * them. What could not be read keeps its last copy, and is asked for again.
+ */
+async function load(last?: Loaded): Promise<Loaded> {
+  let incomplete = false;
+  const or = <T,>(read: Promise<T>, otherwise: T): Promise<T> =>
+    read.catch(() => {
+      incomplete = true;
+      return otherwise;
+    });
   const [visits, directory, clinics, types] = await Promise.all([
     apiAll<{ appointments: Appointment[]; nextCursor?: string | null }>("/patients/me/appointments?when=all", "appointments"),
-    apiAll<{ clinicians: Clinician[]; nextCursor?: string | null }>("/clinicians", "clinicians"),
-    apiAll<{ clinics: Clinic[]; nextCursor?: string | null }>("/clinics", "clinics"),
-    apiAll<{ appointmentTypes: AppointmentType[]; gridUnitMinutes: number; reminderLeadHours?: number; nextCursor?: string | null }>(
-      "/appointment-types",
-      "appointmentTypes",
+    or(apiAll<{ clinicians: Clinician[]; nextCursor?: string | null }>("/clinicians", "clinicians"), {
+      clinicians: last?.clinicians ?? [],
+    }),
+    or(apiAll<{ clinics: Clinic[]; nextCursor?: string | null }>("/clinics", "clinics"), { clinics: last?.clinics ?? [] }),
+    or(
+      apiAll<{ appointmentTypes: AppointmentType[]; gridUnitMinutes: number; reminderLeadHours?: number; nextCursor?: string | null }>(
+        "/appointment-types",
+        "appointmentTypes",
+      ),
+      { appointmentTypes: last?.types ?? [], gridUnitMinutes: last?.gridUnitMinutes ?? 0, reminderLeadHours: last?.reminderLeadHours },
     ),
   ]);
   return {
+    readAt: Date.now(),
+    incomplete,
     appointments: visits.appointments,
     clinicians: directory.clinicians,
     bookable: directory.clinicians.filter((c) => specialistTypes(types.appointmentTypes, c.clinicId).length > 0),
@@ -233,12 +254,20 @@ async function load(): Promise<Loaded> {
   };
 }
 
+/** How old the visits may be when a tab is looked at again before they are read again. */
+const STALE_MS = 5 * 60_000;
+/** How soon what could not be read is asked for again. */
+const INCOMPLETE_MS = 15_000;
+
 export function PatientDataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const last = useRef<Loaded | undefined>(undefined);
 
   const reload = useCallback(async () => {
     try {
-      setState({ status: "ready", data: await load() });
+      const data = await load(last.current);
+      last.current = data;
+      setState({ status: "ready", data });
     } catch (error) {
       // What is already on screen stays: an old schedule, which the
       // connection banner says may be out of date, beats an error page.
@@ -256,6 +285,23 @@ export function PatientDataProvider({ children }: { children: ReactNode }) {
 
   // Whatever was shown is read again when the connection returns.
   useOnReconnect(() => void reload());
+
+  // A tab left open overnight showed yesterday's visits: one the hospital had
+  // moved or called off still read as before.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === "visible" && Date.now() - (last.current?.readAt ?? 0) > STALE_MS) void reload();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [reload]);
+
+  const shown = state.status === "ready" ? state.data : undefined;
+  useEffect(() => {
+    if (!shown?.incomplete) return;
+    const timer = window.setTimeout(() => void reload(), INCOMPLETE_MS);
+    return () => window.clearTimeout(timer);
+  }, [shown, reload]);
 
   const value = useMemo(() => ({ state, reload }), [state, reload]);
   return <Context.Provider value={value}>{children}</Context.Provider>;

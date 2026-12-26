@@ -26,12 +26,13 @@ from test_appointment_cancel import (
 from atria.data import keys
 from atria.data.deletions import Deletions
 from atria.data.people import People
-from atria.data.push import Subscriptions
+from atria.data.push import Subscriptions, subscription_id
 from atria.data.register import Register, entries
 from atria.services.booking import appointments as booking_service
 from atria.services.identity import deletion, purge
 from atria.services.identity import handler as identity
 from atria.services.identity import staff as staff_service
+from atria.services.notify import push
 
 pytestmark = pytest.mark.usefixtures("table")
 
@@ -104,12 +105,13 @@ def world(wired, monkeypatch):
     return repository, clinician, pool
 
 
-def call(handler, method, resource, context, path=None):
+def call(handler, method, resource, context, path=None, body=None):
     return handler(
         {
             "httpMethod": method,
             "resource": resource,
             "pathParameters": path,
+            "body": json.dumps(body) if body is not None else None,
             "requestContext": {"authorizer": context},
         },
         None,
@@ -198,6 +200,34 @@ class TestAnAdministratorDeletesStaff:
         mine = {**ADMIN, "staffId": world[1]}
         result = call(staff_service.handler, "DELETE", "/admin/staff/{id}", mine, {"id": world[1]})
         assert result["statusCode"] in (400, 403)
+
+
+class TestNoticesOnABrowser:
+    """A browser belongs to whoever is signed in, not to who allowed notices on it."""
+
+    def push(self, method, body=None):
+        return body_of(call(identity.handler, method, "/me/push", patient_context(), body=body))
+
+    @pytest.fixture
+    def two_browsers(self, world, monkeypatch):
+        repository, _clinician, _pool = world
+        store = Subscriptions(repository)
+        monkeypatch.setattr(push, "_subscriptions", store)
+        for n in (1, 2):
+            store.add("p-patient", f"https://push.test/{n}", "k", "a", label=None, at=NOW)
+        store.add("p-other", "https://push.test/3", "k", "a", label=None, at=NOW)
+        return store
+
+    def test_a_person_is_told_which_browsers_are_theirs(self, two_browsers):
+        mine = {subscription_id(f"https://push.test/{n}") for n in (1, 2)}
+        assert set(self.push("GET")["subscriptions"]) == mine
+
+    def test_one_device_or_every_device_is_forgotten(self, two_browsers):
+        self.push("DELETE", {"endpoint": "https://push.test/1"})
+        assert len(two_browsers.of("p-patient")) == 1
+        self.push("DELETE", {"all": True})
+        assert two_browsers.of("p-patient") == []
+        assert len(two_browsers.of("p-other")) == 1
 
 
 class TestThePurge:

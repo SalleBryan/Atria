@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
 import { useConnection } from "../api/network";
@@ -15,15 +16,16 @@ import { Snackbar } from "../staff/Snackbar";
 import { Notice } from "./controls";
 
 export function ConnectionBanner() {
+  const { t } = useTranslation("common");
   const connection = useConnection();
   const [checking, setChecking] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const was = useRef(connection);
 
   useEffect(() => {
-    if (was.current !== "online" && connection === "online") setSaid("Back online. This screen is refreshing.");
+    if (was.current !== "online" && connection === "online") setSaid(t("connection.back"));
     was.current = connection;
-  }, [connection]);
+  }, [connection, t]);
 
   // The browser's offline flag can be wrong either way, so the person can ask
   // for a real check: any answer from Atria, even a refusal, ends the banner.
@@ -39,9 +41,8 @@ export function ConnectionBanner() {
         {connection !== "online" && (
           <Notice tone="error" role="status" className="connection-banner">
             <span className="connection-words">
-              <strong>{connection === "offline" ? "You are offline." : "Atria cannot be reached right now."}</strong> What you see may be
-              out of date.{" "}
-              {connection === "offline" ? "Nothing you do is sent until the connection is back." : "We keep trying and will refresh it."}
+              <strong>{t(connection === "offline" ? "connection.offline" : "connection.unreachable")}</strong> {t("connection.stale")}{" "}
+              {t(connection === "offline" ? "connection.notSent" : "connection.trying")}
             </span>
             <button
               type="button"
@@ -50,7 +51,7 @@ export function ConnectionBanner() {
               disabled={checking}
               aria-busy={checking || undefined}
             >
-              {checking ? "Checking" : "Try now"}
+              {t(checking ? "connection.checking" : "connection.now")}
             </button>
           </Notice>
         )}

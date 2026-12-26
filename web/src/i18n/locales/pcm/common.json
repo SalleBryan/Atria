@@ -55,5 +55,42 @@
     "searchHint": "Country or code",
     "list": "Countries",
     "none": "No country match. Check how you write am, or try the code."
+  },
+  "unreachable": {
+    "title": "We no fit reach Atria",
+    "body": "You still dey signed in. We di try again, and your page go open as soon as Atria answer.",
+    "offline": "Network no dey. You still dey signed in, and your page go open when network come back.",
+    "again": "Try again",
+    "trying": "We di try",
+    "signOut": "Sign out"
+  },
+  "menu": {
+    "patient": "Patient",
+    "home": "Home",
+    "findCare": "Find care",
+    "visits": "My visits",
+    "account": "Account",
+    "upcoming": "{{count}} di come"
+  },
+  "legal": {
+    "terms": "Terms",
+    "privacy": "Privacy notice"
+  },
+  "signOut": {
+    "title": "Sign out",
+    "here": "Dis device",
+    "hereHint": "Your other devices go still dey signed in",
+    "all": "All devices",
+    "allHint": "Di others go lose access inside one hour"
+  },
+  "connection": {
+    "offline": "You dey offline.",
+    "unreachable": "We no fit reach Atria now.",
+    "stale": "Weti you see fit don old.",
+    "notSent": "Nothing wey you do go send until connection come back.",
+    "trying": "We di try again and we go refresh am.",
+    "checking": "We di check",
+    "now": "Try now",
+    "back": "Connection don come back. Dis screen di refresh."
   }
 }

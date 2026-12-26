@@ -54,5 +54,42 @@
     "searchHint": "Country or code",
     "list": "Countries",
     "none": "No country matches. Check the spelling, or try the code."
+  },
+  "unreachable": {
+    "title": "We cannot reach Atria",
+    "body": "You are still signed in. We keep trying, and your page opens as soon as Atria answers.",
+    "offline": "You are offline. You are still signed in, and your page opens when the connection is back.",
+    "again": "Try again",
+    "trying": "Trying",
+    "signOut": "Sign out"
+  },
+  "menu": {
+    "patient": "Patient",
+    "home": "Home",
+    "findCare": "Find care",
+    "visits": "My visits",
+    "account": "Account",
+    "upcoming": "{{count}} upcoming"
+  },
+  "legal": {
+    "terms": "Terms",
+    "privacy": "Privacy notice"
+  },
+  "signOut": {
+    "title": "Sign out",
+    "here": "This device",
+    "hereHint": "Your other devices stay signed in",
+    "all": "All devices",
+    "allHint": "Others lose access within the hour"
+  },
+  "connection": {
+    "offline": "You are offline.",
+    "unreachable": "Atria cannot be reached right now.",
+    "stale": "What you see may be out of date.",
+    "notSent": "Nothing you do is sent until the connection is back.",
+    "trying": "We keep trying and will refresh it.",
+    "checking": "Checking",
+    "now": "Try now",
+    "back": "Back online. This screen is refreshing."
   }
 }

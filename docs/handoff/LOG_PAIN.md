@@ -442,3 +442,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 ## 2026-12-26 (Payments, to the same rules)
 - The blue card with the count is now one line under the title. Each payment is a card with one button; the oldest one's is the page's only solid button. "No money taken" and the visit are behind three dots.
 - The words of a menu under three dots go on to a second line instead of being cut.
+
+## 2026-12-26 (the front desk's day, to the same rules)
+- Branch `feat/clearer-desk`, web only. The next arrival is the one blue card; the two amber cards are one line that asks which; Book is a plain button; visits are short rows (`VisitRow`), so the list starts at 470 px on a phone and three to four fit.
+- The day in numbers (FR-STF-02) stands beside the tabs on wide screens, and with All on a phone. The ones that are nought are left out.
+- "Did they come?" has a tab only while it is open. A chosen visit with nothing to record is a white card.
+- The head of the day (`DayHead`) is the shared `PageTop`, so the manager's and the administrator's day have it too; the rest of those pages is still to do. "Open the queue" went from the phone's page: the menu under it leads there.

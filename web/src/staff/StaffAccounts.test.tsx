@@ -174,7 +174,7 @@ describe("Staff accounts", () => {
   it("fr_acc_04: only an administrator reaches it", async () => {
     respond();
     renderAccounts({ ...ADMIN, roles: ["RECEPTIONIST"], clinicId: "c-akwa" } as Me);
-    expect(await screen.findByRole("heading", { name: /^Today, / })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Today" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Staff accounts" })).not.toBeInTheDocument();
   });
 

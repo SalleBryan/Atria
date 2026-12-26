@@ -5,8 +5,9 @@
  * the field under the row, so the page itself starts higher.
  */
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import { useTier } from "../layout/fit";
 import { PeopleSearch } from "../staff/people";
@@ -17,35 +18,62 @@ export function PageTop({
   title,
   under,
   search,
+  tools,
   add,
 }: {
   title: string;
   /** What the page is showing, such as a menu of the day's sessions. */
   under?: ReactNode;
-  search?: { value: string; onChange: (words: string) => void; label: string };
-  add?: { text: string; run: () => void };
+  search?: {
+    value: string;
+    onChange: (words: string) => void;
+    label: string;
+    /** The page's own field, where it does more than search, such as offering doctors. */
+    field?: ReactNode;
+  };
+  /** The page's other buttons, between the search and adding. */
+  tools?: ReactNode;
+  /** Something new: done here, or on a page of its own. */
+  add?: { text: string; run: () => void } | { text: string; to: string };
 }) {
   const { t } = useTranslation("people");
   const phone = useTier() === "mobile";
   const [open, setOpen] = useState(false);
   const searching = open || !!search?.value;
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (open) top.current?.querySelector("input")?.focus();
+  }, [open]);
+  const addButton = (look: string, words: ReactNode) =>
+    add &&
+    ("to" in add ? (
+      <Link className={look} aria-label={add.text} to={add.to}>
+        {words}
+      </Link>
+    ) : (
+      <RippleButton className={look} aria-label={add.text} onClick={add.run}>
+        {words}
+      </RippleButton>
+    ));
 
   if (!phone)
     return (
       <header className="desk-bar">
         <h1>{title}</h1>
         {under}
-        {search ? <PeopleSearch {...search} /> : <span className="desk-gap" />}
-        {add && (
-          <RippleButton className="top-do" onClick={add.run}>
+        {search ? (search.field ?? <PeopleSearch {...search} />) : <span className="desk-gap" />}
+        {tools}
+        {addButton(
+          "top-do",
+          <>
             <Plus size={18} />
-            {add.text}
-          </RippleButton>
+            {add?.text}
+          </>,
         )}
       </header>
     );
   return (
-    <header className="top">
+    <header className="top" ref={top}>
       <div className="top-name">
         <h1>{title}</h1>
         {under}
@@ -63,12 +91,9 @@ export function PageTop({
           {searching ? <Close size={20} /> : <Search size={22} />}
         </RippleButton>
       )}
-      {add && (
-        <RippleButton className="top-button top-add" aria-label={add.text} onClick={add.run}>
-          <Plus size={22} />
-        </RippleButton>
-      )}
-      {search && searching && <PeopleSearch {...search} focus />}
+      {tools}
+      {addButton("top-button top-add", <Plus size={22} />)}
+      {search && searching && (search.field ?? <PeopleSearch {...search} focus />)}
     </header>
   );
 }

@@ -17,8 +17,7 @@
     "label": "Patient, doctor or reference",
     "clinicians": "Doctor dem",
     "theirDay": "Show only dia visit dem",
-    "open": "Search",
-    "close": "Close search"
+    "open": "Search"
   },
   "day": {
     "today": "Today, {{day}}",
@@ -56,14 +55,16 @@
   "open": {
     "label": "Visit wey yu choose",
     "next": "Next person",
-    "nextLate_one": "Next person, {{count}} min late",
-    "nextLate_other": "Next person, {{count}} min late",
+    "nextLate_one": "Next person, {{time}}, {{count}} min late",
+    "nextLate_other": "Next person, {{time}}, {{count}} min late",
     "when_one": "{{time}}, {{count}} minute",
     "when_other": "{{time}}, {{count}} minutes",
     "ask": "Di visit don finish and nobody mark say dem come.",
     "came": "Dem come",
     "missed": "Dem no come",
-    "visit": "Open visit"
+    "visit": "Open visit",
+    "at": "{{what}}, {{time}}",
+    "unrecorded": "Nobody mark say dem come, {{time}}"
   },
   "facts": {
     "reference": "Reference",
@@ -105,7 +106,8 @@
     "check": "Nothing remain for check",
     "checkBody": "Visit wey finish without mark go show here.",
     "all": "No visit",
-    "allBody": "Visit dem for dis day go show here."
+    "allBody": "Visit dem for dis day go show here.",
+    "rest": "Nobody else dey come after {{name}}."
   },
   "noMatch": {
     "title": "No visit for dis day match “{{words}}”",
@@ -134,5 +136,13 @@
     "waiting_other": "{{count}} di wait",
     "missed_one": "{{count}} no come",
     "missed_other": "{{count}} no come"
+  },
+  "settle": {
+    "line": "{{what}} to settle",
+    "both": "{{payments}} and {{arrivals}} to settle",
+    "payments_one": "{{count}} payment",
+    "payments_other": "{{count}} payment",
+    "arrivals_one": "{{count}} arrival",
+    "arrivals_other": "{{count}} arrival"
   }
 }

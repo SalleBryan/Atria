@@ -1,17 +1,19 @@
 /**
- * What the Messages page and the audit log share: the head of the page, the
- * way from one of its views to another, the step from day to day or week to
- * week, the statement, and the bars. Styles: styles/messages-audit.css.
+ * What the Messages page and the audit log share: the choice of what is shown,
+ * the step from day to day or week to week, the page in one line, and the
+ * bars. Styles: styles/messages-audit.css.
  */
 
-import { type ComponentType, type CSSProperties, type ReactNode, useState } from "react";
+import { type ComponentType, createContext, type CSSProperties, type ReactNode, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { EmptyState } from "../components/EmptyState";
-import { ChevronLeft, ChevronRight, Pulse } from "../components/icons";
+import { ChevronLeft, ChevronRight } from "../components/icons";
+import { Chevron, type PickerOption, SelectMenu } from "../components/Pickers";
+import { Go, Sheet } from "../components/Sheet";
 import { useTier } from "../layout/fit";
 
 /** What is shown is kept in the address, so a page can be linked to and reloaded as it is. */
@@ -28,117 +30,126 @@ export function useAddress() {
   return { params, go };
 }
 
+/** Whether a choice stands in the sheet, as a field, or in the bar, as words that open a menu. */
+const InSheet = createContext(false);
+
 /**
- * The page's name with its controls. On a phone `corner` sits beside the brand
- * and `step` beside the name; the views take a row of their own.
+ * What the page shows. A wide screen has room for each choice in the bar; on a
+ * phone or a tablet they are one line of words, and all of them open together.
  */
-export function PageHead({ title, views, step, corner }: { title: string; views?: ReactNode; step?: ReactNode; corner?: ReactNode }) {
-  const phone = useTier() === "mobile";
-  if (!phone)
-    return (
-      <header className="desk-bar log-bar">
-        <h1>{title}</h1>
-        {views}
-        <div className="log-controls">
-          {corner}
-          {step}
-        </div>
-      </header>
-    );
+export function Shown({
+  words,
+  icon,
+  children,
+}: {
+  /** What is shown now, such as "Today, all units". */
+  words: string;
+  icon: ComponentType<{ size?: number }>;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation("desk");
+  const wide = useTier() === "desktop";
+  const [open, setOpen] = useState(false);
+  if (wide) return <div className="log-ways">{children}</div>;
   return (
     <>
-      <header className="care-bar">
-        <span className="care-logo" aria-hidden="true">
-          <Pulse size={20} />
-        </span>
-        <span className="care-wordmark">ATRIA</span>
-        {corner}
-      </header>
-      <div className="desk-head">
-        <h1>{title}</h1>
-        {step}
-      </div>
-      {views}
+      <RippleButton
+        className="top-when report-covers"
+        aria-haspopup="dialog"
+        aria-label={t("shown.open", { words })}
+        onClick={() => setOpen(true)}
+      >
+        <span>{words}</span>
+        <Chevron />
+      </RippleButton>
+      {open && (
+        <Sheet
+          title={t("shown.title")}
+          icon={icon}
+          focus=".people-form button"
+          onClose={() => setOpen(false)}
+          foot={<Go text={t("shown.done")} onClick={() => setOpen(false)} />}
+        >
+          <InSheet.Provider value={true}>
+            <div className="people-form report-choose">{children}</div>
+          </InSheet.Provider>
+        </Sheet>
+      )}
     </>
   );
 }
 
-/** The page's own views, one track with the open one filled. */
-export function Views<T extends string>({
+/** One choice from a list. */
+export function Pick({
   label,
-  options,
-  value,
-  onChange,
+  ...menu
 }: {
   label: string;
-  options: readonly { id: T; label: string }[];
-  value: T;
-  onChange: (id: T) => void;
+  value: string;
+  options: PickerOption[];
+  width?: number;
+  onChange: (id: string) => void;
 }) {
+  const field = useContext(InSheet);
+  const list = <SelectMenu {...menu} label={label} searchable={menu.options.length > 8} className={field ? "people-select" : "top-when"} />;
+  if (!field) return list;
   return (
-    <div className="log-views" role="group" aria-label={label}>
-      {options.map(({ id, label: name }) => (
-        <RippleButton
-          key={id}
-          className={`log-view${id === value ? " log-view-on" : ""}`}
-          aria-pressed={id === value}
-          onClick={() => onChange(id)}
-        >
-          {name}
-        </RippleButton>
-      ))}
+    <div className="field field-filled">
+      <span className="field-label">{label}</span>
+      {list}
     </div>
   );
 }
 
-/** One step back or on, and the calendar behind the date between them. Nothing is recorded after `last`. */
-export function Stepper({
+/** One day, or the week it falls in. Nothing is recorded after `last`. */
+export function PickDay({
   value,
   last,
   text,
-  words,
-  onBack,
-  onNext,
+  label,
   onPick,
 }: {
   value: string;
   last: string;
   text: string;
-  words: { back: string; next: string; pick: string };
-  onBack: () => void;
-  onNext: () => void;
+  label: string;
   onPick: (day: string) => void;
 }) {
+  const field = useContext(InSheet);
   return (
-    <div className="log-step">
-      <RippleButton className="log-step-by" aria-label={words.back} onClick={onBack}>
-        <ChevronLeft size={18} />
-      </RippleButton>
-      <DatePickerMenu
-        value={value}
-        maxDate={last}
-        label={`${words.pick}: ${text}`}
-        buttonLabel={text}
-        compact={false}
-        align="end"
-        buttonClass="log-step-day"
-        onChange={onPick}
-      />
-      <RippleButton className="log-step-by" aria-label={words.next} disabled={value >= last} onClick={onNext}>
-        <ChevronRight size={18} />
-      </RippleButton>
-    </div>
+    <DatePickerMenu
+      value={value}
+      maxDate={last}
+      label={label}
+      buttonLabel={text}
+      compact={false}
+      buttonClass={field ? "report-date" : "top-when log-when"}
+      onChange={onPick}
+    />
   );
 }
 
-/** The page's one sentence, on its colour. */
-export function Said({ over, title, children }: { over: string; title: string; children?: ReactNode }) {
+/** One step back or on, at the end of the title's row. */
+export function Steps({ back, next, atEnd, onStep }: { back: string; next: string; atEnd: boolean; onStep: (by: 1 | -1) => void }) {
   return (
-    <section className="care-next desk-next log-said" aria-label={over}>
-      <p className="care-eyebrow">{over.toUpperCase()}</p>
-      <h2>{title}</h2>
+    <>
+      <RippleButton className="top-button" aria-label={back} onClick={() => onStep(-1)}>
+        <ChevronLeft size={22} />
+      </RippleButton>
+      <RippleButton className="top-button" aria-label={next} disabled={atEnd} onClick={() => onStep(1)}>
+        <ChevronRight size={22} />
+      </RippleButton>
+    </>
+  );
+}
+
+/** The page in one line, and the parts of its list. */
+export function Parts({ line, children }: { line: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="log-parts">
+      <p className="top-line">{line}</p>
       {children}
-    </section>
+    </div>
   );
 }
 

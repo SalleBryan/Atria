@@ -131,6 +131,11 @@ function renderAt(me: Me, at = "/console/messages") {
   );
 }
 
+/** The choices of what is shown: one line of words, on a phone and on a tablet. */
+const choices = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole("button", { name: /Change what is shown$/ }));
+  return within(await screen.findByRole("dialog", { name: "What to show" }));
+};
 const cards = async () => within(await screen.findByRole("list", { name: "Messages sent" })).findAllByRole("listitem");
 
 describe("Messages", () => {
@@ -146,9 +151,26 @@ describe("Messages", () => {
     expect(within(first!).getByText("The service said: Phone is unreachable")).toBeInTheDocument();
     expect(document.querySelector(".log-message [title]")).toBeNull();
     expect(within(first!).getByRole("link", { name: "Call Brice Tagne on +237600000102" })).toHaveAttribute("href", "tel:+237600000102");
-    expect(within(second!).getByRole("link", { name: "Open the visit of Amina Ngo" })).toHaveAttribute("href", "/console/visits/a-1");
-    expect(screen.getByRole("heading", { name: "1 message did not arrive" })).toBeInTheDocument();
+    expect(within(second!).queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 2 messages did not arrive")).toBeInTheDocument();
     expect(asked.some((p) => p.startsWith("/clinics/u-med/messages?day="))).toBe(true);
+  });
+
+  it("keeps the visit and the number of one that arrived behind its dots", async () => {
+    renderAt(DESK);
+    const user = userEvent.setup();
+    const [, second] = await cards();
+    await user.click(within(second!).getByRole("button", { name: "More about the message to Amina Ngo" }));
+    expect(screen.getByRole("menuitem", { name: "Call +237600000101" })).toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: /^Visit Mon 28 Sep/ }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Messages" })).not.toBeInTheDocument());
+  });
+
+  it("says a day in one line, whatever became of it", async () => {
+    instead["/clinics/u-med/messages"] = { ...LOG, messages: [message({})] };
+    renderAt(DESK);
+    expect(await screen.findByText("Every message arrived")).toBeInTheDocument();
+    expect(screen.queryByText(/did not arrive/)).not.toBeInTheDocument();
   });
 
   it("narrows to what became of them, and to one channel", async () => {
@@ -157,8 +179,10 @@ describe("Messages", () => {
     await cards();
     await user.click(screen.getByRole("button", { name: /^Failed/ }));
     expect(await cards()).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: /^Sent by/ }));
+    const shown = await choices(user);
+    await user.click(shown.getByRole("button", { name: /^Sent by/ }));
     await user.click(await screen.findByRole("option", { name: "Email" }));
+    await user.click(shown.getByRole("button", { name: "Done" }));
     expect(await screen.findByText("No message has failed")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show them all" }));
     expect(await cards()).toHaveLength(2);
@@ -180,7 +204,7 @@ describe("Messages", () => {
     renderAt(ADMIN);
     await cards();
     expect(asked.some((p) => p.startsWith("/messages?day="))).toBe(true);
-    await user.click(await screen.findByRole("button", { name: "Unit: All units" }));
+    await user.click((await choices(user)).getByRole("button", { name: "Unit: All units" }));
     await user.click(await screen.findByRole("option", { name: "Medical Unit" }));
     await waitFor(() => expect(asked.some((p) => p.startsWith("/clinics/u-med/messages?day="))).toBe(true));
   });
@@ -222,8 +246,10 @@ describe("Messages", () => {
 
   it("gives an administrator the delivery figures (FR-MSG-06)", async () => {
     renderAt(ADMIN);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Delivery" }));
-    const said = await screen.findByRole("heading", { name: "2 messages failed" });
+    await userEvent.setup().click(await screen.findByRole("link", { name: "Delivery" }));
+    const said = await screen.findByText("2 messages failed");
+    expect(screen.getByText("85.7%")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to messages" })).toHaveAttribute("href", "/console/messages");
     // The bounced email is one of the two: 1 email and 1 text failed, not 3.
     expect(said).toBeInTheDocument();
     const facts = screen.getByLabelText("Delivery in numbers");
@@ -261,8 +287,8 @@ describe("Messages", () => {
   it("gives an administrator the month's usage as counts, and as a file (ADR 0031)", async () => {
     const user = userEvent.setup();
     renderAt(ADMIN);
-    await user.click(await screen.findByRole("button", { name: "Usage" }));
-    expect(await screen.findByRole("heading", { name: "7 messages" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("link", { name: "Usage" }));
+    expect(await screen.findByText("7 messages")).toBeInTheDocument();
     const kinds = screen.getByRole("region", { name: "By kind of message" });
     expect(within(kinds).getByRole("button", { name: "Reminder: Sent 5" })).toBeInTheDocument();
     expect(await within(screen.getByRole("region", { name: "By unit" })).findByText("Medical Unit")).toBeInTheDocument();
@@ -279,6 +305,19 @@ describe("Messages", () => {
     );
   });
 
+  it("puts an administrator's figures behind one button on a phone", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    try {
+      renderAt(ADMIN);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Delivery and usage" }));
+      await user.click(await screen.findByRole("menuitem", { name: "How many arrive" }));
+      expect(await screen.findByRole("heading", { name: "Delivery" })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("offers no file of a month with no messages", async () => {
     instead = { "/messages/usage": { ...USAGE, messages: 0, lines: [] } };
     renderAt(ADMIN, "/console/messages?view=usage");
@@ -289,7 +328,7 @@ describe("Messages", () => {
   it("gives the desk only its own log, whatever the address says", async () => {
     renderAt(DESK, "/console/messages?view=delivery&clinic=u-other");
     await cards();
-    expect(screen.queryByRole("button", { name: "Delivery" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Delivery" })).not.toBeInTheDocument();
     expect(asked.some((p) => p.startsWith("/messages/") || p.includes("u-other"))).toBe(false);
   });
 });

@@ -564,7 +564,7 @@ describe("The one thing to do next, and nothing hidden when there is nothing", (
     closing([ticket(1, "ARRIVED"), ticket(2, "BOOKED")], { startTime: "00:00", endTime: "00:01" });
     renderAt("/console/queue?view=sessions", MANAGER);
     await user.click(await screen.findByRole("button", { name: /^Close Morning/ }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("alertdialog");
     expect(await within(dialog).findByText("1 patient is here. See them before closing.")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Close the session" })).toBeDisabled();
   });
@@ -577,7 +577,7 @@ describe("The one thing to do next, and nothing hidden when there is nothing", (
     expect(sent.some((s) => s.path.endsWith("/close"))).toBe(false);
     // The one already late did not come, and is not called off.
     expect(await screen.findByText(/^1 patient still waits/)).toBeInTheDocument();
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close the session" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Close the session" }));
     expect(sent.some((s) => s.path === "/sessions/se-1/close")).toBe(true);
     expect(await screen.findByText("The session is closed. 1 patient was cancelled and told.")).toBeInTheDocument();
   });

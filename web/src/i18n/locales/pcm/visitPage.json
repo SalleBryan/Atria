@@ -186,24 +186,27 @@
   "cancel": {
     "span": "{{from}} to {{to}}",
     "title": "Cancel dis visit?",
-    "lede": "Di time go back for di unit calendar now now and we go remove di patient reminder. E go dey for yu account record.",
+    "lede": "Di time dey free again now now and we go remove di reminder. E go dey for yu account record.",
     "who": "Who cancel am?",
     "why": "Talk why, for small word. E go stay with di cancel record",
-    "byHospital": "We go write say na hospital cancel am, so di patient get full refund.",
-    "late": "We go write say di patient cancel am inside {{hours}} hours, so e count as late.",
-    "inTime": "We go write say di patient cancel am more than {{hours}} hours before, so nothing dey wrong.",
-    "tell": "Tell di patient",
-    "email": "Cancel email",
-    "emailBody": "E go go by itself when dem cancel di visit",
-    "always": "Always",
+    "byHospital": "Nothing dey against di patient.",
+    "late": "E remain less than {{hours}} hours, and na so much notice dis visit need.",
+    "inTime": "E remain more than {{hours}} hours, so nothing dey against di patient.",
     "failed": "Di visit no fit cancel",
     "unchanged": "{{why}} Nothing change; try again.",
     "keep": "Keep di visit",
     "do": "Cancel visit",
     "doing": "Dey cancel",
-    "text": "Cancel SMS",
-    "textBody": "E go go by SMS when dem cancel di visit, because dem no get email",
-    "disrupted": "Na hospital take dis time, so di patient get full refund, no matter who cancel am."
+    "disrupted": "Nothing dey against di patient, no matter who cancel am.",
+    "needReason": "Choose reason first.",
+    "needWho": "Talk who cancel am.",
+    "needNote": "Talk why, for small word.",
+    "said": {
+      "lost": "Na hospital take dis time",
+      "hospital": "Na hospital cancel am",
+      "late": "E count as late cancel",
+      "inTime": "Dem cancel am for correct time"
+    }
   },
   "move": {
     "title": "Move dis visit",

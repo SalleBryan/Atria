@@ -49,7 +49,7 @@ import {
   wrongWith,
 } from "./availabilityView";
 import { can, doctor, noonOf, roleOf, today, useStaffData } from "./data";
-import { Broken, Go, reasonOf, Sheet, useTouched } from "./people";
+import { Ask, Broken, Go, reasonOf, Sheet, useTouched } from "./people";
 import { placeOf } from "./rosterView";
 import { Switch } from "./settingsParts";
 import { Snackbar } from "./Snackbar";
@@ -880,23 +880,19 @@ function GiveSheet({ clinicianId, off, onClose, onDone }: { clinicianId: string;
     }
   }
   return (
-    <Sheet
+    <Ask
       title={t("give.title")}
       lede={`${t(`kind.${off.kind}`)} · ${dates(off)} · ${times(off)}`}
       icon={Calendar}
+      busy={busy}
+      failure={failure}
+      keep={t("cancel")}
+      go={t("give.go")}
+      busyText={t("saving")}
+      onGo={() => void give()}
       onClose={onClose}
-      held={busy}
-      foot={
-        <>
-          <RippleButton className="people-pill" disabled={busy} onClick={onClose}>
-            {t("cancel")}
-          </RippleButton>
-          <Go text={t("give.go")} busyText={t("saving")} busy={busy} onClick={() => void give()} />
-        </>
-      }
     >
       <p className="av-say">{t(off.kind === "BLOCK" ? "give.block" : "give.leave")}</p>
-      {failure && <Notice tone="error">{failure}</Notice>}
-    </Sheet>
+    </Ask>
   );
 }

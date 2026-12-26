@@ -310,7 +310,7 @@ button.person:disabled {
   flex: none;
   color: var(--ink-650);
 }
-.person .row-actions-button {
+:is(.person, .qd-card) .row-actions-button {
   flex: none;
   align-self: center;
   width: 44px;
@@ -325,7 +325,7 @@ button.person:disabled {
   gap: 10px;
   padding-right: 4px;
 }
-.person .row-actions-button:active {
+:is(.person, .qd-card) .row-actions-button:active {
   border-radius: 12px;
 }
 .people-import {

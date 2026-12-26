@@ -6,7 +6,14 @@
   "cancel": "Annuler",
   "working": "En cours",
   "today": "Aujourd'hui",
-  "views": "Sessions du jour, ou toutes",
+  "views": "Quelle session",
+  "when": {
+    "MORNING": "Ce matin",
+    "AFTERNOON": "Cet après-midi",
+    "EVENING": "Ce soir",
+    "today": "Aujourd'hui",
+    "sessions": "Toutes les sessions"
+  },
   "list": "File du jour",
   "filters": "Afficher",
   "search": "Nom, place ou référence",
@@ -14,6 +21,7 @@
   "aPatient": "Un patient",
   "place": "Place",
   "window": "{{from}} à {{to}}",
+  "until": "jusqu'à {{at}}",
   "withDoctor": "Avec {{name}}",
   "sawDoctor": "Vu par {{name}}",
   "openVisit": "Ouvrir la visite",
@@ -71,27 +79,32 @@
     "label": "À faire maintenant",
     "call": "Prochain à appeler",
     "urgent": "Urgent, à appeler",
-    "absent": "Prochain attendu, pas encore arrivé",
+    "absent": "Prochain attendu",
     "held_one": "Médecin réservé, encore {{count}} min",
     "held_other": "Médecin réservé, encore {{count}} min",
     "heldEnding": "L'attente se termine",
-    "heldFor": "Place {{place}}. A réservé et n'est pas arrivé.",
     "phone": "Appelez cette personne avant de faire entrer quelqu'un d'autre.",
-    "here": "Place {{place}}, déjà sur place. {{channel}}.",
-    "expected": "Place {{place}}, attendu de {{from}} à {{to}}",
     "passes": "Passe avant {{names}}, pas encore sur place, qui sera appelé dès son arrivée.",
     "passesMany": "Passe avant {{names}}, pas encore sur place, qui seront appelés dès leur arrivée.",
     "passed": "{{name}} (place {{place}}, créneau jusqu'à {{at}})",
     "passedPlain": "{{name}} (place {{place}})",
     "breach_one": "Une consultation dure environ {{count}} min, plus que le temps restant du créneau.",
     "breach_other": "Une consultation dure environ {{count}} min, plus que le temps restant du créneau.",
-    "finished": "Cette session",
     "finishedTitle": "Tout le monde a été appelé",
     "finishedBody": "Une personne qui prend une place maintenant passe en tête.",
     "finishedClosed": "Cette session est clôturée.",
     "heldNext": "Le prochain médecin libre attend",
     "phoneSoon": "Appelez cette personne maintenant, avant qu'un médecin se libère.",
-    "noPhone": "Aucun numéro enregistré."
+    "noPhone": "Aucun numéro enregistré.",
+    "expected": "Attendu de {{from}} à {{to}}.",
+    "heldFor": "Place {{place}}, réservée, pas encore là.",
+    "at": "{{what}}, place {{place}}",
+    "hereNow": "Déjà sur place.",
+    "ahead": "Passe avant {{name}}, pas encore là.",
+    "aheadMany_one": "Passe avant {{name}} et {{count}} autre, pas encore là.",
+    "aheadMany_other": "Passe avant {{name}} et {{count}} autres, pas encore là.",
+    "why": "Pourquoi",
+    "then": "Ensuite, {{name}}, place {{place}}"
   },
   "mine": {
     "label": "Avec vous"
@@ -99,14 +112,16 @@
   "call": {
     "next": "Appeler le prochain",
     "mine": "Appeler mon prochain patient",
-    "anyway": "Appeler quand même"
+    "anyway": "Appeler quand même",
+    "short": "Appeler"
   },
   "doctor": {
     "label": "Médecin",
-    "choose": "Quel médecin est libre ?",
+    "choose": "Quel médecin ?",
     "none": "Aucun médecin dans cette unité",
     "free": "Libre",
-    "with": "Avec {{name}}"
+    "with": "Avec {{name}}",
+    "first": "Choisissez d'abord le médecin libre."
   },
   "invite": {
     "go": "Inviter à venir plus tôt",
@@ -126,7 +141,7 @@
   },
   "fee": {
     "free": "Gratuit",
-    "amount": "Frais {{amount}}"
+    "label": "Frais"
   },
   "mark": {
     "next": "Suivant",
@@ -153,23 +168,17 @@
   "act": {
     "arrived": "Arrivé",
     "arrivedNamed": "{{name}} est arrivé",
-    "urgent": "Urgent",
-    "urgentNamed": "Marquer {{name}} urgent",
+    "urgent": "Marquer urgent",
     "clear": "Plus urgent",
-    "clearNamed": "{{name}} n'est plus urgent",
     "finishNamed": "Consultation de {{name}} terminée",
-    "invited": "Réponse de {{name}} pour venir plus tôt",
-    "askedEarlier": "Invitation à venir plus tôt",
-    "coming": "Vient",
-    "notComing": "Pas plus tôt",
+    "coming": "Vient plus tôt",
+    "notComing": "Ne vient pas plus tôt",
     "absent": "N'est pas venu",
-    "absentNamed": "{{name}} n'est pas venu",
-    "left": "Parti",
-    "leftNamed": "{{name}} est parti sans être vu",
+    "left": "Parti sans être vu",
+    "more": "Autres actions pour {{name}}",
     "undo": {
-      "go": "Retirer",
-      "arrival": "Retirer l'arrivée de {{name}}",
-      "missed": "Retirer l'absence de {{name}}"
+      "arrival": "Retirer l'arrivée",
+      "missed": "Retirer l'absence"
     }
   },
   "urgent": {
@@ -264,7 +273,6 @@
   },
   "publish": {
     "open": "Publier une session",
-    "short": "Publier",
     "lede": "Le nombre de places est calculé d'après les heures, les médecins et le rythme des sessions passées.",
     "day": "Jour",
     "doctors": "Médecins",
@@ -279,7 +287,6 @@
   },
   "walkIn": {
     "open": "Ajouter un patient",
-    "short": "Ajouter",
     "title": "Ajouter à la file",
     "lede": "Il prend le numéro suivant, dans la même file que les réservations en ligne.",
     "find": "Nom, mobile ou numéro de patient",

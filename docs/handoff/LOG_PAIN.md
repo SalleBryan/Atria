@@ -424,3 +424,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Same branch, a commit of its own. The bottom menu floats for every role, Account beside it in a circle; the chosen place slides. Three older versions of the menu's styles were replaced by one.
 - One look for all buttons and statuses was built and reverted the same day on the owner's word. Nothing of it remains.
 - A pop-up that asks for a reason opened with its error already showing, because the cursor was moved off the box. It now waits in the box (`AskSheet`).
+
+## 2026-12-26 (the Queue, with one clear order of importance)
+- Branch `feat/clearer-queue`, web only. The owner asked for a review of visual hierarchy, mostly on phones, and of colours; they approved both sets of rules together (HANDOFF section 8).
+- On a phone the first patient in the list used to start 633 px down; now it is at 335, and five patients fit on the first screen.
+- Urgent, Did not come, Undo, Left and the answer to an invitation are behind three dots. The booking reference is on the visit page only; the search still finds it. The fee shows once the patient is here.
+- The light end of the blue card is darker everywhere, so white reads on it (4.8 to 1, was 3.6).

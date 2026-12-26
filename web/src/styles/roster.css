@@ -274,7 +274,7 @@
     line-height: 25px;
     letter-spacing: -0.01em;
     color: #ffffff;
-    background: linear-gradient(150deg, #123a8c 0%, #2c63de 58%, #4a83f0 100%);
+    background: var(--next-ground);
   }
   .rs-dot {
     flex: none;

@@ -1,0 +1,232 @@
+/*
+ * What every page shares (2026-12-26): colours named by their job, seven sizes
+ * of text, the row at the top, tabs, and the one strong card.
+ *
+ *   --next      solid, once a screen: the next thing to do
+ *   --soft      every other button, and where you are in a menu
+ *   --card      reading, on --care-ground
+ *   --detail    what is read second
+ *   --good, --wait, --bad   status only, and always with a word
+ *
+ * An administrator's pages turn the blues violet by themselves (desk.css,
+ * .hospital), which is why the roles are set again there.
+ */
+
+:root,
+.care-app,
+.hospital {
+  --next: var(--blue-700);
+  --soft: var(--care-tint, #dce8fd);
+  --on-soft: var(--blue-800);
+  --card: #ffffff;
+  --title: var(--ink-primary);
+  --detail: var(--ink-650);
+  --good: #0a6b45;
+  --wait: #8a4b00;
+  --bad: #97201a;
+  /* White stays readable to the light end (4.8 to 1). */
+  --next-ground: linear-gradient(150deg, #123a8c 0%, #2c63de 58%, #356ddf 100%);
+}
+.hospital {
+  --next-ground: linear-gradient(150deg, var(--admin-ink) 0%, var(--admin-base) 58%, #7445dc 100%);
+}
+:root {
+  /* A page's one result; its title; a heading or a name on the strong card's
+     own line; a name in a list; what is read; details; the least of all. */
+  --text-result: 52px;
+  --text-title: 28px;
+  --text-heading: 22px;
+  --text-name: 17px;
+  --text-body: 15px;
+  --text-detail: 14px;
+  --text-small: 12px;
+}
+
+/* ------------------------------------------------------ the top of a page */
+
+.top {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-top: 12px;
+}
+.top-name {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  min-width: 0;
+}
+.desk .top-name h1 {
+  font-size: var(--text-title);
+  line-height: 34px;
+  white-space: normal;
+}
+.desk .top-button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  color: var(--care-navy);
+  background: none;
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast);
+}
+.desk .top-add {
+  color: var(--next);
+  background: var(--card);
+}
+.desk .top-button:active {
+  border-radius: 14px;
+  transform: scale(0.95);
+}
+.top > .people-search {
+  flex: 1 0 100%;
+  margin: 8px 0 0;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+/* On a wide screen the same button has room for its words. */
+.desk .top-do {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px 0 18px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--on-soft);
+  background: var(--card);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast);
+}
+.desk .top-do:active {
+  border-radius: 14px;
+  transform: scale(0.97);
+}
+/* What the page is showing, as words that open a menu. */
+.desk .top-when {
+  gap: 4px;
+  height: 44px;
+  margin: 0 0 0 -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--on-soft);
+  background: none;
+  box-shadow: none;
+}
+.desk .top-when:is(:active, [aria-expanded="true"]) {
+  background: var(--soft);
+}
+.desk .top-when .picker-chevron {
+  color: inherit;
+}
+.desk .top-name .top-when:is(*, :active, [aria-expanded="true"]) {
+  margin-top: -8px;
+  margin-bottom: -6px;
+  background: none;
+}
+
+/* ---------------------------------------------------------------- tabs */
+
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tab {
+  position: relative;
+  flex: none;
+  height: 44px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--detail);
+  background: none;
+  cursor: pointer;
+  transition:
+    color var(--fade-fast),
+    background-color var(--fade-fast);
+}
+.tab:hover {
+  background: rgba(36, 97, 219, 0.07);
+}
+.tab::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: 3px;
+  left: 10px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--next);
+  transform: scaleX(0);
+  transition: transform var(--move-fast);
+}
+.tab-on {
+  color: var(--title);
+}
+.tab-on::after {
+  transform: none;
+}
+.tab-count {
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+  color: var(--detail);
+}
+
+/* The first tab's words start where the cards do. */
+@media (min-width: 768px) {
+  .tabs {
+    margin-left: -10px;
+  }
+  .desk .desk-bar:has(> .top-when) h1 {
+    margin-right: 0;
+  }
+  .desk .desk-bar > .top-when {
+    margin: 0 auto 0 0;
+  }
+}
+@media (max-width: 767px) {
+  .tabs {
+    margin: 0 -16px;
+    padding: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab::after {
+    transition: none;
+  }
+}

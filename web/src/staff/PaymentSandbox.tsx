@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError, api } from "../api/client";
-import { Button, Notice } from "../components/controls";
+import { Notice, RippleButton } from "../components/controls";
 import { Info } from "../components/icons";
+import { LoadingIndicator } from "../components/LoadingIndicator";
+import { Go } from "../components/Sheet";
 import { Group, Row } from "./settingsParts";
 
 interface PaymentAttempt {
@@ -53,9 +55,12 @@ export function PaymentSandbox() {
       </p>
       <Group>
         <Row title={t("sandbox.title")} help={t("sandbox.help")}>
-          <Button busy={busy === "create"} disabled={busy !== null || Boolean(attempt && !finished.has(attempt.status))} onClick={create}>
-            {t(id && !attempt ? "sandbox.retry" : "sandbox.create")}
-          </Button>
+          <Go
+            text={t(id && !attempt ? "sandbox.retry" : "sandbox.create")}
+            busy={busy === "create"}
+            disabled={busy !== null || Boolean(attempt && !finished.has(attempt.status))}
+            onClick={create}
+          />
         </Row>
         {id && (
           <Row
@@ -69,9 +74,15 @@ export function PaymentSandbox() {
               )
             }
           >
-            <Button variant="secondary" busy={busy === "status"} disabled={busy !== null} onClick={() => void send(id, "status")}>
+            <RippleButton
+              className="people-pill"
+              disabled={busy !== null}
+              aria-busy={busy === "status" || undefined}
+              onClick={() => void send(id, "status")}
+            >
+              {busy === "status" && <LoadingIndicator size={20} label={t("sandbox.check")} />}
               {t("sandbox.check")}
-            </Button>
+            </RippleButton>
           </Row>
         )}
       </Group>

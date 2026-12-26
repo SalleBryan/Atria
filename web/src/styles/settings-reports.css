@@ -42,9 +42,6 @@
 .set-open > .loading-pane {
   flex: 1;
 }
-.set-sandbox {
-  grid-column: 2;
-}
 .set-open[hidden] {
   display: none;
 }
@@ -779,13 +776,19 @@
     width: 100%;
     min-height: 48px;
   }
-  .set-row:has(.button) {
+  .set-row:has(.people-go, .people-pill) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .set-row:has(.button) .set-row-control {
+  .set-row:has(.people-go, .people-pill) .set-row-control {
     grid-column: 1;
     grid-row: auto;
-    padding-top: 8px;
+    order: 3;
+    align-self: stretch;
+    padding-top: 12px;
+  }
+  .set-row-control :is(.people-go, .people-pill) {
+    width: 100%;
+    height: 52px;
   }
   .set-field-pair {
     grid-template-columns: minmax(0, 1fr);

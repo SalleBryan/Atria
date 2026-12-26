@@ -11,7 +11,7 @@ import { startPolling, useConnection } from "../api/network";
 import type { Audience } from "../auth/config";
 import { useSession } from "../auth/session";
 import { RippleButton } from "./controls";
-import { EmptyState } from "./EmptyState";
+import { EntryPage } from "./EntryPage";
 import { Globe } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
 
@@ -38,18 +38,36 @@ export function Unreachable({ audience }: { audience: Audience }) {
   }
 
   return (
-    <main className="page-waiting page-unreachable">
-      <EmptyState icon={Globe} title={t("unreachable.title")} body={t(offline ? "unreachable.offline" : "unreachable.body")}>
-        <div className="unreachable-actions">
-          <RippleButton className="dock-button" onClick={() => void now()} disabled={busy} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label={t("unreachable.trying")} /> : null}
-            {busy ? t("unreachable.trying") : t("unreachable.again")}
-          </RippleButton>
-          <button type="button" className="link" onClick={() => void signOut()}>
-            {t("unreachable.signOut")}
-          </button>
-        </div>
-      </EmptyState>
-    </main>
+    <EntryPage
+      staff={audience === "staff"}
+      title={t("unreachable.title")}
+      lede={t(offline ? "unreachable.offline" : "unreachable.body")}
+      link={{ text: t("unreachable.signOut"), onClick: () => void signOut() }}
+    >
+      <TryAgain busy={busy} onClick={() => void now()} />
+    </EntryPage>
+  );
+}
+
+/** What the page says in a picture, and asking again: closed to a circle while it does. */
+export function TryAgain({ busy = false, onClick }: { busy?: boolean; onClick: () => void }) {
+  const { t } = useTranslation("common");
+  return (
+    <>
+      <span className="entry-lost" aria-hidden="true">
+        <Globe size={32} />
+      </span>
+      <div className="entry-dock entry-again">
+        <RippleButton
+          className={`entry-go${busy ? " entry-go-round" : ""}`}
+          disabled={busy}
+          aria-busy={busy || undefined}
+          aria-label={busy ? t("unreachable.trying") : undefined}
+          onClick={onClick}
+        >
+          {busy ? <LoadingIndicator size={26} label={t("unreachable.trying")} /> : t("unreachable.again")}
+        </RippleButton>
+      </div>
+    </>
   );
 }

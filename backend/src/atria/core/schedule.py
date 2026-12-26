@@ -88,6 +88,24 @@ def opening_window(opening_hours: object, day: dt.date, *, zone: ZoneInfo) -> Wi
     )
 
 
+def closing_holidays(
+    region_pack: dict[str, object] | None, clinic: dict[str, object]
+) -> frozenset[str]:
+    """The public holidays a unit closes for, as MM-DD: the region's, unless it opens on them.
+
+    Outpatient queues are not held to this: a session is published by hand for
+    a day, so publishing one on a holiday is the unit saying it opens.
+    """
+    listed = (region_pack or {}).get("publicHolidays")
+    if clinic.get("opensOnHolidays") or not isinstance(listed, list):
+        return frozenset()
+    return frozenset(str(entry["date"]) for entry in listed if isinstance(entry, dict))
+
+
+def on_holiday(day: dt.date, holidays: frozenset[str]) -> bool:
+    return f"{day:%m-%d}" in holidays
+
+
 def blocked_windows(
     exceptions: list[dict[str, object]], day: dt.date, *, zone: ZoneInfo
 ) -> list[Window]:
@@ -215,13 +233,18 @@ def working_window(
     day: dt.date,
     *,
     zone: ZoneInfo,
+    holidays: frozenset[str] = frozenset(),
 ) -> Window | None:
     """A clinician's working span on one day, or None when they do not work it.
+
+    Nobody works on one of `holidays`, the days the unit closes for.
 
     A clinician with hours of their own works those, and a weekday without
     them is a day off. One with none recorded works the unit's opening hours,
     which is what every clinician did before hours could be set.
     """
+    if on_holiday(day, holidays):
+        return None
     if not templates:
         return opening_window(opening_hours, day, zone=zone)
     for template in templates:

@@ -6,7 +6,7 @@ The AWS CDK application, in Python.
 
 | Stack | Holds |
 | --- | --- |
-| `atria-dev-data` | The main table with its five indexes, the care context table on its own customer-managed key, point in time recovery. |
+| `atria-dev-data` | The main table with its seven indexes, the care context table on its own customer-managed key, point in time recovery. |
 | `atria-dev-identity` | The Cognito user pool and the patient, staff and admin app clients. |
 | `atria-dev-api` | The REST API, the request authoriser, the service functions and the shared dependency layer. |
 | `atria-dev-observability` | Alarms for the API, function errors, throttles, dead letter queues, SES bounces and SMS spend, one dashboard, and the CloudTrail trail. |
@@ -39,7 +39,7 @@ compiled wheel such as `pydantic-core` works after deployment from Windows.
 First deployment into a fresh account needs the CDK bootstrap stack:
 
 ```bash
-npx aws-cdk@2 bootstrap aws://340752829171/us-east-1
+npx aws-cdk@2 bootstrap aws://<account id>/us-east-1
 ```
 
 ## Conventions

@@ -57,6 +57,8 @@ export interface Unit {
   description: string | null;
   services: string[] | null;
   openingHours: Hours | null;
+  /** Open on the region's public holidays; closed on them otherwise. */
+  opensOnHolidays?: boolean | null;
   location?: UnitLocation | null;
 }
 

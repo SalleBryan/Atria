@@ -12,11 +12,11 @@
 
 import { AsYouType, type CountryCode, getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js/min";
 
-import { REGION_PACKS, type RegionPack } from "../generated/regionPacks";
+import type { RegionPack } from "../generated/regionPacks";
+import { PACK } from "./regionPack";
 
 export type { CountryCode };
-
-export const PACK: RegionPack = REGION_PACKS.CM as RegionPack;
+export { PACK };
 
 /** The country a phone field starts on: the tenant's own. */
 export const HOME_COUNTRY = (PACK.code ?? "CM") as CountryCode;
@@ -81,6 +81,12 @@ export function normalisePhone(raw: string, country: CountryCode = HOME_COUNTRY)
 
 /** A whole international number, of any kind. */
 export const E164 = /^\+[1-9]\d{7,14}$/;
+
+/** What a colleague signs in with: an email as typed, or their mobile as the whole international number. */
+export function staffSignInName(raw: string): string {
+  const text = raw.trim();
+  return !text || /[@a-z]/i.test(text) ? text : normalisePhone(text);
+}
 
 /** Whether a number can be a mobile: the region pack's own pattern at home, libphonenumber's rules elsewhere. */
 export function isMobile(e164: string, pack: RegionPack = PACK): boolean {

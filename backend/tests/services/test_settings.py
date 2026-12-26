@@ -122,6 +122,11 @@ class TestTenantSettings:
     def test_a_language_the_pack_lacks_is_refused(self, configured):
         assert patch_tenant({"languages": ["de"]})["statusCode"] == 400
 
+    def test_the_first_reminder_cannot_move_past_the_second(self, configured):
+        assert patch_tenant({"secondReminderHours": 6})["statusCode"] == 200
+        assert patch_tenant({"reminderLeadHours": 3})["statusCode"] == 400
+        assert patch_tenant({"reminderLeadHours": 3, "secondReminderHours": 1})["statusCode"] == 200
+
     def test_a_second_reminder_comes_after_the_first(self, configured):
         assert patch_tenant({"secondReminderHours": 30})["statusCode"] == 400
         assert body_of(patch_tenant({"secondReminderHours": 2}))["secondReminderHours"] == 2
@@ -204,6 +209,18 @@ class TestUnits:
         )
         assert changed["name"] == "Medical Unit"
         assert changed["openingHours"] == {"0": {"start": "07:30", "end": "15:30"}}
+
+    def test_a_unit_says_whether_it_opens_on_public_holidays(self, configured):
+        def change(value):
+            return call(
+                "PATCH",
+                "/admin/clinics/{id}",
+                path={"id": DOUALA},
+                body={"opensOnHolidays": value},
+            )
+
+        assert body_of(change(True))["opensOnHolidays"] is True
+        assert change("yes")["statusCode"] == 400
 
     def test_hours_off_the_grid_are_refused(self, configured):
         result = call(

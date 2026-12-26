@@ -62,6 +62,41 @@ After changing anything in `spec/`, regenerate the web client's copy:
 python spec/generate.py
 ```
 
+The web client, from `web/`, with pnpm at the version `package.json` names:
+
+```bash
+pnpm install --frozen-lockfile
+python ../tools/web_env.py        # writes .env.local from the deployed environment; needs AWS credentials
+pnpm dev                          # http://localhost:5173
+pnpm typecheck && pnpm test && pnpm build && pnpm size
+```
+
+Without AWS credentials, copy the names `tools/web_env.py` writes into
+`.env.local` with made-up values and open
+`http://localhost:5173/__preview?as=receptionist` (or `clinician`, `manager`,
+`admin`, `patient`): the real screens, signed in as an invented person, against
+a stand-in API. `pnpm size` fails when the first page downloads more than its
+limit.
+
+The development data, once the stacks are deployed:
+
+```bash
+python tools/seed_dev.py          # the invented hospital, its units, visit types and staff
+```
+
+## Deploying
+
+A merge to `main` that passes CI is deployed by the Deploy workflow: the stacks
+first, then the web client. By hand, from a checkout with AWS credentials:
+
+```bash
+cd infra && npx aws-cdk@2 deploy --all
+cd .. && python tools/web_env.py && python tools/deploy_web.py
+```
+
+What to do when something goes wrong is in `docs/runbooks/`: failed messages
+(`redrive.md`), lost or damaged data (`restore.md`), and the two providers.
+
 ## Where things are decided
 
 | Question | Answer lives in |
@@ -70,7 +105,7 @@ python spec/generate.py
 | What states a booking can move through | `spec/atria_spec/lifecycle.py`, applied by `backend/src/atria/core/lifecycle.py` |
 | How records are keyed | `spec/atria_spec/keys.py`, built by `backend/src/atria/data/keys.py` |
 | Why the architecture is shaped this way | `docs/adr/` |
-| What the API promises | `docs/openapi/atria.yaml`, with the backlog in `docs/openapi/routes.md` |
+| What the API promises | `docs/openapi/atria.yaml`, which a test holds to the routes served; what is planned is in `docs/openapi/routes.md` |
 
 ## Contributing
 

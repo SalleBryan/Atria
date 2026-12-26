@@ -175,24 +175,24 @@ describe("Hospital settings", () => {
   it("saves only what changed (FR-ADM-03)", async () => {
     const user = userEvent.setup();
     renderSettings(ADMIN, "?section=rules");
-    await user.click(await screen.findByRole("switch", { name: "Collect feedback" }));
+    await user.click(await screen.findByRole("switch", { name: "Limit advance booking" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     const patch = sent.find((s) => s.init?.method === "PATCH");
     expect(patch?.path).toBe("/admin/settings");
-    expect(patch?.init?.json).toEqual({ qualityProgrammeEnabled: true });
+    expect(patch?.init?.json).toEqual({ noShowStrikeThreshold: expect.any(Number) });
   });
 
   it("keeps an unsaved change while another section is open, and undoes it", async () => {
     const user = userEvent.setup();
     renderSettings(ADMIN, "?section=rules");
-    await user.click(await screen.findByRole("switch", { name: "Collect feedback" }));
+    await user.click(await screen.findByRole("switch", { name: "Limit advance booking" }));
     await user.click(within(await sections()).getByRole("link", { name: /Messages/ }));
     await user.click(screen.getByRole("switch", { name: "Second reminder" }));
     expect(screen.getByRole("form", { name: "2 unsaved changes" })).toBeInTheDocument();
     await user.click(within(await sections()).getByRole("link", { name: /Booking rules/ }));
-    expect(screen.getByRole("switch", { name: "Collect feedback" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Limit advance booking" })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    expect(screen.getByRole("switch", { name: "Collect feedback" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Limit advance booking" })).not.toBeChecked();
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
     expect(changesSent()).toEqual([]);
   });
@@ -205,10 +205,10 @@ describe("Hospital settings", () => {
     });
     const user = userEvent.setup();
     renderSettings(ADMIN, "?section=rules");
-    await user.click(await screen.findByRole("switch", { name: "Collect feedback" }));
+    await user.click(await screen.findByRole("switch", { name: "Limit advance booking" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByText(/The sender name is too short.*Nothing was changed\./)).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Collect feedback" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Limit advance booking" })).toBeChecked();
   });
 
   it("sets the daily SMS budget and shows it once saved (ADR 0024)", async () => {

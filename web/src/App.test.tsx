@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 import { App } from "./App";
@@ -39,9 +39,9 @@ describe("the sign-in pages", () => {
     ["/create-account", "patient", "/home"],
     ["/staff/sign-in", "staff", "/console"],
     ["/reset-password", "staff", "/console"],
-  ])("send someone already signed in from %s to their dashboard", (path, audience, landing) => {
+  ])("send someone already signed in from %s to their dashboard", async (path, audience, landing) => {
     renderAt(path, { status: "signed-in", me: { roles: [] }, audience });
-    expect(screen.getByTestId("where")).toHaveTextContent(landing);
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(landing));
   });
 
   it("show the front page to someone signed out", () => {

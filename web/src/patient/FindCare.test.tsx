@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import "../i18n";
 import { clock, PatientDataProvider } from "./data";
 import { FindCare } from "./FindCare";
+import { dayShort } from "./homeText";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("../api/client", async (original) => ({
@@ -27,7 +28,7 @@ const CLINICIANS = [
     familyName: "Mbarga",
     specialty: "Paediatrics",
     languages: ["fr", "en"],
-    qualifications: [],
+    qualifications: ["MD", "Paediatrics"],
     registrationYear: 2008,
     seniorityBand: "EXPERIENCED",
   },
@@ -119,12 +120,22 @@ function Landed() {
   return <p data-testid="landed">{location.pathname}</p>;
 }
 
-function renderFindCare(at = "/find-care") {
+/** The booking of the first doctor; a wide window has the list beside it. */
+const DOCTOR = "/find-care?clinician=s-mbarga";
+
+function renderFindCare(at = DOCTOR) {
   return render(
     <MemoryRouter initialEntries={[at]}>
       <PatientDataProvider>
         <Routes>
-          <Route path="/find-care" element={<FindCare />} />
+          <Route
+            path="/find-care"
+            element={
+              <main>
+                <FindCare />
+              </main>
+            }
+          />
           <Route path="*" element={<Landed />} />
         </Routes>
       </PatientDataProvider>
@@ -150,23 +161,25 @@ describe("FindCare", () => {
   it("fr_bkg_05: says until when a visit can be cancelled before it is booked", async () => {
     respond(() => ({}));
     renderFindCare();
-    expect(await screen.findByText(/Cancelling is free until 24 hours before the visit/)).toBeInTheDocument();
+    expect(await screen.findByText("Free to cancel until 24 hours before")).toBeInTheDocument();
     await chooseTheTime();
     const until = new Date(Date.parse(START) - DAY);
-    expect(screen.getByText(`Cancel free of charge until ${clock.day(until)}, ${clock.time(until)}`)).toBeInTheDocument();
+    expect(screen.getByText(`Free to cancel until ${dayShort(until, "en")}, ${clock.time(until)}`)).toBeInTheDocument();
   });
 
   it("fr_dir_07: shows the year on the register and the qualifications", async () => {
     respond(() => ({}));
     renderFindCare();
-    expect(await screen.findByText(/On the medical register since 2008/)).toBeInTheDocument();
+    const about = (await screen.findByRole("heading", { name: "About Dr Esther Mbarga" })).closest("section")!;
+    expect(about).toHaveTextContent("On the medical registerSince 2008");
+    expect(about).toHaveTextContent("QualificationsMD, Paediatrics");
   });
 
   it("does not call a week it could not read empty", async () => {
     respond(() => ({}));
     slotsDown = true;
     renderFindCare();
-    expect(await screen.findByText(/The free times could not be read/)).toBeInTheDocument();
+    expect(await screen.findByText(/Free times could not be loaded/)).toBeInTheDocument();
     expect(screen.queryByText("None")).not.toBeInTheDocument();
     slotsDown = false;
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
@@ -184,9 +197,9 @@ describe("FindCare", () => {
     });
     renderFindCare();
     const user = await chooseTheTime();
-    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    await user.click(screen.getByRole("button", { name: "Book" }));
     expect(await screen.findByText(/You already have a visit at that time: APT-7/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Someone took that slot." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /has just been taken$/ })).not.toBeInTheDocument();
   });
 
   it("does not send a patient after another time while their booking is still being made", async () => {
@@ -196,7 +209,7 @@ describe("FindCare", () => {
     });
     renderFindCare();
     const user = await chooseTheTime();
-    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    await user.click(screen.getByRole("button", { name: "Book" }));
     expect(await screen.findByText(/Your booking is still being made/)).toBeInTheDocument();
   });
 
@@ -213,14 +226,14 @@ describe("FindCare", () => {
     respond(book);
     renderFindCare();
     const user = await chooseTheTime();
-    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    await user.click(screen.getByRole("button", { name: "Book" }));
     const dialog = await screen.findByRole("dialog", { name: "Before your visit" });
     await user.type(within(dialog).getByRole("textbox", { name: /What brings you in/ }), "Cough");
     await user.click(within(dialog).getByRole("checkbox"));
     await user.click(within(dialog).getByRole("button", { name: "Share and book" }));
-    await screen.findByRole("heading", { name: "Someone took that slot." });
+    await screen.findByRole("heading", { name: /has just been taken$/ });
     await user.click(await screen.findByRole("radio", { name: /Dr Jean-Paul Nkoulou/ }));
-    await user.click(screen.getByRole("button", { name: "Hold this slot" }));
+    await user.click(screen.getByRole("button", { name: /^Book \d\d:\d\d$/ }));
     expect(await screen.findByTestId("landed")).toHaveTextContent("/booked/a-new");
     expect(book.mock.calls[1]?.[0]).toMatchObject({
       clinicianProfileId: "s-nkoulou",
@@ -231,8 +244,8 @@ describe("FindCare", () => {
 
   it("lists the directory and offers only specialist visits a patient can book", async () => {
     respond(() => ({}));
-    renderFindCare();
-    const list = await screen.findByRole("list", { name: "Clinicians" });
+    renderFindCare("/find-care");
+    const list = await screen.findByRole("list", { name: "Doctors" });
     expect(within(list).getByText("Dr Esther Mbarga")).toBeInTheDocument();
     expect(within(list).getByText("Dr Jean-Paul Nkoulou")).toBeInTheDocument();
     // One specialist type only, so no switch; the general queue is Phase 2.
@@ -245,13 +258,11 @@ describe("FindCare", () => {
       () => [place(0, 0), place(1, 6)],
     );
     renderFindCare();
-    const routes = await screen.findByRole("navigation", { name: "Other ways to be seen" });
-    expect(await within(routes).findByText("Next places tomorrow, morning")).toBeInTheDocument();
-    const [first, ...others] = within(routes).getAllByRole("link");
+    expect(await screen.findByText("Next places tomorrow, morning")).toBeInTheDocument();
+    const [first] = within(screen.getByRole("main")).getAllByRole("link");
     expect(first).toHaveTextContent("See a doctor");
     expect(first).toHaveAttribute("href", "/find-care/queue");
     // A procedure is booked by staff, never asked for here (ADR 0025).
-    expect(others).toHaveLength(0);
     expect(screen.queryByText(/procedure/i)).not.toBeInTheDocument();
   });
 
@@ -277,14 +288,14 @@ describe("FindCare", () => {
   it("says so when a link names a clinician who takes no bookings, instead of opening another", async () => {
     respond(vi.fn());
     renderFindCare("/find-care?clinician=s-gone");
-    expect(await screen.findByText(/The clinician in that link does not take bookings here any more/)).toBeInTheDocument();
+    expect(await screen.findByText(/The doctor in that link does not take bookings here any more/)).toBeInTheDocument();
   });
 
   it("narrows by specialty", async () => {
     respond(() => ({}));
     renderFindCare();
     await userEvent.setup().click(await screen.findByRole("radio", { name: "Cardiology" }));
-    const list = screen.getByRole("list", { name: "Clinicians" });
+    const list = screen.getByRole("list", { name: "Doctors" });
     expect(within(list).queryByText("Dr Esther Mbarga")).not.toBeInTheDocument();
     expect(within(list).getByText("Dr Jean-Paul Nkoulou")).toBeInTheDocument();
   });
@@ -294,7 +305,7 @@ describe("FindCare", () => {
     respond(book);
     renderFindCare();
     const user = await chooseTheTime();
-    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    await user.click(screen.getByRole("button", { name: "Book" }));
     expect(await screen.findByTestId("landed")).toHaveTextContent("/booked/a-new");
     expect(book).toHaveBeenCalledWith(
       { appointmentTypeId: "at-spec", clinicianProfileId: "s-mbarga", startAt: START },
@@ -309,21 +320,19 @@ describe("FindCare", () => {
     });
     renderFindCare();
     const user = await chooseTheTime();
-    await user.click(screen.getByRole("button", { name: "Book appointment" }));
-    expect(await screen.findByRole("heading", { name: "Someone took that slot." })).toBeInTheDocument();
-    expect(screen.getByLabelText("The time that was taken")).toHaveTextContent("TAKEN");
+    await user.click(screen.getByRole("button", { name: "Book" }));
+    expect(await screen.findByRole("heading", { name: /has just been taken$/ })).toBeInTheDocument();
+    expect(screen.getByText(/Nothing was booked and nothing was charged/)).toBeInTheDocument();
     // The one free time was the taken one, so nothing else is offered.
-    await waitFor(() => expect(screen.getByText("No other openings in this range")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Hold this slot" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByText("Nothing else is free this week")).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Book this time" })).toBeDisabled();
   });
 
   it("keeps booking unavailable until a time is chosen", async () => {
     respond(() => ({}));
     renderFindCare();
-    expect(await screen.findByRole("button", { name: "Book appointment" })).toBeDisabled();
-    expect(
-      screen.getByText((_, element) => element?.className === "dock-title" && element.textContent === "Pick a time above to continue"),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Book" })).toBeDisabled();
+    expect(screen.getByText("Choose a time")).toBeInTheDocument();
   });
 
   it("keeps the chosen time when the connection drops while booking, and a retry sends the same key", async () => {
@@ -337,15 +346,15 @@ describe("FindCare", () => {
     respond(book);
     renderFindCare();
     const user = await chooseTheTime();
-    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    await user.click(screen.getByRole("button", { name: "Book" }));
     expect(await screen.findByText(/cannot tell whether it went through/)).toBeInTheDocument();
     expect(screen.getByText(/it will not book twice/)).toBeInTheDocument();
     // Still on the same screen, same time still chosen, nothing sent again by itself.
-    expect(screen.queryByRole("heading", { name: "Someone took that slot." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /has just been taken$/ })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /^\d\d:\d\d$/ })).toBeChecked();
     expect(book).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    await user.click(screen.getByRole("button", { name: "Book" }));
     expect(await screen.findByTestId("landed")).toHaveTextContent("/booked/a-new");
     expect(book).toHaveBeenCalledTimes(2);
     const keys = (book.mock.calls as unknown as [unknown, { headers: Record<string, string> }][]).map(
@@ -361,9 +370,9 @@ describe("FindCare", () => {
     });
     renderFindCare();
     const user = await chooseTheTime();
-    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+    await user.click(screen.getByRole("button", { name: "Book" }));
     expect(await screen.findByText(/You are offline, so nothing was sent/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Someone took that slot." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /has just been taken$/ })).not.toBeInTheDocument();
   });
 
   it("offers Try again when the directory could not be loaded", async () => {

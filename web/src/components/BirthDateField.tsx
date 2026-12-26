@@ -63,7 +63,7 @@ export function BirthDateField({
   // The month shown: the chosen date's, or thirty years back as a starting point.
   const [shown, setShown] = useState({ year: today.getUTCFullYear() - 30, month: 0 });
   const close = useCallback(() => setOpen(false), []);
-  const { place } = useMenu({ open, onClose: close, anchor: button, panel, width: 312, align: "end", roomNeeded: 360 });
+  const { place } = useMenu({ open, onClose: close, anchor: button, panel, width: 312, align: "end", roomNeeded: 440 });
 
   useEffect(() => {
     if (!error || !box.current) return;

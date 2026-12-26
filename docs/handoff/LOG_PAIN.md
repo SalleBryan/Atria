@@ -347,3 +347,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `feat/my-visits`, web only: the list, one visit, and the pop-ups for moving, cancelling and answering a new time, in English, French and Pidgin. No route or rule changed.
 - Staff share the move pop-up, so theirs changed too; their cancel dialog waits for the console's pop-ups.
 - Moving then cancelling was tried in the preview only, not on the deployed app, since its patients are real.
+
+## 2026-12-26 (find care)
+- Branch `feat/find-care`, web only: the list, booking a specialist, taking a queue place, and the pop-ups for a taken time and for the questions before a visit, in English, French and Pidgin. No route or rule changed.
+- What a lost connection says (`web/src/api/failure.ts`) is translated for every page now.
+- On Home the date of the next visit no longer runs under the doctor's initials.
+- Tried in the preview only, since the deployed app's patients are real.

@@ -239,7 +239,9 @@
     "noneToday": "Plus d'heure libre aujourd'hui.",
     "noneWeek": "Aucune heure libre cette semaine. Essayez la suivante.",
     "finding": "Recherche des heures libres",
-    "broken": "Les heures libres n'ont pas pu être chargées. Vérifiez votre connexion et réessayez."
+    "broken": "Les heures libres n'ont pas pu être chargées. Vérifiez votre connexion et réessayez.",
+    "pick": "Choisir une date",
+    "unread": "Non lu"
   },
   "told": {
     "email": "{{name}} est prévenu par e-mail.",

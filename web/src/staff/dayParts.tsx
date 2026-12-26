@@ -38,7 +38,7 @@ import {
   useSchedule,
   useStaffData,
 } from "./data";
-import { groupOf, minutesLate } from "./deskView";
+import { type countDay, groupOf, minutesLate } from "./deskView";
 import { runsQueue } from "./Queue";
 
 /** How often the day is read again while it is on screen: more than one person records on it. */
@@ -357,6 +357,20 @@ export function NowCard({
   );
 }
 
+/** The day in numbers: how many are booked, and of the rest those there are any of. */
+export function DayCounts({ counts, ahead }: { counts: ReturnType<typeof countDay>; ahead: boolean }) {
+  const { t } = useTranslation("desk");
+  // Nobody has come to, or missed, a day that is still ahead.
+  const rest = ahead ? [] : (["arrived", "waiting", "missed"] as const).filter((id) => counts[id] > 0);
+  return (
+    <ul className="day-counts" aria-label={t("sum.label")}>
+      {(["booked", ...rest] as const).map((id) => (
+        <li key={id}>{t(`sum.${id}`, { count: counts[id] })}</li>
+      ))}
+    </ul>
+  );
+}
+
 /** One visit as the page's statement: who, when, for what, and the buttons for what happens next. */
 export function Statement({
   visit,
@@ -465,6 +479,7 @@ export function DayHead({
   onQuery: setQuery,
   onClinician,
   reading = false,
+  line,
   children,
 }: {
   me: Me;
@@ -478,6 +493,8 @@ export function DayHead({
   onClinician: (id: string) => void;
   /** The reader books nothing and calls nobody, so neither is offered. */
   reading?: boolean;
+  /** The day in a few words, in place of its date: the tiles below say that. Empty while it is being read. */
+  line?: string;
   /** More to choose from, beside the day. */
   children?: ReactNode;
 }) {
@@ -515,7 +532,7 @@ export function DayHead({
       ]}
     />
   );
-  const inFull = <p className="top-line">{dayShort(noonOf(date), lng)}</p>;
+  const inFull = <p className="top-line">{line || dayShort(noonOf(date), lng)}</p>;
   const pickDay = <DatePickerMenu value={date} label={t("day.pick")} buttonClass="icon-button" align="end" onChange={onPick} />;
   const week = `/console/week?date=${date}${reading && me.clinicId ? `&clinic=${me.clinicId}` : ""}${clinician ? `&clinician=${clinician}` : ""}`;
 
@@ -523,25 +540,26 @@ export function DayHead({
     <>
       <PageTop
         title={isToday ? t("day.back") : dayShort(noonOf(date), lng)}
+        wide={line !== undefined}
         under={
           phone ? (
             <div className="top-links">
-              {isToday ? (
-                inFull
-              ) : (
-                <RippleButton className="top-link" onClick={() => onPick(null)}>
-                  {t("day.back")}
-                </RippleButton>
-              )}
-              <Link className="top-link" to={week}>
-                {t("week")}
-              </Link>
+              {(isToday || line) && inFull}
+              <span className="top-ways">
+                {!isToday && (
+                  <RippleButton className="top-link" onClick={() => onPick(null)}>
+                    {t("day.back")}
+                  </RippleButton>
+                )}
+                <Link className="top-link" to={week}>
+                  {t("week")}
+                </Link>
+              </span>
             </div>
           ) : (
             <>
-              {isToday ? (
-                inFull
-              ) : (
+              {(isToday || line) && inFull}
+              {!isToday && (
                 <RippleButton className="desk-today" onClick={() => onPick(null)}>
                   {t("day.back")}
                 </RippleButton>
@@ -571,49 +589,6 @@ export function DayHead({
   );
 }
 
-/** The shared card in the desk's words: with whom, and "Arrived" while they are expected. */
-export function DeskCard({
-  visit,
-  name,
-  on,
-  next,
-  today: isToday,
-  busy,
-  onOpen,
-  onArrive,
-  onAnswer,
-}: {
-  visit: Parameters<typeof VisitCard>[0]["visit"];
-  name: string;
-  on: boolean;
-  next: boolean;
-  today: boolean;
-  busy: string | null;
-  onOpen: () => void;
-  onArrive: () => void;
-  onAnswer?: (came: boolean) => void;
-}) {
-  const { t } = useTranslation("desk");
-  const { state: directory } = useStaffData();
-  const { clinician, type } = joinDirectory(directory.status === "ready" ? directory.data : undefined, visit);
-  const group = groupOf(visit);
-  const standing = useStanding()(visit, isToday) ?? (next ? { text: t("open.next"), tone: "next" } : null);
-  return (
-    <VisitCard
-      visit={visit}
-      name={name}
-      detail={[visit.sessionId ? t("place", { place: visit.position ?? "" }) : clinician && doctor(clinician), type?.name]}
-      standing={standing}
-      on={on}
-      blue={next}
-      busy={busy}
-      onOpen={onOpen}
-      act={isToday && group === "due" ? { text: t("arrived"), named: t("arrivedNamed", { name }), run: onArrive } : undefined}
-      onAnswer={group === "check" ? onAnswer : undefined}
-    />
-  );
-}
-
 /** Something that asks for a person: what it is, what it means, and the one thing to do. */
 export function NeedCard({
   icon: IconComponent,
@@ -635,5 +610,53 @@ export function NeedCard({
       <p>{body}</p>
       {children}
     </article>
+  );
+}
+
+/**
+ * A card that opens one thing: what it is, a line about it, and nothing else
+ * to press. For what asks for a person the mark is amber; for the rest it is
+ * plain.
+ */
+export function OpenRow({
+  mark,
+  plain = false,
+  title,
+  body,
+  end,
+  ...way
+}: {
+  /** An icon, or somebody's initials. */
+  mark: ReactNode;
+  plain?: boolean;
+  title: string;
+  body: string;
+  /** A word in place of the arrow, where the card does something rather than open. */
+  end?: string;
+} & ({ to: string } | { run: () => void })) {
+  const face = (
+    <>
+      <span className={`unit-need-icon${plain ? " open-row-plain" : ""}`} aria-hidden="true">
+        {mark}
+      </span>
+      <span className="open-row-said">
+        <b>{title}</b>
+        <span>{body}</span>
+      </span>
+      {end ? <strong>{end}</strong> : <ChevronRight size={18} />}
+    </>
+  );
+  return (
+    <li>
+      {"to" in way ? (
+        <Link className="open-row" to={way.to}>
+          {face}
+        </Link>
+      ) : (
+        <RippleButton className="open-row" onClick={way.run}>
+          {face}
+        </RippleButton>
+      )}
+    </li>
   );
 }

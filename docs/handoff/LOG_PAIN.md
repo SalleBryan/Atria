@@ -362,3 +362,6 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Cancelling a visit now asks for a missing reason when the desk presses the button, and shows what the cancellation means for the patient and the fee before it is sent.
 - Adding a unit or a visit type goes in short steps instead of one long form.
 - Tried in the preview only, since the deployed app's patients are real.
+
+## 2026-12-26 (the front page's photo)
+- Branch `fix/landing-photo`, web only: the doctor's photo showed as a square for about a second before its shape began. Measured frame by frame: 41 square frames before, none after.

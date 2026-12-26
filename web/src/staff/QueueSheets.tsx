@@ -14,7 +14,7 @@ import { staffFailure } from "../components/refusals";
 import { timeOptions } from "../components/WeekHours";
 import { clock, initials } from "../patient/data";
 import { fullName, NewPatient, type RegisterEntry, useRegisterSearch } from "./Patients";
-import { Face, Go, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
+import { Ask, Face, Go, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
 import { type LiveQueue, type Session, sortQueue } from "./queueView";
 
 /** The most the API keeps of a reason (services/booking/queue.py). */
@@ -460,34 +460,32 @@ export function CloseSheet({
     }
   }
   return (
-    <Sheet
+    <Ask
+      danger
       title={t("close.title", { name })}
       lede={t("close.lede")}
       icon={Alert}
+      busy={busy}
+      failure={failure}
+      keep={t("close.keep")}
+      go={t("close.go")}
+      busyText={t("working")}
+      disabled={held || (!who && !unread)}
+      onGo={() => void close()}
       onClose={onClose}
-      held={busy}
-      foot={
-        <>
-          <Cancel held={busy} onClose={onClose} />
-          <Go text={t("close.go")} busyText={t("working")} busy={busy} disabled={held || (!who && !unread)} onClick={() => void close()} />
-        </>
-      }
     >
-      <div className="people-form">
-        <Notice tone={held ? "error" : "info"}>
-          {unread
-            ? t("close.unread")
-            : !who
-              ? t("close.looking")
-              : held
-                ? t("close.here", { count: who.here })
-                : who.waiting
-                  ? t("close.waiting", { count: who.waiting })
-                  : t("close.nobody")}
-        </Notice>
-        {failure && <Notice tone="error">{failure}</Notice>}
-      </div>
-    </Sheet>
+      <Notice tone={held ? "error" : "info"}>
+        {unread
+          ? t("close.unread")
+          : !who
+            ? t("close.looking")
+            : held
+              ? t("close.here", { count: who.here })
+              : who.waiting
+                ? t("close.waiting", { count: who.waiting })
+                : t("close.nobody")}
+      </Notice>
+    </Ask>
   );
 }
 

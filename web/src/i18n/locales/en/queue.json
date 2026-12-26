@@ -251,7 +251,8 @@
     "waiting_one": "{{count}} patient still waits. Closing cancels their place, keeps their full entitlement and tells them.",
     "waiting_other": "{{count}} patients still wait. Closing cancels their places, keeps their full entitlement and tells them.",
     "here_one": "{{count}} patient is here. See them before closing.",
-    "here_other": "{{count}} patients are here. See them before closing."
+    "here_other": "{{count}} patients are here. See them before closing.",
+    "keep": "Keep it open"
   },
   "publish": {
     "open": "Publish a session",

@@ -8,17 +8,17 @@
  * clinician always reads an answer beside the question that was asked.
  */
 
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
-import { Checkbox, Field, Notice, RippleButton } from "../components/controls";
+import { Checkbox, Field, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { ArrowLeft, Clipboard, Close, Plus, Shield } from "../components/icons";
-import { SelectMenu } from "../components/Pickers";
+import { useTouched } from "../components/useTouched";
 import type { IntakeField, IntakeForm } from "../patient/data";
 import { sentence } from "./labels";
-import { AddButton, Dialog, useEditing } from "./settingsParts";
+import { AddButton, Area, FormSheet, Pick, useEditing } from "./settingsParts";
 
 const KINDS: readonly IntakeField["kind"][] = ["text", "longText", "choice", "yesNo", "number"];
 const MAX_QUESTIONS = 20;
@@ -173,17 +173,18 @@ function FormDialog({ form, onClose, onDone }: { form: IntakeForm | null; onClos
       return next;
     });
 
-  const problems = fields.flatMap((f) => {
-    if (!f.label.trim()) return [t("form.needsWords")];
-    if (f.kind === "choice" && f.options.split("\n").filter((o) => o.trim()).length < 2)
-      return [t("form.needsOptions", { question: f.label })];
-    if (f.kind === "number" && !(Number(f.min) <= Number(f.max))) return [t("form.needsRange", { question: f.label })];
-    return [];
+  const touched = useTouched<string>();
+  const wrongName = name.trim() ? null : t("form.nameNeeded");
+  /** What is wrong with a question, by the field to put right. */
+  const wrongIn = (f: Draft) => ({
+    [`${f.key}.label`]: f.label.trim() ? null : t("form.needsWords"),
+    [`${f.key}.options`]: f.kind === "choice" && f.options.split("\n").filter((o) => o.trim()).length < 2 ? t("form.needsOptions") : null,
+    [`${f.key}.range`]: f.kind === "number" && !(Number(f.min) <= Number(f.max)) ? t("form.needsRange") : null,
   });
-  const ready = name.trim() && fields.length > 0 && !problems.length;
+  const wrong: Record<string, string | null> = Object.assign({ name: wrongName }, ...fields.map(wrongIn));
+  const said = (id: string) => touched.said(id, wrong[id] ?? null);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit() {
     setBusy(true);
     setFailure(null);
     const ids = new Set<string>();
@@ -226,102 +227,132 @@ function FormDialog({ form, onClose, onDone }: { form: IntakeForm | null; onClos
   }
 
   return (
-    <Dialog
+    <FormSheet
       title={form?.name ?? t("form.new")}
       lede={t(form ? "form.lede" : "form.newLede")}
-      icon={<Clipboard size={22} />}
+      icon={Clipboard}
+      fresh={!form}
+      fields={touched}
       busy={busy}
+      failure={failure}
+      save={t(form ? "form.save" : "forms.add")}
+      onSave={() => void submit()}
       onClose={onClose}
-      formId="intake-form"
-      submit={submit}
-      submitLabel={t(form ? "form.save" : "forms.add")}
-      canSubmit={Boolean(ready)}
-    >
-      <Field label={t("form.name")} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-      <span className="set-label">{t("form.questions")}</span>
-      <ol className="form-questions">
-        {fields.map((f, index) => (
-          <li key={f.key} className="form-question">
-            <div className="form-question-top">
-              <span className="form-question-number">{index + 1}</span>
-              <SelectMenu
-                label={t("form.kind")}
-                value={f.kind}
-                width={200}
-                options={KINDS.map((id) => ({ id, label: t(`form.kinds.${id}`) }))}
-                onChange={(kind) => change(f.key, { kind: kind as IntakeField["kind"] })}
+      parts={[
+        {
+          id: "questions",
+          label: t("form.questions"),
+          wrong,
+          body: (
+            <>
+              <Field
+                label={t("form.name")}
+                placeholder=" "
+                value={name}
+                maxLength={80}
+                onChange={(e) => setName(e.target.value)}
+                {...touched.leaving("name")}
+                error={said("name")}
               />
-              <span className="form-question-tools">
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t("form.up")}
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                >
-                  <ArrowLeft size={14} className="turn-up" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t("form.down")}
-                  disabled={index === fields.length - 1}
-                  onClick={() => move(index, 1)}
-                >
-                  <ArrowLeft size={14} className="turn-down" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t("form.remove")}
-                  disabled={fields.length === 1}
-                  onClick={() => setFields((all) => all.filter((x) => x.key !== f.key))}
-                >
-                  <Close size={14} />
-                </button>
-              </span>
-            </div>
-            <Field label={t("form.question")} value={f.label} maxLength={160} onChange={(e) => change(f.key, { label: e.target.value })} />
-            <Field label={t("form.help")} value={f.hint} maxLength={200} onChange={(e) => change(f.key, { hint: e.target.value })} />
-            {f.kind === "choice" && (
-              <label className="form-options">
-                <span className="set-label">{t("form.options")}</span>
-                <textarea className="dialog-text" value={f.options} onChange={(e) => change(f.key, { options: e.target.value })} />
-              </label>
-            )}
-            {f.kind === "number" && (
-              <div className="off-fields">
-                <Field
-                  label={t("form.lowest")}
-                  inputMode="numeric"
-                  value={f.min}
-                  onChange={(e) => change(f.key, { min: e.target.value.replace(/\D/g, "") })}
-                />
-                <Field
-                  label={t("form.highest")}
-                  inputMode="numeric"
-                  value={f.max}
-                  onChange={(e) => change(f.key, { max: e.target.value.replace(/\D/g, "") })}
-                />
-              </div>
-            )}
-            <Checkbox checked={f.required} onChange={(required) => change(f.key, { required })}>
-              {t("form.required")}
-            </Checkbox>
-          </li>
-        ))}
-      </ol>
-      <button
-        type="button"
-        className="outline-button form-add"
-        disabled={fields.length >= MAX_QUESTIONS}
-        onClick={() => setFields((all) => [...all, draftOf()])}
-      >
-        <Plus size={15} />
-        {t("form.addQuestion")}
-      </button>
-      {problems[0] && <p className="set-hint">{problems[0]}</p>}
-      {failure && <Notice tone="error">{failure}</Notice>}
-    </Dialog>
+              <h3>{t("form.questions")}</h3>
+              <ol className="set-questions">
+                {fields.map((f, index) => (
+                  <li key={f.key}>
+                    <div className="set-question-top">
+                      <b aria-hidden="true">{index + 1}</b>
+                      <RippleButton
+                        className="icon-button"
+                        aria-label={t("form.up")}
+                        disabled={index === 0}
+                        onClick={() => move(index, -1)}
+                      >
+                        <ArrowLeft size={18} className="turn-up" />
+                      </RippleButton>
+                      <RippleButton
+                        className="icon-button"
+                        aria-label={t("form.down")}
+                        disabled={index === fields.length - 1}
+                        onClick={() => move(index, 1)}
+                      >
+                        <ArrowLeft size={18} className="turn-down" />
+                      </RippleButton>
+                      <RippleButton
+                        className="icon-button"
+                        aria-label={t("form.remove")}
+                        disabled={fields.length === 1}
+                        onClick={() => setFields((all) => all.filter((x) => x.key !== f.key))}
+                      >
+                        <Close size={18} />
+                      </RippleButton>
+                    </div>
+                    <Field
+                      label={t("form.question")}
+                      placeholder=" "
+                      value={f.label}
+                      maxLength={160}
+                      onChange={(e) => change(f.key, { label: e.target.value })}
+                      {...touched.leaving(`${f.key}.label`)}
+                      error={said(`${f.key}.label`)}
+                    />
+                    <Pick
+                      label={t("form.kind")}
+                      value={f.kind}
+                      options={KINDS.map((id) => ({ id, label: t(`form.kinds.${id}`) }))}
+                      onChange={(kind) => change(f.key, { kind: kind as IntakeField["kind"] })}
+                    />
+                    {f.kind === "choice" && (
+                      <Area
+                        label={t("form.options")}
+                        value={f.options}
+                        onChange={(e) => change(f.key, { options: e.target.value })}
+                        {...touched.leaving(`${f.key}.options`)}
+                        error={said(`${f.key}.options`)}
+                      />
+                    )}
+                    {f.kind === "number" && (
+                      <div className="people-pair" {...touched.leaving(`${f.key}.range`)}>
+                        <Field
+                          label={t("form.lowest")}
+                          placeholder=" "
+                          inputMode="numeric"
+                          value={f.min}
+                          onChange={(e) => change(f.key, { min: e.target.value.replace(/\D/g, "") })}
+                        />
+                        <Field
+                          label={t("form.highest")}
+                          placeholder=" "
+                          inputMode="numeric"
+                          value={f.max}
+                          onChange={(e) => change(f.key, { max: e.target.value.replace(/\D/g, "") })}
+                          error={said(`${f.key}.range`)}
+                        />
+                      </div>
+                    )}
+                    <Field
+                      label={t("form.help")}
+                      placeholder=" "
+                      value={f.hint}
+                      maxLength={200}
+                      onChange={(e) => change(f.key, { hint: e.target.value })}
+                    />
+                    <Checkbox checked={f.required} onChange={(required) => change(f.key, { required })}>
+                      {t("form.required")}
+                    </Checkbox>
+                  </li>
+                ))}
+              </ol>
+              <RippleButton
+                className="people-pill set-here"
+                disabled={fields.length >= MAX_QUESTIONS}
+                onClick={() => setFields((all) => [...all, draftOf()])}
+              >
+                <Plus size={16} />
+                {t("form.addQuestion")}
+              </RippleButton>
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

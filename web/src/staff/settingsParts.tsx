@@ -1,18 +1,18 @@
 /**
  * The pieces every section of Hospital settings is made of: a row that says
- * what a setting is beside its control, Material's switch, the dialog a unit,
- * a visit type, a form or a fee is changed in, and how amounts and spans read.
+ * what a setting is beside its control, Material's switch, the form a unit,
+ * a visit type, a set of questions or a fee is changed in, and how amounts and spans read.
  */
 
-import { type FormEvent, type ReactNode, useEffect, useId, useRef } from "react";
-import { createPortal } from "react-dom";
+import { type ComponentType, type FormEvent, type ReactNode, type TextareaHTMLAttributes, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import { RippleButton } from "../components/controls";
-import { Check, Close, Plus } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
-import type { PickerOption } from "../components/Pickers";
+import { Notice, RippleButton } from "../components/controls";
+import { Check, Plus } from "../components/icons";
+import { type PickerOption, SelectMenu } from "../components/Pickers";
+import { Go, Sheet } from "../components/Sheet";
+import type { useTouched } from "../components/useTouched";
 import { intlOf } from "./reportView";
 
 /** One setting: what it is and why, and its control. */
@@ -90,69 +90,164 @@ export function useEditing(): [string | null, (id: string | null) => void] {
   return [params.get("edit"), open];
 }
 
-export interface DialogProps {
-  title: string;
-  lede: string;
-  icon: ReactNode;
-  busy: boolean;
-  onClose: () => void;
-  formId: string;
-  submit: (event: FormEvent) => void;
-  submitLabel: string;
-  canSubmit: boolean;
-  children: ReactNode;
+/** One page of a form: what it asks, and what is wrong with it, by field. */
+export interface Part<Name extends string> {
+  id: string;
+  label: string;
+  wrong?: Partial<Record<Name, string | null>>;
+  body: ReactNode;
 }
 
-export function Dialog({ title, lede, icon, busy, onClose, formId, submit, submitLabel, canSubmit, children }: DialogProps) {
-  const { t } = useTranslation("settings");
-  const box = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = busy ? () => {} : onClose;
-  useEffect(() => {
-    box.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      // A menu open over the dialog takes Escape for itself.
-      if (event.key === "Escape" && !document.querySelector(".menu-layer")) close.current();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
-  return createPortal(
-    <div className="scrim" onClick={() => close.current()}>
-      <div
-        ref={box}
-        tabIndex={-1}
-        className="dialog staff-dialog move-dialog settings-dialog set-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${formId}-title`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="move-scroll">
-          <button type="button" className="icon-button dialog-close" aria-label={t("common:close")} onClick={onClose} disabled={busy}>
-            <Close size={18} />
-          </button>
-          <span className="dialog-icon dialog-icon-blue accounts-dialog-icon" aria-hidden="true">
-            {icon}
-          </span>
-          <h2 id={`${formId}-title`}>{title}</h2>
-          <p className="dialog-lede">{lede}</p>
-          <form id={formId} className="settings-dialog-form" onSubmit={submit}>
-            {children}
-          </form>
-        </div>
-        <div className="dialog-actions move-actions">
-          <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-            {t("cancel")}
-          </button>
-          <button type="submit" form={formId} className="staff-primary" disabled={busy || !canSubmit} aria-busy={busy || undefined}>
-            {busy ? <LoadingIndicator size={20} label={t("saving")} /> : null}
-            {busy ? t("saving") : submitLabel}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+/**
+ * The form a unit, a visit type, a set of questions or a fee is changed in. A
+ * long one comes in parts: one after the other for something new, and any of
+ * them at once for something that exists. A refused save goes to the first
+ * part with something wrong and points at it.
+ */
+export function FormSheet<Name extends string>({
+  title,
+  lede,
+  icon,
+  fresh = false,
+  parts,
+  fields,
+  busy,
+  failure,
+  save,
+  unchanged = false,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  lede: string;
+  icon: ComponentType<{ size?: number }>;
+  /** Something new, asked a part at a time. */
+  fresh?: boolean;
+  parts: Part<Name>[];
+  fields: ReturnType<typeof useTouched<Name>>;
+  busy: boolean;
+  failure: string | null;
+  save: string;
+  /** There is nothing to save yet. */
+  unchanged?: boolean;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation(["settings", "people"]);
+  const id = useId();
+  const [at, setAt] = useState(0);
+  const part = parts[at]!;
+  const several = parts.length > 1;
+  const next = fresh && at < parts.length - 1;
+  const wrongIn = (one: Part<Name>) => (Object.keys(one.wrong ?? {}) as Name[]).filter((name) => one.wrong![name]);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const bad = next ? (wrongIn(part).length ? at : -1) : parts.findIndex((one) => wrongIn(one).length);
+    if (bad >= 0) {
+      setAt(bad);
+      return fields.refuse(wrongIn(parts[bad]!));
+    }
+    if (next) return setAt(at + 1);
+    onSave();
+  }
+
+  return (
+    <Sheet
+      className="set-sheet"
+      title={title}
+      lede={lede}
+      icon={icon}
+      held={busy}
+      focus={fresh ? undefined : "[role=dialog]"}
+      onClose={onClose}
+      top={
+        several &&
+        (fresh ? (
+          <div className="people-steps">
+            <p aria-live="polite">
+              {t("step", { step: at + 1, steps: parts.length })}
+              <b>{part.label}</b>
+            </p>
+            <span aria-hidden="true">
+              {parts.map((one, i) => (
+                <i key={one.id} className={i <= at ? "on" : undefined} />
+              ))}
+            </span>
+          </div>
+        ) : (
+          <div className="set-parts">
+            <Segments
+              label={title}
+              value={part.id}
+              options={parts.map(({ id, label }) => ({ id, label }))}
+              onChange={(to) => setAt(parts.findIndex((one) => one.id === to))}
+            />
+          </div>
+        ))
+      }
+      foot={
+        <>
+          <RippleButton className="people-pill" disabled={busy} onClick={() => (fresh && at ? setAt(at - 1) : onClose())}>
+            {fresh && at ? t("people:back") : t("cancel")}
+          </RippleButton>
+          <Go form={id} text={next ? t("people:next") : save} busyText={t("saving")} busy={busy} disabled={unchanged} />
+        </>
+      }
+    >
+      <form id={id} ref={fields.form} className="people-form" key={part.id} onSubmit={submit} noValidate>
+        {part.body}
+        {failure && <Notice tone="error">{failure}</Notice>}
+      </form>
+    </Sheet>
+  );
+}
+
+/** A choice from a menu, in the outline every field has. */
+export function Pick({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: PickerOption[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="field field-filled">
+      <span className="field-label">{label}</span>
+      <SelectMenu label={label} value={value} options={options} width={280} className="people-select" onChange={onChange} />
+    </div>
+  );
+}
+
+/** Room for a few sentences, in the outline every field has. */
+export function Area({
+  label,
+  error,
+  ...input
+}: { label: string; error?: string } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className">) {
+  const id = useId();
+  return (
+    <div className="field field-filled">
+      <label className="field-label" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className="visit-note"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...input}
+      />
+      {error && (
+        <p className="field-error" id={`${id}-error`}>
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

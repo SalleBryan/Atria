@@ -251,7 +251,8 @@
     "waiting_one": "{{count}} patient attend encore. Fermer annule sa place, garde tous ses droits et le prévient.",
     "waiting_other": "{{count}} patients attendent encore. Fermer annule leurs places, garde tous leurs droits et les prévient.",
     "here_one": "{{count}} patient est sur place. Recevez-le avant de fermer.",
-    "here_other": "{{count}} patients sont sur place. Recevez-les avant de fermer."
+    "here_other": "{{count}} patients sont sur place. Recevez-les avant de fermer.",
+    "keep": "La garder ouverte"
   },
   "publish": {
     "open": "Publier une session",

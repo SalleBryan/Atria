@@ -20,43 +20,52 @@
     "working_other": "{{working}} of {{count}} doctors working",
     "split": "{{here}} here, {{coming}} to arrive"
   },
+  "sum": {
+    "both": "{{visits}}, {{doctors}}",
+    "left_one": "{{count}} to see",
+    "left_other": "{{count}} to see",
+    "booked_one": "{{count}} booked",
+    "booked_other": "{{count}} booked",
+    "none": "Nobody booked",
+    "over": "No one else expected",
+    "seen": "Everyone seen",
+    "working_one": "{{working}} of {{count}} doctor working",
+    "working_other": "{{working}} of {{count}} doctors working",
+    "noDoctors": "no doctors yet"
+  },
   "away": {
     "title": "{{name}} is away",
-    "body_one": "{{count}} patient is still booked with them. Move or cancel the visit.",
-    "body_other": "{{count}} patients are still booked with them. Move or cancel the visits.",
-    "do": "See their visits",
+    "body_one": "{{count}} patient still booked. Move or cancel the visit.",
+    "body_other": "{{count}} patients still booked. Move or cancel the visits.",
     "titlePart": "{{name}} is away for part of the day",
-    "bodyPart_one": "{{count}} patient is booked inside that time. Move or cancel the visit.",
-    "bodyPart_other": "{{count}} patients are booked inside that time. Move or cancel the visits."
+    "bodyPart_one": "{{count}} patient booked inside that time. Move or cancel the visit.",
+    "bodyPart_other": "{{count}} patients booked inside that time. Move or cancel the visits."
   },
   "moves": {
     "short": "New time needed",
     "title_one": "{{count}} patient needs a new time",
     "title_other": "{{count}} patients need a new time",
-    "body": "Their time was taken away. They can choose another, or you can do it for them.",
-    "do": "See who",
+    "body": "Choose one for them, or let them do it",
     "none": "Nobody needs a new time",
     "noneBody": "Patients whose time is taken away appear here until they have another."
   },
   "check": {
-    "title_one": "{{count}} visit has no arrival recorded",
-    "title_other": "{{count}} visits have no arrival recorded",
-    "body": "The time is over. Say whether they came.",
-    "do": "Check",
+    "title_one": "{{count}} visit has no arrival",
+    "title_other": "{{count}} visits have no arrival",
+    "body": "Say whether they came",
     "none": "Nothing left to check",
-    "noneBody": "Visits that end with no arrival recorded are asked about here."
+    "noneBody": "Visits that end with no arrival recorded are asked about here.",
+    "short": "Did they come?"
   },
   "payments": {
     "title_one": "{{count}} payment to look into",
     "title_other": "{{count}} payments to look into",
-    "body": "An answer never came, or a visit was paid twice.",
-    "do": "See payments"
+    "body": "No answer, or paid twice"
   },
   "messages": {
     "title_one": "{{count}} message failed today",
     "title_other": "{{count}} messages failed today",
-    "body": "The patients may not know about their visit. The desk can phone them.",
-    "do": "See messages"
+    "body": "Phone these patients"
   },
   "unread": {
     "title": "Some checks could not be made",
@@ -84,6 +93,17 @@
     "visits_one": "{{count}} visit",
     "visits_other": "{{count}} visits",
     "load": "How full {{name}}'s day is"
+  },
+  "people": {
+    "now": "Working now",
+    "day": "Working that day",
+    "all_one": "See the doctor",
+    "all_other": "See all {{count}} doctors",
+    "next": "next at {{time}}",
+    "blocked": "blocked {{from}} to {{to}}",
+    "join": "{{visits}}, {{more}}",
+    "working_one": "{{working}} of {{count}} working",
+    "working_other": "{{working}} of {{count}} working"
   },
   "status": {
     "ON_SHIFT": "Working",

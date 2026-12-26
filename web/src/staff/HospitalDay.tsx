@@ -230,7 +230,6 @@ export function HospitalDay({ me }: { me: Me }) {
                 ask={hospital.check.length}
                 date={date}
                 doctors={doctors}
-                queue={false}
               />
             )}
             {wide && places}

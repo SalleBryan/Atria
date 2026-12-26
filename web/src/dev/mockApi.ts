@@ -2226,9 +2226,13 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     const date = url.searchParams.get("date") ?? new Date().toISOString().slice(0, 10);
     const unit = clinics.find((c) => c.clinicId === roster[1]);
     const weekday = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
-    const hours = unit?.openingHours[String(weekday)];
     const now = new Date(Date.now() + OFFSET_MS).toISOString().slice(11, 16);
     const today = date === new Date().toISOString().slice(0, 10);
+    // A day with visits around now has its doctors at work, whatever the hour or the weekday.
+    const around = today && (dayShown === "busy" || dayShown === "free") ? unit?.openingHours["0"] : undefined;
+    const hours = around
+      ? { start: now < around.start ? "00:00" : around.start, end: now < around.end ? around.end : "24:00" }
+      : unit?.openingHours[String(weekday)];
     // The roster on its other days: ?roster=none | off | many | mixed | broken.
     const rosterShown = new URLSearchParams(window.location.search).get("roster");
     if (rosterShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);

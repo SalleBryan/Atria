@@ -8,7 +8,7 @@ import { LanguageProvider } from "../i18n/LanguageProvider";
 import { today } from "./data";
 import type { RosterRow } from "./rosterView";
 import { staffRoutes } from "./routes";
-import { needsOf, openFirst } from "./unitView";
+import { aheadOf, needsOf, openFirst, sumOf } from "./unitView";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("../api/client", async (original) => ({
@@ -166,30 +166,106 @@ describe("needsOf", () => {
   });
 });
 
+describe("sumOf", () => {
+  const visits = FULL as never[];
+
+  it("counts who is here or still to come, and not a visit without a time", () => {
+    expect(sumOf(visits, true)).toEqual({ kind: "left", count: 2 });
+    expect(sumOf(visits, false)).toEqual({ kind: "booked", count: 4 });
+  });
+
+  it("tells a day that is over from one where everyone was seen", () => {
+    expect(sumOf([], true)).toEqual({ kind: "none" });
+    expect(sumOf([visit("never", -2, "pp-joel")] as never[], true)).toEqual({ kind: "over" });
+    expect(sumOf([visit("done", -2, "pp-joel", "COMPLETED")] as never[], true)).toEqual({ kind: "seen" });
+  });
+});
+
+describe("aheadOf", () => {
+  const noon = Date.parse("2026-12-23T11:00:00Z"); // 12:00 at the hospital
+  const next = { ...visit("next", 0, "pp-ama"), startAt: "2026-12-23T13:20:00Z", endAt: "2026-12-23T13:50:00Z" } as never;
+  const block = (endTime: string) => row("s-mbarga", "Mbarga", { timeOff: [{ kind: "BLOCK", startTime: "11:00", endTime }] });
+
+  it("says the time blocked while it is still ahead, then the next patient", () => {
+    expect(aheadOf(block("13:00"), [next], true, noon)).toEqual({ kind: "blocked", from: "11:00", to: "13:00" });
+    expect(aheadOf(block("12:00"), [next], true, noon)).toEqual({ kind: "next", time: "14:20" });
+    expect(aheadOf(block("12:00"), [next], false, noon)).toEqual({ kind: "blocked", from: "11:00", to: "12:00" });
+  });
+
+  it("says nothing when neither is left", () => {
+    expect(aheadOf(row("s-mbarga", "Mbarga"), [], true, noon)).toBeNull();
+  });
+});
+
 describe("the unit manager's day", () => {
   const needs = () => screen.findByRole("region", { name: "Needs you" });
 
-  it("opens on what needs the manager, with the unit in one sentence", async () => {
+  it("opens on what needs the manager, with the day in a line and no strong card", async () => {
     respond();
-    renderConsole(MANAGER);
+    const { container } = renderConsole(MANAGER);
     const panel = within(await needs());
-    expect(await panel.findByRole("heading", { name: "Dr Esther Nkoulou is away" })).toBeInTheDocument();
-    expect(panel.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+    expect(await panel.findByRole("button", { name: /Dr Esther Nkoulou is away/ })).toBeInTheDocument();
+    const matters = within(panel.getByRole("list", { name: "Needs you" })).getAllByRole("listitem");
+    expect(matters.map((m) => m.querySelector("b")?.textContent)).toEqual([
       "Dr Esther Nkoulou is away",
       "1 patient needs a new time",
-      "1 visit has no arrival recorded",
+      "1 visit has no arrival",
       "2 messages failed today",
     ]);
-    expect(screen.getByRole("heading", { name: "2 patients still to see" })).toBeInTheDocument();
-    expect(screen.getByText("1 of 2 doctors working now")).toBeInTheDocument();
+    expect(screen.getByText("2 to see")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 working")).toBeInTheDocument();
     expect(await screen.findByText("40 of 45 patients came")).toBeInTheDocument();
+    expect(container.querySelector(".care-next")).toBeNull();
+  });
+
+  it("puts the doctors at work under it on a phone, and says what is ahead of each", async () => {
+    const wide = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      respond();
+      renderConsole(MANAGER);
+      const now = within(await screen.findByRole("list", { name: "Working now" }));
+      expect(now.getAllByRole("listitem")).toHaveLength(1);
+      expect(screen.getByText("2 to see, 1 of 2 doctors working")).toBeInTheDocument();
+      await userEvent.setup().click(now.getByRole("button", { name: /Dr Esther Mbarga/ }));
+      expect(screen.getByTestId("where")).toHaveTextContent("clinician=s-mbarga");
+    } finally {
+      window.innerWidth = wide;
+    }
+  });
+
+  it("shows four doctors at work on a phone, and leads to all of them", async () => {
+    const wide = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      respond({ doctors: ["Abena", "Biya", "Cissoko", "Diallo", "Essomba"].map((name) => row(`s-${name}`, name)) });
+      renderConsole(MANAGER);
+      const now = within(await screen.findByRole("list", { name: "Working now" }));
+      expect(now.getAllByRole("listitem")).toHaveLength(4);
+      await userEvent.setup().click(screen.getByRole("button", { name: "See all 5 doctors" }));
+      expect(within(screen.getByRole("list", { name: "Doctors" })).getAllByRole("listitem")).toHaveLength(5);
+    } finally {
+      window.innerWidth = wide;
+    }
+  });
+
+  it("opens a visit without a time rather than marking its patient as here", async () => {
+    respond();
+    renderConsole(MANAGER);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /needs a new time/ }));
+    const cards = within(screen.getByRole("list", { name: "Visits" }));
+    expect(cards.getAllByRole("listitem")).toHaveLength(1);
+    expect(cards.queryByRole("button", { name: /arrived/i })).not.toBeInTheDocument();
+    await user.click(cards.getByRole("button", { name: /Brice Tagne/ }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/console/visits/lost");
   });
 
   it("leads from a doctor who is away to their visits, and back to everyone's", async () => {
     respond();
     renderConsole(MANAGER);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "See their visits" }));
+    await user.click(await screen.findByRole("button", { name: /Dr Esther Nkoulou is away/ }));
     const cards = () => within(screen.getByRole("list", { name: "Visits" })).getAllByRole("listitem");
     expect(cards()).toHaveLength(1);
     expect(cards()[0]).toHaveTextContent("Ines Beyala");
@@ -209,7 +285,7 @@ describe("the unit manager's day", () => {
     respond();
     renderConsole(MANAGER);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Check" }));
+    await user.click(await screen.findByRole("button", { name: /1 visit has no arrival/ }));
     await user.click(await screen.findByRole("button", { name: "They came" }));
     expect(api).toHaveBeenCalledWith("/appointments/never/arrive", { method: "POST" });
   });
@@ -218,7 +294,7 @@ describe("the unit manager's day", () => {
     respond({ appointments: [], doctors: [row("s-mbarga", "Mbarga")], failed: 0 });
     renderConsole(MANAGER);
     expect(await screen.findByText("Nothing needs you now")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Nobody is booked" })).toBeInTheDocument();
+    expect(screen.getByText("Nobody booked")).toBeInTheDocument();
   });
 
   it("does not say all is well when a check could not be made", async () => {

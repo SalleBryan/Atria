@@ -12,9 +12,10 @@ import { Link } from "react-router-dom";
 import { useTier } from "../layout/fit";
 import { PeopleSearch } from "../staff/people";
 import { RippleButton } from "./controls";
-import { Close, Plus, Search } from "./icons";
+import { ArrowLeft, Close, Plus, Search } from "./icons";
 
 export function PageTop({
+  back,
   title,
   under,
   wide = false,
@@ -22,6 +23,8 @@ export function PageTop({
   tools,
   add,
 }: {
+  /** Where a page opened from another one goes back to. */
+  back?: { to: string; text: string };
   title: string;
   /** What the page is showing, such as a menu of the day's sessions. */
   under?: ReactNode;
@@ -59,9 +62,16 @@ export function PageTop({
       </RippleButton>
     ));
 
+  const backButton = back && (
+    <Link className="icon-button top-back" to={back.to} aria-label={back.text}>
+      <ArrowLeft size={20} />
+    </Link>
+  );
+
   if (!phone)
     return (
       <header className="desk-bar">
+        {backButton}
         <h1>{title}</h1>
         {under}
         {search ? (search.field ?? <PeopleSearch {...search} />) : <span className="desk-gap" />}
@@ -77,6 +87,7 @@ export function PageTop({
     );
   return (
     <header className="top" ref={top}>
+      {backButton}
       <div className="top-name">
         <h1>{title}</h1>
         {!wide && under}

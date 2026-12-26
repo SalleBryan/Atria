@@ -3,12 +3,18 @@
  * (FR-STF-04), the consultation, a move (FR-VIS-07), a no-show once its grace
  * has passed (FR-STF-05), and a cancellation (FR-VIS-03).
  *
+ * The patient is the page's name and the line under it says how the visit
+ * stands. One strong card holds what is due now, and only that: whether they
+ * came, a new time, their arrival, the consultation, or a fee still to pay
+ * once they are here. With nothing due there is no such card. What puts a
+ * record right (ADR 0033) is rare, so it stands last, under its own heading.
+ *
  * Only the actions the visit's state and the reader's role allow are offered,
  * so nothing is shown and then refused; an administrator reads and changes
  * nothing. The patient's answers are for the assigned clinician only.
  *
- * On a wide screen the visit and its facts have the room and what happened
- * stands beside them; on a phone details and activity are tabs.
+ * On a wide screen what happened stands beside the visit; on a phone details
+ * and activity are tabs.
  *
  * The visit is read by id; its patient's name comes from the day it sits on,
  * which is the list the reader's role can read anyway.
@@ -23,11 +29,13 @@ import { useSession } from "../auth/session";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { FeeRecord } from "../components/FeeRecord";
-import { ArrowLeft, Bell, Calendar, Check, CheckMark, Clock, Close, Lock } from "../components/icons";
+import { Bell, Calendar, Check, CheckMark, Clock, Close, Lock, Undo } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { MoveVisit, toldText } from "../components/MoveVisit";
+import { PageTop } from "../components/PageTop";
 import { staffFailure } from "../components/refusals";
-import { FeePayment } from "../components/SandboxPayment";
+import { type DeskFee, FeePayment, useDeskFee } from "../components/SandboxPayment";
+import { Tabs } from "../components/Tabs";
 import { VisitHistory } from "../components/VisitHistory";
 import { useTier } from "../layout/fit";
 import { AnswerList } from "../patient/BeforeVisit";
@@ -55,12 +63,20 @@ import {
   useSchedule,
   useStaffData,
 } from "./data";
+import { OpenRow } from "./dayParts";
+import { minutesLate } from "./deskView";
 import { staffState } from "./labels";
+import { phoneShown } from "./Patients";
 import { type Fix, PutRight, undoOf } from "./PutRight";
 import { Snackbar } from "./Snackbar";
 
 /** The states in which a visit still holds its time (the lifecycle's Scheduled). */
 const SCHEDULED = ["BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED"];
+
+/** The patient is in the hospital, so a fee still owed can be asked for. */
+const HERE = ["ARRIVED", "IN_CONSULTATION"];
+/** How each standing is coloured, always with its word. */
+const SAID: Record<string, string> = { confirmed: "said-good", awaiting: "said-wait", cancelled: "said-bad" };
 
 type Read = { status: "loading" } | { status: "ready"; data: Appointment } | { status: "hidden" } | { status: "failed" };
 type Tab = "details" | "activity";
@@ -108,6 +124,7 @@ export function VisitPage() {
   const { state: day } = useSchedule(
     me && date ? scheduleUrl(role, me, appointment?.clinicId ?? me.clinicId ?? undefined, date) : undefined,
   );
+  const { read: feeRead, fee } = useDeskFee(id, appointment?.state);
   // The name once read is kept, so a move to another day does not blank the page.
   const known = useRef<{ id: string; name: PatientName } | null>(null);
   if (appointment && day.status === "ready") {
@@ -119,14 +136,8 @@ export function VisitPage() {
   const toWeek = came?.from?.startsWith("/console/week");
   const back = toWeek ? (came?.from as string) : `/console${date ? `?date=${date}` : ""}`;
   const backWords = t(toWeek ? "back.week" : "back.day");
-  const head = (title: string, chip?: ReactNode) => (
-    <header className="desk-bar vp-bar">
-      <Link className="icon-button" to={back} aria-label={backWords}>
-        <ArrowLeft size={20} />
-      </Link>
-      <h1>{title}</h1>
-      {chip}
-    </header>
+  const head = (title: string, line: ReactNode = "") => (
+    <PageTop back={{ to: back, text: backWords }} title={title} wide under={<p className="top-line vp-line">{line}</p>} />
   );
 
   if (visit.status === "hidden" || visit.status === "failed") {
@@ -156,7 +167,10 @@ export function VisitPage() {
     );
   }
   const name = appointment && known.current?.id === appointment.appointmentId ? known.current.name : { givenName: null, familyName: null };
-  if (!appointment || (day.status === "loading" && !name.givenName && !name.familyName)) {
+  // Whoever is at the desk takes the fee; for them the page waits to know whether one is owed.
+  const collects = can(role, "payment.resolve") && can(role, "appointment.check_in");
+  const feeAsked = collects && !!appointment && HERE.includes(appointment.state);
+  if (!appointment || (day.status === "loading" && !name.givenName && !name.familyName) || (feeAsked && !feeRead)) {
     return (
       <div className={root} aria-busy="true">
         {head(t("visit"))}
@@ -190,7 +204,6 @@ export function VisitPage() {
     (state === "ARRIVED" && can(role, "appointment.check_in")) ||
     (state === "IN_CONSULTATION" && consults && (role === "CLINIC_MANAGER" || appointment.clinicianProfileId === me?.staffId));
   const patient = fullName(name, t("patient"));
-  const inSentence = fullName(name, t("thePatient"));
   const clinician = joined.clinician ? doctor(joined.clinician) : appointment.clinicianProfileId ? t("clinician") : null;
 
   async function act(action: string, done: string) {
@@ -219,112 +232,132 @@ export function VisitPage() {
       : state === "IN_CONSULTATION" && consults
         ? "complete"
         : null;
-  const main = (action: string, words: string, done: string) => (
+  const button = (action: string, words: string, done: string, main = true) => (
     <RippleButton
-      className="care-action care-action-main"
+      key={action}
+      className={`care-action${main ? " care-action-main" : ""}`}
       disabled={acting !== null}
       aria-busy={acting === action || undefined}
       onClick={() => void act(action, done)}
     >
-      <Check size={19} />
+      {main && <Check size={19} />}
       <b>{words}</b>
     </RippleButton>
   );
-  const actions = (step || asks || canMove || canCancel || undo || canLeave) && (
-    <div className="care-actions">
-      {step && main(step, t(`act.${step}`), t(`said.${step}`, { name: patient }))}
-      {asks && (
-        <>
-          {main("arrive", t("act.came"), t("said.arrive", { name: patient }))}
-          <RippleButton
-            className="care-action"
-            disabled={acting !== null}
-            aria-busy={acting === "no-show" || undefined}
-            onClick={() => void act("no-show", t("said.missed", { name: patient }))}
-          >
-            <b>{t("act.missed")}</b>
-          </RippleButton>
-        </>
-      )}
-      {canMove && (
-        <RippleButton className="care-action" onClick={() => dialog("move")}>
-          <b>{t("act.move")}</b>
+  const at = (instant: string | Date) => `${dayShort(instant, lng)}, ${clock.time(instant)}`;
+  const onDay = clock.isoDate(appointment.startAt) === today() ? t("line.today") : dayShort(appointment.startAt, lng);
+  const span = { day: onDay, from: clock.time(appointment.startAt), to: clock.time(appointment.endAt) };
+  const reminder = reminderAt(appointment);
+  const owes = fee && !fee.paid ? fee : null;
+  const newTime = canMove && state === "DISRUPTED";
+  const late = minutesLate(appointment);
+
+  // The one thing to do next, or nothing.
+  const due = asks ? (
+    <Due what={t("unrecorded")} title={t("due.came")}>
+      {button("arrive", t("act.came"), t("said.arrive", { name: patient }))}
+      {button("no-show", t("act.missed"), t("said.missed", { name: patient }), false)}
+    </Due>
+  ) : newTime ? (
+    <Due what={t("due.taken")} title={t("due.newTime")}>
+      <RippleButton className="care-action care-action-main" onClick={() => dialog("move")}>
+        <b>{t("act.move")}</b>
+      </RippleButton>
+      {canArrive && button("arrive", t("act.arrive"), t("said.arrive", { name: patient }), false)}
+    </Due>
+  ) : step ? (
+    <Due
+      what={t(`due.${step}.what`)}
+      title={
+        step !== "arrive"
+          ? t(`due.${step}.title`)
+          : late > 0
+            ? t("due.late", { count: late })
+            : t("due.at", { time: clock.time(appointment.startAt) })
+      }
+      more={step === "arrive" && collects && owes ? t("due.payToo", { amount: owes.amount }) : undefined}
+    >
+      {button(step, t(`act.${step}`), t(`said.${step}`, { name: patient }))}
+    </Due>
+  ) : feeAsked && owes ? (
+    <FeeDue fee={owes} onPaid={(amount) => setSaid(t("fee.paid", { amount }))} />
+  ) : null;
+
+  // The visit's own choices, where the next step is not already one of them.
+  const choices = ((canMove && !newTime) || canCancel) && (
+    <div className="vp-choices">
+      {canMove && !newTime && (
+        <RippleButton className="do vp-choice" onClick={() => dialog("move")}>
+          {t("act.move")}
         </RippleButton>
       )}
       {canCancel && (
-        <RippleButton className="care-action" onClick={() => dialog("cancel")}>
-          <b>{t("act.cancel")}</b>
-        </RippleButton>
-      )}
-      {canLeave && (
-        <RippleButton className="care-action" disabled={acting !== null} onClick={() => setFixing("left")}>
-          <b>{t("putRight.left.open")}</b>
-        </RippleButton>
-      )}
-      {undo && (
-        <RippleButton className="care-action" disabled={acting !== null} onClick={() => setFixing(undo)}>
-          <b>{t(`putRight.${undo}.open`)}</b>
+        <RippleButton className="do vp-choice vp-choice-ends" onClick={() => dialog("cancel")}>
+          {t("act.cancel")}
         </RippleButton>
       )}
     </div>
   );
-
-  const at = (instant: string | Date) => `${dayShort(instant, lng)}, ${clock.time(instant)}`;
-  const whichDay = dayShort(appointment.startAt, lng);
-  const reminder = reminderAt(appointment);
-  const statement = (
-    <section className="care-next desk-next vp-now" aria-label={t("visit")}>
-      <p className="care-eyebrow">
-        {(clock.isoDate(appointment.startAt) === today() ? t("today", { day: whichDay }) : whichDay).toUpperCase()}
+  const phones = [
+    { key: "phone", number: appointment.patientPhone },
+    { key: "callback", number: appointment.callbackPhone === appointment.patientPhone ? null : appointment.callbackPhone },
+  ].flatMap(({ key, number }) => (number ? [{ key, number }] : []));
+  const reach = phones.map(({ key, number }) => (
+    <div className="vp-reach" key={key}>
+      <p>
+        <span>{t(`facts.${key}`)}</span>
+        <b>{phoneShown(number)}</b>
       </p>
-      <h2>{patient}</h2>
-      <p className="care-who">
-        {t("when", { from: clock.time(appointment.startAt), to: clock.time(appointment.endAt), count: minutesOf(appointment) })}
-      </p>
-      <p className="care-where">
-        {[appointment.sessionId ? t("place", { place: appointment.position ?? "" }) : null, clinician, joined.type?.name]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      {over && (
-        <p className="care-reminder">
-          <Clock size={16} />
-          {t("unrecorded")} {asks && t("ask", { name: inSentence })}
-        </p>
-      )}
-      {actions}
+      <a className="do" href={`tel:${number}`} aria-label={t("call.label", { number })}>
+        {t("call.do")}
+      </a>
+    </div>
+  ));
+  const corrections = (undo || canLeave) && (
+    <section className="vp-right" aria-labelledby="visit-right">
+      <h2 id="visit-right">{t("putRight.title")}</h2>
+      <div className="vp-choices">
+        {undo && (
+          <RippleButton className="do vp-choice" disabled={acting !== null} onClick={() => setFixing(undo)}>
+            <Undo size={18} />
+            {t(`putRight.${undo}.open`)}
+          </RippleButton>
+        )}
+        {canLeave && (
+          <RippleButton className="do vp-choice" disabled={acting !== null} onClick={() => setFixing("left")}>
+            {t("putRight.left.open")}
+          </RippleButton>
+        )}
+      </div>
     </section>
   );
 
+  const by = t(`by.${appointment.bookedByRole ?? "PATIENT"}`, { defaultValue: t("facts.unknown") });
+  const via = appointment.channel && t(`via.${appointment.channel}`, { defaultValue: "" });
+  const answers = joined.type?.intakeFormId && own && (
+    <section className="vp-answers" aria-labelledby="visit-answers">
+      <h2 id="visit-answers">{t("answers.title")}</h2>
+      <PatientAnswers appointmentId={appointment.appointmentId} />
+    </section>
+  );
   const details = (
     <>
-      <dl className="desk-facts vp-facts">
-        <Fact label={t("facts.unit")}>{joined.clinic?.name ?? t("facts.unnamed")}</Fact>
-        {joined.type && <Fact label={t("facts.type")}>{joined.type.name}</Fact>}
-        <Fact label={t("facts.booked")}>{at(appointment.createdAt)}</Fact>
-        <Fact label={t("facts.by")}>{t(`by.${appointment.bookedByRole ?? "PATIENT"}`, { defaultValue: t("facts.unknown") })}</Fact>
-        <Fact label={t("facts.how")}>
-          {appointment.channel ? t(`channel.${appointment.channel}`, { defaultValue: appointment.channel }) : t("facts.unknown")}
+      {/* What the patient wrote is what their clinician came to read. */}
+      {answers}
+      <dl className="vp-facts">
+        <Fact label={t("visit")}>
+          {joined.type
+            ? t("facts.length", { type: joined.type.name, count: minutesOf(appointment) })
+            : t("facts.minutes", { count: minutesOf(appointment) })}
         </Fact>
+        {fee && !(feeAsked && owes && !asks && !step) && <FeePayment fee={fee} />}
+        <FeeRecord appointmentId={appointment.appointmentId} state={state} />
+        <Fact label={t("facts.unit")}>{joined.clinic?.name ?? t("facts.unnamed")}</Fact>
+        <Fact label={t("facts.booked")}>{at(appointment.createdAt)}</Fact>
+        <Fact label={t("facts.by")}>{via ? `${by}, ${via}` : by}</Fact>
         {scheduled && !over && (
           <Fact label={t("facts.reminder")}>
             {!reminder ? t("reminder.none") : t(reminder.getTime() > Date.now() ? "reminder.at" : "reminder.wasDue", { at: at(reminder) })}
-          </Fact>
-        )}
-        <FeeRecord appointmentId={appointment.appointmentId} state={state} />
-        <FeePayment appointmentId={appointment.appointmentId} state={state} />
-        {appointment.patientPhone && (
-          <Fact label={t("facts.phone")}>
-            <a className="link" href={`tel:${appointment.patientPhone}`}>
-              {appointment.patientPhone}
-            </a>
-          </Fact>
-        )}
-        {appointment.callbackPhone && appointment.callbackPhone !== appointment.patientPhone && (
-          <Fact label={t("facts.callback")}>
-            <a className="link" href={`tel:${appointment.callbackPhone}`}>
-              {appointment.callbackPhone}
-            </a>
           </Fact>
         )}
         {appointment.referral && (
@@ -333,38 +366,27 @@ export function VisitPage() {
           </Fact>
         )}
         {appointment.referral?.referralNote && <Fact label={t("facts.referralNote")}>{appointment.referral.referralNote}</Fact>}
+        <Fact label={t("facts.reference")}>{appointment.reference}</Fact>
       </dl>
       {clinician && (
-        <div className="vp-person">
-          <span className="unit-face" aria-hidden="true">
-            {initials(joined.clinician?.givenName, joined.clinician?.familyName) || "?"}
-          </span>
-          <span className="unit-doctor-name">
-            <b>{clinician}</b>
-            <span>{[joined.clinician?.specialty, joined.clinic?.name].filter(Boolean).join(" · ")}</span>
-          </span>
-          <Link
-            className="account-change"
+        <ul className="open-rows">
+          <OpenRow
+            mark={initials(joined.clinician?.givenName, joined.clinician?.familyName) || "?"}
+            plain
+            title={clinician}
+            body={joined.clinician?.specialty ?? t("clinician")}
+            end={t(own ? "person.yours" : "person.week")}
             to={`/console/week?date=${clock.isoDate(appointment.startAt)}${own ? "" : `&clinician=${appointment.clinicianProfileId}`}${
               role === "TENANT_ADMIN" ? `&clinic=${appointment.clinicId}` : ""
             }`}
-          >
-            {t(own ? "person.yours" : "person.week")}
-          </Link>
-        </div>
+          />
+        </ul>
       )}
-      {joined.type?.intakeFormId && (
-        <section className="vp-answers" aria-labelledby="visit-answers">
-          <h2 id="visit-answers">{t("answers.title")}</h2>
-          {own ? (
-            <PatientAnswers appointmentId={appointment.appointmentId} />
-          ) : (
-            <p className="before-private">
-              <Lock size={14} />
-              {t("answers.private")}
-            </p>
-          )}
-        </section>
+      {joined.type?.intakeFormId && !own && (
+        <p className="before-private">
+          <Lock size={14} />
+          {t("answers.private")}
+        </p>
       )}
     </>
   );
@@ -403,30 +425,34 @@ export function VisitPage() {
   return (
     <div className={root}>
       {head(
-        t("title", { reference: appointment.reference }),
-        <span className={`desk-standing desk-standing-${tone}`} role="status">
-          {stateWords(saidState(appointment))}
-        </span>,
+        patient,
+        <>
+          <strong className={SAID[tone]} role="status">
+            {stateWords(saidState(appointment))}
+          </strong>{" "}
+          {appointment.sessionId && appointment.position ? t("line.queue", { ...span, place: appointment.position }) : t("line.time", span)}
+        </>,
       )}
       {failed && <Notice tone="error">{failed}</Notice>}
       <div className="vp-cols">
         <div className="vp-main">
-          {statement}
-          {phone && (
-            <div className="desk-tabs" role="group" aria-label={t("tabs")}>
-              {(["details", "activity"] as const).map((which) => (
-                <RippleButton
-                  key={which}
-                  className={`desk-tab${tab === which ? " desk-tab-on" : ""}`}
-                  aria-pressed={tab === which}
-                  onClick={() => setTab(which)}
-                >
-                  {t(which)}
-                </RippleButton>
-              ))}
+          {due}
+          {(phones.length > 0 || choices) && (
+            <div className="vp-acts">
+              {reach}
+              {choices}
             </div>
           )}
-          {phone ? (tab === "details" ? details : activity) : details}
+          {phone && (
+            <Tabs
+              label={t("tabs")}
+              options={(["details", "activity"] as const).map((which) => ({ id: which, label: t(which) }))}
+              value={tab}
+              onChange={setTab}
+            />
+          )}
+          {phone && tab === "activity" ? activity : details}
+          {corrections}
         </div>
         {!phone && (
           <section className="vp-side" aria-labelledby="visit-activity">
@@ -486,6 +512,49 @@ export function VisitPage() {
       )}
       <Snackbar message={said} onDone={() => setSaid(null)} />
     </div>
+  );
+}
+
+/** The strong card: what is due now, and the buttons that settle it. */
+const Due = ({ what, title, more, children }: { what: string; title: string; more?: string; children: ReactNode }) => {
+  const { t } = useTranslation("visitPage");
+  return (
+    <section className="care-next desk-next now" aria-label={t("due.label")}>
+      <p className="now-what">{what}</p>
+      <h2>{title}</h2>
+      {more && <p>{more}</p>}
+      <div className="now-acts">{children}</div>
+    </section>
+  );
+};
+
+/** A fee still owed by somebody who is here. A check that finds nothing new says so, and when. */
+function FeeDue({ fee, onPaid }: { fee: DeskFee; onPaid: (amount: string) => void }) {
+  const { t } = useTranslation("visitPage");
+  const [checked, setChecked] = useState<string | null>(null);
+  async function check() {
+    setChecked(null);
+    const found = await fee.check();
+    if (found?.paid) onPaid(fee.amount);
+    else if (found) setChecked(clock.time(new Date()));
+  }
+  const still = t(fee.open ? "due.notApproved" : "due.notPaid");
+  return (
+    <section className="care-next desk-next now" aria-label={t("due.label")}>
+      <p className="now-what">{t("due.pay")}</p>
+      <h2>{fee.amount}</h2>
+      <p role={fee.failure ? "alert" : "status"}>{fee.failure ?? (checked ? `${still} ${t("due.checked", { time: checked })}` : still)}</p>
+      <div className="now-acts">
+        <RippleButton
+          className="care-action care-action-main"
+          disabled={fee.busy}
+          aria-busy={fee.busy || undefined}
+          onClick={() => void check()}
+        >
+          <b>{t(fee.busy ? "fee.checking" : "due.check")}</b>
+        </RippleButton>
+      </div>
+    </section>
   );
 }
 

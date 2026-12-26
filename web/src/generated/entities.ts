@@ -415,6 +415,8 @@ export interface Appointment {
   referralId?: string;
   /** CARE_CONTEXT, nullable */
   careContextId?: string;
+  /** Fee band, amount, currency and cancellation window on the day it was booked */
+  terms?: Record<string, unknown>;
   /** Optimistic concurrency for offline staff writes */
   version?: number;
 }
@@ -758,6 +760,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "bookedByRole", kind: "enum", key: "", note: "PATIENT or the staff role used. Blank means self service" },
     { name: "referralId", kind: "string", key: "FK", note: "REFERRAL, nullable" },
     { name: "careContextId", kind: "string", key: "FK", note: "CARE_CONTEXT, nullable" },
+    { name: "terms", kind: "json", key: "", note: "Fee band, amount, currency and cancellation window on the day it was booked" },
     { name: "version", kind: "int", key: "", note: "Optimistic concurrency for offline staff writes" },
   ],
   "APPOINTMENT_EVENT": [

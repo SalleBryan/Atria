@@ -32,6 +32,7 @@ from atria.data.idempotency import COMPLETED, Idempotency, validate_key
 from atria.data.ledger import Ledger, entry_view
 from atria.data.messages import Messages
 from atria.data.repository import Repository
+from atria.data.terms import VisitTerms
 from atria.http import audit, paging, requests, responses
 from atria.http.handler import api
 from atria.http.views import appointment_view, event_view
@@ -298,8 +299,7 @@ def cancellation_preview(
     data: Booking, ledger: Ledger, tenant_id: str, appointment: dict[str, Any]
 ) -> dict[str, Any]:
     """What cancelling now would record, for the cancel screen to say first (FR-MSR-06)."""
-    kind = data.appointment_type(tenant_id, str(appointment["appointmentTypeId"]))
-    window = int(kind.get("cancellationWindowMinutes") or 0)
+    window = VisitTerms(data.repository, tenant_id).window(appointment)
     start = rules.parse_instant(appointment["startAt"], name="startAt")
     decided = rules.cancellation(
         cancelled_by="PATIENT",
@@ -352,14 +352,13 @@ def cancel(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         cancelled_by = "PATIENT"
     rules.require_not_started(appointment, now=data.now(), action="cancelled")
 
-    appointment_type = data.appointment_type(
-        principal.tenant_id, str(appointment["appointmentTypeId"])
-    )
     decided = rules.cancellation(
         cancelled_by=cancelled_by,
         start_at=rules.parse_instant(appointment["startAt"], name="startAt"),
         now=data.now(),
-        cancellation_window_minutes=int(appointment_type.get("cancellationWindowMinutes") or 0),
+        cancellation_window_minutes=VisitTerms(data.repository, principal.tenant_id).window(
+            appointment
+        ),
         disrupted=appointment.get("state") == "DISRUPTED",
     )
 
@@ -507,6 +506,9 @@ def create(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         actor_person_id=caller.person_id,
         actor_role=role_used(caller, "appointment.create"),
         local_day=occupancy.start_at.astimezone(data.zone(caller.tenant_id)).date().isoformat(),
+        terms=VisitTerms(data.repository, caller.tenant_id).on(
+            request.appointment_type_id, data.now().date().isoformat()
+        ),
     )
     if not tenant.get("firstAppointmentAt"):
         # FR-TEN-07: the region pack and grid lock from here on.
@@ -675,12 +677,11 @@ def cancel_ahead(
         # One needing a new time is still open until its day ends, whatever its old time was.
         if over and appointment.get("state") != "DISRUPTED":
             continue
-        kind = data.appointment_type(tenant_id, str(appointment["appointmentTypeId"]))
         decided = rules.cancellation(
             cancelled_by=cancelled_by,
             start_at=rules.parse_instant(appointment["startAt"], name="startAt"),
             now=now,
-            cancellation_window_minutes=int(kind.get("cancellationWindowMinutes") or 0),
+            cancellation_window_minutes=VisitTerms(data.repository, tenant_id).window(appointment),
             disrupted=appointment.get("state") == "DISRUPTED",
         )
         entry = Ledger(data.repository).entry_for(

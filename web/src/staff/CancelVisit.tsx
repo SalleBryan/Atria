@@ -51,7 +51,7 @@ export function CancelVisit({
   const form = useRef<HTMLFormElement>(null);
 
   const by = reason?.by ?? (reason ? other : null);
-  const hours = (type?.cancellationWindowMinutes ?? 1440) / 60;
+  const hours = (appointment.cancellationWindowMinutes ?? type?.cancellationWindowMinutes ?? 1440) / 60;
   // The hospital took this time away, so it is never the patient's late cancellation.
   const disrupted = appointment.state === "DISRUPTED";
   const late = !disrupted && by === "PATIENT" && (Date.parse(appointment.startAt) - Date.now()) / 3600000 < hours;

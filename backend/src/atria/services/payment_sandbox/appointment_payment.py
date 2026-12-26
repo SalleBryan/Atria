@@ -5,9 +5,9 @@
 
 The patient (or the desk, for them) gives the number to pay from; Fapshi sends a
 payment prompt to that phone (direct pay) and the payer approves it there. The
-amount is never the caller's: it is the fee band in force on the local day of the
-visit (services/booking/fees.py), so a consultation priced at 1,500 XAF is charged
-1,500 XAF, exactly what the booking page, the desk and the reminder say. A visit
+amount is never the caller's: it is the fee the visit was booked at
+(atria.data.terms), so a consultation priced at 1,500 XAF is charged 1,500 XAF,
+exactly what the booking page, the desk and the reminder say. A visit
 with no fee band, or a free one, has nothing to pay; a cancelled visit cannot be
 paid; a prompt still waiting on a phone is not sent twice.
 
@@ -28,11 +28,10 @@ from atria.core.errors import Conflict, Invalid, NotFound
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
-from atria.data.booking import Booking
 from atria.data.keys import Key
 from atria.data.repository import Item, Repository
+from atria.data.terms import VisitTerms
 from atria.http import audit, requests, responses
-from atria.services.booking.fees import FeeLookup
 from atria.services.payment_sandbox.fapshi import (
     Credentials,
     Fapshi,
@@ -125,13 +124,8 @@ def _appointment(main: Repository, principal: Principal, appointment_id: str) ->
 
 
 def _fee(main: Repository, tenant_id: str, appointment: Item) -> tuple[int, str] | None:
-    zone = Booking(main).zone(tenant_id)
-    start = dt.datetime.fromisoformat(str(appointment["startAt"]).replace("Z", "+00:00"))
-    day = start.astimezone(zone).date().isoformat()
-    found = FeeLookup(main, tenant_id, day).for_type(appointment.get("appointmentTypeId"))
-    if not found:
-        return None
-    return int(found["amountMinor"]), str(found["currency"])
+    found = VisitTerms(main, tenant_id).fee(appointment)
+    return (found["amountMinor"], found["currency"]) if found else None
 
 
 def _view(appointment_id: str, row: Item | None, fee: tuple[int, str] | None) -> dict[str, Any]:

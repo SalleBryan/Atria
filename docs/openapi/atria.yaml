@@ -1768,7 +1768,7 @@ paths:
       summary: Send a mobile money payment prompt for this visit's fee
       description: |
         Atria sends one Fapshi Direct Pay prompt to the supplied Cameroon mobile
-        number. The fee band in force on the visit day sets the amount; the
+        number. The amount is the price the visit was booked at (ADR 0034); the
         request cannot change it. The patient or authorized staff may start an
         attempt. Appointment and fee ledger records are read only (ADR 0023).
       requestBody:
@@ -3955,8 +3955,8 @@ components:
     DeskFee:
       type: [object, "null"]
       description: |
-        The fee a visit will be asked for at the hospital, from the band in
-        force on the day, in whole currency units; zero is free. Null when the
+        The fee a visit was booked at, or, for a walk-in, today's, in whole
+        currency units; zero is free. Null when the
         visit's type has no fee band. A plain amount: no rating or score
         touches it, and Atria collects nothing.
       properties:
@@ -4132,6 +4132,17 @@ components:
       properties:
         patientProfileId: { type: string }
         givenName: { type: string }
+        fee:
+          allOf: [{ $ref: "#/components/schemas/DeskFee" }]
+          description: |
+            The price the visit was booked at; a later change of price does not
+            reach it (ADR 0034). Null with no fee band, or for a visit booked
+            before the price was kept with it.
+        cancellationWindowMinutes:
+          type: [integer, "null"]
+          description: |
+            How long ahead it may be cancelled for a full refund, as it stood
+            when the visit was booked. Null as for the fee.
         familyName: { type: string }
         phoneE164: { type: [string, "null"] }
         patientNumber:

@@ -4,13 +4,15 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 
 import { App } from "./App";
 import { SessionContext } from "./auth/session";
+import "./i18n";
+import { LanguageProvider } from "./i18n/LanguageProvider";
 
 // Stand-ins for the dashboards, so a redirect has somewhere to land. Built
 // with createElement, since a hoisted mock runs before JSX's runtime loads.
 vi.mock("./patient/routes", async () => {
   const { createElement } = await import("react");
   const { Route } = await import("react-router-dom");
-  return { patientRoutes: createElement(Route, { path: "/home", element: "home" }) };
+  return { patientRoutes: createElement(Route, { path: "/home", element: "home" }), fetchRest: () => undefined };
 });
 vi.mock("./staff/routes", async () => {
   const { createElement } = await import("react");
@@ -27,7 +29,9 @@ function renderAt(path: string, state: unknown) {
   render(
     <SessionContext.Provider value={session as never}>
       <MemoryRouter initialEntries={[path]}>
-        <App />
+        <LanguageProvider>
+          <App />
+        </LanguageProvider>
         <Where />
       </MemoryRouter>
     </SessionContext.Provider>,
@@ -43,6 +47,7 @@ describe("the sign-in pages", () => {
   ])("send someone already signed in from %s to their dashboard", async (path, audience, landing) => {
     renderAt(path, { status: "signed-in", me: { roles: [] }, audience });
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(landing));
+    expect(await screen.findByText(landing.slice(1))).toBeInTheDocument();
   });
 
   it("show the front page to someone signed out", () => {

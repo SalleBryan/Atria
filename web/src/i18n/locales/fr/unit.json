@@ -20,11 +20,23 @@
     "working_other": "{{working}} médecins sur {{count}} au travail",
     "split": "{{here}} sur place, {{coming}} à venir"
   },
+  "sum": {
+    "both": "{{visits}}, {{doctors}}",
+    "left_one": "{{count}} à voir",
+    "left_other": "{{count}} à voir",
+    "booked_one": "{{count}} rendez-vous",
+    "booked_other": "{{count}} rendez-vous",
+    "none": "Aucun rendez-vous",
+    "over": "Plus personne n'est attendu",
+    "seen": "Tous ont été vus",
+    "working_one": "{{working}} médecin sur {{count}} au travail",
+    "working_other": "{{working}} médecins sur {{count}} au travail",
+    "noDoctors": "aucun médecin pour l'instant"
+  },
   "away": {
     "title": "{{name}} est absent",
     "body_one": "{{count}} patient a encore rendez-vous. Déplacez ou annulez la visite.",
     "body_other": "{{count}} patients ont encore rendez-vous. Déplacez ou annulez les visites.",
-    "do": "Voir ses visites",
     "titlePart": "{{name}} s'absente une partie de la journée",
     "bodyPart_one": "{{count}} patient a rendez-vous pendant ce temps. Déplacez ou annulez la visite.",
     "bodyPart_other": "{{count}} patients ont rendez-vous pendant ce temps. Déplacez ou annulez les visites."
@@ -33,30 +45,27 @@
     "short": "Nouvelle heure à choisir",
     "title_one": "{{count}} patient attend une nouvelle heure",
     "title_other": "{{count}} patients attendent une nouvelle heure",
-    "body": "Leur heure a été retirée. Ils peuvent en choisir une autre, ou vous pouvez le faire pour eux.",
-    "do": "Voir qui",
+    "body": "Choisissez pour eux, ou laissez-les choisir",
     "none": "Personne n'attend une nouvelle heure",
     "noneBody": "Les patients dont l'heure est retirée restent ici jusqu'à ce qu'ils en aient une autre."
   },
   "check": {
-    "title_one": "{{count}} visite sans arrivée notée",
-    "title_other": "{{count}} visites sans arrivée notée",
-    "body": "L'heure est passée. Dites si la personne est venue.",
-    "do": "Vérifier",
+    "title_one": "{{count}} visite sans arrivée",
+    "title_other": "{{count}} visites sans arrivée",
+    "body": "Dites si la personne est venue",
     "none": "Plus rien à vérifier",
-    "noneBody": "Les visites terminées sans arrivée notée apparaissent ici."
+    "noneBody": "Les visites terminées sans arrivée notée apparaissent ici.",
+    "short": "Sont-ils venus ?"
   },
   "payments": {
     "title_one": "{{count}} paiement à vérifier",
     "title_other": "{{count}} paiements à vérifier",
-    "body": "Une réponse n'est jamais venue, ou une visite a été payée deux fois.",
-    "do": "Voir les paiements"
+    "body": "Sans réponse, ou payé deux fois"
   },
   "messages": {
-    "title_one": "{{count}} message en échec aujourd'hui",
-    "title_other": "{{count}} messages en échec aujourd'hui",
-    "body": "Les patients ne sont peut-être pas informés. L'accueil peut les appeler.",
-    "do": "Voir les messages"
+    "title_one": "{{count}} message en échec",
+    "title_other": "{{count}} messages en échec",
+    "body": "Appelez ces patients"
   },
   "unread": {
     "title": "Certaines vérifications ont échoué",
@@ -84,6 +93,17 @@
     "visits_one": "{{count}} visite",
     "visits_other": "{{count}} visites",
     "load": "Remplissage de la journée de {{name}}"
+  },
+  "people": {
+    "now": "Au travail maintenant",
+    "day": "Au travail ce jour-là",
+    "all_one": "Voir le médecin",
+    "all_other": "Voir les {{count}} médecins",
+    "next": "prochaine à {{time}}",
+    "blocked": "bloqué de {{from}} à {{to}}",
+    "join": "{{visits}}, {{more}}",
+    "working_one": "{{working}} sur {{count}} au travail",
+    "working_other": "{{working}} sur {{count}} au travail"
   },
   "status": {
     "ON_SHIFT": "En service",

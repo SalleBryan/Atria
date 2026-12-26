@@ -54,7 +54,8 @@
     "resendIn": "New code in {{time}}",
     "sent": "A new code is on its way. Only the latest one works.",
     "change": "Change the email",
-    "help": "Nothing yet? Look in spam or promotions, and check the address is spelled right."
+    "help": "Nothing yet? Look in spam or promotions, and check the address is spelled right.",
+    "confirmedEarlier": "Email confirmed. Sign in to continue, or reset the password if you do not remember it."
   },
   "finish": {
     "title": "Finish your account",

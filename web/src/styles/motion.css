@@ -491,6 +491,16 @@
   min-height: 100dvh;
   background: var(--gradient-page);
 }
+.page-unreachable {
+  padding: 24px;
+}
+.unreachable-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
 
 /* ======================================================= screen entrances */
 

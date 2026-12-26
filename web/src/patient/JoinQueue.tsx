@@ -11,7 +11,7 @@
 
 import { type FormEvent, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api } from "../api/client";
 import { describeFailure } from "../api/failure";
@@ -23,7 +23,7 @@ import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { refusalText } from "../components/refusals";
 import { type Appointment, type AppointmentType, clock, feeText, hoursText, useContact, usePatientData } from "./data";
-import { nextPlaces, PART, queueUnit, sessionWhen, useQueueSessions } from "./queueSessions";
+import { nextPlaces, openUnits, PART, queueUnits, sessionWhen, useQueueSessions } from "./queueSessions";
 
 function sentence(text: string): string {
   const trimmed = text.trim();
@@ -94,9 +94,16 @@ export function JoinQueue() {
   const navigate = useNavigate();
   const { t: tv } = useTranslation("visitPage");
   const data = state.status === "ready" ? state.data : undefined;
-  const found = useMemo(() => queueUnit(data), [data]);
+  const units = useMemo(() => queueUnits(data), [data]);
+  const { sessions: every, failed, refresh } = useQueueSessions(units);
+  // The unit is only a question when more than one has published sessions.
+  const [params, setParams] = useSearchParams();
+  const open = useMemo(() => openUnits(units, every ?? []), [units, every]);
+  const soonest = useMemo(() => nextPlaces(every ?? [])?.clinicId, [every]);
+  const at = (id: string | null | undefined) => open.find(({ unit: u }) => u.clinicId === id);
+  const found = at(params.get("unit")) ?? at(soonest) ?? open[0] ?? units[0];
   const unit = found?.unit;
-  const { sessions, failed, refresh } = useQueueSessions(unit?.clinicId);
+  const sessions = useMemo(() => every && every.filter((s) => s.clinicId === unit?.clinicId), [every, unit?.clinicId]);
   const [picked, setPicked] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -151,11 +158,36 @@ export function JoinQueue() {
           </div>
         </header>
         {unit && <QueueFacts type={found?.type} />}
+        {open.length > 1 && (
+          <>
+            <p className="dialog-label">{tv("queueUnit")}</p>
+            <div className="chips" role="radiogroup" aria-label={tv("queueUnit")}>
+              {open.map(({ unit: u }) => (
+                <button
+                  key={u.clinicId}
+                  type="button"
+                  role="radio"
+                  aria-checked={u.clinicId === unit?.clinicId}
+                  className={`chip-choice${u.clinicId === unit?.clinicId ? " chip-on" : ""}`}
+                  onClick={() => {
+                    setParams({ unit: u.clinicId }, { replace: true });
+                    setPicked(null);
+                    setChosen(null);
+                  }}
+                >
+                  {u.name}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
         {state.status === "failed" ? (
           <FailureNotice message={state.message} onRetry={() => void reload()} />
         ) : !unit ? (
-          state.status === "ready" ? (
+          state.status === "ready" && state.data.incomplete ? (
+            <FailureNotice message={tv("directoryUnread")} onRetry={() => void reload()} />
+          ) : state.status === "ready" ? (
             <Notice tone="info">No unit runs a queue at the moment.</Notice>
           ) : (
             <LoadingPane label="Loading" />

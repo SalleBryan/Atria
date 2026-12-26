@@ -172,6 +172,43 @@ describe("PatientHome", () => {
     expect(coming).toHaveTextContent("Who you are seeing, where and when");
   });
 
+  it("suggests booking again only with someone who takes bookings, not a doctor of the day's queue", async () => {
+    respond([
+      visit({ appointmentId: "a-queue", clinicianProfileId: "s-gp", state: "COMPLETED", startAt: "2026-12-01T09:00:00Z" }),
+      visit({ appointmentId: "a-old", state: "COMPLETED", startAt: "2026-11-01T09:00:00Z" }),
+    ]);
+    const one = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string) => {
+      if (path === "/clinicians") {
+        return {
+          clinicians: [
+            { ...MBARGA, clinicianProfileId: "s-gp", clinicId: "c-opd", familyName: "Tabi", specialty: "General practice" },
+            MBARGA,
+          ],
+        };
+      }
+      if (path === "/appointment-types") {
+        return {
+          gridUnitMinutes: 10,
+          appointmentTypes: [
+            {
+              appointmentTypeId: "at-1",
+              name: "First specialist consultation",
+              serviceLine: "SPECIALIST",
+              bookableBy: "BOTH",
+              durationUnits: 3,
+              clinicIds: ["c-akwa"],
+            },
+          ],
+        };
+      }
+      return one(path);
+    });
+    await renderHome();
+    expect(await screen.findByRole("link", { name: /Mbarga/ })).toHaveAttribute("href", expect.stringContaining("s-mbarga"));
+    expect(screen.queryByText(/Tabi/)).not.toBeInTheDocument();
+  });
+
   it("does not list a cancelled visit as upcoming", async () => {
     respond([visit({ state: "PATIENT_CANCELLED" })]);
     await renderHome();

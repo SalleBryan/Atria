@@ -325,3 +325,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `fix/desk-and-queue`, third batch from the check of every built feature; built on `fix/messages-and-payments`.
 - Tests wait up to five seconds for an element (`web/src/test/setup.ts`): one second failed the larger pages when the whole suite ran on a busy machine.
 - After the merge: run `tools/backfill_register.py` once (owner's yes first), then the patient pages and the remaining administration findings.
+
+## 2026-12-26 (patient pages)
+- Branch `fix/patient-pages`, fourth batch from the check of every built feature.
+- API: `GET /me/push` also lists `subscriptions` (ids only) and `DELETE /me/push` takes `{"all": true}`; `GET /appointments/{id}/ticket` counts as opened only with `opened=1`; the missed-visit refusal carries the rule `MISSED_VISITS`. The Flutter app reads the ticket without `opened`, so its patients get the follow-up text until it sends it.
+- Web: the menu, the connection banner and signing out are translated. My visits, the ticket, before your visit, password reset and account restore are still in English and get their words with their redesign.
+- Left for the owner: changing the email, Google beside a password, how many queue places a patient may hold, visits without a connection.

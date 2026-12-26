@@ -10,12 +10,13 @@
  * before. What was typed is kept only in memory, never in the history.
  */
 
-import { signInWithRedirect, signUp } from "aws-amplify/auth";
+import { resendSignUpCode, signInWithRedirect, signUp } from "aws-amplify/auth";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { configureFor } from "../auth/config";
+import { pastEarlier } from "../auth/earlier";
 import { errorName, messageFor } from "../auth/errors";
 import { allMet, passwordRules } from "../auth/passwordRules";
 import { countryName, HOME_COUNTRY, normalisePhone } from "../auth/phone";
@@ -27,6 +28,7 @@ import { LegalText, useLegal } from "../components/Legal";
 import { RuleList } from "../components/NewPassword";
 import { PhoneField } from "../components/PhoneField";
 import { useTouched } from "../components/useTouched";
+import { useLanguage } from "../i18n/LanguageProvider";
 import { BLANK, draft, type Details } from "./signUpDraft";
 
 type Name = "givenName" | "familyName" | "born" | "email" | "phone" | "password" | "confirm" | "terms";
@@ -48,6 +50,7 @@ interface Place {
 
 export function CreateAccount() {
   const { t, i18n } = useTranslation("signUp");
+  const { language } = useLanguage();
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
   const place = (state ?? {}) as Place;
@@ -127,6 +130,8 @@ export function CreateAccount() {
             given_name: details.givenName.trim(),
             family_name: details.familyName.trim(),
             birthdate: birthDate(details.born) ?? "",
+            // The email with the code, and every notice after it, in the language of this screen.
+            locale: language,
           },
         },
       });
@@ -135,6 +140,17 @@ export function CreateAccount() {
     } catch (caught) {
       setPhase("idle");
       if (errorName(caught) === "UsernameExistsException") {
+        // Begun before and never confirmed: a new code goes to the address, and
+        // they carry on from there. Refused for an account already in use.
+        const unfinished = await resendSignUpCode({ username: email }).then(
+          () => true,
+          () => false,
+        );
+        if (unfinished) {
+          draft.keep(details);
+          navigate("/verify-email", { state: { email, earlier: true, resent: true } });
+          return;
+        }
         setTaken(email);
         go(CONTACT, { replace: true });
         refuse(["email"]);
@@ -149,7 +165,7 @@ export function CreateAccount() {
     setFailure(null);
     setPhase("google");
     try {
-      await signInWithRedirect({ provider: "Google" });
+      await pastEarlier(() => signInWithRedirect({ provider: "Google" }));
     } catch (caught) {
       setFailure(messageFor(caught));
       setPhase("idle");

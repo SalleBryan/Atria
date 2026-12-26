@@ -12,12 +12,12 @@
  * which addresses are registered.
  */
 
-import { confirmResetPassword, resetPassword } from "aws-amplify/auth";
+import { confirmResetPassword, resendSignUpCode, resetPassword } from "aws-amplify/auth";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { type Audience, configureFor } from "../auth/config";
-import { messageFor } from "../auth/errors";
+import { errorName, messageFor } from "../auth/errors";
 import { allMet, passwordRules } from "../auth/passwordRules";
 import { AuthLayout } from "../components/AuthLayout";
 import { CodeInput, isComplete } from "../components/CodeInput";
@@ -25,6 +25,16 @@ import { Button, Field, Notice } from "../components/controls";
 import { Info, Lock, Mail } from "../components/icons";
 import { NewPassword } from "../components/NewPassword";
 import { TENANT } from "../tenant";
+
+/** A new code for a sign-up that was never finished; false when there is none to finish. */
+async function sentNewCode(email: string): Promise<boolean> {
+  try {
+    await resendSignUpCode({ username: email });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function ResetPassword({ audience = "patient" }: { audience?: Audience }) {
   const navigate = useNavigate();
@@ -48,6 +58,12 @@ export function ResetPassword({ audience = "patient" }: { audience?: Audience })
       await resetPassword({ username: email.trim() });
       setStep("confirm");
     } catch (caught) {
+      // Refused for an address that was never confirmed: that comes first, and
+      // only the owner of the address can do it.
+      if (!staff && errorName(caught) === "InvalidParameterException" && (await sentNewCode(email.trim()))) {
+        navigate("/verify-email", { state: { email: email.trim(), earlier: true, resent: true } });
+        return;
+      }
       setError(messageFor(caught));
     } finally {
       setBusy(false);

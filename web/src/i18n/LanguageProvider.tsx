@@ -4,7 +4,7 @@
  * Choosing saves to the browser and, when signed in, to the account (PATCH /me).
  */
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "../api/client";
 import { PACK } from "../auth/phone";
@@ -42,6 +42,23 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isLanguage(saved)) setCurrent(saved);
   }, [saved]);
+
+  // An account that has no language yet takes the one this person is reading,
+  // so their texts and emails come in it too. A record still being finished
+  // is saved with it by that form instead.
+  const unsaved =
+    session?.state.status === "signed-in" &&
+    session.state.audience === "patient" &&
+    session.state.me.preferredLanguage === null &&
+    !session.state.me.missing?.length
+      ? session.state.me.personId
+      : null;
+  const kept = useRef<string | null>(null);
+  useEffect(() => {
+    if (!unsaved || kept.current === unsaved) return;
+    kept.current = unsaved;
+    void api("/me", { method: "PATCH", json: { preferredLanguage: language } }).catch(() => undefined);
+  }, [unsaved, language]);
 
   useEffect(() => {
     void i18n.changeLanguage(language);

@@ -42,5 +42,6 @@
     "unknown": "Un problème est survenu. Réessayez."
   },
   "back": "Revenir à l'étape précédente",
-  "step": "Étape {{at}} sur {{of}}"
+  "step": "Étape {{at}} sur {{of}}",
+  "ended": "Votre connexion a pris fin sur cet appareil. Reconnectez-vous pour reprendre où vous étiez."
 }

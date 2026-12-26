@@ -12,7 +12,7 @@
  * cells, the two inner cards and the activity timeline.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
@@ -20,6 +20,7 @@ import { startPolling } from "../api/network";
 import { Notice } from "../components/controls";
 import { Alert, Bell, CheckMark, Clock, Close, Info, Mail } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
+import { refusalOf, refusalText } from "../components/refusals";
 import { type Appointment, clock, join, stateLabel, ticketWaits, useContact, usePatientData } from "./data";
 
 interface SessionSummary {
@@ -60,6 +61,13 @@ interface Invite {
 }
 
 interface Outlook {
+  /** The ticket itself, as it stands now: the list the page opened with may be older. */
+  state?: string;
+  position?: number | null;
+  sessionStatus?: string;
+  issuedTickets?: number;
+  arrivalWindowStart?: string | null;
+  arrivalWindowEnd?: string | null;
   ahead: number;
   expectedStartAt: string;
   next: boolean;
@@ -75,6 +83,10 @@ interface Outlook {
  * showing; paused otherwise, and read at once when either ends (audit F16).
  * When a read fails the last answer stays, with the time it was true, so the
  * screen can say it may be out of date instead of showing nothing.
+ *
+ * Only the first read, and the first after the page is looked at again, says
+ * that a person opened the ticket. The rest are the page asking by itself, and
+ * must not call off the text that follows an unread notification (ADR 0024).
  */
 export function useOutlook(appointmentId: string, active: boolean) {
   const [found, setFound] = useState<Outlook | null>(null);
@@ -83,10 +95,16 @@ export function useOutlook(appointmentId: string, active: boolean) {
   useEffect(() => {
     if (!active) return;
     let live = true;
+    let looked = true;
+    const back = () => {
+      if (document.visibilityState === "visible") looked = true;
+    };
+    document.addEventListener("visibilitychange", back, { capture: true });
     const stop = startPolling(
       () =>
-        api<Outlook>(`/appointments/${encodeURIComponent(appointmentId)}/ticket`).then(
+        api<Outlook>(`/appointments/${encodeURIComponent(appointmentId)}/ticket${looked ? "?opened=1" : ""}`).then(
           (data) => {
+            looked = false;
             if (!live) return;
             setFound(data);
             setAsOf(Date.now());
@@ -103,6 +121,7 @@ export function useOutlook(appointmentId: string, active: boolean) {
     );
     return () => {
       live = false;
+      document.removeEventListener("visibilitychange", back, { capture: true });
       stop();
     };
   }, [appointmentId, active]);
@@ -110,7 +129,8 @@ export function useOutlook(appointmentId: string, active: boolean) {
 }
 
 /** The patient's answer to "can you come sooner?": a button, never a free-text reply. */
-function InviteReply({ appointmentId, invite }: { appointmentId: string; invite: Invite }) {
+function InviteReply({ appointmentId, invite, onGone }: { appointmentId: string; invite: Invite; onGone: () => void }) {
+  const { t } = useTranslation("visitPage");
   const [shown, setShown] = useState(invite);
   const [busy, setBusy] = useState<"YES" | "NO" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -125,8 +145,10 @@ function InviteReply({ appointmentId, invite }: { appointmentId: string; invite:
         json: { answer: choice },
       });
       setShown(done.invite);
-    } catch {
-      setFailure("That did not go through. Try again, or tell the desk when you arrive.");
+    } catch (caught) {
+      // Closed while they were deciding: trying again would never work.
+      if (refusalOf(caught)) onGone();
+      setFailure(refusalText(t, caught, "patient") ?? t("invite.failed"));
     } finally {
       setBusy(null);
     }
@@ -206,7 +228,7 @@ function LiveCells({ outlook }: { outlook: Outlook }) {
 }
 
 export function TicketDetail({
-  appointment,
+  appointment: listed,
   actions,
   payment = null,
 }: {
@@ -215,12 +237,33 @@ export function TicketDetail({
   /** The fee and how it can be paid, when there is one to show. */
   payment?: React.ReactNode;
 }) {
-  const { state } = usePatientData();
+  const { state, reload } = usePatientData();
   const { t } = useTranslation("visitPage");
   const contact = useContact();
-  const session = useSession(appointment.sessionId);
-  const waitingNow = ticketWaits(appointment.state) || appointment.state === "ARRIVED";
-  const { found: outlook, asOf, stale } = useOutlook(appointment.appointmentId, waitingNow);
+  const session = useSession(listed.sessionId);
+  const waitingNow = ticketWaits(listed.state) || listed.state === "ARRIVED";
+  const { found: outlook, asOf, stale } = useOutlook(listed.appointmentId, waitingNow);
+  // What the server says of this ticket now stands over the list it was opened
+  // from, unless the list has been read again since.
+  const newer = outlook && asOf !== null && asOf >= (state.status === "ready" ? (state.data.readAt ?? 0) : 0) ? outlook : null;
+  const appointment: Appointment = newer
+    ? {
+        ...listed,
+        state: newer.state ?? listed.state,
+        position: newer.position ?? listed.position,
+        arrivalWindowStart: newer.arrivalWindowStart ?? listed.arrivalWindowStart,
+        arrivalWindowEnd: newer.arrivalWindowEnd ?? listed.arrivalWindowEnd,
+      }
+    : listed;
+  const facts = (a: Appointment) => [a.state, a.position, a.arrivalWindowStart, a.arrivalWindowEnd].join("|");
+  const moved = facts(appointment) === facts(listed) ? null : facts(appointment);
+  // The list, Home and the buttons here follow, once for each change.
+  const told = useRef<string | null>(null);
+  useEffect(() => {
+    if (!moved || told.current === moved) return;
+    told.current = moved;
+    void reload();
+  }, [moved, reload]);
   if (state.status !== "ready") return null;
   const { clinic, type } = join(state.data, appointment);
   const status = stateLabel(appointment.state);
@@ -231,7 +274,9 @@ export function TicketDetail({
   const until = appointment.arrivalWindowEnd ?? appointment.endAt;
   const day = ticketDay(from);
   const live = waitingNow && day === "today" ? outlook : null;
-  const place = session ? `${appointment.position} of ${session.issuedTickets}` : appointment.position;
+  const place = session ? `${appointment.position} of ${newer?.issuedTickets ?? session.issuedTickets}` : appointment.position;
+  // Closing gives every waiting place back; until that has reached this ticket, nobody is sent to the desk.
+  const closed = waiting && newer?.sessionStatus === "CLOSED";
 
   return (
     <>
@@ -307,13 +352,15 @@ export function TicketDetail({
             <h3 id="queue-title">{waiting ? "Your place" : "This booking"}</h3>
             <p className="queue-note">
               <Clock size={16} />
-              {waiting
-                ? `Come to the ${clinic?.name ?? "outpatient"} desk between ${clock.time(from)} and ${clock.time(until)}. A doctor is assigned when you check in.`
-                : cancelled
-                  ? "You no longer have a place in this queue, and you do not need to come for this booking. Take a new place from Find care if you still want to be seen."
-                  : checkedIn
-                    ? "You are checked in. A doctor is assigned from the queue as one becomes free."
-                    : "This visit is closed. It stays in your history."}
+              {closed
+                ? t("ticketClosed")
+                : waiting
+                  ? `Come to the ${clinic?.name ?? "outpatient"} desk between ${clock.time(from)} and ${clock.time(until)}. A doctor is assigned when you check in.`
+                  : cancelled
+                    ? "You no longer have a place in this queue, and you do not need to come for this booking. Take a new place from Find care if you still want to be seen."
+                    : checkedIn
+                      ? "You are checked in. A doctor is assigned from the queue as one becomes free."
+                      : "This visit is closed. It stays in your history."}
             </p>
             {stale && live && asOf ? (
               <Notice tone="info">
@@ -333,7 +380,9 @@ export function TicketDetail({
                 On the day, this page shows how many are ahead of you and when you are likely to be seen.
               </p>
             ) : null}
-            {outlook?.invite && waiting ? <InviteReply appointmentId={appointment.appointmentId} invite={outlook.invite} /> : null}
+            {outlook?.invite && waiting && !closed ? (
+              <InviteReply appointmentId={appointment.appointmentId} invite={outlook.invite} onGone={() => void reload()} />
+            ) : null}
             <dl className="facts-list">
               <div>
                 <dt>Unit</dt>

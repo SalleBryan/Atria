@@ -6,8 +6,10 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../api/client";
+import { FailureNotice } from "../components/FailureNotice";
 import { IntakeDialog } from "../components/IntakeDialog";
 import { Lock } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
@@ -37,11 +39,13 @@ export function AnswerList({ form, answers }: { form: IntakeForm; answers: Intak
 }
 
 export function BeforeVisit({ appointmentId, clinician }: { appointmentId: string; clinician: string }) {
+  const { t } = useTranslation("visitPage");
   const [care, setCare] = useState<CareContext | null>(null);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
+    setFailed(false);
     try {
       setCare(await api<CareContext>(`/appointments/${appointmentId}/care-context`));
     } catch {
@@ -55,7 +59,14 @@ export function BeforeVisit({ appointmentId, clinician }: { appointmentId: strin
     void load();
   }, [load]);
 
-  if (failed) return null;
+  if (failed) {
+    return (
+      <section className="panel inner-card before-visit" aria-labelledby="before-title">
+        <h3 id="before-title">Before your visit</h3>
+        <FailureNotice message={t("answers.unread")} onRetry={() => void load()} />
+      </section>
+    );
+  }
   if (!care) {
     return (
       <section className="panel inner-card before-visit" aria-label="Before your visit">

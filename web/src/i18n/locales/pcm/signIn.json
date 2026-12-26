@@ -43,5 +43,6 @@
     "unknown": "Something go wrong. Try again."
   },
   "back": "Go back one step",
-  "step": "Step {{at}} for {{of}}"
+  "step": "Step {{at}} for {{of}}",
+  "ended": "Your sign-in don end for dis device. Sign in again make you go back where you bi dey."
 }

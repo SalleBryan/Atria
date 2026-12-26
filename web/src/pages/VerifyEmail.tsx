@@ -14,15 +14,14 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
-import { api } from "../api/client";
 import { configureFor } from "../auth/config";
-import { messageFor } from "../auth/errors";
+import { errorName, messageFor } from "../auth/errors";
+import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
 import { CodeInput, isComplete } from "../components/CodeInput";
 import { Notice } from "../components/controls";
 import { EntryPage, GoButton } from "../components/EntryPage";
 import { useTouched } from "../components/useTouched";
-import { useLanguage } from "../i18n/LanguageProvider";
 import { draft } from "./signUpDraft";
 
 const RESEND_AFTER = 60;
@@ -39,16 +38,16 @@ function useCountdown(from: number) {
 
 export function VerifyEmail() {
   const { t } = useTranslation("signUp");
-  const { language } = useLanguage();
   const navigate = useNavigate();
   const { state } = useLocation();
   const { refresh } = useSession();
-  const { email = "", earlier = false } = (state ?? {}) as { email?: string; earlier?: boolean };
+  /** `earlier`: an account from another day. `resent`: a new code is already on its way. */
+  const { email = "", earlier = false, resent = false } = (state ?? {}) as { email?: string; earlier?: boolean; resent?: boolean };
   const [code, setCode] = useState("");
   const [phase, setPhase] = useState<"idle" | "working" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
-  const [left, restart] = useCountdown(earlier ? 0 : RESEND_AFTER);
+  const [sent, setSent] = useState(resent);
+  const [left, restart] = useCountdown(earlier && !resent ? 0 : RESEND_AFTER);
   const { form, refuse } = useTouched<"code">();
   const sending = useRef(false);
 
@@ -75,27 +74,35 @@ export function VerifyEmail() {
     }
     sending.current = true;
     setPhase("working");
+    const going = returnTo.path("patient");
+    let signsIn = false;
     try {
       const result = await confirmSignUp({ username: email, confirmationCode: code });
-      draft.clear();
-      setPhase("done");
-      navigator.vibrate?.(12);
-      if (result.nextStep.signUpStep === "COMPLETE_AUTO_SIGN_IN") {
+      signsIn = result.nextStep.signUpStep === "COMPLETE_AUTO_SIGN_IN";
+    } catch (caught) {
+      // Confirmed already: the reply to the first try was lost on the way.
+      const confirmed = errorName(caught) === "NotAuthorizedException" && /confirmed/i.test((caught as Error).message);
+      if (!confirmed) {
+        sending.current = false;
+        return fail(messageFor(caught));
+      }
+    }
+    draft.clear();
+    setPhase("done");
+    navigator.vibrate?.(12);
+    // The code has done its work: whatever fails from here, they can sign in.
+    try {
+      if (signsIn) {
         await autoSignIn();
-        // Their texts and emails come in the language they signed up in.
-        await api("/me", { method: "PATCH", json: { preferredLanguage: language } }).catch(() => undefined);
-        const next = await refresh("patient");
-        if (next.status === "signed-in") {
-          navigate("/home", { replace: true });
+        if ((await refresh("patient")).status === "signed-in") {
+          navigate(going, { replace: true });
           return;
         }
       }
-      navigate("/sign-in", { replace: true, state: { notice: t("verify.confirmed") } });
-    } catch (caught) {
-      fail(messageFor(caught));
-    } finally {
-      sending.current = false;
+    } catch {
+      // Signing in for them did not work, so they do it themselves.
     }
+    navigate("/sign-in", { replace: true, state: { notice: t(earlier ? "verify.confirmedEarlier" : "verify.confirmed") } });
   }
 
   async function resend() {

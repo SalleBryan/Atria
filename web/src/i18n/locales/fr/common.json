@@ -54,5 +54,42 @@
     "searchHint": "Pays ou indicatif",
     "list": "Pays",
     "none": "Aucun pays ne correspond. Vérifiez l'orthographe ou essayez l'indicatif."
+  },
+  "unreachable": {
+    "title": "Impossible de joindre Atria",
+    "body": "Vous êtes toujours connecté. Nous réessayons, et votre page s'ouvre dès qu'Atria répond.",
+    "offline": "Vous êtes hors ligne. Vous restez connecté, et votre page s'ouvre au retour du réseau.",
+    "again": "Réessayer",
+    "trying": "Nouvel essai",
+    "signOut": "Se déconnecter"
+  },
+  "menu": {
+    "patient": "Patient",
+    "home": "Accueil",
+    "findCare": "Se soigner",
+    "visits": "Mes visites",
+    "account": "Compte",
+    "upcoming": "{{count}} à venir"
+  },
+  "legal": {
+    "terms": "Conditions",
+    "privacy": "Confidentialité"
+  },
+  "signOut": {
+    "title": "Se déconnecter",
+    "here": "Cet appareil",
+    "hereHint": "Vos autres appareils restent connectés",
+    "all": "Tous les appareils",
+    "allHint": "Les autres perdent l'accès dans l'heure"
+  },
+  "connection": {
+    "offline": "Vous êtes hors ligne.",
+    "unreachable": "Atria est injoignable pour le moment.",
+    "stale": "Ce que vous voyez n'est peut-être pas à jour.",
+    "notSent": "Rien n'est envoyé avant le retour de la connexion.",
+    "trying": "Nous réessayons et mettrons la page à jour.",
+    "checking": "Vérification",
+    "now": "Réessayer",
+    "back": "De nouveau en ligne. La page se met à jour."
   }
 }

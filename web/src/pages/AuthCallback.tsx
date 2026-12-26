@@ -10,10 +10,12 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
 
+import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
 import { Notice } from "../components/controls";
 import { EntryPage } from "../components/EntryPage";
 import { LoadingIndicator } from "../components/LoadingIndicator";
+import { Unreachable } from "../components/Unreachable";
 
 export function AuthCallback() {
   const { t } = useTranslation("signUp");
@@ -33,7 +35,8 @@ export function AuthCallback() {
     [t],
   );
 
-  if (state.status === "signed-in") return <Navigate to="/home" replace />;
+  if (state.status === "signed-in") return <Navigate to={returnTo.path("patient")} replace />;
+  if (state.status === "unreachable") return <Unreachable audience="patient" />;
 
   const problem = failed ?? (state.status === "unresolved" ? state.message : null);
   return (

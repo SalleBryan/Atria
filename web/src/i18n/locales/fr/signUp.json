@@ -54,7 +54,8 @@
     "resendIn": "Nouveau code dans {{time}}",
     "sent": "Un nouveau code arrive. Seul le dernier fonctionne.",
     "change": "Changer l'e-mail",
-    "help": "Rien reçu ? Regardez dans les spams ou les promotions, et vérifiez l'adresse."
+    "help": "Rien reçu ? Regardez dans les spams ou les promotions, et vérifiez l'adresse.",
+    "confirmedEarlier": "E-mail confirmé. Connectez-vous pour continuer, ou réinitialisez le mot de passe si vous l'avez oublié."
   },
   "finish": {
     "title": "Terminez votre compte",

@@ -68,9 +68,9 @@ function Landed() {
   return <p data-testid="landed">{useLocation().pathname}</p>;
 }
 
-function open() {
+function open(at = "/find-care/queue") {
   render(
-    <MemoryRouter initialEntries={["/find-care/queue"]}>
+    <MemoryRouter initialEntries={[at]}>
       <PatientDataProvider>
         <Routes>
           <Route path="/find-care/queue" element={<JoinQueue />} />
@@ -175,5 +175,54 @@ describe("JoinQueue", () => {
     await waitFor(() => expect(part(/Morning/)).toBeDisabled());
     expect(screen.getByText("That session is full. No place was taken.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Take a place" })).toBeDisabled();
+  });
+});
+
+describe("JoinQueue where more than one unit has sessions", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  function twoUnits(other: () => unknown[]) {
+    respond({ sessions: () => [session(1, "MORNING", 8)] });
+    const one = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/clinics") {
+        return {
+          clinics: [
+            { clinicId: "c-opd", name: "Outpatient Department" },
+            { clinicId: "c-annex", name: "Town Annex" },
+          ],
+        };
+      }
+      if (path === "/clinics/c-annex/sessions") return { sessions: other() };
+      return one(path, init);
+    });
+  }
+  const annex = () => [{ ...session(0, "AFTERNOON", 4), sessionId: "se-annex", clinicId: "c-annex", endTime: "23:59" }];
+
+  it("lets the patient choose the unit, starting with the soonest place", async () => {
+    twoUnits(annex);
+    const user = open();
+    const units = await screen.findByRole("radiogroup", { name: "UNIT" });
+    expect(within(units).getByRole("radio", { name: "Town Annex" })).toHaveAttribute("aria-checked", "true");
+    await user.click(within(units).getByRole("radio", { name: "Outpatient Department" }));
+    expect(within(units).getByRole("radio", { name: "Outpatient Department" })).toHaveAttribute("aria-checked", "true");
+    await user.click(part(/Morning/));
+    await user.click(screen.getByRole("button", { name: "Take a place" }));
+    expect(api).toHaveBeenCalledWith("/sessions/se-1-MORNING/tickets", { method: "POST" });
+  });
+
+  it("does not ask when only one has any, wherever it stands in the list", async () => {
+    twoUnits(() => []);
+    open();
+    await screen.findByRole("radiogroup", { name: "Session" });
+    expect(screen.queryByRole("radiogroup", { name: "UNIT" })).not.toBeInTheDocument();
+  });
+
+  it("still offers one unit when the other cannot be read", async () => {
+    twoUnits(() => {
+      throw new Error("down");
+    });
+    open();
+    expect(await screen.findByRole("radiogroup", { name: "Session" })).toBeInTheDocument();
   });
 });

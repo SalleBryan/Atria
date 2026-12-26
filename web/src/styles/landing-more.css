@@ -1822,6 +1822,15 @@
   gap: 6px;
   margin-left: auto;
 }
+.more-footer-links a {
+  margin-right: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.more-footer-links a:hover,
+.more-footer-links a:focus-visible {
+  text-decoration: underline;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .reveal {

@@ -16,14 +16,18 @@
 
 import { CompleteProfile } from "../pages/CompleteProfile";
 import { RestoreAccount } from "../pages/RestoreAccount";
-import { type ComponentType, type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import type { Me } from "../api/client";
+import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
+import { ToSignIn } from "../auth/ToSignIn";
 import { ConnectionBanner } from "../components/ConnectionBanner";
 import { Calendar, Home, Pulse, Search, User } from "../components/icons";
 import { MenuBase } from "../components/MenuBase";
+import { Unreachable } from "../components/Unreachable";
 import { Waiting } from "../components/Waiting";
 import { initials, PatientDataProvider, upcoming, usePatientData } from "./data";
 import { revealSelected } from "../layout/side";
@@ -41,7 +45,8 @@ interface Destination {
 export function PatientShell() {
   const { state } = useSession();
   if (state.status === "loading") return <Waiting />;
-  if (state.status !== "signed-in") return <Navigate to="/sign-in" replace />;
+  if (state.status === "unreachable") return <Unreachable audience={state.audience} />;
+  if (state.status !== "signed-in") return <ToSignIn audience="patient" />;
   if (state.audience === "staff" || !state.me.patientProfileId) return <Navigate to="/console" replace />;
   // A deleted account signed in again within its 30 days is offered back first.
   if (state.me.deletion) return <RestoreAccount me={state.me} />;
@@ -55,17 +60,20 @@ export function PatientShell() {
 }
 
 function Shell({ me }: { me: Me }) {
+  const { t } = useTranslation("common");
   const { pathname } = useLocation();
   useScrollTopOnNavigate(pathname);
+  // They are here: the page kept while they signed in has done its work.
+  useEffect(() => returnTo.clear(), []);
   const { state } = usePatientData();
   const ahead = state.status === "ready" ? upcoming(state.data.appointments).length : undefined;
 
   const destinations: Destination[] = [
-    { to: "/home", label: "Home", icon: Home },
-    { to: "/find-care", label: "Find care", icon: Search },
-    { to: "/visits", label: "My visits", icon: Calendar, count: ahead || undefined },
+    { to: "/home", label: t("menu.home"), icon: Home },
+    { to: "/find-care", label: t("menu.findCare"), icon: Search },
+    { to: "/visits", label: t("menu.visits"), icon: Calendar, count: ahead || undefined },
   ];
-  const account: Destination = { to: "/account", label: "Account", icon: User, face: initials(me.givenName, me.familyName) || "A" };
+  const account: Destination = { to: "/account", label: t("menu.account"), icon: User, face: initials(me.givenName, me.familyName) || "A" };
   // -1 when the page is not in the list, as Account is not: no pill then.
   const selected = destinations.findIndex((d) => pathname === d.to || pathname.startsWith(`${d.to}/`));
 
@@ -92,7 +100,7 @@ function Shell({ me }: { me: Me }) {
             <span className="side-name">ATRIA</span>
           </div>
           <div className="side-scroll">
-            <nav className="side-nav" aria-label="Patient">
+            <nav className="side-nav" aria-label={t("menu.patient")}>
               <span
                 ref={pill}
                 className={`side-pill${at < 0 ? " side-pill-none" : ""}`}
@@ -105,7 +113,7 @@ function Shell({ me }: { me: Me }) {
                   <span className="side-icon">
                     <IconComponent size={21} />
                     {count ? (
-                      <span key={count} className="m3-badge" aria-label={`${count} upcoming`}>
+                      <span key={count} className="m3-badge" aria-label={t("menu.upcoming", { count })}>
                         {count > 99 ? "99+" : count}
                       </span>
                     ) : null}
@@ -115,7 +123,7 @@ function Shell({ me }: { me: Me }) {
               ))}
             </nav>
           </div>
-          <MenuBase to={account.to} face={account.face ?? "A"} label={account.label} signOut="Sign out" />
+          <MenuBase to={account.to} face={account.face ?? "A"} label={account.label} signOut={t("signOut.title")} />
         </div>
       </aside>
 
@@ -123,7 +131,7 @@ function Shell({ me }: { me: Me }) {
         <Outlet />
       </main>
 
-      <nav className="bottom-nav" aria-label="Patient">
+      <nav className="bottom-nav" aria-label={t("menu.patient")}>
         {[...destinations, account].map(({ to, label, icon: IconComponent, count, face }) => (
           <NavLink key={to} to={to} className="bottom-item">
             <span className="bottom-indicator">

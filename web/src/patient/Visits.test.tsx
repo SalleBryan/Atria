@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
+import { ApiError } from "../api/client";
 import "../i18n";
 import { PatientDataProvider } from "./data";
 import { Visits } from "./Visits";
@@ -274,17 +275,17 @@ describe("Visits with nowhere to come to", () => {
   });
 });
 
+function respondAlso(appointments: unknown[], extra: (path: string, init: RequestInit & { json?: unknown }) => unknown) {
+  respond(appointments);
+  const base = api.getMockImplementation() as (path: string, init?: RequestInit & { json?: unknown }) => Promise<unknown>;
+  api.mockImplementation(async (path: string, init: RequestInit & { json?: unknown } = {}) => {
+    const answer = extra(path, init);
+    return answer === undefined ? base(path, init) : answer;
+  });
+}
+
 describe("Visits after booking (wave 2)", () => {
   beforeEach(() => vi.clearAllMocks());
-
-  function respondAlso(appointments: unknown[], extra: (path: string, init: RequestInit & { json?: unknown }) => unknown) {
-    respond(appointments);
-    const base = api.getMockImplementation() as (path: string, init?: RequestInit & { json?: unknown }) => Promise<unknown>;
-    api.mockImplementation(async (path: string, init: RequestInit & { json?: unknown } = {}) => {
-      const answer = extra(path, init);
-      return answer === undefined ? base(path, init) : answer;
-    });
-  }
 
   it("the patient confirms a booked visit, once", async () => {
     const booked = visit("soon", 60);
@@ -318,6 +319,60 @@ describe("Visits after booking (wave 2)", () => {
     await user.click(within(dialog).getByRole("button", { name: /^Move to 10:00/ }));
     expect(api).toHaveBeenCalledWith("/appointments/soon/reschedule", { method: "POST", json: { startAt: slot.startAt } });
     expect(await screen.findByText(/Your reference stays APT-soon/)).toBeInTheDocument();
+  });
+});
+
+describe("An answer that never came back", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const dropped = () => {
+    throw new ApiError(0, "No answer from Atria.", undefined, true);
+  };
+
+  it("a cancellation that went through is shown as done", async () => {
+    const cancel = vi.fn(dropped);
+    respondAlso([visit("soon", 60)], (path, init) => {
+      if (path !== "/appointments/soon") return undefined;
+      return init.method === "DELETE" ? cancel() : visit("soon", 60, "PATIENT_CANCELLED");
+    });
+    renderVisits("/visits/soon?cancel=1");
+    const dialog = await screen.findByRole("dialog", { name: "Cancel this visit?" });
+    await userEvent.setup().click(within(dialog).getByRole("button", { name: "Cancel visit" }));
+    expect(await screen.findByText(/Visit APT-soon cancelled/)).toBeInTheDocument();
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("a move nobody can vouch for is never said to have changed nothing", async () => {
+    const tomorrow = clockDate(1);
+    const slot = { startAt: `${tomorrow}T09:00:00Z`, endAt: `${tomorrow}T09:30:00Z` };
+    respondAlso([visit("soon", 60)], (path, init) => {
+      if (path.includes("/slots")) return { days: { [tomorrow]: [slot] } };
+      if (path === "/appointments/soon/reschedule" && init.method === "POST") return dropped();
+      if (path === "/appointments/soon") return dropped();
+      return undefined;
+    });
+    renderVisits("/visits/soon?move=1");
+    const dialog = await screen.findByRole("dialog", { name: "Move this visit" });
+    const user = userEvent.setup();
+    await user.click(await within(dialog).findByRole("radio", { name: "10:00" }));
+    await user.click(within(dialog).getByRole("button", { name: /^Move to 10:00/ }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "We did not hear back, so it may have gone through. Look at what is shown now before you try again.",
+    );
+    expect(dialog).not.toHaveTextContent("Nothing was changed");
+  });
+});
+
+describe("Visits when another list will not load", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("are still shown", async () => {
+    respondAlso([visit("soon", 60)], (path) => {
+      if (path === "/clinicians") throw new Error("down");
+      return undefined;
+    });
+    renderVisits();
+    expect(await screen.findByRole("list", { name: "Upcoming visits" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Visit details" })).toHaveTextContent("APT-soon");
   });
 });
 

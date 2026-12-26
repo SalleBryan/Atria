@@ -103,7 +103,8 @@
     "broken": "Les réponses n'ont pas pu être lues. Réessayez plus tard.",
     "none": "Le patient n'a pas répondu aux questions.",
     "yours": "Vous et le patient êtes les seuls à les lire. Elles sont supprimées 90 jours après la visite.",
-    "private": "Les réponses du patient ne sont lues que par lui et son clinicien."
+    "private": "Les réponses du patient ne sont lues que par lui et son clinicien.",
+    "unread": "Les questions de cette visite n'ont pas pu être lues."
   },
   "history": {
     "by": "{{what}} {{who}}",
@@ -218,7 +219,8 @@
     "keep": "Garder l'heure actuelle",
     "do": "Déplacer la visite",
     "doTo": "Déplacer à {{time}}, {{day}}",
-    "doing": "Déplacement"
+    "doing": "Déplacement",
+    "calendar": "Si vous l'aviez mise dans votre agenda, ajoutez-la de nouveau à la nouvelle heure."
   },
   "slots": {
     "day": "Jour",
@@ -247,7 +249,11 @@
       "CLINICIAN_NOT_WORKING": "Le médecin ne reçoit plus à cette heure. Choisissez une autre heure.",
       "VISIT_STARTED": "Cette visite a déjà commencé, elle ne peut plus être modifiée ici. Adressez-vous à l'accueil.",
       "STILL_PROCESSING": "Votre réservation est en cours. Regardez vos visites dans un instant avant de réessayer.",
-      "TURN_AFTER_CLOSING": "Cette session se termine avant votre tour. Choisissez une autre session."
+      "TURN_AFTER_CLOSING": "Cette session se termine avant votre tour. Choisissez une autre session.",
+      "SESSION_CLOSED": "Cette séance est fermée. Choisissez-en une autre.",
+      "INVITATION_CLOSED": "Cette invitation est terminée. Votre place n'a pas changé : venez à votre heure d'arrivée.",
+      "MISSED_VISITS_one": "Après {{count}} visite manquée en {{days}} jours, une visite se réserve au plus {{hours}} heures à l'avance. L'accueil peut réserver plus tôt pour vous.",
+      "MISSED_VISITS_other": "Après {{count}} visites manquées en {{days}} jours, une visite se réserve au plus {{hours}} heures à l'avance. L'accueil peut réserver plus tôt pour vous."
     },
     "staff": {
       "PATIENT_HAS_VISIT": "Ce patient a déjà une visite à cette heure : {{reference}}, {{at}}. Choisissez une autre heure, ou déplacez d'abord cette visite.",
@@ -262,7 +268,10 @@
       "HELD_FOR_BOOKED_PATIENT": "Le médecin attend la place {{place}}, qui n'est pas arrivée. Appelez cette personne, ou faites entrer quelqu'un d'autre avec un motif.",
       "PATIENTS_HERE_one": "{{count}} patient est sur place. Recevez-le avant de fermer la session.",
       "PATIENTS_HERE_other": "{{count}} patients sont sur place. Recevez-les avant de fermer la session.",
-      "SESSION_CLOSED": "Cette session est clôturée. Donnez au patient une place dans la prochaine."
+      "SESSION_CLOSED": "Cette session est clôturée. Donnez au patient une place dans la prochaine.",
+      "INVITATION_CLOSED": "Cette invitation est terminée.",
+      "MISSED_VISITS_one": "Ce patient a {{count}} visite manquée en {{days}} jours.",
+      "MISSED_VISITS_other": "Ce patient a {{count}} visites manquées en {{days}} jours."
     },
     "lost": "Aucune réponse reçue : l'action a peut-être abouti. Regardez ce qui est affiché avant de réessayer."
   },
@@ -288,5 +297,22 @@
     "pay": "Payer {{amount}} par mobile money",
     "refused": "Cette visite ne peut pas être payée ici pour le moment. Vous pouvez payer à l'hôpital.",
     "notStarted": "Le paiement n'a pas pu démarrer. Réessayez, ou payez à l'hôpital."
-  }
+  },
+  "ticketClosed": "Cette séance est fermée : ne venez pas pour cette place. Si vous voulez toujours être vu, prenez une place dans une autre séance.",
+  "invite": {
+    "failed": "L'envoi n'a pas abouti. Réessayez, ou dites-le à l'accueil à votre arrivée."
+  },
+  "giveUp": {
+    "title": "Rendre votre place ?",
+    "lede": "Votre place est retirée de la file et votre rappel est supprimé. Vous pouvez reprendre une place à tout moment",
+    "keep": "Garder ma place",
+    "do": "Rendre ma place",
+    "doing": "En cours",
+    "said": "Vous avez rendu votre place, {{reference}}. Vous n'avez pas besoin de venir.",
+    "saidLate": "Vous avez rendu votre place, {{reference}}. C'était proche de votre heure d'arrivée : c'est noté comme tardif."
+  },
+  "queueUnit": "UNITÉ",
+  "directoryUnread": "Les unités et les médecins de l'hôpital n'ont pas pu être lus.",
+  "notBookable": "{{doctor}} ne prend pas de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file.",
+  "gone": "Le médecin de ce lien ne prend plus de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file."
 }

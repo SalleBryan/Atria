@@ -388,3 +388,4 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - An account the hospital deleted cannot be restored by the patient (the API refused it already), so the page says who can.
 - The design specification greys out Save until every rule passes, and lists three steps beside a first sign-in. The page points at what is missing instead, as the other pages do.
 - The dev preview can be walked from sign-in to the console: `?as=visitor&at=/staff/sign-in`, with new@, admin@ and wrong@ names. No real sign-in was tried.
+- `LegalPage.test.tsx` failed about one run in three on a busy machine: it read the tab's title before the page had set it. It waits now; the page itself was right.

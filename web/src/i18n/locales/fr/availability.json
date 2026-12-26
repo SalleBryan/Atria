@@ -56,7 +56,7 @@
   "noHours": {
     "title": "Pas encore d'horaires",
     "body": "Les patients peuvent réserver dès qu'il y a des horaires. Partez du lundi au vendredi et modifiez le reste.",
-    "reader": "Le médecin ou le responsable d'unité les fixe. Ils s'affichent ensuite ici, jour par jour.",
+    "reader": "Le responsable d'unité les fixe. Ils s'affichent ensuite ici, jour par jour.",
     "do": "Fixer les horaires"
   },
   "follow": {
@@ -78,7 +78,8 @@
   "hint": {
     "BLOCK": "Temps libre seulement. Refusé si une visite y est réservée.",
     "LEAVE": "Jours entiers. Les patients concernés doivent choisir un autre horaire.",
-    "UNAVAILABLE": "À la dernière minute. Les patients concernés doivent choisir un autre horaire."
+    "UNAVAILABLE": "À la dernière minute. Les patients concernés doivent choisir un autre horaire.",
+    "today": "Aujourd'hui seulement. Pour un autre jour, adressez-vous au responsable d'unité. Les patients concernés doivent choisir un autre horaire."
   },
   "off": {
     "title": "Absences",
@@ -93,7 +94,6 @@
   },
   "take": {
     "open": "Ajouter une absence",
-    "unavailable": "Signaler une indisponibilité",
     "lede": "Les patients ne pourront pas réserver ce temps.",
     "kind": "Type d'absence",
     "day": "Jour",
@@ -117,7 +117,9 @@
     "insideNone": "Aucune visite n'est réservée sur ce temps.",
     "here_one": "{{count}} patient est déjà sur place et l'attend.",
     "here_other": "{{count}} patients sont déjà sur place et l'attendent.",
-    "already": "Ce temps est déjà retiré."
+    "already": "Ce temps est déjà retiré.",
+    "absence": "Signaler une absence",
+    "goToday": "Signaler"
   },
   "give": {
     "open": "Rendre ce temps",
@@ -146,5 +148,18 @@
     "body": "Un administrateur les ajoute dans Comptes du personnel. Leurs horaires et absences s'affichent ensuite ici.",
     "own": "Pas de planning sur ce compte",
     "ownBody": "Un administrateur relie votre compte à votre unité. Vos horaires et absences s'affichent ensuite ici."
+  },
+  "setBy": {
+    "title": "Responsable d'unité : {{names}}",
+    "own": "Adressez-vous à cette personne pour changer vos horaires ou demander un congé.",
+    "body": "Seul le responsable d'unité modifie les horaires et les congés.",
+    "changed": "Horaires modifiés le {{day}}.",
+    "none": "Cette unité n'a pas de responsable",
+    "noneBody": "Ses horaires et ses congés ne peuvent pas changer tant qu'un administrateur n'en nomme pas un dans Comptes du personnel."
+  },
+  "outside": {
+    "title_one": "{{count}} visite hors de ces horaires",
+    "title_other": "{{count}} visites hors de ces horaires",
+    "body": "Réservées avant le changement, et toujours maintenues. Déplacez ou annulez chacune, pour que le patient soit prévenu."
   }
 }

@@ -9,6 +9,8 @@ given (the next one by default), for seven days, it says:
                booked inside that time, which someone has to move
     uncovered  a unit open on a day no clinician of it works
     covered    each unit's free working hours, when it has no gap
+    unmanaged  a unit with clinicians and no manager, where nobody can set
+               hours or leave (ADR 0032)
 
 No patient appears: this is about clinicians and hours, so not an audit entry.
 """
@@ -84,6 +86,21 @@ def left_behind(
         )
     rows.sort(key=lambda row: str(row["firstStartAt"]))
     return rows
+
+
+def unmanaged(tenant_id: str, *, data: Booking, people: People) -> list[dict[str, Any]]:
+    """Units whose clinicians have nobody to set their hours or grant them leave."""
+    staff = [m for m in people.memberships(tenant_id) if m.get("status") in LISTED_STATUSES]
+
+    def units(role: str) -> set[str]:
+        return {str(m["clinicId"]) for m in staff if m.get("clinicId") and role in m["roles"]}
+
+    without = units("CLINICIAN") - units("CLINIC_MANAGER")
+    return [
+        {"clinicId": str(clinic["clinicId"]), "clinicName": clinic.get("name")}
+        for clinic in Catalogue(data.repository).clinics(tenant_id)
+        if str(clinic["clinicId"]) in without
+    ]
 
 
 def week(
@@ -208,5 +225,6 @@ def week(
         "leave": leave,
         "left": left_behind(principal.tenant_id, names, data=data, people=people),
         "uncovered": uncovered,
+        "unmanaged": unmanaged(principal.tenant_id, data=data, people=people),
         "covered": covered,
     }

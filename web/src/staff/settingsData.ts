@@ -190,7 +190,7 @@ export function typesInOrder(types: readonly VisitType[]): VisitType[] {
 const PERMISSION_GROUPS: [string, readonly string[]][] = [
   ["visits", ["appointment", "procedure"]],
   ["care", ["care_context", "feedback"]],
-  ["hours", ["availability", "session"]],
+  ["hours", ["availability", "absence", "session"]],
   ["queue", ["queue"]],
   ["patients", ["patient"]],
   ["staff", ["staff", "priority_allowance"]],

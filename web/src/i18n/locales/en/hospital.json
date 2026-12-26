@@ -215,5 +215,12 @@
     "body_one": "{{count}} visit is still booked with them, on {{day}}. Ask the unit to move or cancel it.",
     "body_other": "{{count}} visits are still booked with them, the first on {{day}}. Ask the unit to move or cancel them.",
     "do": "See their visits"
+  },
+  "manager": {
+    "title": "{{name}} has no unit manager",
+    "titleMany_one": "{{count}} unit has no manager",
+    "titleMany_other": "{{count}} units have no manager",
+    "body": "Nobody can set the doctors' hours or record leave there. Give someone the unit manager role.",
+    "do": "Open staff accounts"
   }
 }

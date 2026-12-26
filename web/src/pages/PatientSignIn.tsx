@@ -29,8 +29,9 @@ export function PatientSignIn() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const { state: session, refresh } = useSession();
-  const notice = (state as { notice?: string } | null)?.notice;
-  const [email, setEmail] = useState("");
+  /** From a page that sent them here, such as a password reset. */
+  const { notice, email: known = "" } = (state ?? {}) as { notice?: string; email?: string };
+  const [email, setEmail] = useState(known);
   const [password, setPassword] = useState("");
   const [keep, setKeep] = useState(true);
   const [phase, setPhase] = useState<"idle" | "password" | "accepted" | "google">("idle");

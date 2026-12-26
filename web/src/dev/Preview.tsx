@@ -12,6 +12,8 @@
  *     http://localhost:5173/__preview?as=admin-new          one yet to set up an authenticator
  *     http://localhost:5173/__preview?as=patient-google     a Google sign-up yet to finish their record
  *     http://localhost:5173/__preview?as=patient-deleted    one who deleted their account and came back
+ *     http://localhost:5173/__preview?as=visitor&at=/reset-password   someone signed out, on the way in
+ *                                                           (code 000000 is wrong, 111111 has expired)
  *
  * It exists so screens can be looked at and clicked through without anyone
  * signing in with a real password. main.tsx loads it only on the dev server
@@ -25,6 +27,7 @@ import type { Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import "../i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
+import Entry from "../pages/Entry";
 import { patientRoutes } from "../patient/routes";
 import { staffRoutes } from "../staff/routes";
 import { setPreviewCaller } from "./mockApi";
@@ -179,26 +182,33 @@ export default function Preview() {
     return () => window.removeEventListener("atria:me-updated", onUpdated);
   }, []);
 
+  const visitor = as === "visitor";
   const audience = me.roles.includes("PATIENT") ? ("patient" as const) : ("staff" as const);
-  const start = query.get("at") ?? (audience === "staff" ? "/console" : "/home");
+  const start = query.get("at") ?? (visitor ? "/sign-in" : audience === "staff" ? "/console" : "/home");
   const session = useMemo(
     () => ({
-      state: { status: "signed-in" as const, me, audience },
+      state: visitor ? { status: "signed-out" as const } : { status: "signed-in" as const, me, audience },
       refresh: async () => ({ status: "signed-in" as const, me, audience }),
       signOut: async () => {
         window.location.assign("/__preview");
       },
     }),
-    [me, audience],
+    [me, audience, visitor],
   );
   return (
     <SessionContext.Provider value={session}>
       <LanguageProvider>
         <MemoryRouter initialEntries={[start]}>
           <Routes>
-            {patientRoutes}
-            {staffRoutes}
-            <Route path="*" element={<p style={{ padding: 24 }}>The preview has no screen at this address.</p>} />
+            {visitor ? (
+              <Route path="*" element={<Entry />} />
+            ) : (
+              <>
+                {patientRoutes}
+                {staffRoutes}
+                <Route path="*" element={<p style={{ padding: 24 }}>The preview has no screen at this address.</p>} />
+              </>
+            )}
           </Routes>
         </MemoryRouter>
       </LanguageProvider>

@@ -43,5 +43,38 @@
   },
   "back": "Revenir à l'étape précédente",
   "step": "Étape {{at}} sur {{of}}",
-  "ended": "Votre connexion a pris fin sur cet appareil. Reconnectez-vous pour reprendre où vous étiez."
+  "ended": "Votre connexion a pris fin sur cet appareil. Reconnectez-vous pour reprendre où vous étiez.",
+  "reset": {
+    "staffName": "E-mail professionnel ou mobile",
+    "missing": {
+      "staff": "Saisissez votre e-mail professionnel ou votre mobile",
+      "staffWrong": "Saisissez une adresse e-mail ou un numéro de mobile complet"
+    },
+    "account": {
+      "title": "Réinitialisez votre mot de passe",
+      "lede": "Nous envoyons un code à votre adresse e-mail.",
+      "ledeStaff": "Nous envoyons un code à l'adresse e-mail de votre compte.",
+      "help": "Inscrit avec Google ? Il n'y a pas de mot de passe Atria à changer. Connectez-vous avec Continuer avec Google.",
+      "helpStaff": "Pas d'e-mail sur votre compte ? Demandez un nouveau mot de passe provisoire à votre administrateur."
+    },
+    "code": {
+      "title": "Saisissez le code",
+      "lede": "Si <b>{{account}}</b> a un compte, un code à six chiffres arrive. Il est valable une heure.",
+      "label": "Code de réinitialisation"
+    },
+    "password": {
+      "title": "Choisissez un nouveau mot de passe",
+      "lede": "Il sert à vous connecter à partir de maintenant.",
+      "label": "Nouveau mot de passe"
+    },
+    "changeStaff": "Changer de compte",
+    "send": "Envoyer le code",
+    "sending": "Envoi du code",
+    "save": "Enregistrer le mot de passe",
+    "saving": "Enregistrement du mot de passe",
+    "saved": "Mot de passe changé",
+    "changed": "Mot de passe changé. Connectez-vous avec le nouveau.",
+    "noEmail": "Ce compte n'a pas d'e-mail où envoyer un code. Demandez un nouveau mot de passe provisoire à votre administrateur.",
+    "unsure": "Le mot de passe a peut-être déjà changé, avant la coupure de la connexion. Essayez de vous connecter avec le nouveau, ou demandez un nouveau code."
+  }
 }

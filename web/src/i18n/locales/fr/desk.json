@@ -143,5 +143,10 @@
     "payments_other": "{{count}} paiements",
     "arrivals_one": "{{count}} arrivée",
     "arrivals_other": "{{count}} arrivées"
+  },
+  "shown": {
+    "open": "{{words}}. Changer ce qui est montré",
+    "title": "Ce qu'il faut montrer",
+    "done": "Terminé"
   }
 }

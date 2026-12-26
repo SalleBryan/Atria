@@ -144,5 +144,10 @@
     "payments_other": "{{count}} payment",
     "arrivals_one": "{{count}} arrival",
     "arrivals_other": "{{count}} arrival"
+  },
+  "shown": {
+    "open": "{{words}}. Change wetin dey show",
+    "title": "Wetin to show",
+    "done": "Done"
   }
 }

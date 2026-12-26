@@ -168,7 +168,13 @@ function renderLog(me: Me = MANAGER, at = "/console/audit?view=log") {
 
 const sentence = (name: string, words: string) => (_: string, node: Element | null) =>
   node?.className === "log-sentence" && node.textContent === `${name} ${words}`;
-const VIEWED = sentence("Nadine Fotso", "looked at the day of Medical Outpatient Unit at 09:15");
+const VIEWED = sentence("Nadine Fotso", "looked at the day of Medical Outpatient Unit");
+
+/** The choices of what is shown: one line of words, on a phone and on a tablet. */
+const choices = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole("button", { name: /Change what is shown$/ }));
+  return within(await screen.findByRole("dialog", { name: "What to show" }));
+};
 
 describe("Audit log", () => {
   beforeEach(respond);
@@ -181,7 +187,8 @@ describe("Audit log", () => {
     expect(within(viewed).getByText("Read only")).toBeInTheDocument();
     // The sentence names the unit already, so the line under it does not.
     expect(within(viewed).getByText("Receptionist")).toBeInTheDocument();
-    const cancelled = screen.getByText(sentence("Jean-Paul Nkoulou", "cancelled a visit at 08:05")).closest("li")!;
+    const cancelled = screen.getByText(sentence("Jean-Paul Nkoulou", "cancelled a visit")).closest("li")!;
+    expect(within(cancelled).getByText("08:05")).toBeInTheDocument();
     expect(within(cancelled).getByText("Reason given: Clinician called away")).toBeInTheDocument();
     expect(within(cancelled).getByText("Near their own visit")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Sun 27 Sep/ })).toBeInTheDocument();
@@ -224,7 +231,7 @@ describe("Audit log", () => {
     renderLog();
     await screen.findByText(VIEWED);
     expect(asked.find((p) => p.startsWith("/audit?"))).toMatch(/from=.*&to=/);
-    await user.click(screen.getByRole("button", { name: "Period: Last 7 days" }));
+    await user.click((await choices(user)).getByRole("button", { name: "Period: Last 7 days" }));
     await user.click(await screen.findByRole("option", { name: "Today" }));
     await waitFor(() => {
       const ask = new URL(asked.filter((p) => p.startsWith("/audit?")).at(-1)!, "http://x").searchParams;
@@ -238,7 +245,7 @@ describe("Audit log", () => {
     await screen.findByText(VIEWED);
     const asks = () => new URL(asked.filter((p) => p.startsWith("/audit?")).at(-1)!, "http://x").searchParams;
     expect([asks().get("from"), asks().get("to")]).toEqual(["2026-08-08", "2026-08-14"]);
-    await user.click(screen.getByRole("button", { name: /14 Aug/ }));
+    await user.click((await choices(user)).getByRole("button", { name: /^Last day to show: .*14 Aug/ }));
     await user.click(await screen.findByRole("button", { name: "Today" }));
     await waitFor(() => expect(asks().get("to")).not.toBe("2026-08-14"));
   });
@@ -275,15 +282,33 @@ describe("Audit log", () => {
     const user = userEvent.setup();
     renderLog();
     await screen.findByText(VIEWED);
-    await user.click(screen.getByRole("button", { name: "Changed" }));
-    expect(await screen.findByRole("heading", { name: "1 action recorded" })).toBeInTheDocument();
+    const shown = await choices(user);
+    await user.click(shown.getByRole("button", { name: "Show: Opened and changed" }));
+    await user.click(await screen.findByRole("option", { name: "Only changed" }));
+    expect(await screen.findByText("1 action")).toBeInTheDocument();
     expect(asked.at(-1)).toContain("kind=WRITE");
-    await user.click(screen.getByRole("button", { name: "Who: Anyone" }));
+    await user.click(shown.getByRole("button", { name: "Who: Anyone" }));
     await user.click(await screen.findByRole("option", { name: "Nadine Fotso" }));
     await waitFor(() => expect(asked.at(-1)).toContain("actor=p-desk"));
-    await user.click(await screen.findByRole("button", { name: "Action: Any action" }));
+    await user.click(await shown.findByRole("button", { name: "Action: Any action" }));
     await user.click(await screen.findByRole("option", { name: "Cancelled a visit" }));
     await waitFor(() => expect(asked.at(-1)).toContain("action=appointment.cancel"));
+    // The one line says all of it once the choices are put away.
+    await user.click(shown.getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: /^Last 7 days, Nadine Fotso, Cancelled a visit, Only changed\./ })).toBeInTheDocument();
+  });
+
+  it("has each choice in the bar on a wide screen", async () => {
+    vi.stubGlobal("innerWidth", 1280);
+    try {
+      renderLog();
+      await screen.findByText(VIEWED);
+      for (const name of ["Period: Last 7 days", "Who: Anyone", "Action: Any action", "Show: Opened and changed"])
+        expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Change what is shown$/ })).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("turns the service's pages and comes back", async () => {
@@ -314,7 +339,10 @@ describe("Audit log", () => {
     renderLog();
     expect(await screen.findByText("Nothing recorded in this period")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Export the log" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Opened" }));
+    const shown = await choices(user);
+    await user.click(shown.getByRole("button", { name: /^Show: / }));
+    await user.click(await screen.findByRole("option", { name: "Only opened" }));
+    await user.click(shown.getByRole("button", { name: "Done" }));
     expect(await screen.findByText("No action matches")).toBeInTheDocument();
     instead = { "/audit?": new Error("down") };
     await user.click(screen.getByRole("button", { name: "Clear the filters" }));
@@ -334,12 +362,12 @@ describe("Audit log", () => {
   it("lists a week's changes by person, with the reason, the flag and the visit", async () => {
     instead = { "/audit/changes": WEEK };
     renderLog(MANAGER, "/console/audit");
-    expect(await screen.findByRole("heading", { name: "7 visits changed by staff" })).toBeInTheDocument();
+    expect(await screen.findByText("7 visits changed by staff")).toBeInTheDocument();
     const theirs = screen.getByRole("region", { name: "Jean-Paul Nkoulou" });
     expect(within(theirs).getByText("Clinician, 2 cancelled, 5 patients need a new time")).toBeInTheDocument();
     const [flagged, other, away] = within(theirs).getAllByRole("listitem");
     expect(within(flagged!).getByText("Near their own visit")).toBeInTheDocument();
-    expect(within(flagged!).getByRole("link", { name: "Open visit" })).toHaveAttribute("href", "/console/visits/a-1");
+    expect(within(flagged!).getByRole("link", { name: /^Cancelled a visit/ })).toHaveAttribute("href", "/console/visits/a-1");
     expect(within(other!).getByText("No reason recorded")).toBeInTheDocument();
     // Time off took five patients' times: no one visit to open.
     expect(away).toHaveTextContent("5 patients need a new time");

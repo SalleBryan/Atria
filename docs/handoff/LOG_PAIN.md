@@ -461,3 +461,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Undo arrival, Undo missed visit and Left unseen stand last, under "Put something right". Move and Cancel are plain buttons beside the phone number, which has a Call button.
 - The facts are one table. "Booked by" and the channel are one row. A doctor's page has the patient's answers above it.
 - Open: Atria has no record of a fee paid in cash, so a visit paid at the desk goes on reading "Not paid". Raised with the owner; nothing was changed.
+
+## 2026-12-26 (the reports page, to the same rules)
+- Branch `feat/clearer-reports`, web only. The title is the period ("This week", "Last month"), with its dates, and for an administrator the unit, in one line under it. That line opens "What to show": day, week, month or year, the date, the unit and the comparison. The arrows and the download stay beside the title.
+- The share of patients who came is the largest thing on the page, on no card, with the wavy bar under it. Before anybody was due it says how many are booked. The figures and their rules are unchanged (FR-MSR-01 to 08); the comparison still says that a difference is shown, not a reason.
+- On a phone each ring sits beside its key, so both charts are on the first screen of a 390 x 844 phone. Tablets keep the large ring over its key, with one unit's attendance under the charts in place of a tab.
+- The endings are worded as on the rest of the console: Came, Cancelled in time, Cancelled late, Did not come, Not closed yet. The files keep their own wording.
+- A calendar opened by an administrator is violet like their other menus.

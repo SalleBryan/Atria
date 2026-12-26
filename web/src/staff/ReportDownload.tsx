@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { useMenu } from "../components/FilterMenu";
 import { Close, Download } from "../components/icons";
+import { useTier } from "../layout/fit";
 
 export interface ReportFormat {
   id: "pdf" | "xlsx" | "csv";
@@ -22,6 +23,7 @@ export interface ReportFormat {
 
 export function ReportDownload({ formats, admin }: { formats: ReportFormat[]; admin: boolean }) {
   const { t } = useTranslation("reports");
+  const small = useTier() !== "desktop";
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -33,13 +35,14 @@ export function ReportDownload({ formats, admin }: { formats: ReportFormat[]; ad
       <button
         ref={button}
         type="button"
-        className="desk-book report-download"
+        className={small ? "top-button report-download" : "top-do report-download"}
+        aria-label={t("download")}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((shown) => !shown)}
       >
-        <Download size={18} />
-        <span>{t("download")}</span>
+        <Download size={small ? 22 : 18} />
+        {!small && t("file.get")}
       </button>
       {open &&
         createPortal(

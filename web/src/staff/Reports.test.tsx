@@ -107,6 +107,14 @@ function respondHospital(hospital: unknown = HOSPITAL) {
   });
 }
 
+/** The line under the title, which opens what the report covers. */
+const covers = () => screen.getByRole("button", { name: /Change what is shown$/ });
+async function choose() {
+  const user = userEvent.setup();
+  await user.click(covers());
+  return { user, sheet: await screen.findByRole("dialog", { name: "What to show" }) };
+}
+
 describe("Reports", () => {
   beforeEach(() => {
     respond();
@@ -119,11 +127,12 @@ describe("Reports", () => {
     renderAt(MANAGER);
     const said = await statement();
     expect(within(said).getByText("6 of 8 patients came")).toBeInTheDocument();
-    expect(within(said).getByText("75% attendance")).toBeInTheDocument();
-    expect(within(said).getByText("10 visits booked")).toBeInTheDocument();
+    expect(within(said).getByText("75%")).toBeInTheDocument();
+    expect(within(said).getByRole("meter", { name: "Attendance" })).toHaveAttribute("aria-valuenow", "75");
     const ended = screen.getByRole("region", { name: "How visits ended" });
-    expect(within(ended).getByText("Late cancelled")).toBeInTheDocument();
-    expect(within(ended).getByText("No-show")).toBeInTheDocument();
+    expect(within(ended).getByText("10 visits booked")).toBeInTheDocument();
+    expect(within(ended).getByText("Cancelled late")).toBeInTheDocument();
+    expect(within(ended).getByText("Did not come")).toBeInTheDocument();
     expect(asked.some((p) => p.startsWith("/clinics/u-med/report?week="))).toBe(true);
   });
 
@@ -179,7 +188,10 @@ describe("Reports", () => {
     });
     renderAt(MANAGER);
     await statement();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Compare with the week before" }));
+    const { user, sheet } = await choose();
+    await user.click(within(sheet).getByRole("switch", { name: "Compare with the week before" }));
+    await user.click(within(sheet).getByRole("button", { name: "Show the report" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const card = await screen.findByRole("region", { name: "Beside the week before" });
     expect(await within(card).findByText("was 8, up 2")).toBeInTheDocument();
     expect(within(card).getByText("was 63%, up 12.5 points")).toBeInTheDocument();
@@ -235,8 +247,9 @@ describe("Reports", () => {
     renderAt(MANAGER, "?period=month&date=2026-10-14&compare=1");
     await statement();
     expect(asked).toContain("/clinics/u-med/report?date=2026-10-01&granularity=month&before=2026-09-01");
-    expect(screen.getByRole("heading", { name: "Monthly report" })).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("radio", { name: "Year" }));
+    expect(covers()).toHaveTextContent("October 2026");
+    const { user, sheet } = await choose();
+    await user.click(within(sheet).getByRole("radio", { name: "Year" }));
     await waitFor(() => expect(asked.at(-1)).toBe("/clinics/u-med/report?date=2026-01-01&granularity=year&before=2025-01-01"));
   });
 
@@ -244,7 +257,6 @@ describe("Reports", () => {
     renderAt(MANAGER, "?period=month&date=2026-09-20");
     await statement();
     expect(screen.getByRole("button", { name: "Previous period" })).toBeDisabled();
-    await userEvent.setup().click(screen.getByRole("radio", { name: "Week" }));
     renderAt(MANAGER, "?date=2999-01-01");
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Next period" }).at(-1)).toBeDisabled());
     expect(asked.some((p) => p.includes("2999"))).toBe(false);
@@ -253,7 +265,8 @@ describe("Reports", () => {
   it("keeps a manager to their own unit, whatever the address says", async () => {
     renderAt(MANAGER, "?clinic=u-other");
     await statement();
-    expect(screen.queryByRole("button", { name: /^Unit/ })).not.toBeInTheDocument();
+    const { sheet } = await choose();
+    expect(within(sheet).queryByRole("button", { name: /^Unit/ })).not.toBeInTheDocument();
     expect(asked.some((p) => p.includes("u-other"))).toBe(false);
   });
 
@@ -264,13 +277,15 @@ describe("Reports", () => {
     expect(within(units).getByText("No visits")).toBeInTheDocument();
     await userEvent.setup().click(within(units).getByRole("button", { name: /Medical Unit/ }));
     await waitFor(() => expect(asked.at(-1)).toMatch(/^\/clinics\/u-med\/report\?week=/));
-    expect(await screen.findByRole("button", { name: "Unit: Medical Unit" })).toBeInTheDocument();
+    await waitFor(() => expect(covers()).toHaveTextContent(/, Medical Unit$/));
+    const { sheet } = await choose();
+    expect(within(sheet).getByRole("button", { name: "Unit: Medical Unit" })).toBeInTheDocument();
   });
 
   it("reads a unit that is not there as every unit", async () => {
     respondHospital();
     renderAt(ADMIN, "?clinic=u-gone");
-    expect(await screen.findByRole("button", { name: "Unit: Every unit" })).toBeInTheDocument();
+    await waitFor(() => expect(covers()).toHaveTextContent(/, every unit$/));
     await waitFor(() => expect(asked.at(-1)).toMatch(/^\/reports\?week=/));
   });
 
@@ -284,6 +299,15 @@ describe("Reports", () => {
     expect(screen.queryByRole("region", { name: "The period in short" })).not.toBeInTheDocument();
   });
 
+  it("puts one unit's attendance under its charts on a tablet, with no tab for it", async () => {
+    Object.defineProperty(window, "innerWidth", { value: 820, configurable: true, writable: true });
+    renderAt(MANAGER);
+    await statement();
+    expect(screen.getByRole("region", { name: "Who booked" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Attendance" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fees" })).toBeInTheDocument();
+  });
+
   it("says an empty period is empty, with no zeros and nothing to download", async () => {
     respondHospital(EMPTY);
     renderAt(ADMIN, "?period=day&date=2026-10-14");
@@ -292,6 +316,16 @@ describe("Reports", () => {
     expect(screen.queryByText("0")).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "See the day before" }));
     await waitFor(() => expect(asked.at(-1)).toBe("/reports?date=2026-10-13&granularity=day"));
+  });
+
+  it("says how many are booked before anybody was due, and no share of nothing", async () => {
+    respondHospital({ ...HOSPITAL, booked: 4, attended: 0, noShow: 0, cancelled: 0, lateCancelled: 0, open: 4, attendance: null });
+    renderAt(ADMIN);
+    const said = await statement();
+    expect(within(said).getByText("4")).toBeInTheDocument();
+    expect(within(said).getByText("visits booked, none due yet")).toBeInTheDocument();
+    expect(within(said).queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.getByText("4 visits booked, 4 not closed yet")).toBeInTheDocument();
   });
 
   it("says when the report cannot be read, and tries again", async () => {

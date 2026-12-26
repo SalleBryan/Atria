@@ -27,6 +27,10 @@ export interface DonutChartProps {
   centerSub?: string;
   size?: number;
   ariaLabel?: string;
+  /** A ring with nothing written inside it, beside its key or over it as the page's styles say. */
+  bare?: boolean;
+  /** How a number is written in the key. */
+  format?: (value: number) => string;
   className?: string;
 }
 
@@ -66,7 +70,18 @@ function ringBlock(center: number, inner: number, outer: number, from: number, t
   ].join("");
 }
 
-export function DonutChart({ title, subtitle, segments, centerValue, centerSub, size = 230, ariaLabel, className = "" }: DonutChartProps) {
+export function DonutChart({
+  title,
+  subtitle,
+  segments,
+  centerValue,
+  centerSub,
+  size = 230,
+  bare = false,
+  format = String,
+  ariaLabel,
+  className = "",
+}: DonutChartProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
@@ -86,7 +101,7 @@ export function DonutChart({ title, subtitle, segments, centerValue, centerSub, 
   const displayCenterPct = activeSegment && total > 0 ? `${Math.round((activeSegment.value / total) * 100)}%` : null;
 
   return (
-    <div className={`m3-expressive-chart-wrap ${className}`} aria-label={ariaLabel}>
+    <div className={`m3-expressive-chart-wrap${bare ? " m3-donut-beside" : ""} ${className}`} aria-label={ariaLabel}>
       {(title || subtitle) && (
         <div className="m3-chart-header">
           {title && <h3>{title}</h3>}
@@ -97,7 +112,7 @@ export function DonutChart({ title, subtitle, segments, centerValue, centerSub, 
       <div className="m3-donut-layout">
         <div
           className="m3-donut-svg-wrap"
-          style={{ width: size, height: size, maxWidth: "100%", maxHeight: size }}
+          style={bare ? undefined : { width: size, height: size, maxWidth: "100%", maxHeight: size }}
           role="img"
           aria-label={ariaLabel || "Visual donut distribution"}
         >
@@ -141,11 +156,13 @@ export function DonutChart({ title, subtitle, segments, centerValue, centerSub, 
           </svg>
 
           {/* Center Callout */}
-          <div className="m3-donut-center" aria-hidden="true">
-            <span className="m3-donut-center-val">{displayCenterValue}</span>
-            <span className="m3-donut-center-sub">{displayCenterSub}</span>
-            {displayCenterPct && <span className="m3-donut-center-pct">{displayCenterPct}</span>}
-          </div>
+          {!bare && (
+            <div className="m3-donut-center" aria-hidden="true">
+              <span className="m3-donut-center-val">{displayCenterValue}</span>
+              <span className="m3-donut-center-sub">{displayCenterSub}</span>
+              {displayCenterPct && <span className="m3-donut-center-pct">{displayCenterPct}</span>}
+            </div>
+          )}
         </div>
 
         {/* Legend Cards */}
@@ -166,7 +183,7 @@ export function DonutChart({ title, subtitle, segments, centerValue, centerSub, 
                   <span className="m3-legend-label">{seg.label}</span>
                 </div>
                 <div className="m3-legend-right">
-                  <strong className="m3-legend-val">{seg.value}</strong>
+                  <strong className="m3-legend-val">{format(seg.value)}</strong>
                   <span className="m3-legend-pct">{pct}%</span>
                 </div>
               </div>

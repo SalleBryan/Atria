@@ -559,6 +559,7 @@ const appointments: Record<string, unknown>[] = [
 /**
  * The patient's own list for the states a seed cannot hold all at once:
  *     &visits=none        an account that has never booked
+ *     &visits=many        a year of visits, enough to search and filter
  *     &visits=today       a queue place for now, whatever the hour
  *     &visits=procedure   a procedure the unit has booked, to be confirmed
  *     &visits=request     a procedure request from before ADR 0026, never answered
@@ -578,6 +579,24 @@ const appointments: Record<string, unknown>[] = [
 const visitsShown = new URLSearchParams(window.location.search).get("visits");
 if (visitsShown === "none") {
   for (const mine of appointments.filter((a) => a.patientProfileId === "pp-preview")) appointments.splice(appointments.indexOf(mine), 1);
+}
+if (visitsShown === "many") {
+  const doctors = clinicians.filter((c) => c.clinicId);
+  for (let n = 1; n <= 14; n += 1) {
+    const doctor = doctors[(n * 5) % doctors.length];
+    const old = appointments.find((a) => a.patientProfileId === "pp-preview" && a.state === "COMPLETED");
+    if (!doctor || !old) break;
+    const start = new Date(Date.parse(String(old.startAt)) - n * 24 * 86400000);
+    appointments.push({
+      ...old,
+      appointmentId: `a-old${n}`,
+      reference: `APT-OLD${n}`,
+      clinicianProfileId: doctor.clinicianProfileId,
+      clinicId: doctor.clinicId,
+      startAt: iso(start),
+      endAt: iso(new Date(start.getTime() + 1800000)),
+    });
+  }
 }
 if (visitsShown === "today") {
   const [mine] = todayQueue.filter((t) => t.position === 7);

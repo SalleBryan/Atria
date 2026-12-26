@@ -12,6 +12,7 @@
 
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 import { useMenu } from "../components/FilterMenu";
 import { Close } from "../components/icons";
@@ -25,13 +26,17 @@ export function AddToCalendar({
   appointment,
   joined,
   className,
+  label,
   children,
 }: {
   appointment: Appointment;
   joined: { clinician?: Clinician; clinic?: Clinic; type?: AppointmentType };
   className: string;
+  /** Its name in full, where the button shows a shorter one. */
+  label?: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation("visits");
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -42,21 +47,21 @@ export function AddToCalendar({
     {
       id: "google",
       label: "Google Calendar",
-      hint: "Opens in a new tab",
+      hint: t("calendar.tab"),
       logo: googleCalendarLogo,
       pick: () => window.open(googleCalendarLink(appointment, joined), "_blank", "noopener,noreferrer"),
     },
     {
       id: "outlook",
       label: "Outlook",
-      hint: "Opens in a new tab",
+      hint: t("calendar.tab"),
       logo: outlookLogo,
       pick: () => window.open(outlookCalendarLink(appointment, joined), "_blank", "noopener,noreferrer"),
     },
     {
       id: "apple",
       label: "Apple Calendar",
-      hint: "Or any other calendar app, as a file",
+      hint: t("calendar.file"),
       logo: appleLogo,
       pick: () => downloadCalendarEntry(appointment, joined),
     },
@@ -68,6 +73,7 @@ export function AddToCalendar({
         ref={button}
         type="button"
         className={className}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((shown) => !shown)}
@@ -78,10 +84,10 @@ export function AddToCalendar({
         createPortal(
           <div className="menu-layer">
             <div className="menu-scrim menu-scrim-clear" onClick={close} aria-hidden="true" />
-            <div ref={panel} className="filter-menu choice-menu" role="menu" aria-label="Add to calendar" style={place}>
+            <div ref={panel} className="filter-menu choice-menu" role="menu" aria-label={t("calendar.title")} style={place}>
               <div className="filter-menu-head">
-                <h2>Add to calendar</h2>
-                <button type="button" className="icon-button" onClick={close} aria-label="Close">
+                <h2>{t("calendar.title")}</h2>
+                <button type="button" className="icon-button" onClick={close} aria-label={t("calendar.close")}>
                   <Close size={16} />
                 </button>
               </div>

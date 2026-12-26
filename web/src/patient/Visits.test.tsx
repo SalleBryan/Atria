@@ -81,6 +81,11 @@ function respond(appointments: unknown[], cancel = vi.fn((_path: string, _body: 
   return cancel;
 }
 
+// A computer's window: the list and the chosen visit side by side. The one phone test narrows it.
+beforeEach(() => {
+  window.innerWidth = 1280;
+});
+
 function renderVisits(path = "/visits") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -100,7 +105,7 @@ describe("Visits", () => {
   it("lists what is ahead and details the first", async () => {
     respond([visit("later", 200), visit("soon", 60)]);
     renderVisits();
-    const list = await screen.findByRole("list", { name: "Upcoming visits" });
+    const list = await screen.findByRole("list", { name: "Coming up" });
     expect(within(list).getAllByRole("link")).toHaveLength(2);
     expect(screen.getByRole("region", { name: "Visit details" })).toHaveTextContent("APT-soon");
   });
@@ -108,7 +113,7 @@ describe("Visits", () => {
   it("keeps cancelled and past visits under past", async () => {
     respond([visit("soon", 60), visit("gone", 80, "PATIENT_CANCELLED"), visit("before", -300, "COMPLETED")]);
     renderVisits("/visits?show=past");
-    const list = await screen.findByRole("list", { name: "Past visits" });
+    const list = await screen.findByRole("list", { name: "Past" });
     expect(within(list).getAllByRole("link")).toHaveLength(2);
     expect(list).toHaveTextContent("Cancelled");
   });
@@ -128,22 +133,22 @@ describe("Visits", () => {
     respond([visit("tomorrow", 10)]);
     renderVisits("/visits/tomorrow?cancel=1");
     const dialog = await screen.findByRole("dialog", { name: "Cancel this visit?" });
-    expect(dialog).toHaveTextContent("inside the 24 hour cancellation window, so it will be recorded as a late cancellation");
+    expect(dialog).toHaveTextContent("This will be recorded as late");
   });
 
   it("d_07: a time the hospital took away is never shown as late, and can be given up after it passes", async () => {
     respond([visit("lost", 2, "DISRUPTED")]);
     renderVisits("/visits/lost?cancel=1");
     const dialog = await screen.findByRole("dialog", { name: "Cancel this visit?" });
-    expect(dialog).toHaveTextContent("nothing is recorded against you, whenever you cancel");
-    expect(dialog).not.toHaveTextContent("late cancellation");
+    expect(dialog).toHaveTextContent("Nothing is recorded against you");
+    expect(dialog).not.toHaveTextContent("recorded as late");
     expect(dialog).toHaveTextContent("Full refund");
   });
 
   it("keeps someone who has just checked in under Upcoming", async () => {
     respond([{ ...visit("here", 0, "ARRIVED"), sessionId: "se-1", position: 4, startAt: at(-0.1), endAt: at(0.4) }]);
     renderVisits("/visits");
-    const list = await screen.findByRole("list", { name: "Upcoming visits" });
+    const list = await screen.findByRole("list", { name: "Coming up" });
     expect(within(list).getByRole("link")).toHaveTextContent("Checked in");
   });
 
@@ -164,32 +169,35 @@ describe("Visits that need the patient's answer", () => {
     renderVisits();
     const asking = await screen.findByRole("list", { name: "Needs your answer" });
     expect(within(asking).getAllByRole("link")).toHaveLength(2);
-    expect(asking).toHaveTextContent(/is no longer available/);
+    expect(asking).toHaveTextContent(/no longer works/);
     expect(asking).toHaveTextContent("Confirm the time");
     expect(asking).not.toHaveTextContent("Confirmed");
-    expect(within(screen.getByRole("list", { name: "Upcoming visits" })).getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByText(/2 need your answer · 1 upcoming/)).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Coming up" })).getAllByRole("link")).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Visit details" })).toHaveTextContent("APT-lost");
   });
 
   it("have no heading when nothing is asked", async () => {
     respond([visit("soon", 30)]);
     renderVisits();
-    await screen.findByRole("list", { name: "Upcoming visits" });
+    await screen.findByRole("list", { name: "Coming up" });
     expect(screen.queryByText("Needs your answer")).not.toBeInTheDocument();
-    expect(screen.queryByText("Coming up")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Coming up" })).not.toBeInTheDocument();
   });
 
-  it("on a phone the card leads with the answer and still lets the patient cancel", async () => {
+  it("on a phone the card opens the visit, which leads with the answer and still lets the patient cancel", async () => {
     const width = window.innerWidth;
     window.innerWidth = 390;
     try {
       respond([visit("lost", 90, "DISRUPTED")]);
       renderVisits();
       const asking = await screen.findByRole("list", { name: "Needs your answer" });
-      expect(within(asking).getByRole("link", { name: "Choose a new time" })).toHaveAttribute("href", "/visits/lost");
-      expect(within(asking).getByRole("link", { name: "Cancel visit" })).toHaveAttribute("href", "/visits/lost?cancel=1");
-      expect(within(asking).queryByRole("link", { name: "Details" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Visit details" })).not.toBeInTheDocument();
+      await userEvent.click(within(asking).getByRole("link", { name: /Choose a new time/ }));
+      const page = screen.getByRole("region", { name: "Visit details" });
+      expect(within(page).getByRole("heading", { name: "Choose a new time" })).toBeInTheDocument();
+      expect(within(page).getByRole("link", { name: "Back to my visits" })).toHaveAttribute("href", "/visits");
+      await userEvent.click(within(page).getByRole("button", { name: "Cancel visit" }));
+      expect(await screen.findByRole("dialog", { name: "Cancel this visit?" })).toBeInTheDocument();
     } finally {
       window.innerWidth = width;
     }
@@ -236,11 +244,11 @@ describe("Visits that need the patient's answer", () => {
     renderVisits();
     await userEvent.click(await screen.findByRole("button", { name: /11:00/ }));
     expect(await screen.findByText(/Your reference stays APT-lost/)).toBeInTheDocument();
-    const detail = screen.getByRole("region", { name: "Visit details" });
-    expect(within(detail).getAllByText("APT-lost")).toHaveLength(1);
-    const links = within(screen.getByRole("list", { name: "Upcoming visits" })).getAllByRole("link");
+    const detail = () => screen.getByRole("region", { name: "Visit details" });
+    expect(within(detail()).getAllByText("APT-lost")).toHaveLength(1);
+    const links = within(screen.getByRole("list", { name: "Coming up" })).getAllByRole("link");
     await userEvent.click(links[0]!);
-    expect(within(detail).getByText("APT-soon")).toBeInTheDocument();
+    expect(within(detail()).getByText("APT-soon")).toBeInTheDocument();
     expect(screen.queryByText(/Your reference stays/)).not.toBeInTheDocument();
   });
 
@@ -259,7 +267,7 @@ describe("Visits with nowhere to come to", () => {
   it("an account with no visits is shown how to book", async () => {
     respond([]);
     renderVisits();
-    expect(await screen.findByRole("heading", { name: "No visits yet" })).toBeInTheDocument();
+    expect(await screen.findByText("No visits yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See a doctor" })).toHaveAttribute("href", "/find-care/queue");
     expect(screen.getByRole("link", { name: "Find care" })).toHaveAttribute("href", "/find-care");
   });
@@ -269,8 +277,7 @@ describe("Visits with nowhere to come to", () => {
     renderVisits("/visits/gone");
     const detail = await screen.findByRole("region", { name: "Visit details" });
     expect(detail).toHaveTextContent("You do not need to come for it");
-    expect(detail).toHaveTextContent("WAS AT");
-    expect(detail).not.toHaveTextContent("STARTS");
+    expect(within(detail).getByRole("heading", { name: /^Was / })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Get directions" })).not.toBeInTheDocument();
   });
 });
@@ -362,6 +369,30 @@ describe("An answer that never came back", () => {
   });
 });
 
+describe("Looking through many visits", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("has no search until there are enough visits to look through", async () => {
+    respond([visit("soon", 60)]);
+    renderVisits();
+    await screen.findByRole("list", { name: "Coming up" });
+    expect(screen.queryByRole("combobox", { name: "Search my visits" })).not.toBeInTheDocument();
+  });
+
+  it("finds one by its reference, and says when nothing matches", async () => {
+    respond(Array.from({ length: 8 }, (_, n) => visit(`v${n}`, 48 + n * 24)));
+    renderVisits();
+    const search = await screen.findByRole("combobox", { name: "Search my visits" });
+    await userEvent.type(search, "APT-v5");
+    expect(within(screen.getByRole("list", { name: "Coming up" })).getAllByRole("link")).toHaveLength(1);
+    await userEvent.clear(search);
+    await userEvent.type(search, "zzzz");
+    expect(screen.getByText("No visit matches")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear search and filters" }));
+    expect(within(screen.getByRole("list", { name: "Coming up" })).getAllByRole("link").length).toBeGreaterThan(1);
+  });
+});
+
 describe("Visits when another list will not load", () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -371,7 +402,7 @@ describe("Visits when another list will not load", () => {
       return undefined;
     });
     renderVisits();
-    expect(await screen.findByRole("list", { name: "Upcoming visits" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Coming up" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Visit details" })).toHaveTextContent("APT-soon");
   });
 });

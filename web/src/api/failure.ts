@@ -3,6 +3,9 @@
  * was, the plain words for it, and whether a write may have gone through.
  */
 
+import i18next from "i18next";
+
+import "../i18n";
 import { ApiError } from "./client";
 
 export type FailureKind = "offline" | "server" | "conflict" | "refused" | "other";
@@ -28,33 +31,30 @@ export function failureKind(error: unknown): FailureKind {
   return "other";
 }
 
+type Said = "dropped" | "offlineWrite" | "offlineRead" | "timeout" | "server" | "other";
+const say = (what: Said): string => i18next.t(`common:failure.${what}`);
+
 /**
- * The words for a failed request. Callers add what is specific to their
+ * The words for a failed request, in the reader's language. Callers add what is specific to their
  * screen (what was kept, where to look); this says what happened and, for a
  * write (`write: true`), whether the outcome is known.
  */
 export function describeFailure(error: unknown, options: { write?: boolean; fallback?: string } = {}): Failure {
-  const { write = false, fallback = "That did not go through." } = options;
+  const { write = false, fallback = say("other") } = options;
   const kind = failureKind(error);
   const outcomeUnknown = error instanceof ApiError && error.outcomeUnknown;
   if (kind === "offline") {
     return {
       kind,
       outcomeUnknown,
-      text: outcomeUnknown
-        ? "The connection dropped before we heard back, so we cannot tell whether it went through."
-        : write
-          ? "You are offline, so nothing was sent."
-          : "We could not reach Atria. Check your connection.",
+      text: outcomeUnknown ? say("dropped") : write ? say("offlineWrite") : say("offlineRead"),
     };
   }
   if (kind === "server") {
     return {
       kind,
       outcomeUnknown,
-      text: outcomeUnknown
-        ? "Atria did not answer in time, so we cannot tell whether it went through."
-        : "Atria is having trouble right now. Wait a moment and try again.",
+      text: outcomeUnknown ? say("timeout") : say("server"),
     };
   }
   const message = error instanceof Error && error.message ? error.message : fallback;

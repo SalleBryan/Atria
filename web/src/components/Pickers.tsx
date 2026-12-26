@@ -202,7 +202,7 @@ export function DatePicker({
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
-  const { place, admin } = useMenu({ open, onClose: close, anchor: button, panel, width: 300, align: "start", roomNeeded: 320 });
+  const { place, admin } = useMenu({ open, onClose: close, anchor: button, panel, width: 300, align: "start", roomNeeded: 440 });
 
   const first = noon(`${month}-01`);
   // Monday first, as the rest of the platform counts weekdays.

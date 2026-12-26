@@ -79,9 +79,10 @@ export function DatePickerMenu({
     onClose: close,
     anchor: button,
     panel,
-    width: 312,
+    // A phone narrower than the calendar still sees all of it.
+    width: Math.min(352, window.innerWidth - 32),
     align,
-    roomNeeded: 380,
+    roomNeeded: 440,
   });
 
   const toggle = () => {
@@ -272,8 +273,7 @@ export function DatePickerMenu({
                   >
                     <button
                       type="button"
-                      className="today-button"
-                      style={{ fontSize: 12, padding: "2px 10px" }}
+                      className="date-picker-act"
                       onClick={() => {
                         onChange(todayIso);
                         close();
@@ -281,12 +281,7 @@ export function DatePickerMenu({
                     >
                       {t("calendar.today")}
                     </button>
-                    <button
-                      type="button"
-                      className="today-button"
-                      style={{ fontSize: 12, padding: "2px 10px", color: "var(--ink-muted)" }}
-                      onClick={close}
-                    >
+                    <button type="button" className="date-picker-act" onClick={close}>
                       {t("calendar.close")}
                     </button>
                   </div>

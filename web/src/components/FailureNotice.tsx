@@ -4,14 +4,18 @@
  * what the person typed stays where it is.
  */
 
+import { useTranslation } from "react-i18next";
+
+import "../i18n";
 import { Notice } from "./controls";
 
 export function FailureNotice({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useTranslation("common");
   return (
     <Notice tone="error">
       {message}{" "}
       <button type="button" className="link" onClick={onRetry}>
-        Try again
+        {t("tryAgain")}
       </button>
     </Notice>
   );

@@ -134,12 +134,6 @@ export function feeText(type: Pick<AppointmentType, "feeAmountMinor" | "feeCurre
   return `${new Intl.NumberFormat("en-GB").format(type.feeAmountMinor)} ${type.feeCurrency ?? "XAF"}`;
 }
 
-/** A cancellation window in words: "24 hours", "1 hour", "90 minutes". */
-export function hoursText(minutes: number): string {
-  if (minutes % 60) return `${minutes} minutes`;
-  return minutes === 60 ? "1 hour" : `${minutes / 60} hours`;
-}
-
 /** One question on an intake form. */
 export interface IntakeField {
   id: string;
@@ -429,20 +423,6 @@ export function hoursOn(clinic: Clinic | undefined, instant: string | Date = new
   const index = (["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const).indexOf(clock.weekday(instant) as "Mon");
   return clinic.openingHours[String(index)];
 }
-
-/** Years on the Order's roll, as the directory frame shows it: "10y+". */
-export function experience(clinician: Clinician | undefined, now = new Date()): string | undefined {
-  if (!clinician?.registrationYear) return undefined;
-  const years = now.getFullYear() - clinician.registrationYear;
-  return years >= 1 ? `${Math.floor(years / 5) * 5 || years}y+` : "New";
-}
-
-export const SENIORITY: Record<Clinician["seniorityBand"], string> = {
-  SENIOR: "Senior",
-  EXPERIENCED: "Experienced",
-  ESTABLISHED: "Established",
-  RECENT: "Recently qualified",
-};
 
 /**
  * What a patient reads for each appointment state, for every state in the

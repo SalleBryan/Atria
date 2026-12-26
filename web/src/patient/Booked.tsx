@@ -1,144 +1,97 @@
 /**
- * "Desktop · Booked" (141:2): the moment a booking succeeds.
+ * The moment a booking succeeds (FR-BKG-08): the time, who it is with, the
+ * reference, and what happens next.
  *
- * It covers the whole app, as the frame does, over the shell that stays
- * mounted beneath it. What happens next is what Atria actually does: the
- * confirmation email goes now if there is an address, and the text reminder at
- * the hospital's own lead time, or a confirmation text straight away when the
- * visit is sooner than that (FR-REM-06). The frame's "Remind me 2h before instead" is a reminder
- * preference, which is Phase 2, so the first action is to see the visit; and
- * the ticket shows the visit's kind where the frame shows a fee.
+ * What happens next is what Atria actually does: the confirmation email goes
+ * now if there is an address, and the text reminder at the hospital's own lead
+ * time, or a confirmation text straight away when the visit is sooner than
+ * that (FR-REM-06).
  */
 
+import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 
-import { Calendar, CheckMark, Clock, Mail, User } from "../components/icons";
-import { type Appointment, clinicianName, clock, initials, join, reminderAt, stateLabel, useContact, usePatientData } from "./data";
+import { Calendar, CheckMark, Clock, Info, Mail, Phone } from "../components/icons";
+import { useTier } from "../layout/fit";
 import { AddToCalendar } from "./AddToCalendar";
+import { type Appointment, clock, join, reminderAt, useContact, usePatientData } from "./data";
+import { useVisitWords } from "./visitWords";
 
 export function Booked() {
+  const { t } = useTranslation("findCare");
+  const { t: tk } = useTranslation("findCare", { keyPrefix: "know" });
+  const words = useVisitWords();
   const { id } = useParams();
   const location = useLocation();
   const { state } = usePatientData();
   const contact = useContact();
+  const wide = useTier() !== "mobile";
   const passed = (location.state as { appointment?: Appointment } | null)?.appointment;
   if (state.status !== "ready") return null;
   const appointment = state.data.appointments.find((a) => a.appointmentId === id) ?? passed;
   if (!appointment) return <Navigate to="/visits" replace />;
 
   const joined = join(state.data, appointment);
-  const minutes = (joined.type?.durationUnits ?? 0) * state.data.gridUnitMinutes;
-  const lead = state.data.reminderLeadHours;
-  const reminder = reminderAt(appointment, lead);
+  const { reference } = appointment;
+  const reminder = reminderAt(appointment, state.data.reminderLeadHours);
+  const next = [
+    contact.email
+      ? { icon: Mail, title: t("booked.email"), body: t("booked.emailBody") }
+      : { icon: Info, title: t("booked.keep"), body: reference },
+    ...(contact.phone
+      ? [
+          reminder
+            ? { icon: Phone, title: t("booked.sms"), body: t("booked.smsAt", { day: words.day(reminder), time: clock.time(reminder) }) }
+            : { icon: Phone, title: t("booked.smsNow"), body: t("booked.smsNowBody") },
+        ]
+      : []),
+    { icon: Clock, title: tk("bring"), body: tk("bringBody") },
+  ];
 
   return (
-    <div className="booked-screen" role="dialog" aria-labelledby="booked-title">
-      {/* Clipped to the screen, so the light never gives it anything to scroll to. */}
-      <span className="orb-layer" aria-hidden="true">
-        <span className="orb booked-orb-a" />
-        <span className="orb booked-orb-b" />
-      </span>
-      <div className="booked-copy">
-        <span className="booked-tile" aria-hidden="true">
-          <CheckMark size={40} />
-        </span>
-        <h1 id="booked-title">You are booked.</h1>
-        <p className="booked-lede">
-          {contact.email ? "A confirmation is on its way to your email address." : `Keep your reference: ${appointment.reference}.`}
-        </p>
-
-        <div className="booked-next">
-          <p className="booked-next-title">What happens next</p>
-          <ol>
-            {contact.email && (
-              <li>
-                <span className="booked-dot dot-done">
-                  <Mail size={12} />
+    <div className="my-visits booked" data-step="none">
+      <div className="visit-list">
+        <div className="visit-none">
+          <section className="care-next visit-says visit-says-on" aria-labelledby="booked-title">
+            <p className="care-eyebrow">{t("booked.tag").toUpperCase()}</p>
+            <h1 id="booked-title" className="booked-when">
+              {words.at(appointment.startAt)}
+            </h1>
+            <p className="care-who">{words.doctor(joined.clinician)}</p>
+            <p className="care-where">
+              {[joined.clinician?.specialty, joined.clinic?.name, joined.type?.name].filter(Boolean).join(" · ")}
+              <br />
+              {t("booked.reference", { reference })}
+            </p>
+            <div className="visit-start">
+              <Link className="visit-yes" to={`/visits/${appointment.appointmentId}`}>
+                {t("booked.view")}
+              </Link>
+              <AddToCalendar appointment={appointment} joined={joined} className="account-change rippled booked-add">
+                <Calendar size={18} />
+                {t("booked.calendar")}
+              </AddToCalendar>
+            </div>
+            {wide && <span className="care-ring" aria-hidden="true" />}
+            <span className="care-face booked-check" aria-hidden="true">
+              <CheckMark size={wide ? 84 : 34} />
+            </span>
+          </section>
+          <ul aria-label={t("booked.next")}>
+            {next.map(({ icon: Icon, title, body }) => (
+              <li key={title} className="visit-point">
+                <span className="booked-point" aria-hidden="true">
+                  <Icon size={22} />
                 </span>
-                <span>
-                  <span className="booked-step">Confirmation email</span>
-                  <span className="booked-step-sub">Sent now, with your reference {appointment.reference}</span>
-                </span>
+                <div>
+                  {title}
+                  <p>{body}</p>
+                </div>
               </li>
-            )}
-            <li>
-              <span className="booked-dot dot-amber">
-                <Clock size={12} />
-              </span>
-              <span>
-                <span className="booked-step">{reminder ? "SMS reminder" : "SMS confirmation"}</span>
-                <span className="booked-step-sub">
-                  {reminder
-                    ? `${clock.day(reminder)}, ${clock.time(reminder)} · ${lead} ${lead === 1 ? "hour" : "hours"} before`
-                    : `Sent now, as the visit is less than ${lead} hours away`}
-                </span>
-              </span>
-            </li>
-            <li>
-              <span className="booked-dot dot-blue">
-                <User size={12} />
-              </span>
-              <span>
-                <span className="booked-step">Arrive 10 minutes early</span>
-                <span className="booked-step-sub">Bring your ID and any referral letter</span>
-              </span>
-            </li>
-          </ol>
-        </div>
-
-        <div className="booked-actions">
-          <Link className="booked-button booked-solid" to={`/visits/${appointment.appointmentId}`}>
-            View my visit
-          </Link>
-          <AddToCalendar appointment={appointment} joined={joined} className="booked-button">
-            <Calendar size={15} />
-            Add to calendar
-          </AddToCalendar>
-          <Link className="booked-button" to="/home">
-            Done
-          </Link>
+            ))}
+          </ul>
         </div>
       </div>
-
-      <article className="ticket" aria-label="Your booking">
-        <header className="ticket-head">
-          <span className="ticket-avatar" aria-hidden="true">
-            {initials(joined.clinician?.givenName, joined.clinician?.familyName)}
-          </span>
-          <span>
-            <span className="ticket-name">{clinicianName(joined.clinician)}</span>
-            <span className="ticket-sub">{[joined.clinician?.specialty, joined.clinic?.name].filter(Boolean).join(" · ")}</span>
-          </span>
-        </header>
-        <dl className="ticket-grid">
-          <div>
-            <dt>DATE</dt>
-            <dd>{clock.day(appointment.startAt)}</dd>
-          </div>
-          <div>
-            <dt>TIME</dt>
-            <dd>
-              {clock.time(appointment.startAt)} to {clock.time(appointment.endAt)}
-            </dd>
-          </div>
-          <div>
-            <dt>WHERE</dt>
-            <dd>{joined.clinic?.name ?? "The clinic"}</dd>
-          </div>
-          <div>
-            <dt>DURATION</dt>
-            <dd>{minutes} minutes</dd>
-          </div>
-          <div className="ticket-wide">
-            <dt>VISIT</dt>
-            <dd>{joined.type?.name ?? "Consultation"}</dd>
-          </div>
-        </dl>
-        <footer className="ticket-foot">
-          <span className="ticket-ref">{appointment.reference}</span>
-          <span className="chip chip-confirmed">{stateLabel(appointment.state).label}</span>
-        </footer>
-      </article>
     </div>
   );
 }

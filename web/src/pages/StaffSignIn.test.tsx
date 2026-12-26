@@ -1,8 +1,10 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 
 import { firstSignIn } from "../auth/session";
-import { cognitoError, renderAt } from "../test/render";
+import { LanguageProvider } from "../i18n/LanguageProvider";
+import { cognitoError, renderAt as renderPage } from "../test/render";
 import { StaffFirstSignIn } from "./StaffFirstSignIn";
 import { StaffSignIn } from "./StaffSignIn";
 
@@ -15,6 +17,9 @@ vi.mock("../auth/session", async (original) => ({
   ...(await original<typeof import("../auth/session")>()),
   useSession: () => session,
 }));
+
+const renderAt = (path: string, page: ReactElement, state?: unknown) =>
+  renderPage(path, <LanguageProvider>{page}</LanguageProvider>, state);
 
 const TEMPORARY = "Temporary-Pass-2026";
 
@@ -71,7 +76,36 @@ describe("StaffSignIn", () => {
     auth.signIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
     renderAt("/staff/sign-in", <StaffSignIn />);
     await signInAs();
-    expect(await screen.findByRole("alert")).toHaveTextContent("That email and password do not match an account.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Those details do not match a staff account.");
+  });
+
+  it("points at what is missing instead of greying the button out", async () => {
+    renderAt("/staff/sign-in", <StaffSignIn />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByText("Enter your work email or mobile")).toBeInTheDocument();
+    expect(screen.getByText("Enter your password")).toBeInTheDocument();
+    expect(auth.signIn).not.toHaveBeenCalled();
+  });
+
+  it("takes a mobile as it is written, and signs in with the full number", async () => {
+    auth.signIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    renderAt("/staff/sign-in", <StaffSignIn />);
+    await signInAs("670 00 00 00");
+    expect(auth.signIn).toHaveBeenCalledWith({ username: "+237670000000", password: TEMPORARY });
+  });
+
+  it("sends somebody whose account was closed to their administrator, not the front desk", async () => {
+    auth.signIn.mockRejectedValue(cognitoError("NotAuthorizedException", "User is disabled."));
+    renderAt("/staff/sign-in", <StaffSignIn />);
+    await signInAs();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ask your administrator");
+  });
+
+  it("fills in the account from a password reset, and leads patients to their own page", () => {
+    renderAt("/staff/sign-in", <StaffSignIn />, { email: "ruth@clinic.cm", notice: "Password changed." });
+    expect(screen.getByLabelText("Work email or mobile")).toHaveValue("ruth@clinic.cm");
+    expect(screen.getByText("Password changed.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Patient sign-in" })).toHaveAttribute("href", "/sign-in");
   });
 });
 
@@ -84,7 +118,7 @@ describe("StaffFirstSignIn", () => {
   async function choose(password: string, confirm = password) {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("New password"), password);
-    await user.type(screen.getByLabelText("Confirm new password"), confirm);
+    await user.type(screen.getByLabelText("Confirm password"), confirm);
     return user;
   }
 
@@ -96,10 +130,11 @@ describe("StaffFirstSignIn", () => {
   it("refuses the temporary password as the new one (ADR 0018)", async () => {
     firstSignIn.hold("ruth@clinic.cm", TEMPORARY);
     renderAt("/staff/first-sign-in", <StaffFirstSignIn />);
-    await choose(TEMPORARY);
+    const user = await choose(TEMPORARY);
+    await user.click(screen.getByRole("button", { name: "Save and continue" }));
     const rule = screen.getByText("Not the temporary password you were sent").closest("li");
     expect(rule).not.toHaveClass("rule-met");
-    expect(screen.getByRole("button", { name: "Save and continue" })).toBeDisabled();
+    expect(screen.getByText("Meet every rule below")).toBeInTheDocument();
     expect(auth.confirmSignIn).not.toHaveBeenCalled();
   });
 
@@ -118,9 +153,19 @@ describe("StaffFirstSignIn", () => {
   it("waits for the two entries to match", async () => {
     firstSignIn.hold("ruth@clinic.cm", TEMPORARY);
     renderAt("/staff/first-sign-in", <StaffFirstSignIn />);
-    await choose("Douala-Front-Desk-9", "Douala-Front-Desk-8");
-    expect(screen.getByText("The two passwords do not match.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save and continue" })).toBeDisabled();
+    const user = await choose("Douala-Front-Desk-9", "Douala-Front-Desk-8");
+    await user.click(screen.getByRole("button", { name: "Save and continue" }));
+    expect(screen.getByText("The two passwords do not match")).toBeInTheDocument();
+    expect(auth.confirmSignIn).not.toHaveBeenCalled();
+  });
+
+  it("says the sign-in ran out when choosing took too long, instead of blaming the password", async () => {
+    firstSignIn.hold("ruth@clinic.cm", TEMPORARY);
+    auth.confirmSignIn.mockRejectedValue(cognitoError("NotAuthorizedException", "Invalid session for the user, session is expired."));
+    renderAt("/staff/first-sign-in", <StaffFirstSignIn />);
+    const user = await choose("Douala-Front-Desk-9");
+    await user.click(screen.getByRole("button", { name: "Save and continue" }));
+    expect(await screen.findByTestId("landed")).toHaveTextContent('/staff/sign-in {"email":"ruth@clinic.cm","late":true}');
   });
 });
 
@@ -131,7 +176,8 @@ describe("Trust this workstation (FR-ACC-10)", () => {
     auth.signIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: "DONE" } });
     session.refresh.mockResolvedValue({ status: "signed-in", me: { staffId: "s-1" } });
     renderAt("/staff/sign-in", <StaffSignIn />);
-    await userEvent.setup().click(screen.getByText("Trust this workstation for 12 hours"));
+    await userEvent.setup().click(screen.getByText("Trust device for 12 hours"));
+    expect(screen.getByRole("status")).toHaveTextContent("Administrators are still signed out when the tab closes.");
     await signInAs();
     expect(config.setStaffTrust).toHaveBeenCalledWith(true);
     expect(config.setStaffTrust.mock.invocationCallOrder[0]!).toBeLessThan(auth.signIn.mock.invocationCallOrder[0]!);

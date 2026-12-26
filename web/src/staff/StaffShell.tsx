@@ -16,7 +16,7 @@ import { type Me } from "../api/client";
 import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
 import { ToSignIn } from "../auth/ToSignIn";
-import { StaffAuthenticatorSetup } from "../pages/StaffAuthenticator";
+import { StaffAuthenticatorSetup } from "../pages/StaffAuthenticatorSetup";
 import {
   Calendar,
   Chart,

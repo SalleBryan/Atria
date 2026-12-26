@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -72,7 +72,8 @@ describe("the public terms and privacy pages (FR-PRV-01)", () => {
   ])("open %s on their own as %s", async (path, title, state) => {
     await open(path, state);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(document.title).toContain(title);
+    // Set just after the page is drawn, so on a busy machine the heading can be there first.
+    await waitFor(() => expect(document.title).toContain(title));
   });
 
   it("say they are drafts, with a version and a date", async () => {

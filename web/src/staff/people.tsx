@@ -148,13 +148,24 @@ export function Broken({ icon, title, again }: { icon: Icon; title: string; agai
 export { Ask, Go, Sheet } from "../components/Sheet";
 
 /** Something shown once, to be passed on: with a button that copies it. */
-export function Secret({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+export function Secret({
+  label,
+  value,
+  shown = value,
+  mono,
+}: {
+  label: string;
+  value: string;
+  /** How it reads on screen, when that is not how it is copied. */
+  shown?: string;
+  mono?: boolean;
+}) {
   const { t } = useTranslation("people");
   const [copied, setCopied] = useState(false);
   return (
     <div className="people-secret">
       <span>{label}</span>
-      <b className={mono ? "people-mono" : undefined}>{value}</b>
+      <b className={mono ? "people-mono" : undefined}>{shown}</b>
       <RippleButton
         className="people-pill"
         onClick={() =>

@@ -223,23 +223,6 @@ export function Notice({
   );
 }
 
-export function StatusPill({
-  tone,
-  icon: IconComponent,
-  children,
-}: {
-  tone: "awaiting" | "booked";
-  icon?: ComponentType<{ size?: number }>;
-  children: ReactNode;
-}) {
-  return (
-    <span className={`status-pill status-pill-${tone}`}>
-      {IconComponent && <IconComponent size={13} />}
-      {children}
-    </span>
-  );
-}
-
 export function Divider({ children }: { children: ReactNode }) {
   return (
     <div className="divider" role="separator">

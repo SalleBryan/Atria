@@ -161,10 +161,14 @@ function Content({ data, phone }: { data: Loaded; phone: boolean }) {
   const others = [...ahead.filter((a) => a !== next && a.state !== "DISRUPTED"), ...calledOff].sort((a, b) =>
     a.startAt.localeCompare(b.startAt),
   );
-  // Book again suggests the clinician last seen, or else the one booked
-  // next; never one whose visit was cancelled.
-  const lastSeen = past(data.appointments).find((a) => !a.state.endsWith("CANCELLED")) ?? next;
-  const again = data.clinicians.find((c) => c.clinicianProfileId === lastSeen?.clinicianProfileId);
+  // Book again suggests the clinician last seen, or else the one booked next;
+  // never one whose visit was cancelled, nor one who takes no bookings: a
+  // doctor of the day's queue is seen through See a doctor, above.
+  const booked = (a: Appointment) => data.bookable.find((c) => c.clinicianProfileId === a.clinicianProfileId);
+  const again = [...past(data.appointments), ...(next ? [next] : [])]
+    .filter((a) => !a.state.endsWith("CANCELLED"))
+    .map(booked)
+    .find(Boolean);
 
   return (
     <>

@@ -18,6 +18,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 
 import { messageFor } from "../auth/errors";
 import { allMet, passwordRules } from "../auth/passwordRules";
+import { returnTo } from "../auth/returnTo";
 import { firstSignIn, forgetLandings, useSession } from "../auth/session";
 import { AuthLayout, StepsBrand } from "../components/AuthLayout";
 import { Button, Notice, StatusPill } from "../components/controls";
@@ -52,9 +53,11 @@ export function StaffFirstSignIn() {
         navigate("/staff/sign-in", { replace: true, state: { notice: "Password saved. Sign in with it now." } });
         return;
       }
+      // Read before the session is: a signed-in screen forgets it on opening.
+      const going = returnTo.path("staff");
       const state = await refresh("staff");
       forgetLandings();
-      navigate(state.status === "signed-in" ? "/console" : "/staff/sign-in", { replace: true });
+      navigate(state.status === "signed-in" ? going : "/staff/sign-in", { replace: true });
     } catch (caught) {
       setError(messageFor(caught));
     } finally {

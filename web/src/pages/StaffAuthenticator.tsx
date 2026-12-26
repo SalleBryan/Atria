@@ -20,6 +20,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import type { Me } from "../api/client";
 import { messageFor } from "../auth/errors";
+import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
 import { AuthLayout, StepsBrand } from "../components/AuthLayout";
 import { CodeInput, isComplete } from "../components/CodeInput";
@@ -86,8 +87,10 @@ export function StaffAuthenticatorCode() {
         navigate("/staff/sign-in", { replace: true, state: { notice: "Sign in again to continue." } });
         return;
       }
+      // Read before the session is: a signed-in screen forgets it on opening.
+      const going = returnTo.path("staff");
       const state = await refresh("staff");
-      navigate(state.status === "signed-in" ? "/console" : "/staff/sign-in", { replace: true });
+      navigate(state.status === "signed-in" ? going : "/staff/sign-in", { replace: true });
     } catch (caught) {
       setCode("");
       setError(messageFor(caught));

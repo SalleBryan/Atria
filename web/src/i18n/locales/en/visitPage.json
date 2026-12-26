@@ -103,7 +103,8 @@
     "broken": "The answers could not be read. Try again later.",
     "none": "The patient has not answered the questions.",
     "yours": "Only you and the patient read these. They are deleted 90 days after the visit.",
-    "private": "The patient's answers are read only by them and their clinician."
+    "private": "The patient's answers are read only by them and their clinician.",
+    "unread": "The questions for this visit could not be read."
   },
   "history": {
     "by": "{{what}} {{who}}",
@@ -218,7 +219,8 @@
     "keep": "Keep the current time",
     "do": "Move visit",
     "doTo": "Move to {{time}}, {{day}}",
-    "doing": "Moving"
+    "doing": "Moving",
+    "calendar": "If you put it in your calendar, add it again at the new time."
   },
   "slots": {
     "day": "Day",
@@ -247,7 +249,11 @@
       "CLINICIAN_NOT_WORKING": "The clinician is not seeing patients at that time any more. Choose another time.",
       "VISIT_STARTED": "This visit has already started, so it cannot be changed here. Speak to the desk.",
       "STILL_PROCESSING": "Your booking is still being made. Look in My visits in a moment before you try again.",
-      "TURN_AFTER_CLOSING": "This session ends before your turn would come. Choose another session."
+      "TURN_AFTER_CLOSING": "This session ends before your turn would come. Choose another session.",
+      "SESSION_CLOSED": "This session has closed. Choose another session.",
+      "INVITATION_CLOSED": "This invitation has closed. Your place has not changed: come at your arrival time.",
+      "MISSED_VISITS_one": "After {{count}} missed visit in {{days}} days, visits can be booked up to {{hours}} hours ahead. The desk can book further ahead for you.",
+      "MISSED_VISITS_other": "After {{count}} missed visits in {{days}} days, visits can be booked up to {{hours}} hours ahead. The desk can book further ahead for you."
     },
     "staff": {
       "PATIENT_HAS_VISIT": "This patient already has a visit at that time: {{reference}}, {{at}}. Choose another time, or move that visit first.",
@@ -262,7 +268,10 @@
       "HELD_FOR_BOOKED_PATIENT": "The doctor is held for place {{place}}, who has not arrived. Phone them, or call someone else with a reason.",
       "PATIENTS_HERE_one": "{{count}} patient is here. See them before closing the session.",
       "PATIENTS_HERE_other": "{{count}} patients are here. See them before closing the session.",
-      "SESSION_CLOSED": "This session has closed. Give the patient a place in the next one."
+      "SESSION_CLOSED": "This session has closed. Give the patient a place in the next one.",
+      "INVITATION_CLOSED": "That invitation has closed.",
+      "MISSED_VISITS_one": "This patient has {{count}} missed visit in {{days}} days.",
+      "MISSED_VISITS_other": "This patient has {{count}} missed visits in {{days}} days."
     },
     "lost": "We did not hear back, so it may have gone through. Look at what is shown now before you try again."
   },
@@ -288,5 +297,22 @@
     "pay": "Pay {{amount}} with mobile money",
     "refused": "This visit cannot be paid here right now. You can pay at the hospital.",
     "notStarted": "We could not start the payment. Try again, or pay at the hospital."
-  }
+  },
+  "ticketClosed": "This session has closed, so please do not come for this place. If you still want to be seen, take a place in another session.",
+  "invite": {
+    "failed": "That did not go through. Try again, or tell the desk when you arrive."
+  },
+  "giveUp": {
+    "title": "Give up your place?",
+    "lede": "Your place is taken off the queue and your reminder is removed. You can take another place at any time",
+    "keep": "Keep my place",
+    "do": "Give up my place",
+    "doing": "Giving it up",
+    "said": "You gave up your place, {{reference}}. You do not need to come.",
+    "saidLate": "You gave up your place, {{reference}}. It was close to your arrival time, so it is recorded as late."
+  },
+  "queueUnit": "UNIT",
+  "directoryUnread": "The hospital's units and doctors could not be read.",
+  "notBookable": "{{doctor}} does not take bookings here. Choose another clinician, or see a doctor in the queue.",
+  "gone": "The clinician in that link does not take bookings here any more. Choose another clinician, or see a doctor in the queue."
 }

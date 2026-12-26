@@ -228,7 +228,13 @@ def require_within_strikes(
         raise Invalid(
             f"after {no_shows} missed visits in {days} days, visits can be booked up to 24 hours"
             " ahead. The desk can book further ahead for you.",
-            detail={"noShows": no_shows, "threshold": threshold, "bookWithinHours": 24},
+            detail={
+                "rule": "MISSED_VISITS",
+                "noShows": no_shows,
+                "threshold": threshold,
+                "days": days,
+                "bookWithinHours": 24,
+            },
         )
 
 

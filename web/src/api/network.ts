@@ -69,6 +69,22 @@ export function useOnReconnect(callback: () => void): void {
   }, [connection]);
 }
 
+/* ------------------------------------------------------------ access ended */
+
+const refusedListeners = new Set<() => void>();
+
+/** The API client calls this when Atria no longer accepts the sign-in it was sent. */
+export function reportRefused(): void {
+  refusedListeners.forEach((listener) => listener());
+}
+
+export function onRefused(listener: () => void): () => void {
+  refusedListeners.add(listener);
+  return () => {
+    refusedListeners.delete(listener);
+  };
+}
+
 /* ------------------------------------------------------------ polling */
 
 /**

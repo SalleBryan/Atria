@@ -91,5 +91,10 @@
     "checking": "Checking",
     "now": "Try now",
     "back": "Back online. This screen is refreshing."
+  },
+  "notLoaded": {
+    "title": "This page did not load",
+    "body": "Try again. If it keeps happening, wait a few minutes.",
+    "offline": "There is no connection. Try again when you are back online."
   }
 }

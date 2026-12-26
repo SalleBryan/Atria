@@ -265,6 +265,11 @@ class Booking:
     def region_pack(self, code: str) -> Item | None:
         return self._repo.get(keys.region_pack(code))
 
+    def holidays(self, tenant_id: str, clinic: Item) -> frozenset[str]:
+        """The public holidays this unit closes for, from the region pack."""
+        code = str(self.tenant(tenant_id).get("regionPackCode") or "CM")
+        return schedule.closing_holidays(self.region_pack(code), clinic)
+
     def zone(self, tenant_id: str) -> ZoneInfo:
         """The tenant's clock, from its region pack (FR-REM-05)."""
         tenant = self.tenant(tenant_id)

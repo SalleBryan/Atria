@@ -20,7 +20,7 @@ const TEMPORARY = "Temporary-Pass-2026";
 
 async function signInAs(email = "ruth@clinic.cm", password = TEMPORARY) {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText("Work email"), email);
+  await user.type(screen.getByLabelText("Work email or mobile"), email);
   await user.type(screen.getByLabelText("Password"), password);
   await user.click(screen.getByRole("button", { name: "Sign in" }));
 }

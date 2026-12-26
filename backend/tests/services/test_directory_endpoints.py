@@ -214,6 +214,17 @@ class TestSlots:
         body = body_of(self.slots(clinicians, query={"date": "2026-03-02"}))
         assert body["slots"] == []
 
+    def test_a_public_holiday_offers_nothing_unless_the_unit_opens(self, clinicians, wired):
+        pack = wired.require(keys.region_pack("CM"), what="pack")
+        wired.put(
+            keys.region_pack("CM"),
+            {**pack, "publicHolidays": [{"date": DAY[5:], "name": "A holiday"}]},
+        )
+        assert body_of(self.slots(clinicians))["slots"] == []
+        unit = wired.require(keys.clinic(TENANT, DOUALA), what="unit")
+        wired.put(keys.clinic(TENANT, DOUALA), {**unit, "opensOnHolidays": True})
+        assert body_of(self.slots(clinicians))["slots"] != []
+
     def test_a_booking_removes_the_starts_it_holds(self, clinicians, wired):
         before = body_of(self.slots(clinicians))["slots"]
         booked = booking_service.handler(

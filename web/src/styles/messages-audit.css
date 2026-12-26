@@ -82,6 +82,16 @@
 .log .log-pick-tint {
   background: var(--care-tint);
 }
+.log-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.log-when .log-step-day {
+  padding: 0 18px;
+  border-radius: 22px;
+  background: #ffffff;
+}
 .log-step {
   display: flex;
   flex: none;

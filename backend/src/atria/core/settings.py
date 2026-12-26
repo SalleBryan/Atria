@@ -157,11 +157,13 @@ def tenant_changes(
     if "reminderLeadHours" in body:
         out["reminderLeadHours"] = _whole(body, "reminderLeadHours", low=1, high=72)
     if "secondReminderHours" in body:
-        second = _whole(body, "secondReminderHours", low=0, high=12)
+        out["secondReminderHours"] = _whole(body, "secondReminderHours", low=0, high=12)
+    if "reminderLeadHours" in out or "secondReminderHours" in out:
+        # Whichever of the two changes, the second still comes after the first.
         lead = out.get("reminderLeadHours", tenant.get("reminderLeadHours") or 24)
-        if second and second >= int(lead):
+        second = out.get("secondReminderHours", tenant.get("secondReminderHours") or 0)
+        if second and int(second) >= int(lead):
             raise Invalid("the second reminder must come after the first")
-        out["secondReminderHours"] = second
     if "queueMoveThresholdMinutes" in body:
         out["queueMoveThresholdMinutes"] = _whole(
             body, "queueMoveThresholdMinutes", low=10, high=120
@@ -230,7 +232,16 @@ def tenant_changes(
 
 def clinic_changes(body: dict[str, Any], *, minutes: int) -> dict[str, Any]:
     """The unit fields a PATCH /admin/clinics/{id} sets, checked."""
-    known = {"name", "address", "phone", "description", "services", "openingHours", "location"}
+    known = {
+        "name",
+        "address",
+        "phone",
+        "description",
+        "services",
+        "openingHours",
+        "opensOnHolidays",
+        "location",
+    }
     unknown = sorted(set(body) - known)
     if unknown:
         raise Invalid("those unit fields do not exist", detail={"unknown": unknown})
@@ -265,6 +276,10 @@ def clinic_changes(body: dict[str, Any], *, minutes: int) -> dict[str, Any]:
         out["openingHours"] = {
             str(day): {"start": start, "end": end} for day, (start, end) in sorted(hours.items())
         }
+    if "opensOnHolidays" in body:
+        if not isinstance(body["opensOnHolidays"], bool):
+            raise Invalid("opensOnHolidays is true or false")
+        out["opensOnHolidays"] = body["opensOnHolidays"]
     if "location" in body:
         out["location"] = unit_location(body["location"])
     return out

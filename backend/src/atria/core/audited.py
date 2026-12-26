@@ -22,6 +22,8 @@ class Route:
     """The response field naming the subject, for a create."""
     patient_data: bool = True
     """Recorded only when patients other than the actor are on it."""
+    noted_only: bool = False
+    """Recorded only when the service noted a change the hospital must be able to trace."""
     refreshes: bool = False
     """Read by a screen that refreshes itself: recorded once per viewing."""
 
@@ -136,7 +138,7 @@ ROUTES: dict[tuple[str, str], Route] = {
     ("GET", "/messages"): Route("message.log", READ, "MESSAGES", refreshes=True),
     ("GET", "/clinics/{id}/messages"): Route("message.log", READ, "MESSAGES", "id", refreshes=True),
     ("GET", "/admin/staff/{id}/clinician"): Route(
-        "staff.update_profile", READ, "STAFF", "id", patient_data=False
+        "staff.read_profile", READ, "STAFF", "id", patient_data=False
     ),
     ("PATCH", "/admin/staff/{id}/clinician"): Route(
         "staff.update_profile", WRITE, "STAFF", "id", patient_data=False
@@ -177,6 +179,11 @@ ROUTES: dict[tuple[str, str], Route] = {
     ("PUT", "/admin/fee-bands/{id}"): Route(
         "settings.fee_band", WRITE, "FEE_BAND", "id", patient_data=False
     ),
+    # A colleague's mobile can be the name they sign in with; the rest of
+    # what they change about themselves is their own affair.
+    ("PATCH", "/me"): Route(
+        "staff.own_mobile", WRITE, "STAFF", patient_data=False, noted_only=True
+    ),
     ("GET", "/audit/export"): Route("audit.export", READ, "AUDIT_LOG", patient_data=False),
 }
 
@@ -189,7 +196,6 @@ UNRECORDED: dict[tuple[str, str], str] = {
     **dict.fromkeys(
         (
             ("GET", "/me"),
-            ("PATCH", "/me"),
             ("DELETE", "/me"),
             ("POST", "/me/restore"),
             ("POST", "/me/email"),

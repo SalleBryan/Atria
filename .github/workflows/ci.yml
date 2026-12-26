@@ -183,3 +183,7 @@ jobs:
           VITE_STAFF_CLIENT_ID: placeholder
           VITE_AUTH_DOMAIN: placeholder.auth.us-east-1.amazoncognito.com
         run: npx vite build
+
+      # NFR-PERF-03: what a phone must download before the first page works.
+      - name: Size of the first page
+        run: npm run size

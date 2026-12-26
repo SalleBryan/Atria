@@ -18,7 +18,14 @@
   "period": {
     "label": "Period",
     "days_one": "Today",
-    "days_other": "Last {{count}} days"
+    "days_other": "Last {{count}} days",
+    "length_one": "{{count}} day",
+    "length_other": "{{count}} days",
+    "until_one": "{{day}}",
+    "until_other": "{{count}} days reach {{day}}",
+    "upTo": "Reach {{day}}",
+    "pick": "Last day for show: {{day}}",
+    "upToToday": "Reach today"
   },
   "count_one": "{{count, number}} action dey for record",
   "count_other": "{{count, number}} action dey for record",
@@ -191,7 +198,21 @@
     "message_log": "read di message log",
     "payment_read": "check visit payment",
     "payment_start": "ask for visit payment",
-    "session_doctors": "change di doctor dem for one session"
+    "session_doctors": "change di doctor dem for one session",
+    "staff_create_named": "make staff account for {{name}}",
+    "staff_update_roles_named": "change di role of {{name}}",
+    "staff_suspend_named": "suspend di account of {{name}}",
+    "staff_reinstate_named": "bring back di account of {{name}}",
+    "staff_delete_named": "delete di account of {{name}}",
+    "staff_restore_named": "restore di account of {{name}}",
+    "staff_reset_authenticator_named": "reset di authenticator of {{name}}",
+    "staff_priority_allowance_named": "change di priority allowance of {{name}}",
+    "staff_reset_password_named": "give temporary password to {{name}}",
+    "staff_update_profile_named": "correct di details of {{name}}",
+    "staff_read_profile": "open doctor yi details",
+    "staff_read_profile_named": "open di details of {{name}}",
+    "staff_own_mobile": "change their own mobile",
+    "staff_own_mobile_named": "change their own mobile"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",
@@ -209,12 +230,14 @@
     "amount": "Price",
     "phoneE164": "Phone",
     "active": "Dey offer",
-    "durationMinutes": "Minutes"
+    "durationMinutes": "Minutes",
+    "mobile": "Mobile"
   },
   "status": {
     "ACTIVE": "active",
     "INVITED": "never sign in",
     "SUSPENDED": "suspended",
     "DELETION_PENDING": "deleted"
-  }
+  },
+  "fromSite": "From {{ip}}, through di website"
 }

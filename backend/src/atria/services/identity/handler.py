@@ -38,7 +38,7 @@ from atria.core.principal import Principal
 from atria.data import keys, register
 from atria.data.people import People
 from atria.data.repository import Repository
-from atria.http import requests, responses
+from atria.http import audit, requests, responses
 from atria.http.handler import api
 from atria.services.identity import deletion
 from atria.services.notify import push
@@ -196,6 +196,9 @@ def edit(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         "phoneE164"
     ):
         move_sign_in(person, str(changes["phoneE164"]))
+        # The last digits say which number it was without keeping it for good:
+        # an audit entry is never erased.
+        audit.changed("mobile", _ending(person.get("phoneE164")), _ending(changes["phoneE164"]))
     updated = {**person, **changes}
     repo.put(keys.person(principal.person_id), {k: v for k, v in updated.items() if v is not None})
     if principal.patient_profile_id:
@@ -268,6 +271,10 @@ def edit(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         "dateOfBirth": updated.get("dateOfBirth"),
         "preferredLanguage": updated.get("preferredLanguage"),
     }
+
+
+def _ending(phone: object) -> str:
+    return f"...{str(phone)[-4:]}" if phone else ""
 
 
 def move_sign_in(person: dict[str, Any], phone: str) -> None:

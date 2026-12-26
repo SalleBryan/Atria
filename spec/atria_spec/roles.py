@@ -150,6 +150,10 @@ MATRIX = {
 
 # Rules the matrix alone cannot express. Evaluated by the authoriser after the
 # matrix grants, and able only to refuse. D-10.
+# Powers the matrix grants for features still to come: no route asks for them,
+# so the Roles page does not list them (backend/tests/core/test_permissions.py).
+NOT_BUILT = ("patient.update", "message.send", "feedback.submit", "feedback.read")
+
 GUARD_RULES = [
  ("SELF_SUBJECT_DROPS_STAFF_SCOPE",
   "Where the actor's personId equals the subject's personId, every staff scope "

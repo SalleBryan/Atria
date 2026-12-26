@@ -94,7 +94,7 @@ Gotchas (Windows, Git Bash, OneDrive):
 
 ## 8. Current state (updated 2026-12-26, pain lane, My visits, Find care, every sign-in page and the legal pages redesigned)
 
-- **Every page is being given one clear order of importance, and colours by their job (owner approved the rules 2026-12-26).** Done one page at a time, each shown to the owner before the next: the Queue, Payments, the front desk's day, the unit manager's day, the staff visit page and the reports page are published, the patient's Home is on `feat/clearer-home`, then the day and week views, the roster, messages, delivery and the audit log. The rules, for any page you touch:
+- **Every page is being given one clear order of importance, and colours by their job (owner approved the rules 2026-12-26).** Done one page at a time, each shown to the owner before the next: the Queue, Payments, the front desk's day, the unit manager's day, the staff visit page, the reports page and the patient's Home are published, the doctor's day and the week are on `feat/clearer-calendar`, then the roster and the hospital's day, messages, delivery and the audit log. The rules, for any page you touch:
   - One strong card a page (`.care-next`), only where it holds the next thing to do. Where it would only state a fact, write one plain line under the title. With nothing to do there is no such card.
   - One row at the top: `components/PageTop.tsx` (name, what it covers as a menu, search, one plain button; `back` where the page was opened from another). On phones the logo stays on Home only.
   - Parts of a list are `components/Tabs.tsx`: bold words with a line under them, never a solid pill.

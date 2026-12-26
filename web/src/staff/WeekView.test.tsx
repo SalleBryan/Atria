@@ -152,7 +152,7 @@ describe("Week view", () => {
     const card = within(side()).getByRole("button", { name: /Dr Esther Mbarga/ });
     await user.click(card);
     expect(blocks()).toHaveLength(2);
-    expect(screen.getByRole("region", { name: "Week at a glance" })).toHaveTextContent("2 visits booked");
+    expect(screen.getByRole("list", { name: "Week at a glance" })).toHaveTextContent("2 visits booked");
     expect(screen.getByTestId("where")).toHaveTextContent("clinician=s-mbarga");
     await user.click(within(side()).getByRole("button", { name: /Dr Esther Mbarga/ }));
     expect(blocks()).toHaveLength(4);
@@ -162,7 +162,7 @@ describe("Week view", () => {
     respond();
     renderWeek(DESK);
     await screen.findByRole("button", { name: /Patient A/ });
-    const glance = screen.getByRole("region", { name: "Week at a glance" });
+    const glance = screen.getByRole("list", { name: "Week at a glance" });
     expect(glance).toHaveTextContent("3 visits booked");
     expect(glance).toHaveTextContent("1 cancelled");
     // One hour of the forty-five the unit is open.
@@ -198,6 +198,7 @@ describe("Week view", () => {
     expect(api).not.toHaveBeenCalledWith(expect.stringContaining("/day?"));
     expect(within(side()).queryByRole("button")).not.toBeInTheDocument();
     expect(within(side()).getByRole("heading", { name: "How full your week is" })).toBeInTheDocument();
+    expect(side()).not.toHaveTextContent("Mbarga");
   });
 
   it("an administrator reads every unit, chooses one, and keeps it on the way to the day", async () => {
@@ -240,6 +241,25 @@ describe("Week view", () => {
     expect(await screen.findByRole("button", { name: /Patient A/ })).toBeInTheDocument();
   });
 
+  it("names another week by its dates, and leads back to this one", async () => {
+    wide(390);
+    respond([]);
+    renderWeek(DESK, "/console/week?date=2027-02-03");
+    expect(await screen.findByRole("heading", { level: 1, name: /^1 to 7 Feb/ })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "This week" }));
+    expect(screen.getByRole("heading", { level: 1, name: "This week" })).toBeInTheDocument();
+  });
+
+  it("puts a clinician's visits before how full their week is, on a phone", async () => {
+    wide(390);
+    respond();
+    renderWeek(CLINICIAN, `/console/week?date=${MONDAY}`);
+    const visits = await screen.findByRole("region", { name: "Calendar" });
+    const full = screen.getByRole("region", { name: "How full your week is" });
+    expect(visits.compareDocumentPosition(full) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Find a visit" })).not.toBeInTheDocument();
+  });
+
   it("is a list day by day on a phone, from the day chosen on", async () => {
     wide(390);
     respond();
@@ -247,6 +267,9 @@ describe("Week view", () => {
     const wednesday = await screen.findByRole("region", { name: /^Wednesday/ });
     expect(within(wednesday).getAllByRole("listitem")).toHaveLength(2);
     expect(document.querySelector(".wk-grid")).toBeNull();
+    // The title says which week, and the line under it what it comes to: no card stands before the visits.
+    expect(screen.getByRole("heading", { level: 1, name: "This week" })).toBeInTheDocument();
+    expect(screen.getByText(/, 3 visits booked, 1 cancelled$/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /^Monday/ })).not.toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Earlier this week, 1 visit" }));

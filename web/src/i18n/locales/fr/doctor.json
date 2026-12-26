@@ -8,8 +8,8 @@
     "with": "Avec vous maintenant",
     "ready": "Vous attend",
     "next": "Prochaine visite, pas encore arrivé",
-    "nextLate_one": "Prochaine visite, {{count}} min de retard",
-    "nextLate_other": "Prochaine visite, {{count}} min de retard"
+    "nextLate_one": "Prochaine visite, {{time}}, {{count}} min de retard",
+    "nextLate_other": "Prochaine visite, {{time}}, {{count}} min de retard"
   },
   "act": {
     "start": "Commencer la consultation",

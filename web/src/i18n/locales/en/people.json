@@ -6,6 +6,7 @@
   "done": "Done",
   "search": "Search",
   "clearSearch": "Clear the search",
+  "closeSearch": "Close the search",
   "tryAgain": "Try again",
   "brokenBody": "Check your connection and try again.",
   "nothingChanged": "{{reason}} Nothing was changed.",

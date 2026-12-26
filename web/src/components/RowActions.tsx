@@ -24,7 +24,17 @@ export interface RowAction {
   danger?: boolean;
 }
 
-export function RowActions({ label, actions }: { label: string; actions: RowAction[] }) {
+export function RowActions({
+  label,
+  title,
+  actions,
+  disabled,
+}: {
+  label: string;
+  /** Whose they are, at the head of the menu. */ title?: string;
+  actions: RowAction[];
+  disabled?: boolean;
+}) {
   const { t } = useTranslation("people");
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -49,6 +59,7 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
+        disabled={disabled}
         onClick={() => setOpen((shown) => !shown)}
       >
         <Dots size={18} />
@@ -59,7 +70,7 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
             <div className="menu-scrim menu-scrim-clear" onClick={close} aria-hidden="true" />
             <div ref={panel} className="filter-menu choice-menu" role="menu" aria-label={label} style={place}>
               <div className="filter-menu-head">
-                <h2>{t("actions")}</h2>
+                <h2>{title ?? t("actions")}</h2>
                 <button type="button" className="icon-button" onClick={close} aria-label={t("close")}>
                   <Close size={16} />
                 </button>

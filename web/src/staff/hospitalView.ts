@@ -74,6 +74,7 @@ export type HospitalNeed =
   | { id: "leave"; leave: Leave }
   | { id: "cover"; units: Gap[] }
   | { id: "messages"; count: number; day: string | null }
+  | { id: "payments"; count: number }
   | { id: "manager"; units: NonNullable<Capacity["unmanaged"]> }
   | { id: "setup"; units: { unit: Clinic; lacks: Lack[] }[] }
   | { id: "accounts"; count: number };
@@ -83,11 +84,13 @@ export function hospitalNeeds({
   unreached,
   directory,
   awaiting,
+  payments = 0,
 }: {
   capacity: Capacity | null;
   unreached: Delivery["unreached"] | null;
   directory: HospitalDirectory | null;
   awaiting: number;
+  payments?: number;
 }): HospitalNeed[] {
   const needs: HospitalNeed[] = [
     ...(capacity?.left ?? []).map((left) => ({ id: "left" as const, left })),
@@ -98,6 +101,7 @@ export function hospitalNeeds({
   ];
   if (capacity?.uncovered.length) needs.push({ id: "cover", units: capacity.uncovered });
   if (unreached?.visits) needs.push({ id: "messages", count: unreached.visits, day: unreached.day });
+  if (payments) needs.push({ id: "payments", count: payments });
   if (capacity?.unmanaged?.length) needs.push({ id: "manager", units: capacity.unmanaged });
   const unready = (directory?.clinics ?? []).map((unit) => ({ unit, lacks: lacksOf(unit, directory!) })).filter((u) => u.lacks.length);
   if (unready.length) needs.push({ id: "setup", units: unready });

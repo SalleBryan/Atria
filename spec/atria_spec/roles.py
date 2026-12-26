@@ -152,6 +152,10 @@ MATRIX = {
  # patients (FR-MSG-05), and the delivery figures (FR-MSG-06).
  "message.read":            {"PATIENT":"none","RECEPTIONIST":"clinic","CLINICIAN":"none",
                              "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"tenant"},
+ # A mobile payment Fapshi never answered for: the desk finds out what became
+ # of it (ADR 0035). Nobody can mark one paid.
+ "payment.resolve":         {"PATIENT":"none","RECEPTIONIST":"clinic","CLINICIAN":"none",
+                             "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"tenant"},
  "payment_sandbox.use":     {"PATIENT":"none","RECEPTIONIST":"none","CLINICIAN":"none",
                              "CLINIC_MANAGER":"none","TENANT_ADMIN":"tenant"},
 }

@@ -118,6 +118,9 @@
   "bookShort": "Book",
   "minutes_one": "{{count}} min",
   "minutes_other": "{{count}} min",
+  "payments": "Payments",
+  "paymentsWaiting_one": "1 payment to look into",
+  "paymentsWaiting_other": "{{count}} payments to look into",
   "ask_one": "1 visit ended with no arrival recorded",
   "ask_other": "{{count}} visits ended with no arrival recorded",
   "sum": {

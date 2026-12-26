@@ -97,6 +97,13 @@ class Environment:
     fapshi_live: bool = False
     """Opt in after Fapshi activates the production collections service."""
 
+    payment_check_minutes: tuple[int, ...] = (10, 60, 24 * 60)
+    """How long to wait before each check of a payment Fapshi has not answered for.
+
+    Each payment has its own, and the first finds nearly all of them settled.
+    After the last, the payment goes on the desk's list (ADR 0035).
+    """
+
     auth_domain_prefix: str = ""
     """The Cognito sign-in domain, <prefix>.auth.<region>.amazoncognito.com.
 

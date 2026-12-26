@@ -1,0 +1,67 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Payment",
+  "loading": "We dey read di payment dem",
+  "broken": "We no fit read di payment dem",
+  "unknown": "Patient",
+  "every": "All unit",
+  "summary": "Wetin need you",
+  "list": "Payment wey you go check",
+  "count_one": "{{count}} payment to check",
+  "count_other": "{{count}} payment to check",
+  "countBody": "Payment service never talk whether dem take di money.",
+  "countTwice_one": "Dem pay {{count}} two times. Di second money na for di patient.",
+  "countTwice_other": "Dem pay {{count}} two times. Di second money na for di patient dem.",
+  "ways": {
+    "label": "Wetin you fit do",
+    "check": "Check again go ask payment service. If money don come, di visit go show say e don pay.",
+    "close": "If di service no sabi am too, close am. Di patient fit pay again.",
+    "back": "Close double payment when di patient don get e money back."
+  },
+  "reason": {
+    "UNANSWERED": "No answer",
+    "PAID_AGAIN": "Pay two times"
+  },
+  "why": {
+    "UNANSWERED": "Dem ask di patient to pay for phone, but answer no come. E fit don pay.",
+    "PAID_AGAIN": "Dis visit don already pay. Dis second money na for give di patient back."
+  },
+  "asked": "Ask {{day}}, {{time}}",
+  "from": "From {{number}}",
+  "check": "Check again",
+  "checking": "We dey check",
+  "close": {
+    "UNANSWERED": "Dem no take money",
+    "PAID_AGAIN": "Money don go back"
+  },
+  "visit": "Visit {{day}}, {{time}}",
+  "visitPlain": "Open di visit",
+  "noAnswer": "Payment service no answer. Try again small time.",
+  "notClosed": "E no save. Try again.",
+  "ask": {
+    "label": "Wetin you find",
+    "missing": "Talk small wetin you find.",
+    "UNANSWERED": {
+      "title": "Dem no take money?",
+      "lede": "{{name}} fit pay di {{amount}} again. Di visit never pay.",
+      "go": "Close am"
+    },
+    "PAID_AGAIN": {
+      "title": "Money don go back?",
+      "lede": "Talk how {{name}} take get di {{amount}} back. Di visit still show say e don pay.",
+      "go": "Close am"
+    }
+  },
+  "said": {
+    "paid": "{{name}} don pay {{amount}}. Di visit show say e don pay.",
+    "still": "Answer never come. E go stay here.",
+    "unpaid": "Di payment no pass. {{name}} fit pay again.",
+    "UNANSWERED": "E don close. {{name}} fit pay again.",
+    "PAID_AGAIN": "E don close. {{name}} don get di {{amount}} back."
+  },
+  "none": {
+    "title": "All payment don settle",
+    "body": "Phone payment wey no get answer after one day go show here, make you check am.",
+    "do": "Go to di schedule"
+  }
+}

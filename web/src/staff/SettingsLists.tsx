@@ -3,7 +3,7 @@
  * offer and what those cost, each a card of its own that opens for changes.
  */
 
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -16,6 +16,8 @@ import { LoadingIndicator } from "../components/LoadingIndicator";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { PhoneField } from "../components/PhoneField";
 import { SelectMenu } from "../components/Pickers";
+import { Ask } from "../components/Sheet";
+import { useTouched } from "../components/useTouched";
 import { daysOf, timeOptions, type Week, weekFrom } from "../components/WeekHours";
 import { sentence } from "./labels";
 import {
@@ -34,7 +36,7 @@ import {
   type Unit,
   type VisitType,
 } from "./settingsData";
-import { AddButton, choices, Dialog, Segments, Switch, useEditing, useWords } from "./settingsParts";
+import { AddButton, Area, choices, FormSheet, Pick, Segments, Switch, useEditing, useWords } from "./settingsParts";
 
 interface ListProps {
   found: Overview;
@@ -141,13 +143,12 @@ export function UnitsSection({ found, onSaved }: ListProps) {
   );
 }
 
-/** Removing a unit cannot be undone (data/settings.delete_clinic), and the dialog says so. */
+/** Removing a unit cannot be undone (data/settings.delete_clinic), and the question says so. */
 function DeleteUnit({ unit, onClose, onDone }: EditProps & { unit: Unit }) {
   const { t } = useTranslation("settings");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function remove() {
     setBusy(true);
     setFailure(null);
     try {
@@ -164,20 +165,21 @@ function DeleteUnit({ unit, onClose, onDone }: EditProps & { unit: Unit }) {
     }
   }
   return (
-    <Dialog
+    <Ask
+      danger
       title={t("units.removeTitle", { name: unit.name })}
       lede={t("units.removeBody")}
-      icon={<Trash size={22} />}
+      icon={Trash}
       busy={busy}
+      failure={failure}
+      keep={t("units.keep")}
+      go={t("units.removeDo")}
+      busyText={t("units.removing")}
+      onGo={() => void remove()}
       onClose={onClose}
-      formId="delete-unit"
-      submit={submit}
-      submitLabel={t("units.removeDo")}
-      canSubmit
     >
       <Notice>{t("units.removeFirst")}</Notice>
-      {failure && <Notice tone="error">{failure}</Notice>}
-    </Dialog>
+    </Ask>
   );
 }
 
@@ -199,6 +201,7 @@ function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }
   const [lat, setLat] = useState(String(unit?.location?.lat ?? ""));
   const [lng, setLng] = useState(String(unit?.location?.lng ?? ""));
   const [locating, setLocating] = useState(false);
+  const fields = useTouched<"name" | "address" | "point">();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -243,8 +246,7 @@ function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }
         }
       : null;
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit() {
     setBusy(true);
     setFailure(null);
     const json = {
@@ -267,41 +269,57 @@ function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }
     }
   }
 
-  return (
-    <Dialog
-      title={unit?.name ?? t("unit.new")}
-      lede={t(unit ? "unit.lede" : "unit.newLede")}
-      icon={<Building size={22} />}
-      busy={busy}
-      onClose={onClose}
-      formId="unit-form"
-      submit={submit}
-      submitLabel={t(unit ? "unit.save" : "units.add")}
-      canSubmit={Boolean(name.trim()) && pointOk && addressOk}
-    >
-      <Field label={t("unit.name")} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-      <PhoneField label={t("unit.phone")} value={phone} onChange={setPhone} country={country} onCountry={setCountry} />
+  const text = (value: string, set: (value: string) => void) => ({
+    value,
+    placeholder: " ",
+    onChange: (event: { target: { value: string } }) => set(event.target.value),
+  });
+  const wrongName = name.trim() ? null : t("unit.nameNeeded");
+  const wrongAddress = addressOk ? null : t("unit.addressKept");
+  const wrongPoint = pointOk ? null : t("unit.pointWrong");
+
+  const about = (
+    <>
+      <Field
+        label={t("unit.name")}
+        maxLength={80}
+        {...text(name, setName)}
+        {...fields.leaving("name")}
+        error={fields.said("name", wrongName)}
+      />
       <Field
         label={t("unit.address")}
-        value={address}
         maxLength={160}
-        error={addressOk ? undefined : t("unit.addressKept")}
-        onChange={(e) => setAddress(e.target.value)}
+        {...text(address, setAddress)}
+        {...fields.leaving("address")}
+        error={fields.said("address", wrongAddress)}
       />
-      <label className="set-label" htmlFor="unit-description">
-        {t("unit.description")}
-      </label>
-      <textarea
-        id="unit-description"
-        className="dialog-text"
-        maxLength={300}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      <label className="set-label" htmlFor="unit-service-input">
-        {t("unit.services")}
-      </label>
-      {services.length > 0 && (
+      <div className="people-field">
+        <PhoneField label={t("unit.phone")} value={phone} onChange={setPhone} country={country} onCountry={setCountry} />
+      </div>
+      <Area label={t("unit.description")} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
+    </>
+  );
+  const offers = (
+    <>
+      <div className="set-adding">
+        <Field
+          label={t("unit.service")}
+          maxLength={60}
+          {...text(adding, setAdding)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+        />
+        <RippleButton className="people-pill" onClick={add} disabled={!adding.trim()}>
+          <Plus size={16} />
+          {t("unit.addService")}
+        </RippleButton>
+      </div>
+      {services.length > 0 ? (
         <span className="set-services">
           {services.map((service) => (
             <button
@@ -315,80 +333,67 @@ function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }
             </button>
           ))}
         </span>
+      ) : (
+        <p className="set-hint">{t("unit.noServices")}</p>
       )}
-      <div className="settings-service-row">
-        <div className="input settings-grow">
-          <input
-            id="unit-service-input"
-            placeholder={t("unit.servicePlaceholder")}
-            value={adding}
-            maxLength={60}
-            onChange={(e) => setAdding(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                add();
-              }
-            }}
-          />
-        </div>
-        <button type="button" className="tonal-button" onClick={add} disabled={!adding.trim()}>
-          <Plus size={15} />
-          {t("unit.addService")}
-        </button>
-      </div>
-      <span className="set-label">{t("unit.hours")}</span>
+    </>
+  );
+  const open = (
+    <>
       <OpeningHours week={week} onChange={setWeek} />
-      <Checkbox checked={holidays} onChange={setHolidays}>
-        {t("unit.holidays")}
-      </Checkbox>
-      <p className="set-hint">{t("unit.holidaysHint")}</p>
-      <span className="set-label">{t("unit.where")}</span>
+      <div className="set-offered">
+        <span>
+          <b>{t("unit.holidays")}</b>
+          {t("unit.holidaysHint")}
+        </span>
+        <Switch label={t("unit.holidays")} checked={holidays} onChange={setHolidays} />
+      </div>
+    </>
+  );
+  const place = (
+    <>
       <p className="set-hint">{t("unit.whereHint")}</p>
-      <span className="settings-pair">
-        <Field
-          label={t("unit.building")}
-          value={building}
-          maxLength={60}
-          placeholder={t("unit.buildingPlaceholder")}
-          onChange={(e) => setBuilding(e.target.value)}
-        />
-        <Field
-          label={t("unit.floor")}
-          value={floor}
-          maxLength={30}
-          placeholder={t("unit.floorPlaceholder")}
-          onChange={(e) => setFloor(e.target.value)}
-        />
-      </span>
-      <label className="set-label" htmlFor="unit-way">
-        {t("unit.way")}
-      </label>
-      <textarea
-        id="unit-way"
-        className="dialog-text"
+      <div className="people-pair">
+        <Field label={t("unit.building")} maxLength={60} {...text(building, setBuilding)} />
+        <Field label={t("unit.floor")} maxLength={30} {...text(floor, setFloor)} />
+      </div>
+      <Area
+        label={t("unit.way")}
         maxLength={300}
         placeholder={t("unit.wayPlaceholder")}
         value={way}
         onChange={(e) => setWay(e.target.value)}
       />
-      <div className="settings-coords-row">
-        <Field label={t("unit.lat")} inputMode="decimal" value={lat} placeholder="4.1532" onChange={(e) => setLat(e.target.value)} />
-        <Field
-          label={t("unit.lng")}
-          inputMode="decimal"
-          value={lng}
-          placeholder="9.2406"
-          error={pointOk ? undefined : t("unit.pointWrong")}
-          onChange={(e) => setLng(e.target.value)}
-        />
-        <button type="button" className="tonal-button" onClick={here} disabled={locating} aria-busy={locating || undefined}>
-          {locating ? <LoadingIndicator size={18} label={t("unit.locating")} /> : <Pin size={15} />}
-          {t("unit.here")}
-        </button>
+      <div className="people-pair" {...fields.leaving("point")}>
+        <Field label={t("unit.lat")} inputMode="decimal" {...text(lat, setLat)} />
+        <Field label={t("unit.lng")} inputMode="decimal" {...text(lng, setLng)} error={fields.said("point", wrongPoint)} />
       </div>
-      {failure && <Notice tone="error">{failure}</Notice>}
-    </Dialog>
+      <RippleButton className="people-pill set-here" onClick={here} disabled={locating} aria-busy={locating || undefined}>
+        {locating ? <LoadingIndicator size={18} label={t("unit.locating")} /> : <Pin size={16} />}
+        {t(locating ? "unit.locating" : "unit.here")}
+      </RippleButton>
+    </>
+  );
+
+  return (
+    <FormSheet
+      title={unit?.name ?? t("unit.new")}
+      lede={t(unit ? "unit.lede" : "unit.newLede")}
+      icon={Building}
+      fresh={!unit}
+      fields={fields}
+      busy={busy}
+      failure={failure}
+      save={t(unit ? "unit.save" : "units.add")}
+      onSave={() => void submit()}
+      onClose={onClose}
+      parts={[
+        { id: "about", label: t("unit.parts.about"), wrong: { name: wrongName, address: wrongAddress }, body: about },
+        { id: "services", label: t("unit.parts.services"), body: offers },
+        { id: "hours", label: t("unit.parts.hours"), body: open },
+        { id: "place", label: t("unit.parts.place"), wrong: { point: wrongPoint }, body: place },
+      ]}
+    />
   );
 }
 
@@ -554,14 +559,14 @@ function TypeDialog({ type, found, onClose, onDone }: EditProps & { type: VisitT
   const [cancelWindow, setCancelWindow] = useState<number>(type?.cancellationWindowMinutes ?? NEW_TYPE.cancellationWindowMinutes);
   const [active, setActive] = useState(type?.active !== false);
   const [intakeForm, setIntakeForm] = useState(type?.intakeFormId ?? "");
+  const fields = useTouched<"name" | "fee">();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
   const procedure = line === "PROCEDURE";
   const general = line === "GENERAL";
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit() {
     setBusy(true);
     setFailure(null);
     const json = {
@@ -588,113 +593,118 @@ function TypeDialog({ type, found, onClose, onDone }: EditProps & { type: VisitT
     }
   }
 
-  const pick = (label: string, value: string, options: { id: string; label: string; hint?: string }[], onChange: (v: string) => void) => (
-    <div className="off-field">
-      <span>{label}</span>
-      <SelectMenu label={label} value={value} options={options} width={260} onChange={onChange} />
-    </div>
-  );
+  const wrongName = name.trim() ? null : t("type.nameNeeded");
+  const wrongFee = band ? null : t("type.noBands");
 
-  return (
-    <Dialog
-      title={type?.name ?? t("type.new")}
-      lede={t(type ? "type.lede" : "type.newLede")}
-      icon={<Clock size={22} />}
-      busy={busy}
-      onClose={onClose}
-      formId="type-form"
-      submit={submit}
-      submitLabel={t(type ? "type.save" : "types.add")}
-      canSubmit={Boolean(name.trim() && band)}
-    >
-      <Field label={t("type.name")} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-      <span className="set-label">{t("type.line")}</span>
-      {type ? (
-        // Fixed once the type exists: its visits were booked on that line.
-        <p className="set-fixed">
-          <span className="set-tag">{t(`line.${type.serviceLine}`)}</span>
-          <span className="set-hint">{t("type.lineFixed")}</span>
-        </p>
-      ) : (
-        <Segments label={t("type.line")} value={line} options={LINES.map((id) => ({ id, label: t(`line.${id}`) }))} onChange={setLine} />
-      )}
-      <p className="set-hint">{t(`type.about.${line}`)}</p>
+  const what = (
+    <>
+      <Field
+        label={t("type.name")}
+        placeholder=" "
+        value={name}
+        maxLength={80}
+        onChange={(e) => setName(e.target.value)}
+        {...fields.leaving("name")}
+        error={fields.said("name", wrongName)}
+      />
+      <div className="set-kind">
+        <h3>{t("type.line")}</h3>
+        {type ? (
+          // Fixed once the type exists: its visits were booked on that line.
+          <p className="set-fixed">
+            <span className="set-tag">{t(`line.${type.serviceLine}`)}</span>
+            <span className="set-hint">{t("type.lineFixed")}</span>
+          </p>
+        ) : (
+          <Segments label={t("type.line")} value={line} options={LINES.map((id) => ({ id, label: t(`line.${id}`) }))} onChange={setLine} />
+        )}
+        <p className="set-hint">{t(`type.about.${line}`)}</p>
+      </div>
       {!general && (
-        <div className="off-fields">
-          {pick(
-            t("type.length"),
-            String(duration),
-            choices(CHOICES.lengthSteps, (n) => minutes(n * grid)),
-            (v) => setDuration(Number(v)),
-          )}
-          {pick(
-            t("type.turnaround"),
-            String(buffer),
-            choices(CHOICES.turnaroundSteps, (n) => (n ? minutes(n * grid) : t("type.nothing"))),
-            (v) => setBuffer(Number(v)),
-          )}
+        <div className="people-pair">
+          <Pick
+            label={t("type.length")}
+            value={String(duration)}
+            options={choices(CHOICES.lengthSteps, (n) => minutes(n * grid))}
+            onChange={(v) => setDuration(Number(v))}
+          />
+          <Pick
+            label={t("type.turnaround")}
+            value={String(buffer)}
+            options={choices(CHOICES.turnaroundSteps, (n) => (n ? minutes(n * grid) : t("type.nothing")))}
+            onChange={(v) => setBuffer(Number(v))}
+          />
         </div>
       )}
+      <Pick
+        label={t("type.fee")}
+        value={band}
+        options={found.feeBands.map((b) => ({
+          id: b.feeBandId,
+          label: b.practice,
+          hint: money(b.baseAmountMinor, found.regionPack.currency),
+        }))}
+        onChange={setBand}
+      />
+      {wrongFee && <Notice>{wrongFee}</Notice>}
+    </>
+  );
+  const booking = (
+    <>
       {!procedure && (
-        <>
-          <span className="set-label">{t("type.bookedBy")}</span>
+        <div className="set-kind">
+          <h3>{t("type.bookedBy")}</h3>
           <Segments
             label={t("type.bookedBy")}
             value={bookable}
             options={(["BOTH", "STAFF", "PATIENT"] as const).map((id) => ({ id, label: t(`bookedBy.${id}`) }))}
             onChange={setBookable}
           />
-        </>
+        </div>
       )}
-      <div className="off-fields">
-        {pick(
-          t("type.fee"),
-          band,
-          found.feeBands.map((b) => ({ id: b.feeBandId, label: b.practice, hint: money(b.baseAmountMinor, found.regionPack.currency) })),
-          setBand,
-        )}
-        {pick(
-          t("type.cancel"),
-          String(cancelWindow),
-          choices(CHOICES.cancelMinutes, (n) => (n ? t("type.upTo", { span: ahead(n) }) : t("type.anyTime"))),
-          (v) => setCancelWindow(Number(v)),
-        )}
-      </div>
-      {!found.feeBands.length && <Notice>{t("type.noBands")}</Notice>}
       {!general && (
-        <>
-          <div className="off-fields">
-            {pick(
-              t("type.notice"),
-              String(notice),
-              choices(CHOICES.noticeMinutes, (n) => (n ? t("type.noticeAhead", { span: ahead(n) }) : t("type.nothing"))),
-              (v) => setNotice(Number(v)),
-            )}
-            {pick(
-              t("type.advance"),
-              String(advance),
-              choices(CHOICES.advanceDays, (n) => t("type.advanceDays", { count: n })),
-              (v) => setAdvance(Number(v)),
-            )}
-          </div>
-          {pick(
-            t("type.questions"),
-            intakeForm,
-            [
-              { id: "", label: t("type.noQuestions") },
-              ...(found.intakeForms ?? []).map((f) => ({
-                id: f.intakeFormId,
-                label: f.name,
-                hint: t("forms.questions", { count: f.fields.length }),
-              })),
-            ],
-            setIntakeForm,
-          )}
-        </>
+        <div className="people-pair">
+          <Pick
+            label={t("type.notice")}
+            value={String(notice)}
+            options={choices(CHOICES.noticeMinutes, (n) => (n ? t("type.noticeAhead", { span: ahead(n) }) : t("type.nothing")))}
+            onChange={(v) => setNotice(Number(v))}
+          />
+          <Pick
+            label={t("type.advance")}
+            value={String(advance)}
+            options={choices(CHOICES.advanceDays, (n) => t("type.advanceDays", { count: n }))}
+            onChange={(v) => setAdvance(Number(v))}
+          />
+        </div>
       )}
-      <span className="set-label">{t("type.where")}</span>
+      <Pick
+        label={t("type.cancel")}
+        value={String(cancelWindow)}
+        options={choices(CHOICES.cancelMinutes, (n) => (n ? t("type.upTo", { span: ahead(n) }) : t("type.anyTime")))}
+        onChange={(v) => setCancelWindow(Number(v))}
+      />
+      {!general && (
+        <Pick
+          label={t("type.questions")}
+          value={intakeForm}
+          options={[
+            { id: "", label: t("type.noQuestions") },
+            ...(found.intakeForms ?? []).map((f) => ({
+              id: f.intakeFormId,
+              label: f.name,
+              hint: t("forms.questions", { count: f.fields.length }),
+            })),
+          ]}
+          onChange={setIntakeForm}
+        />
+      )}
+    </>
+  );
+  const where = (
+    <>
       <p className="set-hint">{t("type.whereHint")}</p>
-      <span className="settings-unit-checks">
+      <div className="set-units">
         {found.clinics.map((c) => (
           <Checkbox
             key={c.clinicId}
@@ -704,7 +714,7 @@ function TypeDialog({ type, found, onClose, onDone }: EditProps & { type: VisitT
             {c.name}
           </Checkbox>
         ))}
-      </span>
+      </div>
       {type && (
         <div className="set-offered">
           <span>
@@ -714,8 +724,27 @@ function TypeDialog({ type, found, onClose, onDone }: EditProps & { type: VisitT
           <Switch label={t("type.offered")} checked={active} onChange={setActive} />
         </div>
       )}
-      {failure && <Notice tone="error">{failure}</Notice>}
-    </Dialog>
+    </>
+  );
+
+  return (
+    <FormSheet
+      title={type?.name ?? t("type.new")}
+      lede={t(type ? "type.lede" : "type.newLede")}
+      icon={Clock}
+      fresh={!type}
+      fields={fields}
+      busy={busy}
+      failure={failure}
+      save={t(type ? "type.save" : "types.add")}
+      onSave={() => void submit()}
+      onClose={onClose}
+      parts={[
+        { id: "what", label: t("type.parts.what"), wrong: { name: wrongName, fee: wrongFee }, body: what },
+        { id: "booking", label: t("type.parts.booking"), body: booking },
+        { id: "where", label: t("type.where"), body: where },
+      ]}
+    />
   );
 }
 
@@ -780,11 +809,11 @@ function BandDialog({ band, currency, onClose, onDone }: EditProps & { band: Fee
   const [reference, setReference] = useState(band.scheduleReference ?? "");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const fields = useTouched<"amount">();
   const value = feeTyped(amount);
   const surprise = value === null ? null : feeSurprise(value, band.baseAmountMinor);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit() {
     if (value === null) return;
     setBusy(true);
     setFailure(null);
@@ -800,35 +829,49 @@ function BandDialog({ band, currency, onClose, onDone }: EditProps & { band: Fee
     }
   }
 
+  const wrongAmount = value === null ? t("fee.wrong", { most: money(MAX_FEE) }) : null;
   return (
-    <Dialog
+    <FormSheet
       title={band.practice}
       lede={t("fee.lede", { amount: money(band.baseAmountMinor) })}
-      icon={<Star size={22} />}
+      icon={Star}
+      fields={fields}
       busy={busy}
+      failure={failure}
+      save={t("fee.save")}
+      unchanged={value === band.baseAmountMinor}
+      onSave={() => void submit()}
       onClose={onClose}
-      formId="band-form"
-      submit={submit}
-      submitLabel={t("fee.save")}
-      canSubmit={value !== null && value !== band.baseAmountMinor}
-    >
-      <Field
-        label={t("fee.amount", { currency })}
-        inputMode="numeric"
-        value={amount}
-        hint={value === null ? undefined : money(value)}
-        error={value === null ? t("fee.wrong", { most: money(MAX_FEE) }) : undefined}
-        onChange={(e) => setAmount(e.target.value)}
-      />
-      {surprise && <Notice>{t(`fee.${surprise}`, { name: band.practice, amount: money(band.baseAmountMinor) })}</Notice>}
-      <Field
-        label={t("fee.reference")}
-        hint={t("fee.referenceHint")}
-        value={reference}
-        maxLength={160}
-        onChange={(e) => setReference(e.target.value)}
-      />
-      {failure && <Notice tone="error">{failure}</Notice>}
-    </Dialog>
+      parts={[
+        {
+          id: "fee",
+          label: band.practice,
+          wrong: { amount: wrongAmount },
+          body: (
+            <>
+              <Field
+                label={t("fee.amount", { currency })}
+                inputMode="numeric"
+                placeholder=" "
+                value={amount}
+                hint={value === null ? undefined : money(value)}
+                error={fields.said("amount", wrongAmount)}
+                {...fields.leaving("amount")}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              {surprise && <Notice>{t(`fee.${surprise}`, { name: band.practice, amount: money(band.baseAmountMinor) })}</Notice>}
+              <Field
+                label={t("fee.reference")}
+                placeholder=" "
+                hint={t("fee.referenceHint")}
+                value={reference}
+                maxLength={160}
+                onChange={(e) => setReference(e.target.value)}
+              />
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

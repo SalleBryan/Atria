@@ -185,24 +185,27 @@
   "cancel": {
     "span": "{{from}} à {{to}}",
     "title": "Annuler cette visite ?",
-    "lede": "L'heure revient aussitôt au calendrier de l'unité et le rappel du patient est retiré. L'action est notée sur votre compte.",
+    "lede": "L'heure se libère aussitôt et le rappel est retiré. L'action est notée sur votre compte.",
     "who": "Qui a annulé ?",
     "why": "Dites pourquoi, en quelques mots. Conservé avec l'annulation",
-    "byHospital": "Notée comme annulée par l'hôpital : le patient garde un remboursement total.",
-    "late": "Notée comme annulée par le patient à moins de {{hours}} heures : c'est une annulation tardive.",
-    "inTime": "Notée comme annulée par le patient plus de {{hours}} heures avant : rien n'est signalé.",
-    "tell": "Prévenir le patient",
-    "email": "E-mail d'annulation",
-    "emailBody": "Envoyé automatiquement dès l'annulation",
-    "always": "Toujours",
+    "byHospital": "Rien n'est retenu contre le patient.",
+    "late": "Moins de {{hours}} heures avant, le délai prévu pour cette visite.",
+    "inTime": "Plus de {{hours}} heures avant : rien n'est retenu contre le patient.",
     "failed": "La visite n'a pas pu être annulée",
     "unchanged": "{{why}} Rien n'a changé ; réessayez.",
     "keep": "Garder la visite",
     "do": "Annuler la visite",
     "doing": "Annulation",
-    "text": "SMS d'annulation",
-    "textBody": "Envoyé dès l'annulation, car le patient n'a pas d'adresse e-mail",
-    "disrupted": "L'hôpital a retiré cette heure : le patient garde un remboursement total, qui que ce soit qui annule."
+    "disrupted": "Rien n'est retenu contre le patient, qui que ce soit qui annule.",
+    "needReason": "Choisissez d'abord une raison.",
+    "needWho": "Dites qui a annulé.",
+    "needNote": "Dites pourquoi, en quelques mots.",
+    "said": {
+      "lost": "L'hôpital a retiré cette heure",
+      "hospital": "Annulée par l'hôpital",
+      "late": "Compte comme une annulation tardive",
+      "inTime": "Annulée à temps"
+    }
   },
   "move": {
     "title": "Déplacer cette visite",

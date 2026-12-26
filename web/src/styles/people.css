@@ -541,7 +541,7 @@ button.person:disabled {
     dialog-in var(--move) both,
     fade-in var(--fade) both;
 }
-body:has(.admin-app) :is(.people-sheet, .people-dialog) {
+body:has(.admin-app) .people-sheet {
   --blue-400: var(--admin-light);
   --blue-500: var(--admin-light);
   --blue-600: var(--admin-base);
@@ -729,13 +729,13 @@ body:has(.admin-app) :is(.people-sheet, .people-dialog) {
 .people-field {
   display: grid;
 }
-:is(.people-form, .people-dialog) .field {
+.people-form .field {
   position: relative;
   min-width: 0;
   gap: 6px;
   padding: 0;
 }
-:is(.people-form, .people-dialog) .field-label {
+.people-form .field-label {
   position: absolute;
   z-index: 1;
   top: -9px;
@@ -811,7 +811,7 @@ body:has(.admin-app) :is(.people-sheet, .people-dialog) {
 .people-form .field-error {
   color: #a5231c;
 }
-:is(.people-form, .people-dialog) .people-select {
+.people-form .people-select {
   width: 100%;
   height: 56px;
   padding: 0 18px;
@@ -822,9 +822,6 @@ body:has(.admin-app) :is(.people-sheet, .people-dialog) {
 }
 .people-form .people-select.select-invalid {
   border-color: #c0322a;
-}
-.people-dialog .field {
-  margin-top: 24px;
 }
 .people-form .checkbox {
   min-height: 44px;
@@ -867,10 +864,6 @@ body:has(.admin-app) :is(.people-sheet, .people-dialog) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-.people-dialog .people-choices {
-  grid-template-columns: minmax(0, 1fr);
-  margin-top: 16px;
 }
 .people-choice {
   position: relative;

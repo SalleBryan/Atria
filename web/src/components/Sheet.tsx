@@ -7,7 +7,7 @@ import { type ComponentType, type ReactNode, type RefObject, useEffect, useId, u
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
-import { RippleButton } from "./controls";
+import { Notice, RippleButton } from "./controls";
 import { CheckMark, Close } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
 
@@ -15,7 +15,7 @@ import { LoadingIndicator } from "./LoadingIndicator";
  * Puts the cursor inside something that has just opened, and gives it back to
  * where it was once that has really closed.
  */
-export function useFocusInside(box: RefObject<HTMLElement | null>, first: string) {
+function useFocusInside(box: RefObject<HTMLElement | null>, first: string) {
   const before = useRef<HTMLElement | null>(null);
   useEffect(() => {
     before.current ??= document.activeElement as HTMLElement | null;
@@ -35,6 +35,7 @@ export function Sheet({
   lede,
   icon: IconComponent,
   done = false,
+  grave = false,
   onClose,
   held = false,
   top,
@@ -48,6 +49,8 @@ export function Sheet({
   icon: ComponentType<{ size?: number }>;
   /** The work is finished: the icon says so. */
   done?: boolean;
+  /** It takes something away: the icon warns, and a screen reader is told at once. */
+  grave?: boolean;
   onClose: () => void;
   /** Not to be closed by a stray press: something is under way, or shown only once. */
   held?: boolean;
@@ -81,14 +84,14 @@ export function Sheet({
       <div
         ref={sheet}
         className={`people-sheet ${className}`.trim()}
-        role="dialog"
+        role={grave ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-labelledby={id}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
         <header className="people-sheet-head">
-          <span className={`people-sheet-icon${done ? " people-sheet-done" : ""}`} aria-hidden="true">
+          <span className={`people-sheet-icon${done ? " people-sheet-done" : grave ? " people-sheet-grave" : ""}`} aria-hidden="true">
             {done ? <CheckMark size={22} /> : <IconComponent size={22} />}
           </span>
           <span>
@@ -142,5 +145,65 @@ export function Go({
       {busy && <LoadingIndicator size={20} label={busyText ?? text} />}
       {busy ? (busyText ?? text) : text}
     </RippleButton>
+  );
+}
+
+/**
+ * One question over the page and its two answers. The safe answer has the
+ * cursor when it opens; without `go` there is only a way back.
+ */
+export function Ask({
+  title,
+  lede,
+  icon,
+  danger = false,
+  busy,
+  failure,
+  keep,
+  go,
+  busyText,
+  disabled = false,
+  onGo,
+  onClose,
+  children,
+}: {
+  title: string;
+  lede?: ReactNode;
+  icon: ComponentType<{ size?: number }>;
+  /** The answer ends something, so the question warns and its button is red. */
+  danger?: boolean;
+  busy: boolean;
+  failure?: string | null;
+  /** The answer that changes nothing. */
+  keep: string;
+  go?: string;
+  busyText?: string;
+  disabled?: boolean;
+  onGo?: () => void;
+  onClose: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <Sheet
+      className="ask-sheet"
+      title={title}
+      lede={lede}
+      icon={icon}
+      grave={danger}
+      held={busy}
+      focus="[data-keep]"
+      onClose={onClose}
+      foot={
+        <>
+          <RippleButton className="people-pill" data-keep disabled={busy} onClick={onClose}>
+            {keep}
+          </RippleButton>
+          {go && <Go danger={danger} text={go} busyText={busyText} busy={busy} disabled={disabled} onClick={onGo} />}
+        </>
+      }
+    >
+      {children}
+      {failure && <Notice tone="error">{failure}</Notice>}
+    </Sheet>
   );
 }

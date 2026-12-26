@@ -1,0 +1,240 @@
+/*
+ * What the product's one pop-up (components/Sheet.tsx) holds beside a form: a
+ * question with its two answers, and what the answer leads to. The frame
+ * itself is in people.css. Loaded last, so it wins over the pages under it.
+ */
+
+.ask-sheet {
+  max-width: 480px;
+}
+/* Something to know before answering, in the page's own colours. */
+.people-sheet .notice-info {
+  align-items: flex-start;
+  padding: 14px 18px;
+  border: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-primary);
+  background: var(--care-ground);
+}
+.people-sheet .notice-info > svg {
+  margin-top: 2px;
+  color: var(--blue-700);
+}
+.people-sheet-grave {
+  color: #8c1d18;
+  background: #fbe4e2;
+}
+/* Nothing between the question and its answers. */
+.ask-sheet .people-sheet-body:empty {
+  display: none;
+}
+.ask-sheet .people-sheet-foot > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ask-sheet .people-choices {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* What happens, one thing a row. */
+.ask-points {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+}
+.ask-points li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-primary);
+}
+.ask-points svg {
+  margin-top: 2px;
+  color: var(--blue-700);
+}
+.ask-note {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 0 16px 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-650);
+}
+.ask-note svg {
+  margin-top: 1px;
+  color: var(--blue-700);
+}
+
+/* What confirming would record, and how the patient learns of it. */
+.visit-said {
+  padding: 14px 18px 16px;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.visit-said h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+/* A short laptop window: the choices matter more than the words above them. */
+@media (min-width: 768px) and (max-height: 640px) {
+  :is(.visit-sheet:has(.visit-cancel), .set-sheet) .people-sheet-head p {
+    display: none;
+  }
+  :is(.visit-sheet:has(.visit-cancel), .set-sheet) .people-sheet-head {
+    align-items: center;
+    padding-block: 18px 6px;
+  }
+  .set-sheet .people-sheet-foot {
+    padding-block: 12px 18px;
+  }
+  .set-sheet .people-steps {
+    gap: 8px;
+  }
+  .set-sheet .people-steps p {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .visit-sheet:has(.visit-cancel) .people-sheet-body {
+    gap: 8px;
+    padding-block: 8px 6px;
+  }
+}
+
+/* The desk cancels a visit. */
+.visit-cancel {
+  display: grid;
+  gap: 12px;
+}
+.visit-missing {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 13.5px;
+  line-height: 19px;
+  color: #a5231c;
+}
+.visit-note[aria-invalid] {
+  border-color: #c0322a;
+}
+
+@media (max-width: 767px) {
+  .ask-sheet .people-sheet-foot > * {
+    padding: 0 12px;
+    line-height: 18px;
+    white-space: normal;
+  }
+}
+
+/* ------------------------------------------------ the forms of Settings */
+
+.set-parts {
+  flex: none;
+  padding: 4px 26px 12px;
+}
+.set-sheet .people-form .visit-note {
+  display: block;
+  min-height: 92px;
+  padding: 18px;
+  font-size: 16px;
+}
+.set-sheet .set-segments button {
+  padding: 4px 6px;
+}
+.set-kind {
+  display: grid;
+  gap: 10px;
+}
+.set-adding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.set-adding .people-pill {
+  height: 56px;
+}
+.set-here {
+  justify-self: start;
+}
+/* A unit to tick, each on its own. */
+.set-units {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.set-units .checkbox {
+  min-height: 52px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--care-ground);
+}
+/* A question, each its own card. */
+.set-questions {
+  display: grid;
+  gap: 12px;
+  margin: -6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.set-questions > li {
+  display: grid;
+  gap: 16px;
+  padding: 10px 16px 14px;
+  border-radius: 26px;
+  background: var(--care-ground);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.set-questions .field-label {
+  background: linear-gradient(transparent 50%, #ffffff 50%);
+}
+.set-question-top {
+  display: flex;
+  align-items: center;
+  margin-right: -8px;
+}
+.set-question-top b {
+  flex: 1;
+  padding-left: 4px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--blue-700);
+}
+.set-question-top .icon-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+.set-question-top .turn-up {
+  transform: rotate(90deg);
+}
+.set-question-top .turn-down {
+  transform: rotate(-90deg);
+}
+
+@media (max-width: 767px) {
+  .set-parts {
+    padding: 4px 20px 12px;
+  }
+  .set-units {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-questions > li {
+    animation: none;
+  }
+}

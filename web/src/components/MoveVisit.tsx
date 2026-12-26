@@ -25,6 +25,7 @@ import { MOVE_REASONS, type Side, type VisitReason } from "./visitReasons";
 import { failureText, lost, readBack } from "./refusals";
 import { Go, Sheet } from "./Sheet";
 import { VisitLine } from "./VisitLine";
+import { VisitWhy } from "./VisitWhy";
 import { type Slot, WeekSlots } from "./WeekSlots";
 
 /**
@@ -154,40 +155,16 @@ export function MoveVisit({
         />
 
         {byStaff && (
-          <div className="visit-why">
-            <h3 id="move-reason-label">{t("reason.label")}</h3>
-            <div className="visit-reasons" role="radiogroup" aria-labelledby="move-reason-label">
-              {MOVE_REASONS.map((option) => (
-                <RippleButton
-                  key={option.label}
-                  role="radio"
-                  aria-checked={reason?.label === option.label}
-                  className={reason?.label === option.label ? "visit-reason-on" : undefined}
-                  onClick={() => setReason(option)}
-                >
-                  {t(`reason.${option.key}`)}
-                </RippleButton>
-              ))}
-            </div>
-            {reason?.by === null && (
-              <div className="visit-whose" role="radiogroup" aria-label={t("move.whoseLabel")}>
-                <span>{t("move.whose")}</span>
-                <div className="visit-reasons">
-                  {(["PATIENT", "CLINIC"] as const).map((choice) => (
-                    <RippleButton
-                      key={choice}
-                      role="radio"
-                      aria-checked={other === choice}
-                      className={other === choice ? "visit-reason-on" : undefined}
-                      onClick={() => setOther(choice)}
-                    >
-                      {t(choice === "PATIENT" ? "move.patient" : "move.hospital")}
-                    </RippleButton>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          <VisitWhy
+            reasons={MOVE_REASONS}
+            reason={reason}
+            onReason={setReason}
+            whose={t("move.whose")}
+            whoseLabel={t("move.whoseLabel")}
+            sides={{ PATIENT: t("move.patient"), CLINIC: t("move.hospital") }}
+            side={other}
+            onSide={setOther}
+          />
         )}
         {/* The desk writes only for "Other"; a patient may always say why. */}
         {(!byStaff || reason?.by === null) && (

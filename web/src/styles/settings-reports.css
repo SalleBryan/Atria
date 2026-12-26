@@ -48,8 +48,7 @@
 .set-open[hidden] {
   display: none;
 }
-.set :is(a, button):focus-visible,
-.set-dialog :is(.set-services button, .set-segments button, .set-switch):focus-visible {
+.set :is(a, button):focus-visible {
   outline: 3px solid var(--blue-400);
   outline-offset: 2px;
 }
@@ -137,13 +136,8 @@
   grid-row: 1;
 }
 .set .picker-field,
-.set-dialog :is(.picker-field, .phone-country) {
+.people-sheet :is(.picker-field, .phone-country) {
   min-height: 44px;
-}
-.set-dialog :is(.dialog-close, .icon-button) {
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
 }
 .set-row a {
   display: inline-flex;
@@ -547,13 +541,6 @@
 }
 
 /* ----------------------------------------------------- settings dialogs */
-
-.set-label {
-  margin-top: 4px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink-primary);
-}
 .set-hint {
   margin: 0;
   font-size: 13.5px;
@@ -625,13 +612,6 @@
   color: #ffffff;
   background: var(--blue-700);
 }
-.admin-app ~ .scrim .set-dialog,
-body:has(.admin-app) .set-dialog {
-  --blue-400: var(--admin-light);
-  --blue-700: var(--admin-base);
-  --blue-800: var(--admin-ink);
-  --care-tint: #ece5fd;
-}
 .set-offered {
   display: flex;
   align-items: center;
@@ -678,11 +658,6 @@ body:has(.admin-app) .set-dialog {
 .set-week-off {
   padding-right: 8px;
   color: var(--ink-650);
-}
-.set-dialog .settings-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
 }
 
 /* ------------------------------------------------------------- settings, tablet */

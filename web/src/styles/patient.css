@@ -1695,21 +1695,8 @@
 }
 
 /* Deleting an account (2026-09-29). */
-.delete-row {
-  margin-top: 14px;
-}
 .link-button.link-danger {
   color: var(--status-cancelled);
-}
-.delete-points {
-  margin: 0 0 14px;
-  padding-left: 18px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--ink-700);
-}
-.delete-dialog > .notice + .delete-points {
-  margin-top: 14px;
 }
 
 /* ------------------------------------------------- connection banner (F16) */

@@ -197,17 +197,6 @@
     transform: translateY(24px) scale(0.92);
   }
 }
-.dialog-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  color: #ffffff;
-  background: linear-gradient(140deg, #e46272, var(--status-cancelled-strong));
-  box-shadow: var(--shadow-danger);
-  animation: pop-in var(--move-fast) both 120ms;
-}
 .dialog h2 {
   margin: 18px 0 0;
   font-family: var(--font-display);
@@ -216,48 +205,6 @@
   letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
-.dialog-lede {
-  margin: 8px 0 16px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--ink-600);
-}
-.dialog-visit {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 14px;
-  border: 1px solid var(--line-hairline);
-  border-radius: 20px;
-  background: #f6f9ff;
-}
-.dialog-visit .clinician-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  font-size: 13px;
-}
-.dialog-visit-text {
-  flex: 1;
-  min-width: 0;
-}
-.dialog-when {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex: none;
-}
-.dialog-when span:first-child {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--ink-primary);
-}
-.dialog-when span:last-child {
-  font-size: 11px;
-  color: var(--ink-muted);
-}
 .dialog-label {
   margin: 18px 0 10px;
   font-size: 10.5px;
@@ -265,55 +212,8 @@
   letter-spacing: 0.06em;
   color: var(--ink-muted);
 }
-.dialog .chip-choice {
-  animation: pop-in var(--move-fast) both;
-}
-.dialog .chip-choice:nth-child(2) {
-  animation-delay: 30ms;
-}
-.dialog .chip-choice:nth-child(3) {
-  animation-delay: 60ms;
-}
-.dialog .chip-choice:nth-child(4) {
-  animation-delay: 90ms;
-}
-.dialog .chip-choice:nth-child(5) {
-  animation-delay: 120ms;
-}
-.dialog-note {
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 12px 14px;
-  border: 1px solid var(--status-awaiting);
-  border-radius: 16px;
-  color: #8a5a16;
-  background: rgba(217, 131, 36, 0.14);
-}
-.dialog-note > svg {
-  flex: none;
-  margin-top: 1px;
-}
-.dialog-note p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.55;
-}
 /* Nothing flagged: the platform's info blue, not the amber of a warning
    (audit 2026-10-05). */
-.dialog-note-calm {
-  border-color: var(--blue-200);
-  color: var(--blue-700);
-  background: rgba(74, 131, 240, 0.08);
-}
-.dialog-note-late {
-  border-color: var(--status-cancelled);
-  color: var(--status-cancelled-ink);
-  background: rgba(214, 72, 90, 0.1);
-}
-.dialog form > .notice {
-  margin-top: 12px;
-}
 .dialog-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -323,35 +223,6 @@
 .dialog-actions .outline-button {
   height: 52px;
   margin: 0;
-}
-.danger-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 52px;
-  border: 0;
-  border-radius: 18px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #ffffff;
-  background: linear-gradient(140deg, #e46272, var(--status-cancelled-strong));
-  box-shadow: var(--shadow-danger);
-  cursor: pointer;
-  transition:
-    border-radius var(--move-fast),
-    transform var(--move-fast),
-    box-shadow var(--fade);
-}
-.danger-button:hover {
-  box-shadow: 0 14px 28px rgba(200, 56, 74, 0.38);
-}
-.danger-button:active {
-  border-radius: 12px;
-  transform: scale(0.97);
-}
-.danger-button:disabled {
-  cursor: progress;
 }
 
 @media (max-width: 767px) {

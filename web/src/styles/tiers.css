@@ -308,8 +308,7 @@
       transform: translateY(100%);
     }
   }
-  .dialog-actions .outline-button,
-  .dialog-actions .danger-button {
+  .dialog-actions .outline-button {
     height: 52px;
   }
 

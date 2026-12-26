@@ -272,7 +272,9 @@
       "visits": "des visites y sont réservées",
       "sessions": "elle a des sessions de file"
     },
-    "removeFirst": "Seule une unité vide peut être supprimée : sans personnel, types de visite, sessions ni visites réservées."
+    "removeFirst": "Seule une unité vide peut être supprimée : sans personnel, types de visite, sessions ni visites réservées.",
+    "keep": "Garder l'unité",
+    "removing": "Suppression"
   },
   "unit": {
     "new": "Ajouter une unité",
@@ -289,7 +291,6 @@
     "services": "Services",
     "addService": "Ajouter",
     "removeService": "Retirer {{service}}",
-    "servicePlaceholder": "Petite chirurgie",
     "hours": "Heures d'ouverture",
     "open": "Ouverte le {{day}}",
     "opens": "Ouverture le {{day}}",
@@ -298,9 +299,7 @@
     "where": "Où se trouve l'unité",
     "whereHint": "Les patients le voient sur le plan, et l'itinéraire les mène à cette entrée plutôt qu'au portail.",
     "building": "Bâtiment",
-    "buildingPlaceholder": "Bloc B",
     "floor": "Étage",
-    "floorPlaceholder": "Rez-de-chaussée",
     "way": "Chemin à pied depuis le portail",
     "wayPlaceholder": "Suivez la ligne bleue après la pharmacie ; l'unité est à gauche.",
     "lat": "Latitude de l'entrée",
@@ -311,7 +310,16 @@
     "noPosition": "Ce navigateur ne peut pas partager de position. Saisissez la latitude et la longitude de l'entrée.",
     "positionFailed": "La position n'a pas pu être lue. Saisissez la latitude et la longitude de l'entrée.",
     "holidays": "Ouverte les jours fériés",
-    "holidaysHint": "Sinon elle est fermée ces jours-là : aucune visite de spécialiste ne peut y être prise. Une séance de file peut toujours être ouverte."
+    "holidaysHint": "Sinon elle est fermée ces jours-là : aucune visite de spécialiste ne peut y être prise. Une séance de file peut toujours être ouverte.",
+    "nameNeeded": "Donnez un nom à l'unité",
+    "service": "Un service proposé",
+    "noServices": "Les services ajoutés s'affichent ici. Les patients les voient sur la page de l'unité.",
+    "parts": {
+      "about": "Unité",
+      "services": "Services",
+      "hours": "Horaires",
+      "place": "Lieu"
+    }
   },
   "types": {
     "none": "Aucun type de visite",
@@ -368,7 +376,12 @@
     "where": "Unités",
     "whereHint": "Aucune cochée : toutes les unités.",
     "offered": "Proposé à la réservation",
-    "offeredHint": "Désactivé, il est retiré. Les visites réservées restent."
+    "offeredHint": "Désactivé, il est retiré. Les visites réservées restent.",
+    "nameNeeded": "Donnez un nom au type de visite",
+    "parts": {
+      "what": "La visite",
+      "booking": "Réservation"
+    }
   },
   "fees": {
     "none": "Aucun tarif",
@@ -431,9 +444,10 @@
     "highest": "Maximum",
     "required": "Obligatoire pour partager les réponses",
     "addQuestion": "Ajouter une question",
-    "needsWords": "Chaque question doit avoir un texte.",
-    "needsOptions": "« {{question}} » exige au moins deux options.",
-    "needsRange": "« {{question}} » : le minimum doit être inférieur au maximum."
+    "needsWords": "Écrivez la question",
+    "needsOptions": "Au moins deux options",
+    "needsRange": "Le minimum passe avant le maximum",
+    "nameNeeded": "Donnez un nom au formulaire"
   },
   "sandbox": {
     "lede": "Pour essayer les paiements. Aucun argent réel ne circule.",
@@ -456,5 +470,6 @@
       "INITIATION_UNKNOWN": "Création non confirmée",
       "INITIATION_REJECTED": "Création refusée"
     }
-  }
+  },
+  "step": "Étape {{step}} sur {{steps}}"
 }

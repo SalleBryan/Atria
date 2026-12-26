@@ -495,3 +495,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - What is shown (day, unit, text or email; for the audit log the period, person, action and kind) is one line under the name that opens "What to show" on phones and tablets. A laptop has the same choices in the bar. `Shown`, `Pick` and `PickDay` in `staff/logParts.tsx` draw both from one list of choices.
 - Delivery and usage are pages opened from Messages, with a way back, not tabs beside it. The addresses are the same (`?view=delivery`, `?view=usage`). Delivery opens on the share that arrived, as the reports page does.
 - An audit entry is when, who and what, with the rest in one line under it. A visit staff moved or cancelled is a card that opens the visit.
+
+## 2026-12-26 (availability, to the same rules)
+- Branch `feat/clearer-availability`, web only. Who sets hours and leave is unchanged (ADR 0032, FR-DIR-03 to FR-DIR-05, FR-STF-10).
+- The doctor's name is the page's title and opens the list of the unit's doctors: `PageTop` has a `pick` for a title that is a menu. A doctor's own page keeps the name "Availability". The blue card is gone: how today stands is the line under the name, amber while they are away.
+- "Time off" is the button beside the name; the front desk and a doctor have "Report absence" there, for today only as before.
+- The week's total and whether the hours are the doctor's own or the unit's are one line over the days. On a phone "Use the unit's hours" and who the manager is come after the days. A unit with no manager still says so first, in amber, since nobody can change anything until that is put right.
+- Visits outside the hours are the same white rows as everywhere else, under an amber heading.

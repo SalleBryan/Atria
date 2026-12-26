@@ -22,16 +22,15 @@
     "both": "{{h}} h {{m}}"
   },
   "now": {
-    "label": "In short",
     "own": "Own hours",
-    "unit": "The unit's opening hours",
+    "unit": "The unit's hours",
     "total_one": "{{count}} day, {{hours}} a week",
     "total_other": "{{count}} days, {{hours}} a week",
-    "none": "No working days yet",
     "works": "Today {{from}} to {{to}}",
     "off": "Not working today",
     "away": "Away today",
-    "awayUntil": "Away until {{to}}"
+    "awayUntil": "Away until {{to}}",
+    "week": "{{whose}}: {{total}}"
   },
   "week": {
     "title": "Working week",
@@ -119,7 +118,9 @@
     "here_other": "{{count}} patients are here already and wait for them.",
     "already": "This time is already taken off.",
     "absence": "Report absence today",
-    "goToday": "Report absence"
+    "goToday": "Report absence",
+    "short": "Time off",
+    "today": "Report absence"
   },
   "give": {
     "open": "Give back",

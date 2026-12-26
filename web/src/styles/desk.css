@@ -199,29 +199,6 @@
   min-width: 0;
   min-height: 0;
 }
-/* The day in four numbers, and the way to the queue. */
-.desk-sum {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  font-size: 14px;
-  color: var(--ink-650);
-}
-.desk-sum ul {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.desk-sum a {
-  font-weight: 600;
-  color: var(--blue-700);
-}
 .desk-ask {
   position: relative;
   display: flex;
@@ -252,17 +229,6 @@
 }
 .desk-ask b {
   margin-right: 8px;
-}
-.desk-asks {
-  display: flex;
-  flex: none;
-  gap: 10px;
-}
-.desk-asks > .desk-ask {
-  flex: 1;
-}
-.desk-ask-link {
-  text-decoration: none;
 }
 .desk-ask:active {
   border-radius: 12px;
@@ -1149,9 +1115,6 @@
   }
   .desk-ask b {
     display: block;
-  }
-  .desk-asks {
-    flex-direction: column;
   }
 
   .desk-cards {

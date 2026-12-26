@@ -13,7 +13,8 @@ import { api, type Me } from "../api/client";
 import { startPolling } from "../api/network";
 import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
-import { Bell, Check, ChevronLeft, ChevronRight, Close, Plus, Pulse, Search, User } from "../components/icons";
+import { PageTop } from "../components/PageTop";
+import { Bell, Check, ChevronLeft, ChevronRight, User } from "../components/icons";
 import { staffFailure } from "../components/refusals";
 import { SearchSuggest } from "../components/SearchSuggest";
 import { unconfirmed } from "../patient/answers";
@@ -262,6 +263,100 @@ export function VisitCard({
   );
 }
 
+const SAID: Record<string, string> = { awaiting: "said-wait", confirmed: "said-good", cancelled: "said-bad" };
+
+/** One visit in a line of a list: when, who, with whom, how it stands in a word, and the one thing recorded from here. */
+export function VisitRow({
+  visit,
+  name,
+  detail,
+  standing,
+  on = false,
+  busy,
+  onOpen,
+  act,
+  onAnswer,
+}: Omit<Parameters<typeof VisitCard>[0], "blue">) {
+  const { t } = useTranslation("desk");
+  return (
+    <li className={`desk-card day-row${on ? " desk-card-on" : ""}`}>
+      <RippleButton className="day-row-open" aria-current={on || undefined} onClick={onOpen}>
+        <span className="day-row-at">{clock.time(visit.startAt)}</span>
+        <span className="day-row-who">
+          <b className="desk-card-name">{name}</b>
+          {detail.filter(Boolean).map((line) => (
+            <span key={line} className="day-row-for">
+              {line}
+            </span>
+          ))}
+          {standing && <strong className={SAID[standing.tone]}>{standing.text}</strong>}
+        </span>
+      </RippleButton>
+      {act && (
+        <RippleButton
+          className="do"
+          disabled={busy !== null}
+          aria-busy={busy === visit.appointmentId || undefined}
+          aria-label={act.named}
+          onClick={act.run}
+        >
+          <Check size={18} />
+          {act.text}
+        </RippleButton>
+      )}
+      {onAnswer && (
+        <div className="day-row-answers">
+          <RippleButton className="do" disabled={busy !== null} onClick={() => onAnswer(true)}>
+            {t("open.came")}
+          </RippleButton>
+          <RippleButton className="do" disabled={busy !== null} onClick={() => onAnswer(false)}>
+            {t("open.missed")}
+          </RippleButton>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** The page's one strong card: a visit with something to do about it. With nothing to do it is only white. */
+export function NowCard({
+  visit,
+  name,
+  what,
+  date,
+  calm,
+  children,
+}: {
+  visit: Appointment;
+  name: string;
+  /** What it is waiting for, and when. */
+  what: string;
+  date: string;
+  calm: boolean;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation("desk");
+  const { state: directory } = useStaffData();
+  const { clinician, type } = joinDirectory(directory.status === "ready" ? directory.data : undefined, visit);
+  return (
+    <section className={`care-next desk-next now${calm ? " now-calm" : ""}`} aria-label={t("open.label")}>
+      <p className="now-what">{what}</p>
+      <h2>{name}</h2>
+      <p>
+        {[visit.sessionId ? t("place", { place: visit.position ?? "" }) : clinician && doctor(clinician), type?.name]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      <div className="now-acts">
+        {children}
+        <Link className="care-action" to={`/console/visits/${visit.appointmentId}?date=${date}`}>
+          <b>{t("open.visit")}</b>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 /** One visit as the page's statement: who, when, for what, and the buttons for what happens next. */
 export function Statement({
   visit,
@@ -357,8 +452,8 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 /**
- * The head of a unit's day: the date, the ways to another day, the search and
- * booking, then the day tiles. On a phone the search waits behind its button.
+ * The head of a unit's day: the day by its name, the ways to another, the
+ * search and booking, then the day tiles (PageTop.tsx).
  */
 export function DayHead({
   me,
@@ -392,12 +487,6 @@ export function DayHead({
   const data = directory.status === "ready" ? directory.data : undefined;
   const queue = !reading && runsQueue(data?.types ?? [], me.clinicId);
   const isToday = date === today();
-  const [searching, setSearching] = useState(false);
-  const top = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (searching) top.current?.querySelector("input")?.focus();
-  }, [searching]);
-
   const search = (
     <SearchSuggest
       className="top-search"
@@ -426,87 +515,57 @@ export function DayHead({
       ]}
     />
   );
-  const heading = <h1>{isToday ? t("day.today", { day: dayShort(noonOf(date), lng) }) : dayShort(noonOf(date), lng)}</h1>;
-  const backToToday = !isToday && (
-    <RippleButton className="desk-today" onClick={() => onPick(null)}>
-      {t("day.back")}
-    </RippleButton>
-  );
+  const inFull = <p className="top-line">{dayShort(noonOf(date), lng)}</p>;
   const pickDay = <DatePickerMenu value={date} label={t("day.pick")} buttonClass="icon-button" align="end" onChange={onPick} />;
-  const toWeek = (
-    <Link
-      className="desk-week"
-      to={`/console/week?date=${date}${reading && me.clinicId ? `&clinic=${me.clinicId}` : ""}${clinician ? `&clinician=${clinician}` : ""}`}
-    >
-      {t("week")}
-    </Link>
-  );
+  const week = `/console/week?date=${date}${reading && me.clinicId ? `&clinic=${me.clinicId}` : ""}${clinician ? `&clinician=${clinician}` : ""}`;
 
   return (
     <>
-      {phone ? (
-        <>
-          <header className="care-bar" ref={top}>
-            {searching ? (
-              <>
-                {search}
-                <RippleButton
-                  className="icon-button"
-                  aria-label={t("search.close")}
-                  onClick={() => {
-                    setQuery("");
-                    setSearching(false);
-                  }}
-                >
-                  <Close size={20} />
+      <PageTop
+        title={isToday ? t("day.back") : dayShort(noonOf(date), lng)}
+        under={
+          phone ? (
+            <div className="top-links">
+              {isToday ? (
+                inFull
+              ) : (
+                <RippleButton className="top-link" onClick={() => onPick(null)}>
+                  {t("day.back")}
                 </RippleButton>
-              </>
-            ) : (
-              <>
-                <span className="care-logo" aria-hidden="true">
-                  <Pulse size={20} />
-                </span>
-                <span className="care-wordmark">ATRIA</span>
-                <RippleButton className="icon-button" aria-label={t("search.open")} onClick={() => setSearching(true)}>
-                  <Search size={21} />
+              )}
+              <Link className="top-link" to={week}>
+                {t("week")}
+              </Link>
+            </div>
+          ) : (
+            <>
+              {isToday ? (
+                inFull
+              ) : (
+                <RippleButton className="desk-today" onClick={() => onPick(null)}>
+                  {t("day.back")}
                 </RippleButton>
-                {!reading && (
-                  <Link className="desk-book" to="/console/book" aria-label={t("book")}>
-                    <Plus size={18} />
-                    {t("bookShort")}
-                  </Link>
-                )}
-              </>
-            )}
-          </header>
-          <div className="desk-head">
-            {heading}
-            {backToToday}
-            {pickDay}
-            {toWeek}
-          </div>
-        </>
-      ) : (
-        <header className="desk-bar">
-          {heading}
-          {backToToday}
-          {pickDay}
-          {toWeek}
-          {children}
-          {search}
-          {queue && (
-            <Link className="desk-queue" to="/console/queue">
-              {t("queue")}
-            </Link>
-          )}
-          {!reading && (
-            <Link className="desk-book" to="/console/book">
-              <Plus size={19} />
-              {t("book")}
-            </Link>
-          )}
-        </header>
-      )}
+              )}
+              {pickDay}
+              <Link className="desk-week" to={week}>
+                {t("week")}
+              </Link>
+              {children}
+            </>
+          )
+        }
+        search={{ value: query, onChange: setQuery, label: t("search.open"), field: search }}
+        tools={
+          phone
+            ? pickDay
+            : queue && (
+                <Link className="desk-queue" to="/console/queue">
+                  {t("queue")}
+                </Link>
+              )
+        }
+        add={reading ? undefined : { text: t("book"), to: "/console/book" }}
+      />
       <Days date={date} lng={lng} swipe={phone} onPick={onPick} />
     </>
   );

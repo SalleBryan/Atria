@@ -404,10 +404,10 @@ function Live({
   const strong = mine.length ? (
     <>
       {mine.map((ticket) => (
-        <section key={ticket.appointmentId} className="care-next desk-next qd-now" aria-label={t("mine.label")}>
-          <p className="qd-now-what">{t("now.at", { what: t("mine.label"), place: ticket.position })}</p>
+        <section key={ticket.appointmentId} className="care-next desk-next now" aria-label={t("mine.label")}>
+          <p className="now-what">{t("now.at", { what: t("mine.label"), place: ticket.position })}</p>
           <h2>{named(ticket)}</h2>
-          <div className="qd-now-acts">
+          <div className="now-acts">
             <RippleButton className="care-action care-action-main" disabled={busy !== null} onClick={() => finish(ticket)}>
               <Check size={19} />
               {t("finish")}
@@ -708,14 +708,14 @@ function Now({
     const left = minutesLeft(next.until, now);
     const what = !next.running ? t("now.heldNext") : left > 0 ? t("now.held", { count: left }) : t("now.heldEnding");
     return (
-      <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
-        <p className="qd-now-what">{what}</p>
+      <section className="care-next desk-next now" aria-label={t("now.label")}>
+        <p className="now-what">{what}</p>
         <h2>{nameOf(next.appointmentId)}</h2>
         <p>
           {t("now.heldFor", { place: next.position })} {t(next.running ? "now.phone" : "now.phoneSoon")}{" "}
           {!queue.heldPhone && t("now.noPhone")}
         </p>
-        <div className="qd-now-acts">
+        <div className="now-acts">
           {queue.heldPhone && (
             <a className="care-action care-action-main qd-phone" href={`tel:${queue.heldPhone}`}>
               <Phone size={19} />
@@ -734,8 +734,8 @@ function Now({
   const full = !brief || why || breach;
   const first = passes[0];
   return (
-    <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
-      <p className="qd-now-what">
+    <section className="care-next desk-next now" aria-label={t("now.label")}>
+      <p className="now-what">
         {t("now.at", {
           what: t(next.kind === "absent" ? "now.absent" : ticket.urgent ? "now.urgent" : "now.call"),
           place: ticket.position,
@@ -771,7 +771,7 @@ function Now({
           </button>
         </p>
       )}
-      {next.kind === "call" ? <div className="qd-now-acts">{children}</div> : children}
+      {next.kind === "call" ? <div className="now-acts">{children}</div> : children}
     </section>
   );
 }
@@ -865,7 +865,7 @@ function Invite({ outlook, busy, onSend }: { outlook: NonNullable<LiveQueue["inv
             : t("invite.cannot")}
       </p>
       {count > 0 && (
-        <div className="qd-now-acts">
+        <div className="now-acts">
           <RippleButton className="care-action care-action-main" disabled={busy} onClick={() => onSend(count)}>
             <Bell size={19} />
             {t("invite.go")}

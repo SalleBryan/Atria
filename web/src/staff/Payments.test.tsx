@@ -157,12 +157,12 @@ test("an administrator sees which unit each one is in", async () => {
 test("the desk's first page points to them, and only while there are some", async () => {
   serve([payment()]);
   const { unmount } = open(DESK, "/console");
-  expect(await screen.findByRole("link", { name: /1 payment to look into/ })).toHaveAttribute("href", "/console/payments");
+  expect(await screen.findByRole("link", { name: "1 payment to settle" })).toHaveAttribute("href", "/console/payments");
   unmount();
   serve([]);
   open(DESK, "/console");
   await vi.waitFor(() => expect(api).toHaveBeenCalledWith("/payments"));
-  expect(screen.queryByRole("link", { name: /to look into/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /to settle/ })).not.toBeInTheDocument();
 });
 
 test("a doctor is never asked to look into money", async () => {

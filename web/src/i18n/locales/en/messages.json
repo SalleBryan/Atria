@@ -1,8 +1,6 @@
 {
   "title": "Messages",
-  "views": "Messages views",
   "view": {
-    "log": "Sent",
     "delivery": "Delivery",
     "usage": "Usage"
   },
@@ -46,20 +44,13 @@
     "kindsNote": "Point at a bar or tap it for its figures"
   },
   "day": {
-    "failed_one": "{{count, number}} message did not arrive",
-    "failed_other": "{{count, number}} messages did not arrive",
+    "failed_one": "{{failed, number}} of {{count, number}} message did not arrive",
+    "failed_other": "{{failed, number}} of {{count, number}} messages did not arrive",
     "waiting": "No message has failed",
     "arrived": "Every message arrived",
-    "none": "Nothing was sent",
-    "failedBody": "Phone those patients. They come first in the list, with their number.",
-    "waitingBody": "Some are sent, and the network has not said yet whether they arrived.",
-    "arrivedBody": "Nobody needs a call.",
-    "noneBody": "These messages were held back because the visit had already changed.",
     "share": "Messages known to have arrived",
     "sent_one": "{{count, number}} sent",
     "sent_other": "{{count, number}} sent",
-    "arrivedOf_one": "{{count, number}} delivered",
-    "arrivedOf_other": "{{count, number}} delivered",
     "held_one": "{{count}} message held back",
     "held_other": "{{count}} messages held back"
   },
@@ -115,8 +106,6 @@
   "callNamed": "Call {{name}} on {{number}}",
   "noPhone": "No phone on file",
   "visit": "Visit {{day}}, {{time}}",
-  "visitNamed": "Open the visit of {{name}}",
-  "noVisit": "No visit",
   "kind": {
     "BOOKING_CONFIRMATION": "Booking confirmed",
     "BOOKING_CANCELLATION": "Visit cancelled",
@@ -186,7 +175,6 @@
     "byChannel": "Text or email",
     "noUnit": "No unit",
     "save": "Download the statement",
-    "saveShort": "Download",
     "file": {
       "name": "Message usage",
       "unit": "Unit",
@@ -195,5 +183,12 @@
       "state": "What became of it",
       "count": "Messages"
     }
+  },
+  "back": "Back to messages",
+  "figures": "Delivery and usage",
+  "moreFor": "More about the message to {{name}}",
+  "more": {
+    "delivery": "How many arrive",
+    "usage": "The month's total"
   }
 }

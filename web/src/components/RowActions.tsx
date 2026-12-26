@@ -31,6 +31,7 @@ export function RowActions({
   disabled,
   face,
   look = "square-button row-actions-button",
+  icon: IconComponent = Dots,
 }: {
   label: string;
   /** Whose they are, at the head of the menu. */ title?: string;
@@ -39,6 +40,8 @@ export function RowActions({
   /** What is pressed, where it says more than three dots do. */
   face?: ReactNode;
   look?: string;
+  /** What the button shows in place of three dots, where the menu is about one thing. */
+  icon?: ComponentType<{ size?: number }>;
 }) {
   const { t } = useTranslation("people");
   const button = useRef<HTMLButtonElement>(null);
@@ -67,7 +70,7 @@ export function RowActions({
         disabled={disabled}
         onClick={() => setOpen((shown) => !shown)}
       >
-        {face ?? <Dots size={18} />}
+        {face ?? <IconComponent size={look === "top-button" ? 22 : 18} />}
       </button>
       {open &&
         createPortal(
@@ -81,7 +84,7 @@ export function RowActions({
                 </button>
               </div>
               <div className="choice-list">
-                {actions.map(({ key, label: name, icon: IconComponent, pick, unavailable, danger }, i) => (
+                {actions.map(({ key, label: name, icon: ActionIcon, pick, unavailable, danger }, i) => (
                   <button
                     key={key}
                     type="button"
@@ -95,7 +98,7 @@ export function RowActions({
                     }}
                   >
                     <span className="choice-logo" aria-hidden="true">
-                      <IconComponent size={17} />
+                      <ActionIcon size={17} />
                     </span>
                     <span className="suggest-text">
                       <span className="suggest-main">{name}</span>

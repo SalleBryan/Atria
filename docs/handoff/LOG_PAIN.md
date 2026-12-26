@@ -488,3 +488,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Roster (FR-STF-08): a doctor's status is a coloured word after their specialty. On phones and narrow lists how full the day is is said in words over the one bar, the day itself, and turns amber when nearly full. On tablets a doctor opens on a sheet, as on phones; on a laptop the panel beside the list is white with one blue button, "Book a visit".
 - Hospital's day: a unit is a short card with its hours, visits, who is here and what is not recorded. On a phone the unit is changed from a menu in the line under the name, which takes the place of the chip that only went back to every unit. Visits are the same rows as everywhere else.
 - Fixed: an administrator who opened a link to one unit or day, then pressed "All units" or "Today", was sent to the overview.
+
+## 2026-12-26 (messages, delivery and the audit log, to the same rules)
+- Branch `feat/clearer-messages`, web only. No rule about who reads what changed (FR-MSG-05, FR-MSG-06, FR-ADM-04, FR-ADM-05, FR-STF-13).
+- The coloured card over each list is one line, such as "4 of 14 messages did not arrive". The failed messages come first, each with one button, the call; only the first is solid. The visit, and the number of a message that did arrive, are behind the three dots.
+- What is shown (day, unit, text or email; for the audit log the period, person, action and kind) is one line under the name that opens "What to show" on phones and tablets. A laptop has the same choices in the bar. `Shown`, `Pick` and `PickDay` in `staff/logParts.tsx` draw both from one list of choices.
+- Delivery and usage are pages opened from Messages, with a way back, not tabs beside it. The addresses are the same (`?view=delivery`, `?view=usage`). Delivery opens on the share that arrived, as the reports page does.
+- An audit entry is when, who and what, with the rest in one line under it. A visit staff moved or cancelled is a card that opens the visit.

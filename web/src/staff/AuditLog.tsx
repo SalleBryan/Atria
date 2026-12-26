@@ -5,7 +5,7 @@
  * (audit.read).
  *
  * Two views. The log is every action, newest first, under the day it happened,
- * each on its own card as a sentence: who did what, to what, when. The week's
+ * each on its own card: when, who, and what they did. The week's
  * changes are the visits staff moved or cancelled, by person (FR-STF-13); a
  * unit manager opens on those.
  *
@@ -23,19 +23,19 @@ import { apiFile } from "../api/client";
 import { useSession } from "../auth/session";
 import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Alert, Calendar, Download, Eye, Pencil, Search, Shield } from "../components/icons";
+import { Calendar, ChevronRight, Download, Eye, Pencil, Search, Shield, User } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
-import { DatePickerMenu } from "../components/DatePickerMenu";
-import { SelectMenu } from "../components/Pickers";
+import { PageTop } from "../components/PageTop";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
-import { clock, initials } from "../patient/data";
+import { clock } from "../patient/data";
 import { dayShort } from "../patient/homeText";
 import { actionKey, type AuditEntry, byDay, type Change, fieldWords, plain, subjectName } from "./auditView";
 import { mondayOf, noonOf, isDate, roleOf, shiftDate, today, useStaffData } from "./data";
 import { sentence } from "./labels";
-import { Bars, Broken, PageHead, Said, Stepper, useAddress, Views } from "./logParts";
+import { Bars, Broken, Pick, PickDay, Shown, Steps, useAddress } from "./logParts";
 import { Snackbar } from "./Snackbar";
 import { useLive } from "./useLive";
 
@@ -122,10 +122,7 @@ const KINDS = ["all", "READ", "WRITE"] as const;
 const ANY = "all";
 const SLOW = { every: 5 * 60_000 };
 
-const faceOf = (name: string) => {
-  const [given, ...rest] = name.split(" ");
-  return initials(given, rest.join(" ")) || "?";
-};
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** Where it was done from. Through the website, the address is the web host's word for it. */
 function fromWhere(t: TFunction<"audit">, { source }: AuditEntry) {
@@ -144,7 +141,7 @@ export function AuditLog() {
   const first: View = admin ? "log" : "changes";
   const view = VIEWS.find((id) => id === params.get("view")) ?? first;
   const views = (
-    <Views
+    <Tabs
       label={t("views")}
       options={VIEWS.map((id) => ({ id, label: t(`view.${id}`) }))}
       value={view}
@@ -153,7 +150,7 @@ export function AuditLog() {
   );
   return (
     <div className={`desk unit log${admin ? " hospital" : ""}`}>
-      {view === "changes" ? <WeekChanges views={views} /> : <FullLog admin={admin} own={state.me.clinicId ?? null} views={views} />}
+      {view === "changes" ? <WeekChanges views={views} /> : <FullLog admin={admin} views={views} />}
     </div>
   );
 }
@@ -170,7 +167,7 @@ function useDid() {
   return { t, places, did };
 }
 
-function FullLog({ admin, own, views }: { admin: boolean; own: string | null; views: ReactNode }) {
+function FullLog({ admin, views }: { admin: boolean; views: ReactNode }) {
   const { t, places, did } = useDid();
   const { i18n } = useTranslation();
   const lng = i18n.resolvedLanguage ?? i18n.language;
@@ -242,95 +239,119 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
       : day === shiftDate(today(), -1)
         ? t("yesterday", { day: dayShort(noonOf(day), lng) })
         : dayShort(noonOf(day), lng);
-  const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
   const then = until === today() ? null : dayShort(noonOf(until), lng);
   const span = then ? t("period.until", { count: Number(period), day: then }) : t("period.days", { count: Number(period) });
-  const over = [admin ? t("every") : (unitName(own) ?? t("yours")), span].join(", ");
+  const kindName = (id: string) => t(id === ANY ? "kinds.any" : `kinds.${id}`);
+  const chosenNow = [
+    span,
+    actor && known.actors.find((a) => a.personId === actor)?.name,
+    action && capital(did(action)),
+    kind !== ANY && kindName(kind),
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const line = page && page.count > 0 && (
+    <>
+      <strong>{t("count", { count: page.count })}</strong>,{" "}
+      {flagged ? <strong className="said-wait">{t("flaggedHere", { count: flagged })}</strong> : t("noneFlagged")}
+    </>
+  );
+  const filtersOf = (
+    <>
+      <Pick
+        label={t("who.label")}
+        value={actor ?? ANY}
+        width={260}
+        options={[{ id: ANY, label: t("who.any") }, ...known.actors.map((a) => ({ id: a.personId, label: a.name }))]}
+        onChange={(id) => go({ who: id === ANY ? null : id })}
+      />
+      <Pick
+        label={t("what.label")}
+        value={action ?? ANY}
+        width={300}
+        options={[{ id: ANY, label: t("what.any") }, ...known.actions.map((id) => ({ id, label: capital(did(id)) }))]}
+        onChange={(id) => go({ did: id === ANY ? null : id })}
+      />
+      <Pick
+        label={t("filters")}
+        value={kind}
+        width={260}
+        options={KINDS.map((id) => ({ id, label: kindName(id) }))}
+        onChange={(id) => go({ kind: id === ANY ? null : id })}
+      />
+    </>
+  );
   const rules = (
-    <ul className="log-rules" aria-label={t("rules.title")}>
-      {(["kept", "counted", "exported"] as const).map((id) => (
-        <li key={id}>
-          <Shield size={18} />
-          {t(`rules.${id}`)}
-        </li>
-      ))}
-    </ul>
+    <section className="pay-ways log-rules" aria-label={t("rules.title")}>
+      <h2>{t("rules.title")}</h2>
+      <ul>
+        {(
+          [
+            ["said", Eye],
+            ["kept", Shield],
+            ["counted", User],
+            ["exported", Download],
+          ] as const
+        ).map(([id, RuleIcon]) => (
+          <li key={id}>
+            <RuleIcon size={19} />
+            {t(id === "said" ? "said" : `rules.${id}`)}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 
   return (
     <>
-      <PageHead
+      <PageTop
         title={t("title")}
-        views={views}
-        step={
-          <div className="log-when">
-            <SelectMenu
-              className="log-pick"
+        wide
+        under={
+          <Shown icon={Shield} words={chosenNow}>
+            <Pick
               label={t("period.label")}
               value={period}
               width={220}
               options={PERIODS.map((id) => ({ id, label: t(then ? "period.length" : "period.days", { count: Number(id) }) }))}
               onChange={(id) => go({ days: id === PERIOD ? null : id })}
             />
-            <DatePickerMenu
+            <PickDay
               value={until}
-              maxDate={today()}
+              last={today()}
               label={t("period.pick", { day: then ?? t("today") })}
-              buttonLabel={then ? t("period.upTo", { day: then }) : t("period.upToToday")}
-              compact={false}
-              align="end"
-              buttonClass="log-step-day"
-              onChange={(day) => go({ to: day >= today() ? null : day })}
+              text={then ? t("period.upTo", { day: then }) : t("period.upToToday")}
+              onPick={(day) => go({ to: day >= today() ? null : day })}
             />
-          </div>
+            {!wide && filtersOf}
+          </Shown>
         }
-        corner={
+        tools={
           Boolean(page?.count) && (
-            <RippleButton className="desk-book" aria-label={t("export.do")} disabled={exporting} onClick={() => void save()}>
-              {exporting ? <LoadingIndicator size={20} label={t("export.busy")} /> : <Download size={18} />}
-              {t(phone ? "export.short" : "export.do")}
+            <RippleButton
+              className={phone ? "top-button" : "top-do"}
+              aria-label={t("export.do")}
+              aria-busy={exporting || undefined}
+              disabled={exporting}
+              onClick={() => void save()}
+            >
+              {exporting ? <LoadingIndicator size={20} label={t("export.busy")} /> : <Download size={phone ? 22 : 18} />}
+              {!phone && t("export.do")}
             </RippleButton>
           )
         }
       />
       <div className="log-cols">
-        <aside className="log-aside" aria-label={t("summary")}>
-          {page && page.count > 0 && (
-            <Said over={over} title={t("count", { count: page.count })}>
-              <p className="care-who">{flagged ? t("flaggedHere", { count: flagged }) : t("noneFlagged")}</p>
-              <p className="care-where">{t("said")}</p>
-            </Said>
-          )}
-          {wide && rules}
-        </aside>
+        {wide && (
+          <aside className="log-aside" aria-label={t("summary")}>
+            {rules}
+          </aside>
+        )}
         <section className="log-main" aria-label={t("list")}>
-          <div className="desk-tabs log-tabs" role="group" aria-label={t("filters")} ref={top}>
-            {KINDS.map((id) => (
-              <RippleButton
-                key={id}
-                className={`desk-tab${kind === id ? " desk-tab-on" : ""}`}
-                aria-pressed={kind === id}
-                onClick={() => go({ kind: id === ANY ? null : id })}
-              >
-                {t(`kinds.${id}`)}
-              </RippleButton>
-            ))}
-            <SelectMenu
-              className="log-pick"
-              label={t("who.label")}
-              value={actor ?? ANY}
-              width={260}
-              options={[{ id: ANY, label: t("who.any") }, ...known.actors.map((a) => ({ id: a.personId, label: a.name }))]}
-              onChange={(id) => go({ who: id === ANY ? null : id })}
-            />
-            <SelectMenu
-              className="log-pick"
-              label={t("what.label")}
-              value={action ?? ANY}
-              width={300}
-              options={[{ id: ANY, label: t("what.any") }, ...known.actions.map((id) => ({ id, label: capital(did(id)) }))]}
-              onChange={(id) => go({ did: id === ANY ? null : id })}
-            />
+          <div className="log-parts log-parts-kept" ref={top}>
+            {views}
+            {wide && <div className="log-ways">{filtersOf}</div>}
+            {line && <p className="top-line">{line}</p>}
           </div>
           {live.status === "loading" ? (
             <LoadingPane label={t("loading")} />
@@ -369,32 +390,25 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
                     <ul className="log-entries">
                       {entries.map((e) => (
                         <li key={e.auditEntryId} className="log-entry">
-                          <span className="unit-face" aria-hidden="true">
-                            {faceOf(e.actorName)}
-                          </span>
-                          <p className="log-sentence">
-                            <b>{e.actorName}</b> <span>{t("sentence", { what: did(e.action, e), time: clock.time(e.occurredAt) })}</span>
-                          </p>
-                          <span className={`desk-standing desk-standing-${e.kind === "READ" ? "neutral" : "booked"}`}>
-                            {t(`kind.${e.kind}`)}
-                          </span>
-                          {e.reason && <p className="log-reason">{t("reason", { reason: e.reason })}</p>}
-                          <Changed changes={e.changes ?? []} />
-                          <p className="log-more">
-                            <span className="log-who">
-                              {[t(`role.${e.actorRole}`, { defaultValue: t("role.other") }), !inSentence(e) && unitName(e.clinicId)]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </span>
-                            <span>
-                              <span className="log-fact">
-                                {e.patientCount ? t("patients", { count: e.patientCount }) : t("noPatients")}
+                          <b className="day-row-at">{clock.time(e.occurredAt)}</b>
+                          <div className="log-text">
+                            <p className="log-sentence">
+                              <b>{e.actorName}</b> <span>{did(e.action, e)}</span>
+                            </p>
+                            <Changed changes={e.changes ?? []} />
+                            {e.reason && <p className="log-reason">{t("reason", { reason: e.reason })}</p>}
+                            <p className="log-more">
+                              <span>
+                                {[t(`role.${e.actorRole}`, { defaultValue: t("role.other") }), !inSentence(e) && unitName(e.clinicId)]
+                                  .filter(Boolean)
+                                  .join(", ")}
                               </span>
-                              {" · "}
-                              <span className="log-fact">{fromWhere(t, e)}</span>
-                            </span>
-                          </p>
-                          <Flags flags={e.flags} />
+                              <span>{t(`kind.${e.kind}`)}</span>
+                              <span>{e.patientCount ? t("patients", { count: e.patientCount }) : t("noPatients")}</span>
+                              <span>{fromWhere(t, e)}</span>
+                            </p>
+                            <Flags flags={e.flags} />
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -505,26 +519,22 @@ function WeekChanges({ views }: { views: ReactNode }) {
   const { live, again } = useLive<{ actors: ChangeGroup[]; total: number; flagged: number }>(`/audit/changes?week=${week}`, SLOW);
   const found = live.status === "ready" ? live.data : null;
   const pages = usePages(found?.actors ?? [], PAGE_ROWS, week);
-  const range = t("week.range", { from: dayShort(noonOf(week), lng), to: dayShort(noonOf(shiftDate(week, 6)), lng) });
-  const text = week === thisWeek ? t("week.this") : dayShort(noonOf(week), lng);
+  const text =
+    week === thisWeek
+      ? t("week.this")
+      : t("week.range", { from: dayShort(noonOf(week), lng), to: dayShort(noonOf(shiftDate(week, 6)), lng) });
 
   return (
     <>
-      <PageHead
+      <PageTop
         title={t("title")}
-        views={views}
-        step={
-          <Stepper
-            value={week}
-            last={thisWeek}
-            text={text}
-            words={{ back: t("week.back"), next: t("week.next"), pick: t("week.pick") }}
-            onBack={() => toWeek(shiftDate(week, -7))}
-            onNext={() => toWeek(shiftDate(week, 7))}
-            onPick={toWeek}
-          />
+        wide
+        under={<PickDay value={week} last={thisWeek} text={text} label={`${t("week.pick")}: ${text}`} onPick={toWeek} />}
+        tools={
+          <Steps back={t("week.back")} next={t("week.next")} atEnd={week >= thisWeek} onStep={(by) => toWeek(shiftDate(week, 7 * by))} />
         }
       />
+      {!found?.actors.length && views}
       {live.status === "loading" ? (
         <LoadingPane label={t("week.loading")} />
       ) : !found ? (
@@ -538,16 +548,6 @@ function WeekChanges({ views }: { views: ReactNode }) {
       ) : (
         <div className="log-cols">
           <aside className="log-aside" aria-label={t("summary")}>
-            <Said over={range} title={t("week.total", { count: found.total })}>
-              <p className="care-who">{found.flagged ? t("week.flagged", { count: found.flagged }) : t("noneFlagged")}</p>
-              <p className="care-where">{t("week.said")}</p>
-            </Said>
-            {found.flagged > 0 && (
-              <p className="log-note">
-                <Alert size={18} />
-                {t("week.why")}
-              </p>
-            )}
             <Bars
               late
               title={t("week.chart")}
@@ -564,13 +564,18 @@ function WeekChanges({ views }: { views: ReactNode }) {
             />
           </aside>
           <section className="log-main" aria-label={t("view.changes")}>
+            <div className="log-parts log-parts-kept">
+              {views}
+              <p className="top-line">
+                <strong>{t("week.total", { count: found.total })}</strong>,{" "}
+                {found.flagged ? <strong className="said-wait">{t("week.flagged", { count: found.flagged })}</strong> : t("noneFlagged")}
+              </p>
+            </div>
+            <p className="log-foot">{t(found.flagged ? "week.why" : "week.said")}</p>
             <div className="log-scroll">
               {pages.shown.map((group) => (
                 <section key={group.actorPersonId} aria-label={group.actorName}>
                   <div className="log-person">
-                    <span className="unit-face" aria-hidden="true">
-                      {faceOf(group.actorName)}
-                    </span>
                     <span>
                       <h2>{group.actorName}</h2>
                       {[
@@ -584,27 +589,29 @@ function WeekChanges({ views }: { views: ReactNode }) {
                     </span>
                   </div>
                   <ul className="log-entries">
-                    {group.changes.map((change) => (
-                      <li key={change.auditEntryId} className="log-entry log-change">
-                        <p className="log-sentence">
-                          <b>{group.actorName}</b>{" "}
-                          {t("sentenceDay", {
-                            what: did(change.action),
-                            day: dayShort(change.occurredAt, lng),
-                            time: clock.time(change.occurredAt),
-                          })}
-                        </p>
-                        <p className="log-reason">{change.reason ? t("reason", { reason: change.reason }) : t("noReason")}</p>
-                        <Flags flags={change.flags} />
-                        {change.appointmentId ? (
-                          <Link className="log-act" to={`/console/visits/${encodeURIComponent(change.appointmentId)}`}>
-                            {t("openVisit")}
-                          </Link>
-                        ) : (
-                          <p className="log-more">{t("week.disruptedCount", { count: change.patients ?? 0 })}</p>
-                        )}
-                      </li>
-                    ))}
+                    {group.changes.map((change) => {
+                      const said = (
+                        <span className="open-row-said">
+                          <b>{capital(did(change.action))}</b>
+                          <span>{t("week.at", { day: dayShort(change.occurredAt, lng), time: clock.time(change.occurredAt) })}</span>
+                          <span className="log-reason">{change.reason ? t("reason", { reason: change.reason }) : t("noReason")}</span>
+                          {!change.appointmentId && <span>{t("week.disruptedCount", { count: change.patients ?? 0 })}</span>}
+                          <Flags flags={change.flags} />
+                        </span>
+                      );
+                      return (
+                        <li key={change.auditEntryId}>
+                          {change.appointmentId ? (
+                            <Link className="open-row" to={`/console/visits/${encodeURIComponent(change.appointmentId)}`}>
+                              {said}
+                              <ChevronRight size={20} />
+                            </Link>
+                          ) : (
+                            <div className="open-row log-shut">{said}</div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               ))}

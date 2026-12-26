@@ -4,31 +4,30 @@
  * One day at a time, failed messages first, each on its own card with the
  * number on file now, so the desk can phone those a reminder did not reach.
  * The front desk and a unit's manager read their own unit's. An administrator
- * reads every unit's or picks one, and has two more views: how reliably
+ * reads every unit's or picks one, and has two more pages from here: how reliably
  * messages arrive (MessageFigures.tsx), and the month's usage (UsageStatement.tsx).
  *
- * On a wide screen the day's statement and its charts stand beside the list;
- * on a phone or a tablet the charts are the last tab.
+ * The day is one line over the list. On a wide screen its charts stand beside
+ * the list; on a phone or a tablet they are the last tab.
  */
 
-import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { useSession } from "../auth/session";
-import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Building, Mail, Phone } from "../components/icons";
+import { Building, Calendar, Chart, Mail, Phone } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
-import { SelectMenu } from "../components/Pickers";
+import { PageTop } from "../components/PageTop";
+import { RowActions } from "../components/RowActions";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { clock } from "../patient/data";
 import { dayShort } from "../patient/homeText";
 import { reasonOf } from "../utils/messageReason";
 import { isDate, noonOf, roleOf, shiftDate, today, useStaffData } from "./data";
-import { WavyShare } from "./HospitalCharts";
-import { Bars, Broken, PageHead, Said, Stepper, useAddress, Views } from "./logParts";
+import { Bars, Broken, Parts, Pick, PickDay, Shown, Steps, useAddress } from "./logParts";
 import { Outcomes, useParts } from "./messageCharts";
 import { DeliveryFigures } from "./MessageFigures";
 import { countsOf, kindsOf, type LoggedMessage, type MessageState, STATES, verdictOf } from "./messageView";
@@ -47,39 +46,31 @@ type Show = "all" | MessageState | "charts";
 /** The unit picker's first choice, and the channel picker's. */
 const EVERY = "all";
 
-const TONE: Record<MessageState, string> = { FAILED: "cancelled", DELIVERED: "confirmed", SENT: "booked", CANCELLED: "neutral" };
+/** The colour of what became of it; one that is only on its way has none. */
+const TONE: Partial<Record<MessageState, string>> = { FAILED: "said-bad", DELIVERED: "said-good" };
 
 export function Messages() {
-  const { t } = useTranslation("messages");
   const { state } = useSession();
-  const { params, go } = useAddress();
+  const { params } = useAddress();
   if (state.status !== "signed-in") return null;
   const role = roleOf(state.me);
   if (role !== "TENANT_ADMIN" && role !== "CLINIC_MANAGER" && role !== "RECEPTIONIST") return <Navigate to="/console" replace />;
   const admin = role === "TENANT_ADMIN";
   const view: View = (admin && VIEWS.find((id) => id === params.get("view"))) || "log";
-  const views = admin && (
-    <Views
-      label={t("views")}
-      options={VIEWS.map((id) => ({ id, label: t(`view.${id}`) }))}
-      value={view}
-      onChange={(id) => go({ view: id === "log" ? null : id, show: null })}
-    />
-  );
   return (
     <div className={`desk unit log${admin ? " hospital" : ""}`}>
       {view === "delivery" ? (
-        <DeliveryFigures views={views} />
+        <DeliveryFigures />
       ) : view === "usage" ? (
-        <UsageStatement views={views} />
+        <UsageStatement />
       ) : (
-        <DayLog admin={admin} own={state.me.clinicId ?? ""} views={views} />
+        <DayLog admin={admin} own={state.me.clinicId ?? ""} />
       )}
     </div>
   );
 }
 
-function DayLog({ admin, own, views }: { admin: boolean; own: string; views: ReactNode }) {
+function DayLog({ admin, own }: { admin: boolean; own: string }) {
   const { t, i18n } = useTranslation(["messages", "desk"]);
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const wide = useTier() === "desktop";
@@ -118,16 +109,17 @@ function DayLog({ admin, own, views }: { admin: boolean; own: string; views: Rea
   const sent = counts.DELIVERED + counts.SENT + counts.FAILED;
   const parts = useParts();
 
-  const statement = (
-    <Said over={[name, when].filter(Boolean).join(", ")} title={t(`day.${verdict}`, { count: counts.FAILED })}>
-      {counts.DELIVERED > 0 && <WavyShare share={counts.DELIVERED / sent} label={t("day.share")} />}
-      <p className="care-who">
-        {sent ? t("day.sent", { count: sent }) : t("day.held", { count: counts.CANCELLED })}
-        {counts.DELIVERED > 0 && `, ${t("day.arrivedOf", { count: counts.DELIVERED })}`}
-      </p>
-      <p className="care-where">{t(`day.${verdict}Body`)}</p>
-    </Said>
-  );
+  const line =
+    verdict === "failed" ? (
+      <strong className="said-bad">{t("day.failed", { count: sent, failed: counts.FAILED })}</strong>
+    ) : verdict === "none" ? (
+      t("day.held", { count: counts.CANCELLED })
+    ) : (
+      <>
+        <strong className={verdict === "arrived" ? "said-good" : undefined}>{t(`day.${verdict}`)}</strong>
+        {`, ${t("day.sent", { count: sent })}`}
+      </>
+    );
   const charts = (
     <>
       <Outcomes counts={counts} title={t("chart.day")} />
@@ -141,32 +133,44 @@ function DayLog({ admin, own, views }: { admin: boolean; own: string; views: Rea
 
   return (
     <>
-      <PageHead
+      <PageTop
         title={t("title")}
-        views={views}
-        corner={
-          admin &&
-          clinics.length > 0 && (
-            <SelectMenu
-              className="log-pick"
-              label={t("unit")}
-              value={unit}
-              width={300}
-              options={[{ id: EVERY, label: t("every") }, ...clinics.map((c) => ({ id: c.clinicId, label: c.name }))]}
-              onChange={(id) => go({ clinic: id === EVERY ? null : id, show: null })}
+        wide
+        under={
+          <Shown
+            icon={Mail}
+            words={[when, admin && (unit === EVERY ? t("every").toLowerCase() : name), channel && t(`channel.${channel}`)]
+              .filter(Boolean)
+              .join(", ")}
+          >
+            <PickDay value={day} last={now} text={when} label={`${t("step.pick")}: ${when}`} onPick={toDay} />
+            {admin && clinics.length > 0 && (
+              <Pick
+                label={t("unit")}
+                value={unit}
+                width={300}
+                options={[{ id: EVERY, label: t("every") }, ...clinics.map((c) => ({ id: c.clinicId, label: c.name }))]}
+                onChange={(id) => go({ clinic: id === EVERY ? null : id, show: null })}
+              />
+            )}
+            <Pick
+              label={t("channel.label")}
+              value={channel ?? EVERY}
+              width={220}
+              options={[
+                { id: EVERY, label: t("channel.every") },
+                { id: "SMS", label: t("channel.SMS") },
+                { id: "EMAIL", label: t("channel.EMAIL") },
+              ]}
+              onChange={(id) => go({ channel: id === EVERY ? null : id })}
             />
-          )
+          </Shown>
         }
-        step={
-          <Stepper
-            value={day}
-            last={now}
-            text={when}
-            words={{ back: t("step.back"), next: t("step.next"), pick: t("step.pick") }}
-            onBack={() => toDay(shiftDate(day, -1))}
-            onNext={() => toDay(shiftDate(day, 1))}
-            onPick={toDay}
-          />
+        tools={
+          <>
+            {admin && <OtherFigures />}
+            <Steps back={t("step.back")} next={t("step.next")} atEnd={day >= now} onStep={(by) => toDay(shiftDate(day, by))} />
+          </>
         }
       />
       {!unit ? (
@@ -199,43 +203,33 @@ function DayLog({ admin, own, views }: { admin: boolean; own: string; views: Rea
         )
       ) : (
         <div className="log-cols">
-          <aside className="log-aside" aria-label={t("summary")}>
-            {listed.length > 0 && statement}
-            {wide && listed.length > 0 && charts}
-          </aside>
+          {wide && listed.length > 0 && (
+            <aside className="log-aside" aria-label={t("summary")}>
+              {charts}
+            </aside>
+          )}
           <section className="log-main" aria-label={t("list")}>
-            <div className="desk-tabs log-tabs" role="group" aria-label={t("desk:filters")}>
-              {tabs.map((id) => (
-                <RippleButton
-                  key={id}
-                  className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                  aria-pressed={show === id}
-                  onClick={() => go({ show: id === "all" ? null : id })}
-                >
-                  {t(id === "all" || id === "charts" ? `show.${id}` : `state.${id}`)}
-                  {id !== "charts" && <span className="desk-count">{id === "all" ? listed.length : counts[id]}</span>}
-                </RippleButton>
-              ))}
-              <SelectMenu
-                className="log-pick"
-                label={t("channel.label")}
-                value={channel ?? EVERY}
-                width={220}
-                options={[
-                  { id: EVERY, label: t("channel.every") },
-                  { id: "SMS", label: t("channel.SMS") },
-                  { id: "EMAIL", label: t("channel.EMAIL") },
-                ]}
-                onChange={(id) => go({ channel: id === EVERY ? null : id })}
-              />
-            </div>
+            {listed.length > 0 && (
+              <Parts line={line}>
+                <Tabs
+                  label={t("desk:filters")}
+                  options={tabs.map((id) =>
+                    id === "charts"
+                      ? { id, label: t("show.charts") }
+                      : { id, label: t(id === "all" ? "show.all" : `state.${id}`), count: id === "all" ? listed.length : counts[id] },
+                  )}
+                  value={show}
+                  onChange={(id) => go({ show: id === "all" ? null : id })}
+                />
+              </Parts>
+            )}
             {show === "charts" && listed.length > 0 ? (
               <div className="log-charts">{charts}</div>
             ) : chosen.length ? (
               <>
                 <ul className="desk-cards" aria-label={t("list")}>
-                  {pages.shown.map((m) => (
-                    <MessageCard key={m.messageLogId} message={m} unit={unit === EVERY} />
+                  {pages.shown.map((m, i) => (
+                    <MessageCard key={m.messageLogId} message={m} unit={unit === EVERY} next={pages.page === 0 && i === 0} />
                   ))}
                 </ul>
                 {pages.pages > 1 && (
@@ -268,12 +262,44 @@ function DayLog({ admin, own, views }: { admin: boolean; own: string; views: Rea
   );
 }
 
-/** One message: who it was for, what it said, and what became of it. The number and the visit are a press away. */
-function MessageCard({ message: m, unit }: { message: LoggedMessage; unit: boolean }) {
+/** An administrator's two other pages about messages: words where there is room, and one menu on a phone. */
+function OtherFigures() {
+  const { t } = useTranslation("messages");
+  const navigate = useNavigate();
+  const phone = useTier() === "mobile";
+  const pages = [
+    { id: "delivery", to: "/console/messages?view=delivery", icon: Chart },
+    { id: "usage", to: "/console/messages?view=usage", icon: Mail },
+  ] as const;
+  if (phone)
+    return (
+      <RowActions
+        label={t("figures")}
+        title={t("figures")}
+        look="top-button"
+        icon={Chart}
+        actions={pages.map(({ id, to, icon }) => ({ key: id, label: t(`more.${id}`), icon, pick: () => navigate(to) }))}
+      />
+    );
+  return (
+    <span className="top-ways log-others">
+      {pages.map(({ id, to }) => (
+        <Link key={id} className="top-link" to={to}>
+          {t(`view.${id}`)}
+        </Link>
+      ))}
+    </span>
+  );
+}
+
+/** One message: who it was for and what became of it. A failed one is answered with a call; the rest is behind the dots. */
+function MessageCard({ message: m, unit, next }: { message: LoggedMessage; unit: boolean; /** The first on the page. */ next: boolean }) {
   const { t, i18n } = useTranslation(["messages", "desk"]);
   const lng = i18n.resolvedLanguage ?? i18n.language;
+  const navigate = useNavigate();
   const failed = m.deliveryState === "FAILED";
   const name = m.person.name ?? t("unknown");
+  const number = m.person.phoneE164;
   const reason = reasonOf(m.failureReason, m.channel);
   const why =
     m.feedback === "BOUNCE"
@@ -285,48 +311,48 @@ function MessageCard({ message: m, unit }: { message: LoggedMessage; unit: boole
           : reason.id === "moved"
             ? t("why.moved", { state: t(`desk:state.${reason.state}`, { defaultValue: reason.state.toLowerCase().replace(/_/g, " ") }) })
             : t(`why.${reason.id}`, { context: m.channel });
+  const actions = [
+    ...(number && !failed
+      ? [{ key: "call", label: t("call", { number }), icon: Phone, pick: () => window.open(`tel:${number}`, "_self") }]
+      : []),
+    ...(m.visit?.startAt
+      ? [
+          {
+            key: "visit",
+            label: t("visit", { day: dayShort(m.visit.startAt, lng), time: clock.time(m.visit.startAt) }),
+            icon: Calendar,
+            pick: () => navigate(`/console/visits/${encodeURIComponent(m.appointmentId)}`),
+          },
+        ]
+      : []),
+  ];
   return (
-    <li className={`desk-card log-message${failed ? " log-message-failed" : ""}`}>
-      <span className="desk-card-when">
-        <b>{clock.time(m.settledAt)}</b>
-        <span>{t(`channel.${m.channel}`)}</span>
-      </span>
-      <span className="desk-card-name">{name}</span>
-      <span className={`desk-standing desk-standing-${TONE[m.deliveryState]}`}>{t(`state.${m.deliveryState}`)}</span>
-      <span className="desk-card-what">
+    <li className="desk-card log-message">
+      <b className="day-row-at">{clock.time(m.settledAt)}</b>
+      <div className="day-row-who">
+        <b>{name}</b>
+        <strong className={TONE[m.deliveryState]}>{t(`state.${m.deliveryState}`)}</strong>
         <span>{t(`kind.${m.kind}`, { defaultValue: m.kind })}</span>
+        <span>{t(`channel.${m.channel}`)}</span>
         {unit && m.clinicName && <span>{m.clinicName}</span>}
-      </span>
-      {why &&
-        (m.failureReason ? (
-          <details className="log-why">
-            <summary>{why}</summary>
-            <p>{t("why.said", { words: m.failureReason })}</p>
-          </details>
-        ) : (
-          <p className="log-why">{why}</p>
-        ))}
-      <span className="log-acts">
-        {m.person.phoneE164 ? (
-          <a
-            className={`log-act${failed ? " log-act-main" : ""}`}
-            href={`tel:${m.person.phoneE164}`}
-            aria-label={t("callNamed", { name, number: m.person.phoneE164 })}
-          >
-            <Phone size={17} />
-            {failed ? t("call", { number: m.person.phoneE164 }) : m.person.phoneE164}
-          </a>
-        ) : (
-          <span className="log-nophone">{t("noPhone")}</span>
-        )}
-        {m.visit?.startAt ? (
-          <Link className="log-act" to={`/console/visits/${encodeURIComponent(m.appointmentId)}`} aria-label={t("visitNamed", { name })}>
-            {t("visit", { day: dayShort(m.visit.startAt, lng), time: clock.time(m.visit.startAt) })}
-          </Link>
-        ) : (
-          <span className="log-nophone">{t("noVisit")}</span>
-        )}
-      </span>
+        {failed && !number && <span>{t("noPhone")}</span>}
+        {why &&
+          (m.failureReason ? (
+            <details className="log-why">
+              <summary>{why}</summary>
+              <p>{t("why.said", { words: m.failureReason })}</p>
+            </details>
+          ) : (
+            <p className="log-why">{why}</p>
+          ))}
+      </div>
+      {failed && number && (
+        <a className={`do${next ? " do-next" : ""}`} href={`tel:${number}`} aria-label={t("callNamed", { name, number })}>
+          <Phone size={17} />
+          {t("call", { number })}
+        </a>
+      )}
+      {actions.length > 0 && <RowActions label={t("moreFor", { name })} title={name} actions={actions} />}
     </li>
   );
 }

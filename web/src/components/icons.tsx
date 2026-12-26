@@ -166,6 +166,12 @@ export const Pin = (p: IconProps) => (
     <circle cx="12" cy="10" r="2.3" />
   </Icon>
 );
+export const Wallet = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 17.5 8H6a2 2 0 0 1 0-4h10.5v4" />
+    <path d="M16 14h.01" />
+  </Icon>
+);
 export const Clock = (p: IconProps) => (
   <Icon strokeWidth={1.75} {...p}>
     <circle cx="12" cy="12" r="8.5" />

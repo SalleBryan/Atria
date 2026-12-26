@@ -61,6 +61,12 @@
     "bodyMany": "Dem open, but no doctor go work: {{units}}.",
     "do": "See di week"
   },
+  "payments": {
+    "title_one": "{{count}} payment to check",
+    "title_other": "{{count}} payment to check",
+    "body": "Answer never come, or dem pay for one visit two times.",
+    "do": "See payment dem"
+  },
   "messages": {
     "title_one": "{{count}} visit wey dey come, message fail",
     "title_other": "{{count}} visit wey dey come, message fail",

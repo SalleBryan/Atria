@@ -131,6 +131,39 @@ const feeBands = FEE_BANDS.map((b) => ({
   effectiveFrom: "2026-09-26",
 }));
 // The fee in force for a type, as the live queue shows the desk (services/booking/fees.py).
+/** Three mobile payments nobody answered for, in the unit whose desk is previewed. */
+let waitingPayments: (Record<string, unknown> & { paymentId: string; reason: string; listed: boolean })[] | null = null;
+function unresolvedPayments() {
+  if (waitingPayments) return waitingPayments;
+  const params = new URLSearchParams(window.location.search);
+  const none = params.get("payments") === "none" || params.has("fresh");
+  const unit = params.get("as")?.startsWith("opd") ? "u-rhb-opd" : "u-rhb-medicine";
+  const visits = [...todayQueue, ...appointments].filter((a) => a.clinicId === unit).slice(0, 3);
+  waitingPayments = none
+    ? []
+    : visits.map((a, i) => ({
+        paymentId: `atria-sandbox-preview-${i + 1}`,
+        reason: i === 2 ? "PAID_AGAIN" : "UNANSWERED",
+        since: iso(new Date(Date.now() - (3 - i) * 3600000)),
+        startedAt: iso(new Date(Date.now() - (28 - i * 2) * 3600000)),
+        amountMinor: deskFee(a.appointmentTypeId)?.amountMinor ?? 5000,
+        currency: "XAF",
+        payerPhone: `6.. ... ${412 + i * 91}`,
+        transId: null,
+        visit: {
+          appointmentId: a.appointmentId,
+          reference: a.reference,
+          startAt: a.startAt,
+          state: a.state,
+          clinicId: a.clinicId,
+          patientProfileId: a.patientProfileId,
+        },
+        patient: patients[String(a.patientProfileId)] ?? { givenName: null, familyName: null },
+        listed: true,
+      }));
+  return waitingPayments;
+}
+
 /** Sandbox payments in the preview, kept for the tab so the desk persona sees what the patient paid. */
 type SandboxPayment = Record<string, unknown> & { status: string; paid: boolean; amount: number };
 function sandboxPayments(): Record<string, SandboxPayment> {
@@ -1313,6 +1346,32 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       },
       300,
     );
+  }
+  // Payments nobody answered for (ADR 0035). `payments=none` shows the page once they are all settled.
+  if (method === "GET" && path === "/payments") {
+    return json(
+      200,
+      {
+        payments: unresolvedPayments()
+          .filter((p) => p.listed)
+          .map(({ listed: _, ...p }) => p),
+      },
+      350,
+    );
+  }
+  const followUp = path.match(/^\/payments\/([^/]+)\/(check|close)$/);
+  if (followUp && method === "POST") {
+    const one = unresolvedPayments().find((p) => p.paymentId === decodeURIComponent(followUp[1] ?? ""));
+    if (!one) return json(404, { code: "not_found", message: "no such payment" });
+    if (followUp[2] === "close") {
+      if (!one.listed) return json(409, { code: "conflict", message: "that payment is no longer on the list" });
+      one.listed = false;
+      return json(200, { paymentId: one.paymentId, status: "PENDING", paid: one.reason === "PAID_AGAIN", listed: false }, 500);
+    }
+    // The first answers when asked again; the others stay silent.
+    const answered = one.paymentId.endsWith("1");
+    if (answered) one.listed = false;
+    return json(200, { paymentId: one.paymentId, status: answered ? "SUCCESSFUL" : "PENDING", paid: answered, listed: !answered }, 900);
   }
   const payRoute = path.match(/^\/appointments\/([^/]+)\/payment$/);
   if (payRoute) {

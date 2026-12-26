@@ -6,6 +6,7 @@
  *             expected with them: those patients would find nobody
  *   moves     visits whose time was taken away, still without a new one
  *   check     visits that ended with no arrival recorded (deskView.ts)
+ *   payments  mobile payments nobody has answered for (paymentsView.ts)
  *   messages  messages that failed today, so the patient may not know
  *
  * What takes away a patient's visit comes before what is only missing on record.
@@ -19,6 +20,7 @@ export type Need =
   | { id: "away"; clinicianProfileId: string; count: number; allDay: boolean }
   | { id: "moves"; count: number }
   | { id: "check"; count: number }
+  | { id: "payments"; count: number }
   | { id: "messages"; count: number };
 
 /** Not there at all that day, against a part of it blocked. */
@@ -30,7 +32,13 @@ export function awayAt(row: RosterRow, visit: Appointment): boolean {
   return row.timeOff.some((off) => start >= (off.startTime ?? "") && start < (off.endTime ?? "24:00"));
 }
 
-export function needsOf(visits: readonly Appointment[], roster: readonly RosterRow[], failedMessages: number, at = Date.now()): Need[] {
+export function needsOf(
+  visits: readonly Appointment[],
+  roster: readonly RosterRow[],
+  failedMessages: number,
+  at = Date.now(),
+  payments = 0,
+): Need[] {
   const day = sortDay(visits, at);
   const expected = day.due.filter((v) => v.state !== "DISRUPTED");
   const away: Need[] = roster
@@ -45,6 +53,7 @@ export function needsOf(visits: readonly Appointment[], roster: readonly RosterR
   const rest: Need[] = [
     { id: "moves", count: day.due.length - expected.length },
     { id: "check", count: day.check.length },
+    { id: "payments", count: payments },
     { id: "messages", count: failedMessages },
   ];
   return [...away, ...rest.filter((need) => need.count > 0)];

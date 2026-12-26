@@ -195,7 +195,7 @@ const PERMISSION_GROUPS: [string, readonly string[]][] = [
   ["patients", ["patient"]],
   ["staff", ["staff", "priority_allowance"]],
   ["hospital", ["clinic", "appointment_type", "fee_band", "region_pack", "feature_flag", "payment_sandbox"]],
-  ["records", ["report", "fee_ledger", "message", "audit"]],
+  ["records", ["report", "fee_ledger", "payment", "message", "audit"]],
 ];
 
 export function permissionGroups(permissions: readonly string[]): { id: string; permissions: string[] }[] {

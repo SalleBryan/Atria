@@ -68,6 +68,10 @@ ROUTES: dict[tuple[str, str], Route] = {
         "payment.read", READ, "APPOINTMENT", "id", refreshes=True
     ),
     ("POST", "/appointments/{id}/payment"): Route("payment.start", WRITE, "APPOINTMENT", "id"),
+    # Payments nobody answered for name their patients and visits (ADR 0035).
+    ("GET", "/payments"): Route("payment.list", READ, "PAYMENTS", refreshes=True),
+    ("POST", "/payments/{id}/check"): Route("payment.check", WRITE, "PAYMENT", "id"),
+    ("POST", "/payments/{id}/close"): Route("payment.close", WRITE, "PAYMENT", "id"),
     ("GET", "/appointments/{id}/ticket"): Route(
         "queue.ticket_read", READ, "APPOINTMENT", "id", refreshes=True
     ),

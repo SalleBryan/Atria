@@ -16,7 +16,7 @@ import { Link, useNavigate } from "react-router-dom";
 import type { Me } from "../api/client";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Alert, Calendar, Chart, Check, ChevronRight, Clock, Close, ListOrdered, Mail, Search, User } from "../components/icons";
+import { Alert, Calendar, Chart, Check, ChevronRight, Clock, Close, ListOrdered, Mail, Search, User, Wallet } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { rank } from "../components/SearchSuggest";
@@ -26,6 +26,7 @@ import { dayLong } from "../patient/homeText";
 import { DayHead, DeskCard, NeedCard, useDay } from "./dayParts";
 import { doctor, joinDirectory, mondayOf, noonOf, today, useStaffData } from "./data";
 import { groupOf, sortDay } from "./deskView";
+import { usePaymentsWaiting } from "./paymentsView";
 import { runsQueue } from "./Queue";
 import { NEARLY_FULL, type Roster, type RosterRow, STATUS_TONE } from "./rosterView";
 import { Snackbar } from "./Snackbar";
@@ -53,7 +54,8 @@ export function UnitBoard({ me }: { me: Me }) {
   const words = query.trim();
   const doctors = roster.live.status === "ready" ? roster.live.data.clinicians : [];
   const failedMessages = messages.live.status === "ready" ? (messages.live.data.counts.FAILED ?? 0) : 0;
-  const needs = needsOf(visits, doctors, failedMessages);
+  const payments = usePaymentsWaiting(isToday ? me : null);
+  const needs = needsOf(visits, doctors, failedMessages, Date.now(), payments);
   const unread = roster.live.status === "failed" || (isToday && messages.live.status === "failed");
 
   const checking = roster.live.status === "loading" || (isToday && messages.live.status === "loading");
@@ -318,7 +320,13 @@ export function UnitToday({
   );
 }
 
-const NEED_ICON: Record<Need["id"], ComponentType<{ size?: number }>> = { away: User, moves: Calendar, check: Clock, messages: Mail };
+const NEED_ICON: Record<Need["id"], ComponentType<{ size?: number }>> = {
+  away: User,
+  moves: Calendar,
+  check: Clock,
+  payments: Wallet,
+  messages: Mail,
+};
 
 function NeedRow({ need, name, onOpen }: { need: Need; name: string; onOpen: () => void }) {
   const { t } = useTranslation("unit");
@@ -328,9 +336,9 @@ function NeedRow({ need, name, onOpen }: { need: Need; name: string; onOpen: () 
       title={need.id === "away" && !need.allDay ? t("away.titlePart", { name }) : t(`${need.id}.title`, { count: need.count, name })}
       body={need.id === "away" && !need.allDay ? t("away.bodyPart", { count: need.count }) : t(`${need.id}.body`, { count: need.count })}
     >
-      {need.id === "messages" ? (
-        <Link className="unit-need-do" to="/console/messages">
-          {t("messages.do")}
+      {need.id === "messages" || need.id === "payments" ? (
+        <Link className="unit-need-do" to={`/console/${need.id}`}>
+          {t(`${need.id}.do`)}
         </Link>
       ) : (
         <RippleButton className="unit-need-do" onClick={onOpen}>

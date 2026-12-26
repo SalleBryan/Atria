@@ -425,6 +425,14 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - One look for all buttons and statuses was built and reverted the same day on the owner's word. Nothing of it remains.
 - A pop-up that asks for a reason opened with its error already showing, because the cursor was moved off the box. It now waits in the box (`AskSheet`).
 
+## 2026-12-26 (the price of a visit, and payments nobody answered for)
+- Branch `feat/price-at-booking`, server, infrastructure and web, with a one-line match in the app. The owner decided both points.
+- A visit keeps the price and the free cancellation window it was booked on, through every move (ADR 0034). Before, a price raised after the booking was charged to the patient who had already booked.
+- Each payment schedules its own check, 10 minutes after it starts, then an hour and a day later (ADR 0035). A settled one costs a single read. The owner asked for this in place of an hourly round, to spend nothing when nobody pays.
+- What is left goes on Payments for the desk, the manager and the administrators. They can ask Fapshi again or close it with a note; closing never marks a visit paid.
+- A visit paid through an older prompt now reads as paid. Before, it kept showing the newer, unpaid one. If both were paid, the second is listed to be given back.
+- The payments table gains an index (`UnresolvedIndex`) and the function a schedule group and a role that may start it only. Payments started before this have no check of their own.
+
 ## 2026-12-26 (the Queue, with one clear order of importance)
 - Branch `feat/clearer-queue`, web only. The owner asked for a review of visual hierarchy, mostly on phones, and of colours; they approved both sets of rules together (HANDOFF section 8).
 - On a phone the first patient in the list used to start 633 px down; now it is at 335, and five patients fit on the first screen.

@@ -1,0 +1,66 @@
+{
+  "title": "Paiements",
+  "loading": "Lecture des paiements",
+  "broken": "Les paiements n'ont pas pu être lus",
+  "unknown": "Patient",
+  "every": "Toutes les unités",
+  "summary": "Ce qui vous attend",
+  "list": "Paiements à vérifier",
+  "count_one": "{{count}} paiement à vérifier",
+  "count_other": "{{count}} paiements à vérifier",
+  "countBody": "Le service de paiement n'a pas dit si l'argent a été pris.",
+  "countTwice_one": "{{count}} a été payé deux fois : le second montant est à rendre au patient.",
+  "countTwice_other": "{{count}} ont été payés deux fois : le second montant est à rendre aux patients.",
+  "ways": {
+    "label": "Ce que vous pouvez faire",
+    "check": "Vérifier interroge le service de paiement. Si l'argent est arrivé, la visite est marquée payée.",
+    "close": "Si le service n'en a pas trace non plus, fermez-le. Le patient pourra alors payer à nouveau.",
+    "back": "Fermez un double paiement une fois l'argent rendu au patient."
+  },
+  "reason": {
+    "UNANSWERED": "Sans réponse",
+    "PAID_AGAIN": "Payé deux fois"
+  },
+  "why": {
+    "UNANSWERED": "Le patient a reçu une demande sur son téléphone, sans réponse connue. Il a peut-être payé.",
+    "PAID_AGAIN": "Cette visite était déjà payée. Ce second montant est à rendre au patient."
+  },
+  "asked": "Demandé le {{day}}, {{time}}",
+  "from": "Du {{number}}",
+  "check": "Vérifier",
+  "checking": "Vérification",
+  "close": {
+    "UNANSWERED": "Rien n'a été pris",
+    "PAID_AGAIN": "Argent rendu"
+  },
+  "visit": "Visite {{day}}, {{time}}",
+  "visitPlain": "Ouvrir la visite",
+  "noAnswer": "Le service de paiement n'a pas répondu. Réessayez dans un instant.",
+  "notClosed": "Cela n'a pas été enregistré. Réessayez.",
+  "ask": {
+    "label": "Ce que vous avez constaté",
+    "missing": "Dites en quelques mots ce que vous avez constaté.",
+    "UNANSWERED": {
+      "title": "Rien n'a été pris ?",
+      "lede": "{{name}} pourra payer à nouveau les {{amount}}. La visite reste impayée.",
+      "go": "Fermer"
+    },
+    "PAID_AGAIN": {
+      "title": "Argent rendu ?",
+      "lede": "Dites comment {{name}} a récupéré les {{amount}}. La visite reste payée.",
+      "go": "Fermer"
+    }
+  },
+  "said": {
+    "paid": "{{name}} a payé {{amount}}. La visite est marquée payée.",
+    "still": "Toujours sans réponse. Il reste ici.",
+    "unpaid": "Le paiement n'a pas abouti. {{name}} peut payer à nouveau.",
+    "UNANSWERED": "Fermé. {{name}} peut payer à nouveau.",
+    "PAID_AGAIN": "Fermé. {{name}} a récupéré les {{amount}}."
+  },
+  "none": {
+    "title": "Tous les paiements sont réglés",
+    "body": "Un paiement mobile sans réponse après un jour apparaît ici, pour que vous le vérifiiez.",
+    "do": "Aller au planning"
+  }
+}

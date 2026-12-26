@@ -204,12 +204,15 @@
   .qd-marks:empty {
     display: none;
   }
+  /* Longer words, or a narrow fold: the buttons take a second row rather than leave the card. */
   .qd-acts {
+    flex-wrap: wrap;
     padding: 0 18px 16px;
   }
   .qd-acts .desk-answer {
-    flex: 1;
+    flex: 1 1 auto;
     height: 46px;
+    padding: 0 8px;
   }
 }
 

@@ -49,7 +49,8 @@
     "NO_SHOW": "Non venu",
     "PATIENT_CANCELLED": "Annulé par le patient",
     "CLINIC_CANCELLED": "Annulé par l'hôpital",
-    "DECLINED": "Refusé"
+    "DECLINED": "Refusé",
+    "LEFT_UNSEEN": "Parti sans être vu"
   },
   "open": {
     "label": "Visite choisie",

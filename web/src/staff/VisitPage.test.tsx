@@ -261,4 +261,66 @@ describe("What the desk can do to a visit (wave 2)", () => {
     await screen.findAllByText(/APT-4194/);
     expect(screen.queryByRole("button", { name: "Start consultation" })).not.toBeInTheDocument();
   });
+
+  it("adr_0033: takes back a wrong arrival, but only with a reason", async () => {
+    respondWith({ ...VISIT, state: "ARRIVED", startAt: at(0.5), endAt: at(1) });
+    renderVisit();
+    await userEvent.click(await screen.findByRole("button", { name: "Undo arrival" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    await userEvent.click(sheet.getByRole("button", { name: "Undo arrival" }));
+    expect(sheet.getByRole("alert")).toHaveTextContent("Say why");
+    expect(api).not.toHaveBeenCalledWith("/appointments/a-1/undo", expect.anything());
+    await userEvent.type(sheet.getByLabelText("Reason"), "Wrong patient");
+    await userEvent.click(sheet.getByRole("button", { name: "Undo arrival" }));
+    expect(api).toHaveBeenCalledWith("/appointments/a-1/undo", { method: "POST", json: { reason: "Wrong patient" } });
+    expect(await screen.findByText("The arrival of Ama Darko is taken back.")).toBeInTheDocument();
+  });
+
+  it("adr_0033: a missed visit is taken back on its own day only", async () => {
+    respondWith({ ...VISIT, state: "NO_SHOW", startAt: at(-2), endAt: at(-1.5) });
+    const { unmount } = renderVisit();
+    expect(await screen.findByRole("button", { name: "Undo missed visit" })).toBeInTheDocument();
+    unmount();
+    respondWith({ ...VISIT, state: "NO_SHOW", startAt: at(-26), endAt: at(-25.5) });
+    renderVisit();
+    await screen.findByRole("region", { name: "Visit" });
+    expect(screen.queryByRole("button", { name: "Undo missed visit" })).not.toBeInTheDocument();
+  });
+
+  it("adr_0033: closes the visit of a patient who left, and says so when it is refused", async () => {
+    respondWith({ ...VISIT, state: "ARRIVED", startAt: at(0.5), endAt: at(1) });
+    const base = api.getMockImplementation() as (path: string, init?: { method?: string }) => Promise<unknown>;
+    let refuse = true;
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path.endsWith("/left") && refuse) throw new ApiError(409, "no", { rule: "NOT_HERE" });
+      return base(path, init);
+    });
+    renderVisit();
+    await userEvent.click(await screen.findByRole("button", { name: "Left unseen" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    expect(sheet.getByText(/full refund recorded/)).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole("button", { name: "Record that they left" }));
+    expect(await sheet.findByText(/not recorded as here/)).toBeInTheDocument();
+    refuse = false;
+    await userEvent.click(sheet.getByRole("button", { name: "Record that they left" }));
+    expect(await screen.findByText(/recorded as having left before being seen/)).toBeInTheDocument();
+  });
+
+  it("adr_0033: once called in, only their own doctor or the manager says they left", async () => {
+    const inside = { ...VISIT, state: "IN_CONSULTATION", startAt: at(-0.1), endAt: at(0.4) };
+    respondWith(inside);
+    const { unmount } = renderVisit();
+    await screen.findByRole("region", { name: "Visit" });
+    expect(screen.queryByRole("button", { name: "Left unseen" })).not.toBeInTheDocument();
+    unmount();
+    renderVisit(undefined, { ...DESK, roles: ["CLINIC_MANAGER"], staffId: "s-mgr" } as Me);
+    expect(await screen.findByRole("button", { name: "Left unseen" })).toBeInTheDocument();
+  });
+
+  it("adr_0033: says how the visit ended, not only that the patient cancelled", async () => {
+    respondWith({ ...VISIT, state: "PATIENT_CANCELLED", outcome: "LEFT_UNSEEN", startAt: at(-2), endAt: at(-1.5) });
+    renderVisit();
+    expect((await screen.findAllByText("Left unseen")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Cancelled by patient")).not.toBeInTheDocument();
+  });
 });

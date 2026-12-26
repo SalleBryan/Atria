@@ -99,46 +99,6 @@
 /* =============================================================== mobile */
 
 @media (max-width: 767px) {
-  /* The frame's navigation (Mobile · Home, 28:2): a glass pill floating 20px
-     in from the edges, the chosen destination on a blue squircle. */
-  .bottom-nav {
-    right: 16px;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    left: 16px;
-    padding: 8px 6px;
-    border: 1px solid #ffffff;
-    border-radius: 26px;
-    background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.74));
-    box-shadow:
-      0 12px 30px rgba(16, 42, 94, 0.16),
-      inset 0 1px 0 #ffffff;
-  }
-  .bottom-item {
-    gap: 3px;
-    min-width: 0;
-    flex: 1;
-    font-size: 11px;
-    color: var(--ink-550);
-  }
-  .bottom-label {
-    max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .bottom-indicator {
-    width: 44px;
-    height: 36px;
-    border-radius: 14px;
-  }
-  .bottom-item.active {
-    color: var(--blue-700);
-  }
-  .bottom-item.active .bottom-indicator {
-    color: #ffffff;
-    background: var(--gradient-primary);
-    box-shadow: 0 6px 14px rgba(36, 97, 219, 0.32);
-  }
   .patient-main {
     padding: 20px 20px 116px;
   }

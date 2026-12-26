@@ -39,6 +39,7 @@ these updates the record in the same pull request.
 | [0030](0030-commercial-scope-moves-into-phase-3.md) | Commercial scope moves into Phase 3 (proposed) | project, business lane |
 | [0031](0031-usage-metering-reads-the-message-log.md) | Usage metering reads the message log | project, business lane |
 | [0032](0032-the-unit-manager-sets-hours-and-leave.md) | The unit manager sets hours and leave (accepted) | project |
+| [0033](0033-the-desk-puts-its-own-records-right.md) | The desk puts its own records right (accepted) | project |
 
 ## Constraints
 

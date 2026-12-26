@@ -367,6 +367,7 @@ class Booking:
         actor_role: str | None,
         reason: str | None,
         minutes: int,
+        kind: str = "CANCELLED",
         also: Sequence[tuple[keys.Key, Item]] = (),
     ) -> tuple[Item, Item]:
         """Release the time and close the appointment, or do neither.
@@ -400,7 +401,7 @@ class Booking:
         event = event_item(
             appointment_id=appointment_id,
             tenant_id=tenant_id,
-            kind="CANCELLED",
+            kind=kind,
             from_state=was,
             to_state=cancellation.state,
             actor_person_id=actor_person_id,
@@ -443,7 +444,11 @@ class Booking:
             else [keys.slot_lock(tenant_id, clinician_id, unit) for unit in occupancy.units],
             conflict="that appointment is no longer in a state that can be cancelled",
         )
-        return {**appointment, "state": cancellation.state}, event
+        return {
+            **appointment,
+            "state": cancellation.state,
+            "outcome": cancellation.outcome,
+        }, event
 
     def book_specialist(
         self,
@@ -556,12 +561,14 @@ class Booking:
         reason: str | None = None,
         fields: Item | None = None,
         also: Sequence[tuple[keys.Key, Item]] = (),
+        without: Sequence[keys.Key] = (),
     ) -> tuple[Item, Item]:
         """One step along the lifecycle that holds or frees no time.
 
         Confirming, recording arrival, starting and closing a consultation and
         recording a no-show are all this: the state changes, an event says who
-        did it, and nothing else moves. Conditional on the state the caller
+        did it, and nothing else moves. `without` goes in the same step: the
+        fee entry of a no-show taken back. Conditional on the state the caller
         read, so two people pressing Arrived at once record one arrival.
         """
         appointment_id = str(appointment["appointmentId"])
@@ -595,6 +602,7 @@ class Booking:
                 *also,
             ],
             updates=[(keys.appointment(tenant_id, appointment_id), changed, ("state", was))],
+            deletes=without,
             conflict="that appointment changed while you were looking at it; open it again",
         )
         return {**appointment, **changed}, event

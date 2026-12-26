@@ -1032,7 +1032,7 @@
 
 @media (max-width: 767px) {
   .care-app .patient-main:has(> .my-visits) {
-    padding: 0 16px 100px;
+    padding: 0 16px calc(104px + env(safe-area-inset-bottom));
   }
   .my-visits {
     max-width: 560px;

@@ -180,7 +180,7 @@ describe("The queue and requests", () => {
     expect(await within(list).findByText("Brice Tagne")).toBeInTheDocument();
     const cards = within(within(list).getByRole("list")).getAllByRole("listitem");
     expect(cards.map((card) => card.textContent)).toEqual([
-      expect.stringMatching(/^Place 1Brice Tagne.*NextHere$/),
+      expect.stringMatching(/^Place 1Brice Tagne.*NextHere/),
       expect.stringMatching(/^Place 2Chantal Ekambi/),
     ]);
   });
@@ -722,5 +722,41 @@ describe("What the queue lets each person do (2026-12-25)", () => {
     renderAt("/console/queue", DESK);
     await userEvent.setup().click(await screen.findByRole("button", { name: "Chantal Ekambi did not come" }));
     expect(sent.some((s) => s.path === "/appointments/a-2/no-show")).toBe(true);
+  });
+
+  it("adr_0033: puts right a wrong arrival or a patient who left, from their own card", async () => {
+    queueWith({ appointments: [ticket(1, "ARRIVED"), ticket(2, "BOOKED")] });
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (/\/(undo|left)$/.test(path)) return void sent.push({ path, init });
+      return base(path, init);
+    });
+    renderAt("/console/queue", DESK);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Undo the arrival of Brice Tagne" }));
+    const undo = within(await screen.findByRole("dialog"));
+    // The cursor waits in the box, and nothing is wrong yet.
+    expect(undo.getByLabelText("Reason")).toHaveFocus();
+    expect(undo.queryByRole("alert")).not.toBeInTheDocument();
+    await user.type(undo.getByLabelText("Reason"), "Wrong patient");
+    await user.click(undo.getByRole("button", { name: "Undo arrival" }));
+    expect(await screen.findByText("The arrival of Brice Tagne is taken back.")).toBeInTheDocument();
+    expect(sent.find((s) => s.path === "/appointments/a-1/undo")?.init?.json).toEqual({ reason: "Wrong patient" });
+    await user.click(screen.getByRole("button", { name: "Brice Tagne left before being seen" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Record that they left" }));
+    expect(sent.some((s) => s.path === "/appointments/a-1/left")).toBe(true);
+    // Somebody still expected can be neither.
+    expect(screen.queryByRole("button", { name: /Undo.*Chantal|Chantal.*left/ })).not.toBeInTheDocument();
+  });
+
+  it("adr_0033: takes nothing back in a closed session", async () => {
+    queueWith({ status: "CLOSED", appointments: [ticket(1, "NO_SHOW")] });
+    const base = api.getMockImplementation()!;
+    api.mockImplementation(async (path: string, init?: { method?: string }) =>
+      path === "/clinics/u-opd/sessions" ? { sessions: [{ ...SESSION, status: "CLOSED" }] } : base(path, init),
+    );
+    renderAt("/console/queue?show=done", DESK);
+    await screen.findAllByText("Brice Tagne");
+    expect(screen.queryByRole("button", { name: /Undo/ })).not.toBeInTheDocument();
   });
 });

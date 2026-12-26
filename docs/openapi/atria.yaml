@@ -1435,6 +1435,67 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/WrongState" }
 
+  /appointments/{id}/undo:
+    post:
+      tags: [Schedule]
+      operationId: undoArrivalOrNoShow
+      summary: Take back an arrival or a no-show recorded by mistake (ADR 0033)
+      description: |
+        Permission appointment.check_in for an arrival, and
+        appointment.mark_no_show for a no-show. On the day of the visit only
+        (UNDO_SAME_DAY). The visit returns to the state it had before; the
+        history keeps both steps. A no-show's fee ledger entry is removed in
+        the same transaction. Refused with NOTHING_TO_UNDO from any other
+        state, and with SESSION_CLOSED for a no-show in a closed session. The
+        patient is sent nothing.
+      parameters:
+        - $ref: "#/components/parameters/AppointmentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 500, description: Kept in the history and the audit log. }
+      responses:
+        "200": { $ref: "#/components/responses/MovedAppointment" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WrongState" }
+
+  /appointments/{id}/left:
+    post:
+      tags: [Schedule]
+      operationId: recordLeftUnseen
+      summary: Record that the patient was here and left before being seen (ADR 0033)
+      description: |
+        Permission appointment.check_in, from ARRIVED. From IN_CONSULTATION,
+        only the clinician who called the patient or the unit manager. Closes
+        the visit as PATIENT_CANCELLED with the outcome LEFT_UNSEEN and a FULL
+        entitlement, and gives a queue place back. Refused with NOT_HERE when
+        the patient is not recorded as here. No day limit.
+      parameters:
+        - $ref: "#/components/parameters/AppointmentId"
+      responses:
+        "200":
+          description: The closed visit.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Appointment"
+                  - type: object
+                    properties:
+                      entitlement: { type: string, enum: [FULL] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WrongState" }
+
   /clinicians/{id}/availability:
     get:
       tags: [Schedule]
@@ -3956,6 +4017,10 @@ components:
              IN_CONSULTATION, COMPLETED, AWAITING_FEEDBACK, CLINIC_CANCELLED,
              PATIENT_CANCELLED, NO_SHOW]
           description: BOOKED on creation. Confirmation is the patient's own act. REQUESTED and DECLINED are on old procedure requests only (ADR 0026); nothing enters them.
+        outcome:
+          type: [string, "null"]
+          enum: [CANCELLED_IN_WINDOW, CANCELLED_LATE, LEFT_UNSEEN, CLINIC_CANCELLED, null]
+          description: How a cancelled visit ended. LEFT_UNSEEN when the patient was here and nobody saw them (ADR 0033).
         channel:
           type: string
           enum: [ONLINE, WALK_IN, PHONE, REFERRAL]
@@ -4033,7 +4098,7 @@ components:
                 type: object
                 properties:
                   appointmentEventId: { type: string }
-                  kind: { type: string, description: "BOOKED, REQUESTED, PLACED, CONFIRMED, RESCHEDULED, DISRUPTED, CANCELLED, DECLINED, ARRIVED, CONSULTATION_STARTED, COMPLETED, NO_SHOW" }
+                  kind: { type: string, description: "BOOKED, REQUESTED, PLACED, CONFIRMED, RESCHEDULED, DISRUPTED, CANCELLED, DECLINED, ARRIVED, CONSULTATION_STARTED, COMPLETED, NO_SHOW, ARRIVAL_UNDONE, NO_SHOW_UNDONE, LEFT_UNSEEN" }
                   fromState: { type: [string, "null"] }
                   toState: { type: string }
                   actorRole: { type: [string, "null"] }
@@ -4058,7 +4123,7 @@ components:
         currency: { type: string }
         outcome:
           type: string
-          enum: [ATTENDED, CANCELLED_IN_WINDOW, CANCELLED_LATE, NO_SHOW, CLINIC_CANCELLED]
+          enum: [ATTENDED, CANCELLED_IN_WINDOW, CANCELLED_LATE, LEFT_UNSEEN, NO_SHOW, CLINIC_CANCELLED]
         entitlement: { type: string, enum: [FULL, PARTIAL, NONE] }
         settledAt: { type: "null" }
 

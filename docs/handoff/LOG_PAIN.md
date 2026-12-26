@@ -409,3 +409,18 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - `tools/smoke_availability.py` now creates a unit manager too. It has not been run against the deployed API.
 - SRS, technical document and design specification are Rev B.3; UML-01, DFD-0 and DFD-1 changed with them.
 - Open with the owner: whether a doctor can ask for leave inside Atria. Nothing tells a doctor when their hours change, beyond the date on the page.
+
+## 2026-12-26 (undoing a wrong tap, and patients who left)
+- Branch `feat/undo-and-left-unseen`, server and web (ADR 0033). The desk can take back a wrong arrival or missed visit on the same day, with a reason, and can record a patient who was here and left before being seen.
+- The lifecycle has the new moves; `NO_SHOW` is no longer an end state. An undone no-show loses its fee entry and no longer counts against the patient. `move()` takes `without` for what a step removes.
+- A visit left unseen is `PATIENT_CANCELLED` with the outcome `LEFT_UNSEEN`, refunded in full, and lets the session close. `outcome` is now on every appointment the API returns.
+- Once a patient is called, only the clinician who called them or the unit manager can say they left. Before, the only way out was to complete a consultation that never happened.
+- The patient hears nothing about an undo. `services/notify/outbox.py` leaves those moves out, or a visit back at BOOKED would have sent a second confirmation.
+- A finished card no longer says "Seen by" for somebody who did not come or left.
+- Not built: the app's side, and a count in the reports of how many leave unseen.
+- SRS, technical document and design specification are Rev B.4; UML-07a and UML-07c changed with them.
+
+## 2026-12-26 (the phone menu)
+- Same branch, a commit of its own. The bottom menu floats for every role, Account beside it in a circle; the chosen place slides. Three older versions of the menu's styles were replaced by one.
+- One look for all buttons and statuses was built and reverted the same day on the owner's word. Nothing of it remains.
+- A pop-up that asks for a reason opened with its error already showing, because the cursor was moved off the box. It now waits in the box (`AskSheet`).

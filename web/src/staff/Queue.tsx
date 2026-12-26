@@ -30,9 +30,10 @@ import { rank } from "../components/SearchSuggest";
 import { MATRIX } from "../generated/permissions";
 import { useTier } from "../layout/fit";
 import { clock, feeText, offeredAt } from "../patient/data";
-import { doctor, fullName, noShowDue, patientName, roleOf, useStaffData } from "./data";
+import { doctor, fullName, noShowDue, patientName, roleOf, saidState, useStaffData } from "./data";
 import { phoneShown } from "./Patients";
 import { Broken, PeopleHead, PeopleSearch } from "./people";
+import { type Fix, PutRight, undoOf } from "./PutRight";
 import { QueueRulesDialog, useRuleWords } from "./QueueRules";
 import { QueueSessions } from "./QueueSessions";
 import { AskSheet, DoctorsSheet, PublishSheet, WalkInSheet } from "./QueueSheets";
@@ -62,6 +63,7 @@ const SHOWS: readonly Show[] = ["line", "here", "with", "done", "session"];
 
 type Asking =
   | { kind: "urgent"; appointmentId: string; name: string }
+  | { kind: "fix"; fix: Fix; ticket: Ticket; name: string }
   | { kind: "override" }
   | { kind: "confirm" }
   | { kind: "walk-in" }
@@ -387,6 +389,11 @@ function Live({
     return !ticket || readable(ticket);
   };
   const open = (ticket: Ticket) => navigate(`/console/visits/${ticket.appointmentId}?date=${session.sessionDate}`);
+  // A missed place is not put back in a closed session: there is no line left to wait in.
+  const undoable = (ticket: Ticket) =>
+    session.status === "CLOSED"
+      ? null
+      : undoOf(ticket, { checkIn: can(role, "appointment.check_in"), noShow: can(role, "appointment.mark_no_show") });
   const finish = (ticket: Ticket) =>
     void step(
       `/appointments/${ticket.appointmentId}/complete`,
@@ -469,6 +476,14 @@ function Live({
                           : undefined
                       }
                       onFinish={closes && ticket.state === "IN_CONSULTATION" && readable(ticket) ? () => finish(ticket) : undefined}
+                      onLeft={
+                        (ticket.state === "ARRIVED" && can(role, "appointment.check_in")) ||
+                        (closes && ticket.state === "IN_CONSULTATION" && readable(ticket))
+                          ? () => ask({ kind: "fix", fix: "left", ticket, name: named(ticket) })
+                          : undefined
+                      }
+                      undo={undoable(ticket)}
+                      onUndo={(fix) => ask({ kind: "fix", fix, ticket, name: named(ticket) })}
                       onAbsent={
                         can(role, "appointment.mark_no_show") && noShowDue(ticket, now)
                           ? () =>
@@ -606,6 +621,9 @@ function Live({
           onClose={() => ask(null)}
           onGo={(reason) => step(`/appointments/${asking.appointmentId}/urgent`, t("said.urgent", { name: asking.name }), { reason })}
         />
+      )}
+      {asking?.kind === "fix" && (
+        <PutRight fix={asking.fix} visit={asking.ticket} name={asking.name} onClose={() => ask(null)} onDone={onDone} />
       )}
       {asking?.kind === "override" && (
         <AskSheet
@@ -780,6 +798,9 @@ function Invite({ outlook, busy, onSend }: { outlook: NonNullable<LiveQueue["inv
   );
 }
 
+/** Those a doctor did see: anyone else who is done was not "seen by" the one named. */
+const ATTENDED = ["COMPLETED", "AWAITING_FEEDBACK"];
+
 /** One place in the queue. The card opens the visit; what is recorded about it is a button beside. */
 function Place({
   ticket,
@@ -792,6 +813,9 @@ function Place({
   onUrgent,
   onFinish,
   onAbsent,
+  onLeft,
+  undo,
+  onUndo,
   onInvited,
 }: {
   ticket: Ticket;
@@ -806,6 +830,11 @@ function Place({
   onFinish?: () => void;
   /** Nobody came, once the grace after their time has passed. */
   onAbsent?: () => void;
+  /** They were here, and went before anyone saw them. */
+  onLeft?: () => void;
+  /** What was recorded about them today and can be taken back. */
+  undo: Fix | null;
+  onUndo: (fix: Fix) => void;
   /** They were asked to come earlier, and told the desk rather than the page. */
   onInvited?: (answer: "YES" | "NO") => void;
 }) {
@@ -831,7 +860,7 @@ function Place({
           <span className="qd-who">
             <b>{name}</b>
             <span>
-              {group === "waiting" || group === "here"
+              {group === "waiting" || group === "here" || (group === "done" && !ATTENDED.includes(ticket.state))
                 ? t("window", span(ticket))
                 : seenBy
                   ? t(group === "with" ? "withDoctor" : "sawDoctor", { name: seenBy })
@@ -844,7 +873,7 @@ function Place({
             {group === "here" && <span className="desk-standing desk-standing-confirmed">{t("mark.here")}</span>}
             {group === "done" && (
               <span className="desk-standing desk-standing-neutral">
-                {t(`state.${ticket.state}`, { defaultValue: t("state.COMPLETED") })}
+                {t(`state.${saidState(ticket)}`, { defaultValue: t("state.COMPLETED") })}
               </span>
             )}
             {marksOf(ticket).map(({ key, tone }) => (
@@ -866,7 +895,7 @@ function Place({
           </RippleButton>
         </span>
       )}
-      {(onArrive || onUrgent || onFinish || onAbsent) && (
+      {(onArrive || onUrgent || onFinish || onAbsent || onLeft || undo) && (
         <span className="qd-acts">
           {onUrgent && (
             <RippleButton
@@ -876,6 +905,26 @@ function Place({
               onClick={onUrgent}
             >
               {t(ticket.urgent ? "act.clear" : "act.urgent")}
+            </RippleButton>
+          )}
+          {undo && (
+            <RippleButton
+              className="desk-answer qd-quiet"
+              disabled={busy !== null}
+              aria-label={t(`act.undo.${undo}`, { name })}
+              onClick={() => onUndo(undo)}
+            >
+              {t("act.undo.go")}
+            </RippleButton>
+          )}
+          {onLeft && (
+            <RippleButton
+              className="desk-answer qd-quiet"
+              disabled={busy !== null}
+              aria-label={t("act.leftNamed", { name })}
+              onClick={onLeft}
+            >
+              {t("act.left")}
             </RippleButton>
           )}
           {onAbsent && (

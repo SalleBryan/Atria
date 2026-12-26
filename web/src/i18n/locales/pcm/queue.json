@@ -148,7 +148,8 @@
     "NO_SHOW": "No come",
     "PATIENT_CANCELLED": "Patient cancel am",
     "CLINIC_CANCELLED": "Hospital cancel am",
-    "DISRUPTED": "Need new time"
+    "DISRUPTED": "Need new time",
+    "LEFT_UNSEEN": "Go before doctor see am"
   },
   "act": {
     "arrived": "Don come",
@@ -163,7 +164,14 @@
     "coming": "Dem di come",
     "notComing": "No fit",
     "absent": "No come",
-    "absentNamed": "{{name}} no come"
+    "absentNamed": "{{name}} no come",
+    "left": "Don go",
+    "leftNamed": "{{name}} go before doctor see am",
+    "undo": {
+      "go": "Remove",
+      "arrival": "Remove di arrival for {{name}}",
+      "missed": "Remove di no come for {{name}}"
+    }
   },
   "urgent": {
     "title": "Mark {{name}} urgent",

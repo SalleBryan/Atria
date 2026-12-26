@@ -136,6 +136,8 @@
     "appointment_start": "a commencé une consultation",
     "appointment_complete": "a terminé une visite",
     "appointment_no_show": "a noté qu'un patient n'est pas venu",
+    "appointment_undo": "a retiré une arrivée ou une absence",
+    "appointment_left": "a noté le départ d'un patient parti sans être vu",
     "appointment_place": "a fixé l'horaire d'une intervention",
     "appointment_decline": "a refusé une demande d'intervention",
     "appointment_urgent": "a signalé un patient comme urgent",

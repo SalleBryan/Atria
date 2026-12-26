@@ -43,7 +43,11 @@ export function AvailableToday() {
       api<{ slots: { startAt: string }[] }>(
         `/clinicians/${encodeURIComponent(clinician.clinicianProfileId)}/slots?date=${today}&typeId=${encodeURIComponent(type.appointmentTypeId)}`,
       )
-        .then((found) => live && setNext((current) => ({ ...current, [clinician.clinicianProfileId]: found.slots[0]?.startAt ?? null })))
+        .then((found) => {
+          // Read here, so a reply that makes no sense counts as unread.
+          const first = found.slots[0]?.startAt ?? null;
+          if (live) setNext((current) => ({ ...current, [clinician.clinicianProfileId]: first }));
+        })
         .catch(() => live && setUnread((current) => [...current, clinician.clinicianProfileId]));
     }
     return () => {

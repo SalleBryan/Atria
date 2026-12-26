@@ -19,6 +19,7 @@ from typing import Any
 
 import aws_cdk as cdk
 import pytest
+import yaml  # type: ignore[import-untyped]
 from atria_spec import keys as keys_spec
 from aws_cdk.assertions import Match, Template
 
@@ -302,6 +303,32 @@ class TestApiStack:
         known = set(audited.ROUTES) | set(audited.UNRECORDED)
         assert served - known == set()
         assert not set(audited.ROUTES) & set(audited.UNRECORDED)
+
+    def test_the_contract_describes_every_route(self, synthesised):
+        """docs/openapi/atria.yaml is what a client is written from, so it leaves nothing out."""
+        contract = yaml.safe_load(
+            (pathlib.Path(__file__).parents[2] / "docs" / "openapi" / "atria.yaml").read_text(
+                encoding="utf-8"
+            )
+        )
+        methods = {"get", "post", "put", "patch", "delete"}
+        described = {
+            (method.upper(), path)
+            for path, operations in contract["paths"].items()
+            for method in operations
+            if method in methods
+        }
+        served = {
+            (method, "/" + path.lstrip("/"))
+            for path, method in routes(template_for(synthesised, "api"))
+            if method != "OPTIONS"
+        }
+        assert served - described == set()
+        # Two exist only where their provider is switched on.
+        assert {path for _method, path in described - served} <= {
+            "/webhooks/smspro",
+            "/webhooks/fapshi",
+        }
 
     def test_open_visits_are_closed_every_hour(self, synthesised):
         template = template_for(synthesised, "api")

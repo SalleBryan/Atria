@@ -10,8 +10,11 @@ import { saveFile } from "./tokens";
 
 export type CsvCell = string | number | null | undefined;
 
+/** Typed text that a spreadsheet would run as a formula is held as text; a figure or a phone number is safe. */
+const held = (text: string) => (/^[=+\-@\t\r]/.test(text) && !/^[+-]?[\d .,]+$/.test(text) ? `'${text}` : text);
+
 const quoted = (value: CsvCell) => {
-  const text = value == null ? "" : String(value);
+  const text = value == null ? "" : held(String(value));
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 

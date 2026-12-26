@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Field, RippleButton } from "../components/controls";
 import { Shield } from "../components/icons";
 import { SelectMenu } from "../components/Pickers";
-import { MATRIX, PERMISSIONS } from "../generated/permissions";
+import { MATRIX, NOT_BUILT, PERMISSIONS } from "../generated/permissions";
 import { useTier } from "../layout/fit";
 import { KNOBS } from "./QueueRules";
 import { CHOICES, FIRST, permissionGroups, type RegionPack, type TenantSettings } from "./settingsData";
@@ -184,13 +184,6 @@ export function RulesSection({ draft, pack, set }: SectionProps) {
         )}
       </Group>
       <Group title={t("rules.quality")}>
-        <Row title={t("rules.feedback")} help={t("rules.feedbackHelp")}>
-          <Switch
-            label={t("rules.feedback")}
-            checked={draft.qualityProgrammeEnabled}
-            onChange={(on) => set({ qualityProgrammeEnabled: on })}
-          />
-        </Row>
         <Row
           title={t("rules.ratings")}
           help={pack.allowsRatingFeeLink ? t("rules.ratingsHelp") : t("rules.ratingsNever", { code: pack.code })}
@@ -268,7 +261,7 @@ export function RolesSection() {
   const { t } = useTranslation("settings");
   const wide = useTier() === "desktop";
   const [role, setRole] = useState<Role>("RECEPTIONIST");
-  const groups = permissionGroups(PERMISSIONS);
+  const groups = permissionGroups(PERMISSIONS.filter((p) => !NOT_BUILT.includes(p)));
   // i18next reads a full stop as a step into the file, so the keys use a dash.
   const named = (permission: string) => t(`roles.may.${permission.replace(".", "-")}`, { defaultValue: permission });
   const reach = (permission: string, who: Role) => {

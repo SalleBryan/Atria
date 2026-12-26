@@ -18,6 +18,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { configureFor, setStaffTrust, TRUST_HOURS } from "../auth/config";
 import { pastEarlier } from "../auth/earlier";
 import { messageFor } from "../auth/errors";
+import { staffSignInName } from "../auth/phone";
 import { returnTo } from "../auth/returnTo";
 import { firstSignIn, forgetLandings, useSession } from "../auth/session";
 import { AuthLayout, StaffBrand } from "../components/AuthLayout";
@@ -51,7 +52,7 @@ export function StaffSignIn() {
     event.preventDefault();
     setError(null);
     setBusy(true);
-    const username = email.trim();
+    const username = staffSignInName(email);
     // Read before the session is: a signed-in screen forgets it on opening.
     const going = returnTo.path("staff");
     try {
@@ -105,9 +106,10 @@ export function StaffSignIn() {
         {notice && <Notice tone="success">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         <Field
-          label="Work email"
+          label="Work email or mobile"
           icon={Mail}
-          type="email"
+          inputMode="email"
+          autoCapitalize="none"
           autoComplete="username"
           placeholder="you@hospital.cm"
           value={email}
@@ -136,7 +138,7 @@ export function StaffSignIn() {
         </Button>
       </form>
       <Notice>
-        Signing in for the first time? You will be asked to replace the temporary password your administrator sent you before the console
+        Signing in for the first time? You will be asked to replace the temporary password your administrator gave you before the console
         opens. Administrators are never kept signed in: their session ends with the tab.
       </Notice>
     </AuthLayout>

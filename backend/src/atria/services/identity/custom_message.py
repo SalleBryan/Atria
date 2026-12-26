@@ -45,7 +45,7 @@ PURPOSE = {
 
 # How long each code works is Cognito's rule, stated here so the patient knows:
 # 24 hours to confirm an address, one hour to reset a password, and the
-# temporary password lasts as long as the pool allows (three days, IdentityStack).
+# temporary password lasts as long as the pool allows (seven days, IdentityStack).
 WORDS: dict[str, dict[str, dict[str, str]]] = {
     "verify": {
         "fr": {
@@ -135,7 +135,7 @@ WORDS: dict[str, dict[str, dict[str, str]]] = {
             "identifiants, puis choisissez votre propre mot de passe.",
             "username": "Identifiant",
             "code": "Mot de passe temporaire",
-            "note": "Le mot de passe temporaire est valable 3 jours.",
+            "note": "Le mot de passe temporaire est valable 7 jours.",
             "closing": "Ne transférez pas cet e-mail : il ouvre votre compte jusqu'à ce "
             "que vous changiez le mot de passe.",
         },
@@ -147,7 +147,7 @@ WORDS: dict[str, dict[str, dict[str, str]]] = {
             "Sign in with these details, then choose your own password.",
             "username": "Username",
             "code": "Temporary password",
-            "note": "The temporary password works for 3 days.",
+            "note": "The temporary password works for 7 days.",
             "closing": "Do not forward this email. It opens your account until you "
             "change the password.",
         },

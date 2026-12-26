@@ -15,6 +15,7 @@
  */
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
 
@@ -26,6 +27,7 @@ import { Alert, Calendar, Download, Eye, Pencil, Search, Shield } from "../compo
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
+import { DatePickerMenu } from "../components/DatePickerMenu";
 import { SelectMenu } from "../components/Pickers";
 import { useTier } from "../layout/fit";
 import { clock, initials } from "../patient/data";
@@ -101,6 +103,8 @@ export const ACTION_LABEL: Record<string, string> = {
   "staff.priority_allowance": "Changed a priority allowance",
   "staff.reset_password": "Issued a temporary password",
   "staff.update_profile": "Corrected clinician details",
+  "staff.read_profile": "Opened clinician details",
+  "staff.own_mobile": "Changed their own mobile",
   "audit.export": "Exported the audit log",
 };
 
@@ -113,17 +117,16 @@ const KINDS = ["all", "READ", "WRITE"] as const;
 const ANY = "all";
 const SLOW = { every: 5 * 60_000 };
 
-/** The service counts an audit day in UTC. */
-function utcDay(back: number) {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() - back);
-  return date.toISOString().slice(0, 10);
-}
-
 const faceOf = (name: string) => {
   const [given, ...rest] = name.split(" ");
   return initials(given, rest.join(" ")) || "?";
 };
+
+/** Where it was done from. Through the website, the address is the web host's word for it. */
+function fromWhere(t: TFunction<"audit">, { source }: AuditEntry) {
+  if (source.reportedIp) return t("fromSite", { ip: source.reportedIp });
+  return source.ip ? t("from", { ip: source.ip }) : t("fromUnknown");
+}
 
 export function AuditLog() {
   const { t } = useTranslation("audit");
@@ -155,7 +158,7 @@ function useDid() {
   const { t } = useTranslation("audit");
   const { state } = useStaffData();
   const places = state.status === "ready" ? state.data : undefined;
-  const did = (action: string, subject?: Pick<AuditEntry, "subjectType" | "subjectId">) => {
+  const did = (action: string, subject?: Pick<AuditEntry, "subjectType" | "subjectId" | "subjectName">) => {
     const name = subject && subjectName(subject, places);
     return t(`did.${actionKey(action)}`, { name, context: name ? "named" : undefined, defaultValue: action });
   };
@@ -175,7 +178,10 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
   const kind = KINDS.find((id) => id === params.get("kind")) ?? ANY;
   const actor = params.get("who");
   const action = params.get("did");
-  const ask = new URLSearchParams({ from: utcDay(Number(period) - 1), to: utcDay(0) });
+  // The last day read. The log is kept for good, so it opens on any day, a period at a time.
+  const asked = params.get("to");
+  const until = asked && isDate(asked) && asked < today() ? asked : today();
+  const ask = new URLSearchParams({ from: shiftDate(until, 1 - Number(period)), to: until });
   if (actor) ask.set("actor", actor);
   if (action) ask.set("action", action);
   if (kind !== ANY) ask.set("kind", kind);
@@ -232,7 +238,9 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
         ? t("yesterday", { day: dayShort(noonOf(day), lng) })
         : dayShort(noonOf(day), lng);
   const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
-  const over = [admin ? t("every") : (unitName(own) ?? t("yours")), t("period.days", { count: Number(period) })].join(", ");
+  const then = until === today() ? null : dayShort(noonOf(until), lng);
+  const span = then ? t("period.until", { count: Number(period), day: then }) : t("period.days", { count: Number(period) });
+  const over = [admin ? t("every") : (unitName(own) ?? t("yours")), span].join(", ");
   const rules = (
     <ul className="log-rules" aria-label={t("rules.title")}>
       {(["kept", "counted", "exported"] as const).map((id) => (
@@ -250,14 +258,26 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
         title={t("title")}
         views={views}
         step={
-          <SelectMenu
-            className="log-pick"
-            label={t("period.label")}
-            value={period}
-            width={220}
-            options={PERIODS.map((id) => ({ id, label: t("period.days", { count: Number(id) }) }))}
-            onChange={(id) => go({ days: id === PERIOD ? null : id })}
-          />
+          <div className="log-when">
+            <SelectMenu
+              className="log-pick"
+              label={t("period.label")}
+              value={period}
+              width={220}
+              options={PERIODS.map((id) => ({ id, label: t(then ? "period.length" : "period.days", { count: Number(id) }) }))}
+              onChange={(id) => go({ days: id === PERIOD ? null : id })}
+            />
+            <DatePickerMenu
+              value={until}
+              maxDate={today()}
+              label={t("period.pick", { day: then ?? t("today") })}
+              buttonLabel={then ? t("period.upTo", { day: then }) : t("period.upToToday")}
+              compact={false}
+              align="end"
+              buttonClass="log-step-day"
+              onChange={(day) => go({ to: day >= today() ? null : day })}
+            />
+          </div>
         }
         corner={
           Boolean(page?.count) && (
@@ -366,7 +386,7 @@ function FullLog({ admin, own, views }: { admin: boolean; own: string | null; vi
                                 {e.patientCount ? t("patients", { count: e.patientCount }) : t("noPatients")}
                               </span>
                               {" · "}
-                              <span className="log-fact">{e.source.ip ? t("from", { ip: e.source.ip }) : t("fromUnknown")}</span>
+                              <span className="log-fact">{fromWhere(t, e)}</span>
                             </span>
                           </p>
                           <Flags flags={e.flags} />

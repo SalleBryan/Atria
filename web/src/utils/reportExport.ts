@@ -64,6 +64,7 @@ export interface ReportFigures {
     attended: number;
     noShow: number;
     cancelled: number;
+    lateCancelled: number;
     attendance?: number | null;
   }[];
 }
@@ -195,7 +196,7 @@ function tables(f: ReportFigures) {
   );
   const bands = (f.ledger?.byBand ?? []).map((b) => [b.practice, b.entries, b.amountMinor] as const);
   const units = (f.units ?? []).map(
-    (u) => [u.clinicName || "Unnamed unit", u.booked, u.attended, u.noShow, u.cancelled, attendanceOf(u)] as const,
+    (u) => [u.clinicName || "Unnamed unit", u.booked, u.attended, u.noShow, u.cancelled, u.lateCancelled, attendanceOf(u)] as const,
   );
   return {
     outcomes: [...outcomes, stillOpen],
@@ -232,7 +233,7 @@ export async function exportReportPdf(f: ReportFigures, context: ReportContext) 
     { label: "Booked", value: count(f.booked) },
     { label: "Attended", value: count(f.attended), tone: "ok" },
     { label: "No-show", value: count(f.noShow), tone: f.noShow ? "bad" : undefined },
-    { label: "Cancelled", value: count(f.cancelled + f.lateCancelled) },
+    { label: "All cancelled", value: count(f.cancelled + f.lateCancelled) },
     { label: "Attendance", value: percent(attendanceOf(f)), tone: "info" },
   ]);
 
@@ -247,14 +248,16 @@ export async function exportReportPdf(f: ReportFigures, context: ReportContext) 
         { label: "Attended", width: 1.1, align: "right" },
         { label: "No-show", width: 1, align: "right" },
         { label: "Cancelled", width: 1.1, align: "right" },
+        { label: "Late cancelled", width: 1.1, align: "right" },
         { label: "Attendance", width: 1.3, align: "right" },
       ],
-      t.units.map(([name, booked, attended, noShow, cancelled, rate]) => [
+      t.units.map(([name, booked, attended, noShow, cancelled, late, rate]) => [
         name,
         count(booked),
         count(attended),
         count(noShow),
         count(cancelled),
+        count(late),
         tone(rate),
       ]),
     );
@@ -376,7 +379,7 @@ export async function exportReportExcel(f: ReportFigures, context: ReportContext
     { label: "Booked", value: f.booked },
     { label: "Attended", value: f.attended, tone: "ok" },
     { label: "No-show", value: f.noShow, tone: f.noShow ? "bad" : undefined },
-    { label: "Cancelled", value: f.cancelled + f.lateCancelled },
+    { label: "All cancelled", value: f.cancelled + f.lateCancelled },
     attendance == null
       ? { label: "Attendance", value: "Not yet", accent: true }
       : { label: "Attendance", value: attendance, accent: true, percent: true },
@@ -395,7 +398,7 @@ export async function exportReportExcel(f: ReportFigures, context: ReportContext
   summary.note("Attendance counts the visits that were due: those who came, of those who came or did not.");
 
   if (t.units.length) {
-    const units = book.sheet("Hospital units", [34, 13, 13, 13, 13, 16]);
+    const units = book.sheet("Hospital units", [34, 13, 13, 13, 13, 15, 16]);
     units.heading("02", "Hospital units", "Each unit's visits in the period, and the share of those due that came.");
     units.table(
       [
@@ -404,9 +407,10 @@ export async function exportReportExcel(f: ReportFigures, context: ReportContext
         { label: "Attended", width: 13, kind: "number" },
         { label: "No-show", width: 13, kind: "number" },
         { label: "Cancelled", width: 13, kind: "number" },
+        { label: "Late cancelled", width: 15, kind: "number" },
         { label: "Attendance", width: 16, kind: "percent" },
       ],
-      t.units.map(([name, booked, attended, noShow, cancelled, r]) => [name, booked, attended, noShow, cancelled, rate(r)]),
+      t.units.map(([name, booked, attended, noShow, cancelled, late, r]) => [name, booked, attended, noShow, cancelled, late, rate(r)]),
     );
   }
 
@@ -485,13 +489,14 @@ export async function exportReportExcel(f: ReportFigures, context: ReportContext
 export function reportCsv(f: ReportFigures): { head: string[]; rows: (string | number)[][] } {
   const t = tables(f);
   const rows: (string | number)[][] = [
-    ...t.units.map(([name, booked, attended, noShow, cancelled, r]) => [
+    ...t.units.map(([name, booked, attended, noShow, cancelled, late, r]) => [
       "Hospital units",
       name,
       booked,
       attended,
       noShow,
       cancelled,
+      late,
       "",
       percent(r),
     ]),
@@ -499,6 +504,7 @@ export function reportCsv(f: ReportFigures): { head: string[]; rows: (string | n
       "How visits ended",
       label,
       visits,
+      "",
       "",
       "",
       "",
@@ -513,16 +519,30 @@ export function reportCsv(f: ReportFigures): { head: string[]; rows: (string | n
       "",
       "",
       "",
+      "",
       `was ${before}, ${change}`,
     ]),
-    ...t.channels.map(([label, booked, came, missed, r]) => ["How patients booked", label, booked, came, missed, "", "", percent(r)]),
-    ...t.bookers.map(([label, booked, came, missed, r]) => ["Who booked", label, booked, came, missed, "", "", percent(r)]),
-    ...t.reminders.map(([label, booked, came, missed, r]) => ["Attendance by reminder", label, booked, came, missed, "", "", percent(r)]),
-    ...t.queue.map(([label, value]) => ["The general queue", label, "", "", "", "", "", value]),
-    ...t.refunds.map(([label, visits, amount]) => ["Fee ledger by refund", label, visits, "", "", "", money(amount, t.currency), ""]),
-    ...t.bands.map(([label, visits, amount]) => ["Fee ledger by fee band", label, visits, "", "", "", money(amount, t.currency), ""]),
+    ...t.channels.map(([label, booked, came, missed, r]) => ["How patients booked", label, booked, came, missed, "", "", "", percent(r)]),
+    ...t.bookers.map(([label, booked, came, missed, r]) => ["Who booked", label, booked, came, missed, "", "", "", percent(r)]),
+    ...t.reminders.map(([label, booked, came, missed, r]) => [
+      "Attendance by reminder",
+      label,
+      booked,
+      came,
+      missed,
+      "",
+      "",
+      "",
+      percent(r),
+    ]),
+    ...t.queue.map(([label, value]) => ["The general queue", label, "", "", "", "", "", "", value]),
+    ...t.refunds.map(([label, visits, amount]) => ["Fee ledger by refund", label, visits, "", "", "", "", money(amount, t.currency), ""]),
+    ...t.bands.map(([label, visits, amount]) => ["Fee ledger by fee band", label, visits, "", "", "", "", money(amount, t.currency), ""]),
   ];
-  return { head: ["Section", "Row", "Visits or booked", "Came", "Did not", "Cancelled", "Amount", "Share or attendance"], rows };
+  return {
+    head: ["Section", "Row", "Visits or booked", "Came", "Did not", "Cancelled", "Late cancelled", "Amount", "Share or attendance"],
+    rows,
+  };
 }
 
 export function exportReportCsv(f: ReportFigures, context: ReportContext) {

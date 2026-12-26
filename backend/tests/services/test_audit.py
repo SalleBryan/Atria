@@ -392,10 +392,119 @@ class TestReadingTheLog:
         assert result["headers"]["Content-Type"].startswith("text/csv")
         assert "attachment" in result["headers"]["Content-Disposition"]
         lines = result["body"].lstrip("﻿").strip().split("\r\n")
-        assert lines[0].startswith("When (UTC),Who,Role,Action,Action code")
+        assert lines[0].startswith("When (hospital's clock),When (UTC),Who,Role,Action,Action code")
         assert len(lines) == 4
         assert PATIENT in result["body"]
         assert written(audit_log)[0]["action"] == "audit.export"
+
+
+class TestTheHospitalsDays:
+    """Dates are the hospital's own, an hour ahead of UTC in Cameroon (FR-ADM-04)."""
+
+    def at(self, audit_log, instant: str, **fields):
+        audit_log.record(
+            {
+                "type": "AUDIT_ENTRY",
+                "auditEntryId": f"au-{instant}",
+                "tenantId": TENANT,
+                "actorPersonId": "p-admin",
+                "actorRole": "TENANT_ADMIN",
+                "action": "settings.update",
+                "kind": "WRITE",
+                "subjectType": "TENANT",
+                "subjectId": TENANT,
+                "occurredAt": instant,
+                **fields,
+            }
+        )
+
+    def test_half_past_midnight_belongs_to_the_day_just_begun(self, wired, audit_log):
+        self.at(audit_log, "2026-02-09T23:30:00Z")
+        ninth = body_of(listing(admin_context(), **{"from": "2026-02-09", "to": "2026-02-09"}))
+        tenth = body_of(listing(admin_context(), **{"from": "2026-02-10", "to": "2026-02-10"}))
+        assert (ninth["count"], tenth["count"]) == (0, 1)
+
+    def test_a_month_ending_on_any_day_is_read(self, wired, audit_log):
+        """A complaint after six weeks is answered from the log."""
+        self.at(audit_log, "2026-01-05T09:00:00Z")
+        found = body_of(listing(admin_context(), **{"from": "2026-01-01", "to": "2026-01-31"}))
+        assert found["count"] == 1
+
+    def test_the_export_gives_the_hospitals_clock(self, wired, audit_log):
+        self.at(audit_log, "2026-02-09T23:30:00Z", reason="=HYPERLINK(1)")
+        result = audit_service.handler(
+            event(
+                "GET",
+                "/audit/export",
+                context=admin_context(),
+                query={"from": "2026-02-10", "to": "2026-02-10"},
+            ),
+            None,
+        )
+        assert "2026-02-10 00:30:00,2026-02-09 23:30:00," in result["body"]
+        # Text a spreadsheet would run is held as text.
+        assert "'=HYPERLINK(1)" in result["body"]
+
+
+class TestWhoseAccount:
+    def test_an_entry_on_a_colleague_names_them(self, wired, repository, audit_log):
+        repository.put(
+            keys.person("p-ruth"),
+            {"type": "PERSON", "personId": "p-ruth", "givenName": "Ruth", "familyName": "Etoa"},
+        )
+        repository.put(
+            keys.staff_membership(TENANT, "s-ruth"),
+            {"type": "STAFF_MEMBERSHIP", "staffMembershipId": "s-ruth", "personId": "p-ruth"},
+        )
+        audit.begin()
+        audit.after(
+            event(
+                "GET", "/admin/staff/{id}/clinician", context=admin_context(), path={"id": "s-ruth"}
+            ),
+            {"statusCode": 200, "body": "{}"},
+        )
+        shown = body_of(listing(admin_context()))["entries"][0]
+        assert shown["subjectName"] == "Ruth Etoa"
+        # Looking is not correcting.
+        assert (shown["action"], shown["kind"]) == ("staff.read_profile", "READ")
+
+    def test_a_patient_is_never_named(self, wired, audit_log):
+        audit.begin()
+        audit.after(
+            event("DELETE", "/admin/patients/{id}", context=admin_context(), path={"id": PATIENT}),
+            {"statusCode": 200, "body": "{}"},
+        )
+        assert body_of(listing(admin_context()))["entries"][0]["subjectName"] is None
+
+    def test_a_colleagues_own_new_mobile_is_recorded_and_nothing_else(self, wired, audit_log):
+        """It can be what they sign in with, so an unexplained change must be traceable."""
+        request = event("PATCH", "/me", context=staff_context(staffId="s-1"))
+        audit.begin()
+        audit.after(request, {"statusCode": 200, "body": "{}"})
+        assert written(audit_log) == []
+        audit.begin()
+        audit.changed("mobile", "...0142", "...0199")
+        audit.after(request, {"statusCode": 200, "body": "{}"})
+        (entry,) = written(audit_log)
+        assert (entry["action"], entry["subjectId"]) == ("staff.own_mobile", "s-1")
+
+
+class TestWhereItCameFrom:
+    @pytest.mark.parametrize(
+        ("chain", "reported"),
+        [
+            ("154.72.1.9, 196.202.1.10", "154.72.1.9"),
+            # What the caller wrote themselves comes before what the host saw.
+            ("1.1.1.1, 154.72.1.9, 196.202.1.10, 10.0.0.1", "154.72.1.9"),
+            ("196.202.1.10", None),
+            ("not an address, 196.202.1.10", None),
+        ],
+    )
+    def test_the_caller_as_the_web_host_names_them(self, chain, reported):
+        request = event("GET", "/audit", context=admin_context())
+        request["headers"]["X-Forwarded-For"] = chain
+        source = audit.source_of(request)
+        assert (source["ip"], source.get("reportedIp")) == ("196.202.1.10", reported)
 
 
 class TestWhatChanged:

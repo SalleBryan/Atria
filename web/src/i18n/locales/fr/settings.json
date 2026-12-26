@@ -309,7 +309,9 @@
     "here": "Je suis à l'entrée",
     "locating": "Recherche de votre position",
     "noPosition": "Ce navigateur ne peut pas partager de position. Saisissez la latitude et la longitude de l'entrée.",
-    "positionFailed": "La position n'a pas pu être lue. Saisissez la latitude et la longitude de l'entrée."
+    "positionFailed": "La position n'a pas pu être lue. Saisissez la latitude et la longitude de l'entrée.",
+    "holidays": "Ouverte les jours fériés",
+    "holidaysHint": "Sinon elle est fermée ces jours-là : aucune visite de spécialiste ne peut y être prise. Une séance de file peut toujours être ouverte."
   },
   "types": {
     "none": "Aucun type de visite",

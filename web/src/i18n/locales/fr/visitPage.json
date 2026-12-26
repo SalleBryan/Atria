@@ -165,7 +165,7 @@
     "unread": "Le paiement n'a pas pu être vérifié. Réessayez dans quelques secondes."
   },
   "reason": {
-    "label": "MOTIF · NOTÉ DANS LE JOURNAL D'AUDIT",
+    "label": "Raison, conservée dans le journal d'audit",
     "unavailable": "Clinicien indisponible",
     "called": "Le patient a appelé pour annuler",
     "asked": "Le patient a demandé un autre horaire",
@@ -176,7 +176,11 @@
     "other": "Autre",
     "note": "Note",
     "patient": "Le patient",
-    "hospital": "L'établissement"
+    "hospital": "L'établissement",
+    "better": "Je vais mieux",
+    "clash": "Conflit d'horaire",
+    "cost": "Coût",
+    "elsewhere": "Réservé ailleurs"
   },
   "cancel": {
     "span": "{{from}} à {{to}}",
@@ -206,8 +210,8 @@
     "ledeStaff": "La nouvelle heure est gardée et l'ancienne libérée en une seule étape, et le rappel suit. {{told}}",
     "ledePatient": "Votre référence reste la même. Nous gardons la nouvelle heure, libérons l'ancienne et déplaçons votre rappel.",
     "bookedFor": "Prévue à {{time}}",
-    "day": "NOUVEAU JOUR",
-    "time": "NOUVELLE HEURE",
+    "day": "Nouveau jour",
+    "time": "Nouvelle heure",
     "whose": "Qui demande le changement ?",
     "whoseLabel": "Qui demande le changement",
     "patient": "Le patient",

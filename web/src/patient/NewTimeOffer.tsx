@@ -5,7 +5,8 @@
  * The next free times with the same clinician and the same kind of visit are
  * offered first, since that is what almost everybody wants. "Other times"
  * opens the full Move dialog. Nothing is moved until the patient taps; the
- * visit keeps its reference either way.
+ * visit keeps its reference either way. It stands inside the visit's own
+ * statement, which says what happened (VisitDetail.tsx).
  */
 
 import { useEffect, useState } from "react";
@@ -15,10 +16,12 @@ import { api, ApiError } from "../api/client";
 import { describeFailure } from "../api/failure";
 import { useOnReconnect } from "../api/network";
 import { Notice, RippleButton } from "../components/controls";
-import { Alert, Calendar } from "../components/icons";
+import { Calendar } from "../components/icons";
+import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { refusalText } from "../components/refusals";
 import { type Appointment, clock, usePatientData } from "./data";
+import { useVisitWords } from "./visitWords";
 
 interface Slot {
   startAt: string;
@@ -37,7 +40,9 @@ export function NewTimeOffer({
   onMoved: (moved: Appointment) => Promise<void>;
   onMore: () => void;
 }) {
-  const { t } = useTranslation("visitPage");
+  const { t } = useTranslation("visits");
+  const { t: tv } = useTranslation("visitPage");
+  const { near } = useVisitWords();
   const [offers, setOffers] = useState<Slot[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -87,7 +92,7 @@ export function NewTimeOffer({
       setBusy(null);
       if (caught instanceof ApiError && caught.status === 409) {
         // The time is gone, or the server names another reason.
-        setFailed(refusalText(t, caught, "patient") ?? "That time was just taken. Choose another.");
+        setFailed(refusalText(tv, caught, "patient") ?? t("newTime.taken"));
         setOffers((current) => current?.filter((s) => s.startAt !== slot.startAt) ?? null);
         return;
       }
@@ -97,50 +102,47 @@ export function NewTimeOffer({
       setUnsure(why.outcomeUnknown);
       setFailed(
         why.outcomeUnknown
-          ? `${why.text} Check your visit before choosing again.`
+          ? t("newTime.checkFirst", { why: why.text })
           : why.kind === "offline" || why.kind === "server"
-            ? `${why.text} Your visit has not moved. The times above are still here.`
+            ? t("newTime.still", { why: why.text })
             : why.text,
       );
     }
   }
 
   return (
-    <section className="panel inner-card new-time" aria-labelledby="new-time-title">
-      <h3 id="new-time-title">Choose a new time</h3>
-      <p className="new-time-head">
-        <Alert size={16} />
-        Your clinician can no longer see you at {clock.time(appointment.startAt)}. Please don't come in at the old time.
-      </p>
+    <div className="offer">
       {offers === null ? (
-        <LoadingPane className="compact" label="Finding the next free times" />
+        <LoadingPane className="compact" label={t("newTime.finding")} />
       ) : offers.length ? (
-        <div className="new-time-offers">
+        <ul className="offer-times">
           {offers.map((slot) => (
-            <RippleButton
-              key={slot.startAt}
-              className="new-time-offer"
-              disabled={busy !== null}
-              aria-busy={busy === slot.startAt || undefined}
-              onClick={() => take(slot)}
-            >
-              <span className="new-time-day">{clock.day(slot.startAt)}</span>
-              <span className="new-time-at">{clock.time(slot.startAt)}</span>
-              <span className="new-time-take" aria-hidden="true">
-                Book
-              </span>
-            </RippleButton>
+            <li key={slot.startAt}>
+              <RippleButton
+                className="offer-time"
+                aria-label={t("newTime.label", { day: near(slot.startAt), time: clock.time(slot.startAt) })}
+                disabled={busy !== null}
+                aria-busy={busy === slot.startAt || undefined}
+                onClick={() => take(slot)}
+              >
+                <span className="offer-day">{near(slot.startAt)}</span>
+                <span className="offer-at">{clock.time(slot.startAt)}</span>
+                <span className="offer-take">
+                  {busy === slot.startAt ? <LoadingIndicator size={18} label={t("newTime.book")} /> : t("newTime.book")}
+                </span>
+              </RippleButton>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : unread ? (
         <Notice tone="error">
-          {unread} The free times could not be read.{" "}
+          {t("newTime.unread", { why: unread })}{" "}
           <button type="button" className="link" onClick={() => setAgain((n) => n + 1)}>
-            Try again
+            {t("newTime.again")}
           </button>
         </Notice>
       ) : (
-        <p className="empty">No free times this week with the same clinician.</p>
+        <p className="offer-none">{t("newTime.none")}</p>
       )}
       {failed && (
         <Notice tone="error">
@@ -157,16 +159,16 @@ export function NewTimeOffer({
                   void reload();
                 }}
               >
-                Check my visit
+                {t("newTime.check")}
               </button>
             </>
           )}
         </Notice>
       )}
-      <RippleButton className="outline-button" onClick={onMore} disabled={busy !== null}>
-        <Calendar size={15} />
-        Other times
+      <RippleButton className="offer-more" onClick={onMore} disabled={busy !== null}>
+        <Calendar size={17} />
+        {t("newTime.other")}
       </RippleButton>
-    </section>
+    </div>
   );
 }

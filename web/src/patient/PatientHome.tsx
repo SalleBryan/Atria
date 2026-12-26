@@ -28,7 +28,6 @@ import { AvailableToday } from "./AvailableToday";
 import { careChoices, careSuggestions } from "./careSearch";
 import {
   type Appointment,
-  clinicianName,
   clock,
   directionsTo,
   initials,
@@ -36,38 +35,17 @@ import {
   type Loaded,
   past,
   reminderAt,
-  stateLabel,
   ticketWaits,
   upcoming,
   usePatientData,
 } from "./data";
-import { askOf } from "./answers";
 import { dayLong, dayNear, dayShort, monthTile } from "./homeText";
 import { NewTimeNeeded, needingNewTime } from "./NewTimeNeeded";
 import { SeeDoctor } from "./SeeDoctor";
+import { AS_PLANNED, useVisitWords } from "./visitWords";
 
 /** Visits listed before the rest are left to My visits. */
 const ROWS = 4;
-/** A visit in one of these states is going ahead, so its row needs no label. */
-const AS_PLANNED = ["BOOKED", "CONFIRMED"];
-
-/** "Dr Name", or the neutral phrase when the directory has no such clinician. */
-function useDoctor() {
-  const { t } = useTranslation("home");
-  return (clinician: Parameters<typeof clinicianName>[0]) => (clinician ? clinicianName(clinician) : t("hero.yourClinician"));
-}
-
-/** The state's words in the active language, with its tone from the shared table. */
-function useStatus() {
-  const { t } = useTranslation("home");
-  return (visit: Appointment, data: Loaded) => {
-    const { label, tone } = stateLabel(visit.state);
-    // A time the unit set is not confirmed until the patient says so (answers.ts).
-    if (askOf(visit, join(data, visit).type) === "confirm-time")
-      return { label: t("state.confirmTime"), tone: "awaiting" as const, asks: true };
-    return { label: t(`state.${visit.state}`, { defaultValue: label }), tone, asks: false };
-  };
-}
 
 export function PatientHome() {
   const { t } = useTranslation("home");
@@ -150,7 +128,7 @@ function SearchBar({ data }: { data?: Loaded }) {
 
 function Content({ data, phone }: { data: Loaded; phone: boolean }) {
   const { t } = useTranslation("home");
-  const doctor = useDoctor();
+  const { doctor } = useVisitWords();
   const ahead = upcoming(data.appointments);
   const needTime = needingNewTime(data.appointments);
   // The statement is the next visit, but not one whose time no longer works,
@@ -214,10 +192,8 @@ function Content({ data, phone }: { data: Loaded; phone: boolean }) {
 
 /** The next visit as one statement: when, with whom, and the ways to act on it. */
 function NextVisit({ visit, data }: { visit: Appointment; data: Loaded }) {
-  const { t, i18n } = useTranslation("home");
-  const lng = i18n.resolvedLanguage ?? i18n.language;
-  const status = useStatus();
-  const doctor = useDoctor();
+  const { t } = useTranslation("home");
+  const { lng, name, standing: status } = useVisitWords();
   const joined = join(data, visit);
   const { clinician, clinic } = joined;
   const standing = status(visit, data);
@@ -228,7 +204,7 @@ function NextVisit({ visit, data }: { visit: Appointment; data: Loaded }) {
       <p className="care-eyebrow">{t("hero.tag", { status: standing.label.toUpperCase() })}</p>
       <h2>{t("hero.when", { day: dayNear(t, visit.startAt, lng), time: clock.time(visit.startAt) })}</h2>
       {/* A queue place reads as the other lists put it: the queue and the place. */}
-      <p className="care-who">{visit.sessionId ? t("hero.queue", { place: visit.position ?? "" }) : doctor(clinician)}</p>
+      <p className="care-who">{name(visit, joined)}</p>
       <p className="care-where">{[clinician?.specialty, clinic?.name].filter(Boolean).join(" · ")}</p>
       {reminder && reminder > new Date() && (
         <p className="care-reminder">
@@ -323,12 +299,11 @@ function Service({ to, icon, title, detail }: { to: string; icon: ReactNode; tit
 
 /** A visit in the list: the whole row opens it, and a label shows only when something is not as planned. */
 function VisitRow({ visit, data }: { visit: Appointment; data: Loaded }) {
-  const { t, i18n } = useTranslation("home");
-  const lng = i18n.resolvedLanguage ?? i18n.language;
-  const status = useStatus();
-  const doctor = useDoctor();
+  const { t } = useTranslation("home");
+  const { lng, name, standing: status } = useVisitWords();
   const { start, layer } = useRipples();
-  const { clinician, clinic } = join(data, visit);
+  const joined = join(data, visit);
+  const { clinic } = joined;
   const label = status(visit, data);
   // A queue place has an arrival, as My visits words it.
   const when =
@@ -342,7 +317,7 @@ function VisitRow({ visit, data }: { visit: Appointment; data: Loaded }) {
           <span>{clock.date(visit.startAt)}</span>
         </span>
         <span className="care-row-text">
-          <span className="care-row-name">{visit.sessionId ? t("hero.queue", { place: visit.position ?? "" }) : doctor(clinician)}</span>
+          <span className="care-row-name">{name(visit, joined)}</span>
           <span className="care-row-sub">{[when, clinic?.name].filter(Boolean).join(" · ")}</span>
           <span className="visually-hidden">
             {t("row.theVisit")}

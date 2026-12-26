@@ -1430,6 +1430,83 @@
   transform: none;
   cursor: default;
 }
+/* A small ring beside its key, so two charts are seen at once. */
+.chart-card .m3-donut-beside .m3-donut-layout {
+  flex-flow: row nowrap;
+  gap: 18px;
+  padding: 10px 0 0;
+}
+.chart-card .m3-donut-beside .m3-donut-svg-wrap {
+  width: 120px;
+  height: 120px;
+  margin-left: -12px;
+}
+.chart-card .m3-donut-beside .m3-donut-legend {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.m3-donut-beside .m3-legend-label {
+  font-size: var(--text-detail);
+  line-height: 19px;
+  white-space: normal;
+}
+.m3-donut-beside .m3-legend-val {
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+.m3-donut-beside .m3-legend-pct {
+  display: none;
+  min-width: 32px;
+  font-size: var(--text-small);
+  text-align: right;
+}
+@media (min-width: 768px) {
+  /* A chart with no line under its name keeps level with the one beside it. */
+  .chart-card h3 + .m3-donut-beside {
+    margin-top: 22px;
+  }
+}
+/* A tall screen has room for a large ring over its key: every tablet, and a
+   laptop's page that has these two charts alone. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .chart-card .m3-donut-beside .m3-donut-layout {
+    flex-flow: column nowrap;
+    gap: 16px;
+    padding: 14px 0 0;
+  }
+  .chart-card .m3-donut-beside .m3-donut-svg-wrap {
+    width: 200px;
+    height: 200px;
+    margin-left: 0;
+  }
+  .chart-card .m3-donut-beside .m3-donut-legend {
+    flex: none;
+    gap: 4px;
+  }
+  .chart-card .m3-donut-beside .m3-legend-pct {
+    display: inline;
+  }
+}
+@media (min-width: 1200px) and (min-height: 660px) {
+  .charts-two .chart-card .m3-donut-beside .m3-donut-layout {
+    flex-flow: column nowrap;
+    gap: 16px;
+    padding: 14px 0 0;
+  }
+  .charts-two .chart-card .m3-donut-beside .m3-donut-svg-wrap {
+    width: 200px;
+    height: 200px;
+    margin-left: 0;
+  }
+  .charts-two .chart-card .m3-donut-beside .m3-donut-legend {
+    flex: none;
+    gap: 4px;
+  }
+  .charts-two .chart-card .m3-donut-beside .m3-legend-pct {
+    display: inline;
+  }
+}
 .m3-donut-slice {
   transition:
     opacity var(--fade-fast),

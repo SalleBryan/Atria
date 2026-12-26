@@ -344,6 +344,11 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
    are their menus, which are drawn on <body> and marked .menu-admin. */
 .admin-app .week-chip-on,
 .admin-app .filter-on,
+.menu-admin .date-picker {
+  --blue-600: var(--admin-base);
+  --blue-700: var(--admin-base);
+  --blue-800: var(--admin-ink);
+}
 .menu-admin .filter-option-on,
 .menu-admin .filter-menu-done {
   background: var(--admin-base);

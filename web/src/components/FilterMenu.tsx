@@ -263,7 +263,10 @@ export function useMenu({
       const bottom = canvasHeight - box.top / fit + 10;
       setPlace({ left, bottom, width, maxHeight: above, transformOrigin: `bottom ${align === "end" ? "right" : "left"}` });
     }
-    setAdmin(Boolean(anchor.current.closest(".admin-app")));
+    // A pop-up stands outside the page, so a menu opened from one looks for the page itself.
+    setAdmin(
+      Boolean(anchor.current.closest(".admin-app") ?? (anchor.current.closest(".people-sheet") && document.querySelector(".admin-app"))),
+    );
   }, [open, anchor, width, align, roomNeeded]);
 
   useEffect(() => {

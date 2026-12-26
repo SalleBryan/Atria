@@ -1,6 +1,6 @@
 import en from "../i18n/locales/en/reports.json";
 import { type QueueFigures, queueRows } from "../utils/reportExport";
-import { endings, keptWindow, periodText, queueFacts, reportPath, spanOf, startOf, stepped } from "./reportView";
+import { endings, keptWindow, periodText, queueFacts, reportPath, spanOf, startOf, stepped, whichPeriod } from "./reportView";
 
 const QUEUE: QueueFigures = {
   tickets: 20,
@@ -19,6 +19,14 @@ const QUEUE: QueueFigures = {
 };
 
 describe("Reports, the rules", () => {
+  it("names the period we are in and the one before, and no other", () => {
+    expect(whichPeriod("2026-12-21", "week", "2026-12-24")).toBe("now");
+    expect(whichPeriod("2026-12-20", "week", "2026-12-24")).toBe("last");
+    expect(whichPeriod("2026-12-07", "week", "2026-12-24")).toBe("older");
+    expect(whichPeriod("2025-12-01", "month", "2026-01-31")).toBe("last");
+    expect(whichPeriod("2026-12-23", "day", "2026-12-24")).toBe("last");
+  });
+
   it("starts each period on its first day", () => {
     expect(startOf("2026-12-24", "day")).toBe("2026-12-24");
     expect(startOf("2026-12-24", "week")).toBe("2026-12-21");

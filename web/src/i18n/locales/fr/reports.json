@@ -1,10 +1,5 @@
 {
-  "title": {
-    "day": "Rapport du jour",
-    "week": "Rapport de la semaine",
-    "month": "Rapport du mois",
-    "year": "Rapport de l'année"
-  },
+  "title": "Rapport",
   "span": {
     "day": "Jour",
     "week": "Semaine",
@@ -22,7 +17,8 @@
   "file": {
     "pdf": "À imprimer ou partager",
     "xlsx": "Résumé, unités, canaux, tarifs",
-    "csv": "Lignes simples pour tout tableur"
+    "csv": "Lignes simples pour tout tableur",
+    "get": "Télécharger"
   },
   "loading": "Chargement du rapport",
   "broken": {
@@ -49,12 +45,9 @@
   "came_other": "{{attended, number}} patients sur {{count, number}} sont venus",
   "booked_one": "{{count, number}} visite réservée",
   "booked_other": "{{count, number}} visites réservées",
-  "rate": "{{percent}} % de présence",
-  "notDue": "Aucune visite encore échue",
   "notYet": "Pas encore",
   "attendance": "Présence",
   "bookedLabel": "Réservées",
-  "bookings": "Réservations",
   "minutes": "{{n}} min",
   "hoursMinutes": "{{hours}} h {{minutes}} min",
   "tabs": "Parties du rapport",
@@ -89,18 +82,17 @@
   },
   "ended": {
     "title": "Issue des visites",
-    "note": "Toutes les visites réservées, y compris non closes."
+    "open": "{{count, number}} pas encore closes"
   },
   "ending": {
     "attended": "Venus",
-    "cancelled": "Annulées",
+    "cancelled": "Annulées à temps",
     "lateCancelled": "Annulées tard",
-    "noShow": "Absents",
-    "open": "Encore ouvertes"
+    "noShow": "Non venus",
+    "open": "Pas encore closes"
   },
   "channels": {
-    "title": "Mode de réservation",
-    "note": "Comment les réservations sont arrivées."
+    "title": "Mode de réservation"
   },
   "channel": {
     "ONLINE": "En ligne",
@@ -181,5 +173,24 @@
     "FULL": "Remboursement total",
     "PARTIAL": "Remboursement partiel",
     "NONE": "Sans remboursement"
-  }
+  },
+  "now": {
+    "day": "Aujourd'hui",
+    "week": "Cette semaine",
+    "month": "Ce mois",
+    "year": "Cette année"
+  },
+  "last": {
+    "day": "Hier",
+    "week": "Semaine dernière",
+    "month": "Mois dernier",
+    "year": "Année dernière"
+  },
+  "cover": {
+    "title": "Ce qu'il faut montrer",
+    "open": "{{period}}. Changer ce qui est montré",
+    "done": "Voir le rapport"
+  },
+  "noneDue_one": "visite réservée, pas encore échue",
+  "noneDue_other": "visites réservées, aucune encore échue"
 }

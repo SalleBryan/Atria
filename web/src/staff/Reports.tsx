@@ -4,6 +4,10 @@
  * those who were due came, how every visit ended, how it was booked, what the
  * general queue measured and what the fee ledger recorded.
  *
+ * The page opens on its one result. What the report covers (day, week, month
+ * or year, which one, which unit, and beside the one before) is one line under
+ * the title that opens a sheet; the arrows go to the period before and after.
+ *
  * What is asked for is in the address (?period=, date, clinic, compare, show),
  * so a report can be linked to and Back returns to the one before. Figures
  * only: a difference is shown, never a reason for it. The files keep the
@@ -22,18 +26,20 @@ import { useSession } from "../auth/session";
 import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { EmptyState } from "../components/EmptyState";
-import { Building, Chart, ChevronLeft, ChevronRight, Repeat } from "../components/icons";
+import { Building, Chart, ChevronLeft, ChevronRight } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
-import { SelectMenu } from "../components/Pickers";
+import { PageTop } from "../components/PageTop";
+import { Chevron, SelectMenu } from "../components/Pickers";
+import { Go, Sheet } from "../components/Sheet";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { TENANT } from "../tenant";
-import { attendanceOf, exportReportCsv, exportReportExcel, exportReportPdf } from "../utils/reportExport";
+import { exportReportCsv, exportReportExcel, exportReportPdf } from "../utils/reportExport";
 import { roleOf, today, useStaffData } from "./data";
-import { WavyShare } from "./HospitalCharts";
 import { ReportDownload } from "./ReportDownload";
-import { Attendance, Channels, Compared, Endings, Ledger, Queue, UnitCards, UnitVolumes } from "./ReportParts";
-import { periodText, type Report, reportPath, SPANS, type Span, spanOf, startOf, stepped } from "./reportView";
-import { Segments } from "./settingsParts";
+import { Attendance, Channels, Compared, Endings, Ledger, Queue, Result, UnitCards, UnitVolumes } from "./ReportParts";
+import { periodText, type Report, reportPath, SPANS, type Span, spanOf, startOf, stepped, whichPeriod } from "./reportView";
+import { Segments, Switch } from "./settingsParts";
 import { useLive } from "./useLive";
 
 /** The unit picker's first choice. */
@@ -85,50 +91,88 @@ function ReportPage({ me, admin }: { me: Me; admin: boolean }) {
 
   const { live, again } = useLive<Report>(admin || unitId ? reportPath(unitId, span, date, compare) : null, { every: REFRESH_MS });
   const report = live.status === "ready" ? live.data : null;
+  const [choosing, setChoosing] = useState(false);
   const [first, setFirst] = useState<string | null>(null);
   // The hospital's first day stays known while the next period loads.
   if (report?.firstDay && report.firstDay !== first) setFirst(report.firstDay);
 
   const period = periodText(date, span, lng, t("to"));
   const empty = report !== null && !report.booked && !report.ledger?.entries && !report.queue?.tickets;
+  // A tablet has room for one unit's attendance under its two charts.
+  const together = tier === "tablet" && report !== null && !report.units;
   const tabs: Show[] = [
     ...(wide ? [] : (["charts"] as const)),
     ...(report?.units ? (["units"] as const) : []),
-    "attendance",
+    ...(together ? [] : (["attendance"] as const)),
     ...(report?.queue ? (["queue"] as const) : []),
     "fees",
   ];
   const show = tabs.find((id) => id === params.get("show")) ?? tabs[0]!;
 
+  const which = whichPeriod(date, span, now);
+  const covers = unitId || !admin ? period : `${period}, ${t("every").toLowerCase()}`;
   const header = (
-    <header className="report-head">
-      <h1>{t(`title.${span}`)}</h1>
-      <RippleButton
-        className={`desk-tab report-compare${compare ? " desk-tab-on" : ""}`}
-        aria-pressed={compare}
-        onClick={() => go({ compare: compare ? null : "1" })}
-      >
-        <Repeat size={18} />
-        <span>{t(`compare.${span}`)}</span>
-      </RippleButton>
-      {report && !empty && (
-        <Downloads report={report} admin={admin} span={span} date={date} unit={unitId ? (unitName ?? report.clinicName ?? unitId) : null} />
-      )}
-      <Segments
-        label={t("period")}
-        value={span}
-        options={SPANS.map((id) => ({ id, label: t(`span.${id}`) }))}
-        onChange={(id) => go({ period: id === "week" ? null : id, date: asked && asked <= now ? asked : null })}
-      />
-      <div className="report-when">
+    <PageTop
+      title={which === "older" ? t(`span.${span}`) : t(`${which}.${span}`)}
+      wide
+      under={
         <RippleButton
-          className="icon-button"
-          aria-label={t("previous")}
-          disabled={first !== null && date <= first}
-          onClick={() => toDate(stepped(date, span, -1))}
+          className="top-when report-covers"
+          aria-haspopup="dialog"
+          aria-label={t("cover.open", { period: admin && unitName ? `${period}, ${unitName}` : covers })}
+          onClick={() => setChoosing(true)}
         >
-          <ChevronLeft size={20} />
+          <span>{admin && unitName ? `${period}, ${unitName}` : covers}</span>
+          <Chevron />
         </RippleButton>
+      }
+      tools={
+        <>
+          <RippleButton
+            className="top-button"
+            aria-label={t("previous")}
+            disabled={first !== null && date <= first}
+            onClick={() => toDate(stepped(date, span, -1))}
+          >
+            <ChevronLeft size={22} />
+          </RippleButton>
+          <RippleButton
+            className="top-button"
+            aria-label={t("next")}
+            disabled={stepped(date, span, 1) > now}
+            onClick={() => toDate(stepped(date, span, 1))}
+          >
+            <ChevronRight size={22} />
+          </RippleButton>
+          {report && !empty && (
+            <Downloads
+              report={report}
+              admin={admin}
+              span={span}
+              date={date}
+              unit={unitId ? (unitName ?? report.clinicName ?? unitId) : null}
+            />
+          )}
+        </>
+      }
+    />
+  );
+
+  const chooser = choosing && (
+    <Sheet
+      title={t("cover.title")}
+      icon={Chart}
+      focus="[role=radio][aria-checked=true]"
+      onClose={() => setChoosing(false)}
+      foot={<Go text={t("cover.done")} onClick={() => setChoosing(false)} />}
+    >
+      <div className="people-form report-choose">
+        <Segments
+          label={t("period")}
+          value={span}
+          options={SPANS.map((id) => ({ id, label: t(`span.${id}`) }))}
+          onChange={(id) => go({ period: id === "week" ? null : id, date: asked && asked <= now ? asked : null })}
+        />
         <DatePickerMenu
           value={date}
           label={t("pick", { period })}
@@ -137,40 +181,38 @@ function ReportPage({ me, admin }: { me: Me; admin: boolean }) {
           compact={false}
           buttonClass="report-date"
           buttonLabel={period}
-          align="end"
           onChange={toDate}
         />
-        <RippleButton
-          className="icon-button"
-          aria-label={t("next")}
-          disabled={stepped(date, span, 1) > now}
-          onClick={() => toDate(stepped(date, span, 1))}
-        >
-          <ChevronRight size={20} />
-        </RippleButton>
-      </div>
-      {admin && clinics.length > 0 && (
-        <div className="report-which">
-          <SelectMenu
-            className="hospital-pick"
-            label={t("unit")}
-            value={unitId ?? EVERY}
-            width={300}
-            options={[{ id: EVERY, label: t("every") }, ...clinics.map((c) => ({ id: c.clinicId, label: c.name }))]}
-            onChange={(id) => toUnit(id === EVERY ? null : id)}
-          />
+        {admin && clinics.length > 0 && (
+          <div className="field field-filled">
+            <span className="field-label">{t("unit")}</span>
+            <SelectMenu
+              className="people-select"
+              label={t("unit")}
+              value={unitId ?? EVERY}
+              width={320}
+              searchable={clinics.length > 8}
+              options={[{ id: EVERY, label: t("every") }, ...clinics.map((c) => ({ id: c.clinicId, label: c.name }))]}
+              onChange={(id) => toUnit(id === EVERY ? null : id)}
+            />
+          </div>
+        )}
+        <div className="report-beside">
+          <span>
+            <b>{t(`compare.${span}`)}</b>
+            <span>{t("compare.note")}</span>
+          </span>
+          <Switch label={t(`compare.${span}`)} checked={compare} onChange={(on) => go({ compare: on ? "1" : null })} />
         </div>
-      )}
-    </header>
+      </div>
+    </Sheet>
   );
 
   const root = `desk unit report${admin ? " hospital" : ""}`;
   if (!admin && !unitId)
     return (
       <div className={root}>
-        <header className="report-head">
-          <h1>{t(`title.${span}`)}</h1>
-        </header>
+        <PageTop title={t("title")} />
         <div>
           <EmptyState icon={Building} title={t("noUnit.title")} body={t("noUnit.body")} />
         </div>
@@ -179,9 +221,9 @@ function ReportPage({ me, admin }: { me: Me; admin: boolean }) {
 
   const charts = report && (
     <>
-      <Statement report={report} where={unitName ?? (admin && !unitId ? t("every") : (report.clinicName ?? ""))} />
+      <Result report={report} />
       {report.comparison && <Compared comparison={report.comparison} span={span} />}
-      <div className="charts">
+      <div className={`charts${report.units ? "" : " charts-two"}`}>
         <Endings report={report} />
         <Channels report={report} />
         {report.units && <UnitVolumes units={report.units} onPick={toUnit} />}
@@ -192,6 +234,7 @@ function ReportPage({ me, admin }: { me: Me; admin: boolean }) {
   return (
     <div className={root}>
       {header}
+      {chooser}
       {live.status === "loading" && <LoadingPane label={t("loading")} />}
       {live.status === "failed" && (
         <div>
@@ -218,20 +261,15 @@ function ReportPage({ me, admin }: { me: Me; admin: boolean }) {
         <div className="report-cols">
           {wide && <div className="report-main">{charts}</div>}
           <section className="report-side" aria-label={t(`tab.${show}`)}>
-            <div className="desk-tabs set-scroll" role="group" aria-label={t("tabs")}>
-              {tabs.map((id) => (
-                <RippleButton
-                  key={id}
-                  className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                  aria-pressed={show === id}
-                  onClick={() => go({ show: id === tabs[0] ? null : id })}
-                >
-                  {t(`tab.${id}`)}
-                </RippleButton>
-              ))}
-            </div>
+            <Tabs
+              label={t("tabs")}
+              options={tabs.map((id) => ({ id, label: t(`tab.${id}`) }))}
+              value={show}
+              onChange={(id) => go({ show: id === tabs[0] ? null : id })}
+            />
             <div className="report-panel" key={show}>
               {show === "charts" && charts}
+              {show === "charts" && together && <Attendance report={report} />}
               {show === "units" && <UnitCards units={report.units ?? []} onPick={toUnit} />}
               {show === "attendance" && <Attendance report={report} />}
               {show === "queue" && report.queue && <Queue queue={report.queue} />}
@@ -241,22 +279,6 @@ function ReportPage({ me, admin }: { me: Me; admin: boolean }) {
         </div>
       )}
     </div>
-  );
-}
-
-/** The period in one sentence: of those who were due, how many came. */
-function Statement({ report, where }: { report: Report; where: string }) {
-  const { t } = useTranslation("reports");
-  const due = report.attended + report.noShow;
-  const rate = attendanceOf(report);
-  return (
-    <section className="care-next desk-next" aria-label={t("statement")}>
-      <p className="care-eyebrow">{where}</p>
-      <h2>{due ? t("came", { count: due, attended: report.attended }) : t("booked", { count: report.booked })}</h2>
-      {due > 0 && rate !== null && <WavyShare share={rate} label={t("attendance")} />}
-      <p className="care-who">{rate === null ? t("notDue") : t("rate", { percent: Math.round(rate * 100) })}</p>
-      {due > 0 && <p className="care-where">{t("booked", { count: report.booked })}</p>}
-    </section>
   );
 }
 

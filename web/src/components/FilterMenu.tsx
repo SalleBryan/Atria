@@ -78,7 +78,7 @@ export function ChipRow({
   options,
   value,
   onChange,
-  allLabel = "All",
+  allLabel,
   allDot,
   onMore,
   moreActive = 0,
@@ -106,6 +106,7 @@ export function ChipRow({
   /** Offer "More" even when every option fits, because the menu holds other filters too. */
   moreAlways?: boolean;
 }) {
+  const { t } = useTranslation("common");
   const row = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLDivElement>(null);
   const candidates = options.slice(0, MAX_INLINE);
@@ -173,7 +174,7 @@ export function ChipRow({
         onClick={live ? () => onChange(option?.id ?? null) : undefined}
       >
         {dot && <span className={`week-dot ${dot}`} aria-hidden="true" />}
-        {option?.label ?? allLabel}
+        {option?.label ?? allLabel ?? t("filters.all")}
       </button>
     );
   };
@@ -188,7 +189,7 @@ export function ChipRow({
       onClick={live ? onMore : undefined}
     >
       <Filter size={14} />
-      {hidden > 0 ? `${hidden} more` : "Filters"}
+      {hidden > 0 ? t("filters.more", { count: hidden }) : t("filters.open")}
       {moreActive > 0 && <span className="chip-count">{moreActive}</span>}
     </button>
   );
@@ -234,7 +235,7 @@ export function useMenu({
   width: number;
   /** Line up the menu's start (left) or end (right) edge with the button's. */
   align: "start" | "end";
-  /** Below this much room under the button, the menu opens above it. */
+  /** Below this much room under the button, the menu opens above it, or over it if there is no more room there. */
   roomNeeded?: number;
 }): { place: CSSProperties; admin: boolean } {
   const [place, setPlace] = useState<CSSProperties>({});
@@ -249,12 +250,17 @@ export function useMenu({
     const edge = align === "end" ? box.right / fit - width : box.left / fit;
     const left = Math.max(16, Math.min(edge, canvasWidth - width - 16));
     const below = canvasHeight - box.bottom / fit - 26;
-    if (below >= roomNeeded || below >= box.top / fit) {
+    const above = box.top / fit - 26;
+    if (Math.max(below, above) < roomNeeded) {
+      // A short window has room on neither side: the menu stands over its button, whole.
+      const top = Math.max(16, Math.min(box.top / fit, canvasHeight - roomNeeded - 16));
+      setPlace({ left, top, width, maxHeight: canvasHeight - top - 16 });
+    } else if (below >= roomNeeded || below >= above) {
       const top = box.bottom / fit + 10;
       setPlace({ left, top, width, maxHeight: below, transformOrigin: `top ${align === "end" ? "right" : "left"}` });
     } else {
       const bottom = canvasHeight - box.top / fit + 10;
-      setPlace({ left, bottom, width, maxHeight: box.top / fit - 26, transformOrigin: `bottom ${align === "end" ? "right" : "left"}` });
+      setPlace({ left, bottom, width, maxHeight: above, transformOrigin: `bottom ${align === "end" ? "right" : "left"}` });
     }
     setAdmin(Boolean(anchor.current.closest(".admin-app")));
   }, [open, anchor, width, align, roomNeeded]);
@@ -329,7 +335,7 @@ export function FilterMenu({
                       onClick={() => section.onChange(option?.id ?? null)}
                     >
                       {option?.dot && <span className={`week-dot ${option.dot}`} aria-hidden="true" />}
-                      <span className="filter-option-label">{option?.label ?? section.allLabel ?? "All"}</span>
+                      <span className="filter-option-label">{option?.label ?? section.allLabel ?? t("filters.all")}</span>
                       {option?.count !== undefined && <span className="filter-option-count">{option.count}</span>}
                     </button>
                   );

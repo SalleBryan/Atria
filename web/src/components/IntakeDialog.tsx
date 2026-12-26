@@ -1,5 +1,6 @@
 /**
- * "Before your visit": a visit's intake questions in a dialog (FR-BKG-15).
+ * "Before your visit": a visit's intake questions in the product's pop-up
+ * (FR-BKG-15).
  *
  * At booking it is the step between choosing a time and holding it: the
  * patient answers what they like, agrees to share, and books; or books without
@@ -7,20 +8,27 @@
  * or changes the answers until the visit starts.
  */
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { type FormEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-import type { IntakeAnswers, IntakeForm } from "../patient/data";
-import { Notice } from "./controls";
+import { clock, type IntakeAnswers, type IntakeForm } from "../patient/data";
+import { dayShort } from "../patient/homeText";
+import { Notice, RippleButton } from "./controls";
 import { Clipboard } from "./icons";
-import { answered, IntakeFields, missingAnswer } from "./IntakeFields";
+import { answered, IntakeFields, missingAnswers } from "./IntakeFields";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { Go, Sheet } from "./Sheet";
+import { useTouched } from "./useTouched";
+import { VisitLine } from "./VisitLine";
+
+const CONSENT = "consent";
 
 export function IntakeDialog({
   form,
   clinician,
   initial,
   mode,
+  at,
   onClose,
   onSubmit,
   onSkip,
@@ -30,116 +38,96 @@ export function IntakeDialog({
   initial?: IntakeAnswers | null;
   /** "book" offers booking without answers; "edit" saves them to a visit. */
   mode: "book" | "edit";
+  /** The time about to be booked. */
+  at?: string;
   onClose: () => void;
   onSubmit: (answers: IntakeAnswers) => Promise<void>;
   onSkip?: () => Promise<void>;
 }) {
+  const { t, i18n } = useTranslation("findCare");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
   const [answers, setAnswers] = useState<IntakeAnswers>(initial ?? {});
   const [consent, setConsent] = useState(Boolean(initial));
   const [busy, setBusy] = useState<"share" | "skip" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const dialog = useRef<HTMLDivElement>(null);
+  const { form: box, said, refuse } = useTouched<string>();
+  const missing = missingAnswers(form, answers);
 
-  useEffect(() => {
-    dialog.current?.querySelector<HTMLElement>("textarea, input, button")?.focus();
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && !busy && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
+  async function run(which: "share" | "skip", send: () => Promise<void>) {
+    setBusy(which);
+    setFailure(null);
+    try {
+      await send();
+    } catch (caught) {
+      setFailure(caught instanceof Error ? caught.message : t("intake.failed"));
+      setBusy(null);
+    }
+  }
 
-  const missing = missingAnswer(form, answers);
-  const ready = consent && !missing;
-
-  async function share(event: FormEvent) {
+  function share(event: FormEvent) {
     event.preventDefault();
-    if (!ready) {
-      setFailure(missing ? `Please answer: ${missing}` : "Tick the box to share your answers.");
-      return;
-    }
-    setBusy("share");
-    setFailure(null);
-    try {
-      await onSubmit(answered(answers));
-    } catch (caught) {
-      setFailure(caught instanceof Error ? caught.message : "That did not go through. Try again.");
-      setBusy(null);
-    }
+    if (missing.length || !consent) refuse([...missing.map((field) => field.id), ...(consent ? [] : [CONSENT])]);
+    else void run("share", () => onSubmit(answered(answers)));
   }
 
-  async function skip() {
-    if (!onSkip) return;
-    setBusy("skip");
-    setFailure(null);
-    try {
-      await onSkip();
-    } catch (caught) {
-      setFailure(caught instanceof Error ? caught.message : "That did not go through. Try again.");
-      setBusy(null);
-    }
-  }
-
-  // On <body>, outside the zoomed layout, like every other dialog: the scrim
-  // covers the whole window. The header scrolls with the questions so a short
-  // window keeps room for them; the actions stay put.
-  return createPortal(
-    <div className="scrim" onClick={() => !busy && onClose()}>
-      <div
-        ref={dialog}
-        className="dialog move-dialog intake-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="intake-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <form onSubmit={share}>
-          <div className="move-scroll">
-            <span className="dialog-icon dialog-icon-blue" aria-hidden="true">
-              <Clipboard size={22} />
-            </span>
-            <h2 id="intake-title">Before your visit</h2>
-            <p className="dialog-lede">
-              A few questions from {clinician}, so your visit starts where it should.{" "}
-              {mode === "book"
-                ? "Answer what you like, or book now and add them later from your visit."
-                : "You can change them until the visit starts."}
-            </p>
-            <IntakeFields
-              form={form}
-              answers={answers}
-              onChange={(next) => {
-                setAnswers(next);
-                setFailure(null);
-              }}
-              consent={consent}
-              onConsent={(next) => {
-                setConsent(next);
-                setFailure(null);
-              }}
-              clinician={clinician}
-            />
-          </div>
-          {failure && <Notice tone="error">{failure}</Notice>}
-          <div className="dialog-actions move-actions">
-            {mode === "book" ? (
-              <button type="button" className="outline-button keep" onClick={() => void skip()} disabled={Boolean(busy)}>
-                {busy === "skip" ? <LoadingIndicator size={18} label="Booking" /> : null}
-                {busy === "skip" ? "Booking" : "Book without answers"}
-              </button>
-            ) : (
-              <button type="button" className="outline-button keep" onClick={onClose} disabled={Boolean(busy)}>
-                Not now
-              </button>
-            )}
-            <button type="submit" className="dock-button" disabled={Boolean(busy)} aria-busy={busy === "share" || undefined}>
-              {busy === "share" ? <LoadingIndicator size={20} label={mode === "book" ? "Booking" : "Saving"} /> : null}
-              <span>
-                {busy === "share" ? (mode === "book" ? "Booking" : "Saving") : mode === "book" ? "Share and book" : "Save answers"}
-              </span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Sheet
+      className="visit-sheet intake-sheet"
+      title={t("intake.title")}
+      lede={t(mode === "book" ? "intake.book" : "intake.edit", { doctor: clinician })}
+      icon={Clipboard}
+      held={Boolean(busy)}
+      focus="[role=dialog]"
+      onClose={onClose}
+      foot={
+        <>
+          {mode === "book" && onSkip ? (
+            <RippleButton className="people-pill" disabled={Boolean(busy)} onClick={() => void run("skip", onSkip)}>
+              {busy === "skip" && <LoadingIndicator size={18} label={t("book.doing")} />}
+              {t(busy === "skip" ? "book.doing" : "intake.skip")}
+            </RippleButton>
+          ) : (
+            <RippleButton className="people-pill" disabled={Boolean(busy)} onClick={onClose}>
+              {t("intake.later")}
+            </RippleButton>
+          )}
+          <Go
+            form="intake-form"
+            busy={busy === "share"}
+            disabled={busy === "skip"}
+            busyText={t(mode === "book" ? "book.doing" : "intake.saving")}
+            text={t(mode === "book" ? "intake.send" : "intake.save")}
+          />
+        </>
+      }
+    >
+      {at && (
+        <VisitLine instant={at} lng={lng} name={clinician}>
+          {dayShort(at, lng)}, {clock.time(at)}
+        </VisitLine>
+      )}
+      <form id="intake-form" ref={box} noValidate onSubmit={share}>
+        <IntakeFields
+          form={form}
+          answers={answers}
+          onChange={(next) => {
+            setAnswers(next);
+            setFailure(null);
+          }}
+          consent={consent}
+          onConsent={(next) => {
+            setConsent(next);
+            setFailure(null);
+          }}
+          clinician={clinician}
+          wrong={(id) => {
+            const field = missing.find((f) => f.id === id);
+            return said(id, field ? t("intake.missing", { label: field.label }) : null);
+          }}
+          consentWrong={said(CONSENT, consent ? null : t("intake.consent"))}
+        />
+      </form>
+      {failure && <Notice tone="error">{failure}</Notice>}
+    </Sheet>
   );
 }

@@ -239,7 +239,9 @@
     "noneToday": "No free times left today.",
     "noneWeek": "No free times this week. Try the next one.",
     "finding": "Finding free times",
-    "broken": "Free times could not be loaded. Check your connection and try again."
+    "broken": "Free times could not be loaded. Check your connection and try again.",
+    "pick": "Pick a date",
+    "unread": "Not read"
   },
   "told": {
     "email": "{{name}} is told by email.",

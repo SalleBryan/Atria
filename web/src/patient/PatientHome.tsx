@@ -12,7 +12,7 @@
  * whose time no longer works, and the queue to see a doctor today.
  */
 
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -25,7 +25,7 @@ import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { useTier } from "../layout/fit";
 import { AddToCalendar } from "./AddToCalendar";
 import { AvailableToday } from "./AvailableToday";
-import { careChoices, careSuggestions } from "./careSearch";
+import { useCareSearch } from "./careSearch";
 import {
   type Appointment,
   clock,
@@ -98,17 +98,13 @@ function SearchBar({ data }: { data?: Loaded }) {
   const [query, setQuery] = useState("");
 
   // Guesses from everything Find care can narrow by, and goes there already narrowed.
-  const suggestions = useMemo(() => {
-    const clinicians = data?.bookable ?? [];
-    const clinics = data?.clinics ?? [];
-    const go = (name: string, value: string) => navigate(`/find-care?${name}=${encodeURIComponent(value)}`);
-    return careSuggestions(clinicians, clinics, careChoices(clinicians, clinics), {
-      clinician: (id) => go("clinician", id),
-      specialty: (name) => go("specialty", name),
-      clinic: (id) => go("clinic", id),
-      language: (code) => go("language", code),
-    });
-  }, [data, navigate]);
+  const go = (name: string, value: string) => navigate(`/find-care?${name}=${encodeURIComponent(value)}`);
+  const { groups } = useCareSearch(data, {
+    clinician: (id) => go("clinician", id),
+    specialty: (name) => go("specialty", name),
+    clinic: (id) => go("clinic", id),
+    language: (code) => go("language", code),
+  });
 
   return (
     <header className="care-bar">
@@ -120,7 +116,7 @@ function SearchBar({ data }: { data?: Loaded }) {
         value={query}
         onChange={setQuery}
         onSubmit={(words) => navigate(words.trim() ? `/find-care?q=${encodeURIComponent(words.trim())}` : "/find-care")}
-        groups={suggestions}
+        groups={groups}
       />
     </header>
   );

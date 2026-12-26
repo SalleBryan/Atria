@@ -14,7 +14,10 @@
   },
   "filters": {
     "close": "Close filters",
-    "clear": "Clear all"
+    "clear": "Clear all",
+    "all": "All",
+    "more": "{{count}} more",
+    "open": "Filters"
   },
   "dismiss": "Dismiss",
   "calendar": {
@@ -96,5 +99,14 @@
     "title": "This page did not load",
     "body": "Try again. If it keeps happening, wait a few minutes.",
     "offline": "There is no connection. Try again when you are back online."
+  },
+  "tryAgain": "Try again",
+  "failure": {
+    "dropped": "The connection dropped before we heard back, so we cannot tell whether it went through.",
+    "offlineWrite": "You are offline, so nothing was sent.",
+    "offlineRead": "We could not reach Atria. Check your connection.",
+    "timeout": "Atria did not answer in time, so we cannot tell whether it went through.",
+    "server": "Atria is having trouble right now. Wait a moment and try again.",
+    "other": "That did not go through."
   }
 }

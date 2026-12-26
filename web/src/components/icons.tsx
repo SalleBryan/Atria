@@ -125,6 +125,17 @@ export const Home = (p: IconProps) => (
     <path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19Z" />
   </Icon>
 );
+export const Menu = (p: IconProps) => (
+  <Icon strokeWidth={2} {...p}>
+    <path d="M4.5 8.5h15M4.5 15.5h15" />
+  </Icon>
+);
+export const Help = (p: IconProps) => (
+  <Icon strokeWidth={1.75} {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.7 9.6a2.4 2.4 0 1 1 3.5 2.1c-.8.45-1.2.9-1.2 1.8M12 16.4h.01" />
+  </Icon>
+);
 export const Search = (p: IconProps) => (
   <Icon strokeWidth={1.75} {...p}>
     <circle cx="11" cy="11" r="6.5" />

@@ -92,7 +92,7 @@ Gotchas (Windows, Git Bash, OneDrive):
 - Prefer DOM measurements over screenshots; screenshots catch animations mid-flight. Use real pointer clicks to test overlays.
 - Set `MSYS_NO_PATHCONV=1` for `/aws/lambda/...` log commands.
 
-## 8. Current state (updated 2026-12-26, pain lane, My visits, Find care and password reset redesigned)
+## 8. Current state (updated 2026-12-26, pain lane, My visits, Find care and every sign-in page redesigned)
 
 - **The phone front page has one calm first screen (branch `feat/landing-phone-hero`, web only, approved by the owner 2026-12-26).** Below 768px the bar keeps the logo and a menu (`components/Sheet.tsx`) that holds the links; the portrait carries one card, then come the headline and the two ways in. `landing-wide` in `pages/Landing.tsx` marks words only wider screens show. Wider screens must stay as they are: compare pictures before and after touching `styles/landing.css`. The page is still English only.
 - **A refused form leaves the cursor alone once somebody has moved on (branch `fix/refused-form-cursor`, web only).** `components/useTouched.ts` puts the cursor in the first wrong field one frame later; on a slow machine that could pull it out of the field being typed in. It failed CI on main after the pop-ups merged, so a test that types straight after a refused form is not flaky for this reason any more.

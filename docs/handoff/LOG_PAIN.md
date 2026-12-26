@@ -379,3 +379,12 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Creating an account and resetting a password share `PasswordFields`; both code screens share `useCountdown`.
 - The dev preview has a signed-out visitor (`?as=visitor&at=/reset-password`) with invented codes: 000000 is wrong, 111111 has expired.
 - Tried in the preview only: no real reset email was sent.
+
+## 2026-12-26 (staff sign-in, first sign-in, authenticator, account restore)
+- Branch `feat/staff-sign-in`, on top of `feat/password-reset`, web only: the last pages on the old two-pane layout now use `components/EntryPage.tsx`, in English, French and Pidgin. Staff have their own photograph and line. `AuthLayout`, `NewPassword` and their styles are gone.
+- Cognito gives only a few minutes to finish a sign-in. Taking longer over a first password or a code used to say the email and password did not match; it now goes back to sign-in and says the time ran out.
+- A wrong authenticator code no longer talks about an email. A closed staff account is sent to the administrator, not the front desk.
+- On a phone, setting up an authenticator opens the app with the key, since a phone cannot scan its own screen.
+- An account the hospital deleted cannot be restored by the patient (the API refused it already), so the page says who can.
+- The design specification greys out Save until every rule passes, and lists three steps beside a first sign-in. The page points at what is missing instead, as the other pages do.
+- The dev preview can be walked from sign-in to the console: `?as=visitor&at=/staff/sign-in`, with new@, admin@ and wrong@ names. No real sign-in was tried.

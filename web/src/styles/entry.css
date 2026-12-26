@@ -1,5 +1,5 @@
 /*
- * The way in for patients (components/EntryPage.tsx), after the landing page: white, navy
+ * The way in, for patients and staff (components/EntryPage.tsx), after the landing page: white, navy
  * and one blue, pill actions that change shape under a finger, and the
  * landing page's own photograph. The fields are people.css's outlined ones.
  *
@@ -188,7 +188,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 12px;
+  gap: 0 8px;
   margin: -8px 0 -6px;
 }
 .entry-link {
@@ -211,7 +211,7 @@
   justify-items: center;
 }
 .entry-go,
-.entry-google {
+.entry-other {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -236,21 +236,21 @@
 .entry-go:hover {
   background: var(--blue-650);
 }
-.entry-google {
+.entry-other {
   border: 1.5px solid #8a94a8;
   font-size: 15px;
   font-weight: 600;
   color: var(--ink-primary);
   background: #ffffff;
 }
-.entry-google:hover {
+.entry-other:hover {
   background: #eef3fd;
 }
-:is(.entry-go, .entry-google):active:not(:disabled) {
+:is(.entry-go, .entry-other):active:not(:disabled) {
   border-radius: 16px;
   transform: scale(0.98);
 }
-:is(.entry-go, .entry-google):disabled {
+:is(.entry-go, .entry-other):disabled {
   cursor: default;
 }
 /* Working, then accepted: the button closes to a circle and shows a check. */
@@ -428,8 +428,139 @@ button.entry-link:disabled {
   gap: 20px;
   margin-top: 28px;
 }
-a.entry-go {
+a:is(.entry-go, .entry-other) {
   text-decoration: none;
+}
+
+/* --------------------------------------------------------------------- staff */
+
+.entry-for-staff .entry-logo > span:last-child {
+  display: grid;
+  line-height: 22px;
+}
+.entry-logo small {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--ink-650);
+}
+.entry-for-staff .entry-photo img {
+  object-position: 50% 22%;
+}
+button.entry-staff {
+  font-family: inherit;
+}
+.entry-note {
+  margin: -6px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-650);
+  animation: rise var(--move-fast) both;
+}
+.entry-totp {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.entry-qr {
+  display: grid;
+  place-items: center;
+  width: 176px;
+  height: 176px;
+  border-radius: 28px;
+  background: #eef3fd;
+}
+.entry-qr img {
+  width: 152px;
+  height: 152px;
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+.entry-key {
+  display: grid;
+  gap: 12px;
+}
+.entry-key .entry-other {
+  display: none;
+}
+.entry-key .people-secret {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 28px;
+  background: #eef3fd;
+}
+.entry-key .people-secret .people-pill {
+  grid-column: 1;
+  grid-row: auto;
+  justify-self: start;
+}
+
+/* ------------------------------------------- taking a deleted account back */
+
+.entry-left {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+  border-radius: 28px;
+  background: #eef3fd;
+}
+.entry-left p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.entry-left b {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.04em;
+}
+.entry-left small {
+  font-size: 14px;
+  color: var(--ink-650);
+}
+.entry-left-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #cfdefb;
+}
+.entry-left-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--blue-700);
+}
+.entry-points {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 14.5px;
+  line-height: 20px;
+  list-style: none;
+  color: var(--ink-650);
+}
+.entry-points li {
+  display: flex;
+  gap: 12px;
+}
+.entry-points svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--blue-700);
+}
+.entry-go + .entry-other {
+  margin-top: 12px;
 }
 
 /* ------------------------------------------------------------ upright tablet */
@@ -511,7 +642,7 @@ a.entry-go {
   .entry-form .entry-pair {
     gap: 16px 10px;
   }
-  .entry-main:not(:last-child) .entry-go:last-child {
+  .entry-main:not(:last-child) :is(.entry-go, .entry-other):last-child {
     margin-bottom: 14px;
   }
   .entry-main:last-child {
@@ -527,6 +658,19 @@ a.entry-go {
   }
   .entry-dock {
     margin-top: auto;
+  }
+  /* A phone cannot scan its own screen: it opens the app instead. */
+  .entry-totp {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .entry-totp:has(.entry-key .entry-other) .entry-qr {
+    display: none;
+  }
+  .entry-qr {
+    justify-self: center;
+  }
+  .entry-key .entry-other {
+    display: flex;
   }
   .entry-help {
     padding: 0 0 calc(8px + env(safe-area-inset-bottom));

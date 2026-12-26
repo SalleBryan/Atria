@@ -39,7 +39,17 @@
     "closed": "Ce compte a été fermé par l'hôpital. Contactez l'accueil : il peut être rétabli dans les 30 jours suivant la fermeture.",
     "temporaryExpired": "Ce mot de passe temporaire a expiré. Demandez-en un nouveau à votre administrateur ; il est valable 7 jours.",
     "unavailable": "La connexion n'est pas disponible pour le moment. Réessayez dans quelques minutes.",
-    "unknown": "Un problème est survenu. Réessayez."
+    "unknown": "Un problème est survenu. Réessayez.",
+    "staff": {
+      "NotAuthorizedException": "Ces informations ne correspondent à aucun compte du personnel.",
+      "UserNotFoundException": "Ces informations ne correspondent à aucun compte du personnel.",
+      "closed": "Ce compte est suspendu ou fermé. Demandez à votre administrateur de le rétablir."
+    },
+    "authenticator": {
+      "CodeMismatchException": "Ce code n'est pas le bon. Il change toutes les 30 secondes : saisissez celui affiché maintenant.",
+      "EnableSoftwareTokenMFAException": "Ce code n'est pas le bon. Il change toutes les 30 secondes : saisissez celui affiché maintenant.",
+      "ExpiredCodeException": "Ce code a déjà servi ou n'est plus valable. Saisissez celui affiché maintenant."
+    }
   },
   "back": "Revenir à l'étape précédente",
   "step": "Étape {{at}} sur {{of}}",
@@ -76,5 +86,63 @@
     "changed": "Mot de passe changé. Connectez-vous avec le nouveau.",
     "noEmail": "Ce compte n'a pas d'e-mail où envoyer un code. Demandez un nouveau mot de passe provisoire à votre administrateur.",
     "unsure": "Le mot de passe a peut-être déjà changé, avant la coupure de la connexion. Essayez de vous connecter avec le nouveau, ou demandez un nouveau code."
+  },
+  "console": {
+    "pitch": "Toute la journée, sur un écran.",
+    "pitchSub": "Les rendez-vous, la file et les rappels, en direct.",
+    "name": "Personnel",
+    "lede": "Avec le compte remis par votre administrateur.",
+    "patients": "Accès patients",
+    "trust": "Appareil de confiance {{hours}} h",
+    "trustNote": "Seulement sur un ordinateur qui vous est réservé. Les administrateurs sont déconnectés à la fermeture de l'onglet.",
+    "help": "Première connexion ? Utilisez votre mot de passe provisoire, puis choisissez le vôtre. Vos modifications sont enregistrées dans le journal.",
+    "late": "Le délai est dépassé et la connexion a expiré. Saisissez à nouveau votre mot de passe.",
+    "unsupported": "Ce compte demande une étape que l'espace du personnel n'a pas encore. Contactez votre administrateur.",
+    "patient": "C'est un compte patient. Passez par l'accès patients.",
+    "signOut": "Se déconnecter",
+    "first": {
+      "title": "Choisissez votre mot de passe",
+      "lede": "Il remplace le mot de passe provisoire de <b>{{account}}</b>, qui cesse aussitôt de fonctionner.",
+      "go": "Enregistrer et continuer",
+      "saved": "Mot de passe enregistré. Connectez-vous avec.",
+      "help": "Personne d'autre ne peut le voir, pas même votre administrateur."
+    },
+    "code": {
+      "title": "Saisissez le code de l'application",
+      "lede": "Ouvrez l'application d'authentification de <b>{{account}}</b>. Elle affiche six chiffres pour Atria.",
+      "label": "Code d'authentification",
+      "help": "Téléphone perdu ? Demandez à un autre administrateur, ou au responsable d'Atria dans votre hôpital, de réinitialiser votre application."
+    },
+    "setup": {
+      "title": "Configurez votre application",
+      "lede": "Ajoutez Atria à Google Authenticator, Microsoft Authenticator ou une application du même type.",
+      "why": "Un mot de passe volé ne doit pas suffire à ouvrir un compte administrateur.",
+      "loading": "Préparation de votre clé",
+      "qr": "Code QR pour votre application d'authentification",
+      "key": "Ou saisissez cette clé",
+      "open": "Ouvrir mon application",
+      "again": "Réessayer",
+      "codeTitle": "Saisissez le code affiché",
+      "codeLede": "Six chiffres, renouvelés toutes les 30 secondes.",
+      "go": "Activer et continuer",
+      "done": "Application activée",
+      "help": "Désormais, chaque connexion demande un code. Gardez l'application sur un téléphone que vous avez au travail."
+    }
+  },
+  "restore": {
+    "title": "Votre compte est supprimé",
+    "lede": "Vous pouvez encore le reprendre tel qu'il était.",
+    "ledeHospital": "Il a été supprimé par l'hôpital. L'accueil de {{hospital}} peut le rétablir.",
+    "left_one": "jour restant",
+    "left_many": "jours restants",
+    "left_other": "jours restants",
+    "erased": "Effacé définitivement le {{date}}",
+    "back": "Vos informations et vos visites passées reviennent.",
+    "visits": "Les visites annulées le restent. Reprenez rendez-vous ensuite.",
+    "go": "Rétablir mon compte",
+    "going": "Rétablissement du compte",
+    "done": "Compte rétabli",
+    "leave": "Le laisser supprimé et me déconnecter",
+    "leaving": "Déconnexion"
   }
 }

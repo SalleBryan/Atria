@@ -3,14 +3,16 @@
  *
  * The pool is set to prevent user existence errors, so a wrong email and a
  * wrong password come back the same way and the message must not guess which.
- * The words are in src/i18n/locales/<language>/signIn.json, under "errors".
+ * The words are in src/i18n/locales/<language>/signIn.json, under "errors". A
+ * page whose people need other words has its own group there, asked first.
  */
 
 import i18n from "../i18n";
 
-const say = (key: string) => i18n.t(`errors.${key}`, { ns: "signIn" });
+const known = (key: string) => i18n.exists(`errors.${key}`, { ns: "signIn" });
 
-export function messageFor(error: unknown): string {
+export function messageFor(error: unknown, page?: "staff" | "authenticator"): string {
+  const say = (key: string) => i18n.t(`errors.${page && known(`${page}.${key}`) ? `${page}.` : ""}${key}`, { ns: "signIn" });
   const name = error instanceof Error ? error.name : "";
   // Cognito says "User is disabled." for an account an administrator deleted
   // (or suspended): it can be restored within 30 days, by the hospital.
@@ -23,7 +25,7 @@ export function messageFor(error: unknown): string {
   if (name === "NotAuthorizedException" && error instanceof Error && /temporary password has expired/i.test(error.message)) {
     return say("temporaryExpired");
   }
-  if (name && i18n.exists(`errors.${name}`, { ns: "signIn" })) return say(name);
+  if (name && (known(name) || (page && known(`${page}.${name}`)))) return say(name);
   // The library's own wiring ("No AmplifyContext available", a pool not
   // configured) means nothing to the person reading it (audit 2026-10-05).
   if (error instanceof Error && /amplify|user ?pool|not configured/i.test(`${name} ${error.message}`)) {

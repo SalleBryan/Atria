@@ -5,7 +5,6 @@
   },
   "tryAgain": "Try again",
   "search": "Search clinicians or specialties",
-  "book": "Book a visit",
   "seeAll": "See all",
   "hero": {
     "label": "Your next visit",
@@ -19,10 +18,11 @@
     "emptyBody": "Choose a clinician, pick a day and hold a time. A text reminds you before it.",
     "findCare": "Find care",
     "today": "Today",
-    "when": "{{day}}, {{time}}",
     "reminder": "We will text you {{day}} at {{time}}",
     "directions": "Directions",
-    "confirm": "Confirm the time"
+    "confirm": "Confirm the time",
+    "next": "Next visit",
+    "when": "{{day}}, {{time}}"
   },
   "newTime": {
     "title_one": "Your visit needs a new time",
@@ -32,7 +32,8 @@
     "was": "Was {{day}}, {{time}}",
     "choose": "Choose a new time",
     "see": "See what to do",
-    "all": "See all {{count}}"
+    "all": "See all {{count}}",
+    "free": "See free times"
   },
   "doctor": {
     "title": "See a doctor",
@@ -56,7 +57,11 @@
     "todayOver": "No sessions left today.",
     "next": "Next: {{day}}, {{start}} to {{end}}",
     "allFull": "Every published session is full. The desk can tell you about new ones.",
-    "none": "No sessions are published yet. The desk can add you when you arrive."
+    "none": "No sessions are published yet. The desk can add you when you arrive.",
+    "leftUntil_one": "{{count}} place left, open until {{end}}",
+    "leftUntil_other": "{{count}} places left, open until {{end}}",
+    "leftFrom_one": "{{count}} place left, {{start}} to {{end}}",
+    "leftFrom_other": "{{count}} places left, {{start}} to {{end}}"
   },
   "upcoming": {
     "title": "Coming up",
@@ -92,8 +97,11 @@
   },
   "services": {
     "label": "Get care",
-    "bookSub": "Choose a specialist and a time",
-    "again": "Book again"
+    "bookSub": "Pick a day and a time",
+    "again": "Book again",
+    "title": "Book",
+    "choose": "Choose a specialist",
+    "from": "Free today from {{time}}"
   },
   "openings": {
     "title": "Free today",

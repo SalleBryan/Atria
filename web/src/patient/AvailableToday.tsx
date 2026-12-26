@@ -8,6 +8,9 @@
  * is one that can be booked, and is asked for only where it is shown. With
  * none left it says nothing: Find care has the days ahead, and narrowing by
  * specialty is done there. When none of them could be read it says that.
+ *
+ * `useFreeToday` reads them for the page, which says the first free time where
+ * a specialist is chosen too.
  */
 
 import { type CSSProperties, useEffect, useState } from "react";
@@ -22,8 +25,16 @@ import { type Clinician, clock, clinicianName, initials, specialistTypes, usePat
 /** Faces in the row before the rest are left to Find care. */
 const SHOWN = 10;
 
-export function AvailableToday() {
-  const { t } = useTranslation("home");
+export interface FreeToday {
+  /** Who can be booked today, soonest first. */
+  open: { clinician: Clinician; at: string }[];
+  /** Nobody's times could be read. */
+  unread: boolean;
+  again: () => void;
+}
+
+/** Today's next free time of everyone who takes bookings; asked for only while `wanted`. */
+export function useFreeToday(wanted: boolean): FreeToday {
   const { state } = usePatientData();
   const data = state.status === "ready" ? state.data : undefined;
   const [next, setNext] = useState<Record<string, string | null>>({});
@@ -33,7 +44,7 @@ export function AvailableToday() {
   const today = clock.isoDate(new Date());
 
   useEffect(() => {
-    if (!data) return;
+    if (!data || !wanted) return;
     let live = true;
     setUnread([]);
     for (const clinician of data.bookable) {
@@ -53,17 +64,34 @@ export function AvailableToday() {
     return () => {
       live = false;
     };
-  }, [data, today, again]);
+  }, [data, today, again, wanted]);
 
-  const at = (clinician: Clinician) => String(next[clinician.clinicianProfileId]);
-  const open = (data?.bookable ?? []).filter((c) => next[c.clinicianProfileId]).sort((a, b) => at(a).localeCompare(at(b)));
-  if (!open.length) {
+  // Shown once everyone has answered: a row that sorts itself again as each
+  // answer arrives carries the reader along with it.
+  const asked = wanted ? (data?.bookable ?? []).filter((c) => specialistTypes(data?.types ?? [], c.clinicId).length) : [];
+  const answered = asked.every((c) => next[c.clinicianProfileId] !== undefined || unread.includes(c.clinicianProfileId));
+  const open = (answered ? asked : [])
+    .flatMap((clinician) => {
+      const at = next[clinician.clinicianProfileId];
+      return at ? [{ clinician, at }] : [];
+    })
+    .sort((a, b) => a.at.localeCompare(b.at));
+  return {
+    open,
     // Said only when nothing at all came back: one clinician missing from the row misleads nobody.
-    if (!unread.length || unread.length < (data?.bookable.length ?? 0)) return null;
+    unread: asked.length > 0 && unread.length >= asked.length,
+    again: () => setAgain((n) => n + 1),
+  };
+}
+
+export function AvailableToday({ free: { open, unread, again } }: { free: FreeToday }) {
+  const { t } = useTranslation("home");
+  if (!open.length) {
+    if (!unread) return null;
     return (
       <Notice tone="info">
         {t("openings.unread")}{" "}
-        <button type="button" className="link" onClick={() => setAgain((n) => n + 1)}>
+        <button type="button" className="link" onClick={again}>
           {t("tryAgain")}
         </button>
       </Notice>
@@ -79,19 +107,19 @@ export function AvailableToday() {
         </Link>
       </div>
       <ul>
-        {open.slice(0, SHOWN).map((clinician, index) => (
+        {open.slice(0, SHOWN).map(({ clinician, at }, index) => (
           <li key={clinician.clinicianProfileId} style={{ "--i": index } as CSSProperties}>
             <Link
               to={`/find-care?clinician=${clinician.clinicianProfileId}`}
               aria-label={t("openings.label", {
                 doctor: clinicianName(clinician),
                 specialty: clinician.specialty ?? "",
-                time: clock.time(at(clinician)),
+                time: clock.time(at),
               })}
             >
               <span className="free-face">{initials(clinician.givenName, clinician.familyName)}</span>
               <span className="free-name">{clinician.familyName}</span>
-              <span className="free-time">{clock.time(at(clinician))}</span>
+              <span className="free-time">{clock.time(at)}</span>
             </Link>
           </li>
         ))}

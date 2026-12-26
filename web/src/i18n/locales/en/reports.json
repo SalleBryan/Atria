@@ -1,10 +1,5 @@
 {
-  "title": {
-    "day": "Daily report",
-    "week": "Weekly report",
-    "month": "Monthly report",
-    "year": "Annual report"
-  },
+  "title": "Report",
   "span": {
     "day": "Day",
     "week": "Week",
@@ -22,7 +17,8 @@
   "file": {
     "pdf": "To print or share",
     "xlsx": "Summary, units, channels, fees",
-    "csv": "Plain rows for any spreadsheet"
+    "csv": "Plain rows for any spreadsheet",
+    "get": "Download"
   },
   "loading": "Loading the report",
   "broken": {
@@ -49,12 +45,9 @@
   "came_other": "{{attended, number}} of {{count, number}} patients came",
   "booked_one": "{{count, number}} visit booked",
   "booked_other": "{{count, number}} visits booked",
-  "rate": "{{percent}}% attendance",
-  "notDue": "No visit was due yet",
   "notYet": "Not yet",
   "attendance": "Attendance",
   "bookedLabel": "Booked",
-  "bookings": "Bookings",
   "minutes": "{{n}} min",
   "hoursMinutes": "{{hours}} h {{minutes}} min",
   "tabs": "Parts of the report",
@@ -89,18 +82,17 @@
   },
   "ended": {
     "title": "How visits ended",
-    "note": "Every visit booked, including those not closed yet."
+    "open": "{{count, number}} not closed yet"
   },
   "ending": {
-    "attended": "Attended",
-    "cancelled": "Cancelled",
-    "lateCancelled": "Late cancelled",
-    "noShow": "No-show",
-    "open": "Still open"
+    "attended": "Came",
+    "cancelled": "Cancelled in time",
+    "lateCancelled": "Cancelled late",
+    "noShow": "Did not come",
+    "open": "Not closed yet"
   },
   "channels": {
-    "title": "How patients booked",
-    "note": "How the bookings reached the unit."
+    "title": "How patients booked"
   },
   "channel": {
     "ONLINE": "Online",
@@ -181,5 +173,24 @@
     "FULL": "Full refund",
     "PARTIAL": "Partial refund",
     "NONE": "No refund"
-  }
+  },
+  "now": {
+    "day": "Today",
+    "week": "This week",
+    "month": "This month",
+    "year": "This year"
+  },
+  "last": {
+    "day": "Yesterday",
+    "week": "Last week",
+    "month": "Last month",
+    "year": "Last year"
+  },
+  "cover": {
+    "title": "What to show",
+    "open": "{{period}}. Change what is shown",
+    "done": "Show the report"
+  },
+  "noneDue_one": "visit booked, not due yet",
+  "noneDue_other": "visits booked, none due yet"
 }

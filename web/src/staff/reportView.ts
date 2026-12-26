@@ -67,6 +67,13 @@ export function stepped(date: string, span: Span, by: number): string {
   return iso(d);
 }
 
+/** Whether a period is the one we are in, the one before it, or an older one. */
+export function whichPeriod(date: string, span: Span, now: string): "now" | "last" | "older" {
+  const start = startOf(date, span);
+  if (start === startOf(now, span)) return "now";
+  return start === stepped(now, span, -1) ? "last" : "older";
+}
+
 /** Pidgin has no dates of its own in Intl; it reads the English ones. */
 export const intlOf = (lng: string) => (lng === "fr" ? "fr-FR" : "en-GB");
 

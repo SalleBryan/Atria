@@ -75,6 +75,7 @@ def appointment_item(
     booked_by_role: str | None,
     created_at: str,
     local_day: str,
+    terms: Item | None = None,
 ) -> Item:
     """The appointment record. A specialist booking, so it carries no session.
 
@@ -107,6 +108,9 @@ def appointment_item(
         "careContextId": request.care_context_id,
         "version": 1,
         "createdAt": created_at,
+        # What it costs and until when it is free to cancel, as they stood then
+        # (atria.data.terms). A move leaves them alone.
+        **({"terms": terms} if terms else {}),
     }
 
 
@@ -460,6 +464,7 @@ class Booking:
         actor_person_id: str,
         actor_role: str | None,
         local_day: str,
+        terms: Item | None = None,
     ) -> tuple[Item, Item]:
         """Lock every unit and write the appointment, or do none of it.
 
@@ -483,6 +488,7 @@ class Booking:
             booked_by_role=actor_role,
             created_at=occurred_at,
             local_day=local_day,
+            terms=terms,
         )
         event = event_item(
             appointment_id=appointment_id,

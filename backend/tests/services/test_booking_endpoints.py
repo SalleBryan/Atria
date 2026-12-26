@@ -149,7 +149,7 @@ class TestPatientBooking:
     def test_the_response_carries_only_what_the_contract_describes(self, wired):
         """The stored record also holds storage fields, which are not the contract."""
         booked = body_of(service.handler(patient_event(), None))
-        assert set(booked) == set(views.VIEW_FIELDS)
+        assert set(booked) == {*views.VIEW_FIELDS, "fee", "cancellationWindowMinutes"}
         assert "type" not in booked
         assert "pk" not in booked
 

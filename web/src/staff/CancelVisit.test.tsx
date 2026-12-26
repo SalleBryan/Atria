@@ -95,6 +95,13 @@ describe("Cancelling from the desk", () => {
     expect(dialog).toHaveTextContent("Partial refund");
   });
 
+  it("holds the visit to the window it was booked on, not one set since (ADR 0034)", async () => {
+    const { dialog, user } = open(10, { cancellationWindowMinutes: 240 });
+    await user.click(within(dialog).getByRole("radio", { name: "Patient called to cancel" }));
+    expect(dialog).not.toHaveTextContent("Counts as a late cancellation");
+    expect(dialog).toHaveTextContent("Full refund");
+  });
+
   it("cx_4: promises a text, not an email, to a patient with no address", async () => {
     const { dialog, onCancelled, user } = open(72, { patientHasEmail: false, patientPhone: "+237600000001" });
     await user.click(within(dialog).getByRole("radio", { name: "Clinician unavailable" }));

@@ -251,6 +251,7 @@ MODEL = {
     ("bookedByRole", "enum", "", "PATIENT or the staff role used. Blank means self service"),
     ("referralId", "string", "FK", "REFERRAL, nullable"),
     ("careContextId", "string", "FK", "CARE_CONTEXT, nullable"),
+    ("terms", "json", "", "Fee band, amount, currency and cancellation window on the day it was booked"),
     ("version", "int", "", "Optimistic concurrency for offline staff writes"),
  ]),
 

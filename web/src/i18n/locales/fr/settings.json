@@ -394,9 +394,9 @@
     "noReference": "Sans référence"
   },
   "fee": {
-    "lede": "Actuellement {{amount}}. Un nouveau montant s'applique dès aujourd'hui ; les visites passées gardent l'ancien.",
+    "lede": "Actuellement {{amount}}. Un nouveau montant vaut pour les visites réservées dès aujourd'hui. Celles déjà réservées gardent le leur.",
     "save": "Enregistrer le montant",
-    "saved": "{{name}} : {{amount}} dès aujourd'hui. L'ancien montant reste sur les visites passées.",
+    "saved": "{{name}} : {{amount}} pour les visites réservées dès aujourd'hui. Celles déjà réservées gardent le leur.",
     "amount": "Montant en {{currency}}",
     "wrong": "Un nombre entier, jusqu'à {{most}}",
     "free": "{{name}} devient gratuit dès aujourd'hui.",

@@ -45,7 +45,7 @@ export type AppointmentChannel = (typeof APPOINTMENTCHANNEL)[number];
 export const APPOINTMENTEVENTKIND = ["BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED", "CANCELLED", "ARRIVED", "COMPLETED", "NO_SHOW"] as const;
 export type AppointmentEventKind = (typeof APPOINTMENTEVENTKIND)[number];
 
-export const FEELEDGERENTRYOUTCOME = ["ATTENDED", "CANCELLED_IN_WINDOW", "CANCELLED_LATE", "NO_SHOW", "CLINIC_CANCELLED", "CLINIC_RESCHEDULED"] as const;
+export const FEELEDGERENTRYOUTCOME = ["ATTENDED", "CANCELLED_IN_WINDOW", "CANCELLED_LATE", "LEFT_UNSEEN", "NO_SHOW", "CLINIC_CANCELLED", "CLINIC_RESCHEDULED"] as const;
 export type FeeLedgerEntryOutcome = (typeof FEELEDGERENTRYOUTCOME)[number];
 
 export const FEELEDGERENTRYENTITLEMENT = ["NONE", "PARTIAL", "FULL"] as const;
@@ -478,7 +478,7 @@ export interface FeeLedgerEntry {
   feeBandId?: string;
   amountMinor?: number;
   currency?: string;
-  /** ATTENDED, CANCELLED_IN_WINDOW, CANCELLED_LATE, NO_SHOW, CLINIC_CANCELLED, CLINIC_RESCHEDULED */
+  /** ATTENDED, CANCELLED_IN_WINDOW, CANCELLED_LATE, LEFT_UNSEEN, NO_SHOW, CLINIC_CANCELLED, CLINIC_RESCHEDULED */
   outcome?: FeeLedgerEntryOutcome;
   /** NONE, PARTIAL, FULL */
   entitlement?: FeeLedgerEntryEntitlement;
@@ -797,7 +797,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "feeBandId", kind: "string", key: "FK", note: "FEE_BAND" },
     { name: "amountMinor", kind: "int", key: "", note: "" },
     { name: "currency", kind: "string", key: "", note: "" },
-    { name: "outcome", kind: "enum", key: "", note: "ATTENDED, CANCELLED_IN_WINDOW, CANCELLED_LATE, NO_SHOW, CLINIC_CANCELLED, CLINIC_RESCHEDULED" },
+    { name: "outcome", kind: "enum", key: "", note: "ATTENDED, CANCELLED_IN_WINDOW, CANCELLED_LATE, LEFT_UNSEEN, NO_SHOW, CLINIC_CANCELLED, CLINIC_RESCHEDULED" },
     { name: "entitlement", kind: "enum", key: "", note: "NONE, PARTIAL, FULL" },
     { name: "settledAt", kind: "datetime", key: "", note: "Null throughout Phase 2" },
   ],

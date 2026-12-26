@@ -345,6 +345,135 @@ class TestNoShow:
         assert not rules.no_show_due({**visit, "state": "ARRIVED"}, now=at)
 
 
+MISSED_AT = dt.datetime(2026, 3, 4, 9, 0, tzinfo=dt.UTC)
+WHY = {"reason": "Wrong patient"}
+
+
+class TestUndo:
+    """ADR 0033: a wrong tap at the desk is taken back the same day, with a reason."""
+
+    def test_an_arrival_goes_back_to_the_state_it_had(self, wired):
+        repository, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        act(appointment_id, "confirm")
+        CLOCK["now"] = ON_THE_DAY
+        act(appointment_id, "arrive", context=staff_context())
+        undone = act(appointment_id, "undo", context=staff_context(), body=WHY)
+        assert body_of(undone)["state"] == "CONFIRMED"
+        assert not repository.get(keys.appointment(TENANT, appointment_id))["arrivedAt"]
+        kept = {e["kind"]: e for e in events(repository, appointment_id)}
+        assert kept["ARRIVED"]["actorPersonId"] == "p-rec"
+        assert kept["ARRIVAL_UNDONE"]["reason"] == "Wrong patient"
+        # The right patient's arrival can still be recorded.
+        again = act(appointment_id, "arrive", context=staff_context())
+        assert body_of(again)["state"] == "ARRIVED"
+
+    def test_a_missed_visit_takes_its_fee_entry_and_its_strike_with_it(self, wired):
+        repository, clinician = wired
+        booked = book(clinician)
+        appointment_id = booked["appointmentId"]
+        CLOCK["now"] = MISSED_AT
+        act(appointment_id, "no-show", context=staff_context())
+        entry = keys.fee_ledger_entry(TENANT, appointment_id)
+        tenant = {"noShowStrikeThreshold": 2}
+        data = service.booking()
+        assert repository.get(entry)["outcome"] == "NO_SHOW"
+        assert service.no_shows(data, TENANT, booked["patientProfileId"], tenant) == 1
+        undone = act(appointment_id, "undo", context=staff_context(), body=WHY)
+        assert body_of(undone)["state"] == "BOOKED"
+        assert repository.get(entry) is None
+        assert service.no_shows(data, TENANT, booked["patientProfileId"], tenant) == 0
+        # They came late and are seen: one entry, for a visit attended.
+        act(appointment_id, "arrive", context=staff_context())
+        act(appointment_id, "start", context=clinician_context(clinician))
+        act(appointment_id, "complete", context=clinician_context(clinician))
+        assert repository.get(entry)["outcome"] == "ATTENDED"
+
+    def test_a_reason_is_required(self, wired):
+        _repo, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        CLOCK["now"] = ON_THE_DAY
+        act(appointment_id, "arrive", context=staff_context())
+        for body in (None, {"reason": "  "}):
+            refused = act(appointment_id, "undo", context=staff_context(), body=body)
+            assert refused["statusCode"] == 400
+
+    def test_only_on_the_day_of_the_visit(self, wired):
+        _repo, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        CLOCK["now"] = MISSED_AT
+        act(appointment_id, "no-show", context=staff_context())
+        CLOCK["now"] = MISSED_AT + dt.timedelta(days=1)
+        refused = act(appointment_id, "undo", context=staff_context(), body=WHY)
+        assert refused["statusCode"] == 409
+        assert body_of(refused)["detail"] == {"rule": "UNDO_SAME_DAY", "date": "2026-03-04"}
+
+    def test_nothing_else_is_undone(self, wired):
+        _repo, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        CLOCK["now"] = ON_THE_DAY
+        booked = act(appointment_id, "undo", context=staff_context(), body=WHY)
+        assert body_of(booked)["detail"]["rule"] == "NOTHING_TO_UNDO"
+        act(appointment_id, "arrive", context=staff_context())
+        act(appointment_id, "start", context=clinician_context(clinician))
+        assert act(appointment_id, "undo", context=staff_context(), body=WHY)["statusCode"] == 409
+
+    def test_a_patient_and_another_unit_cannot(self, wired):
+        _repo, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        CLOCK["now"] = MISSED_AT
+        act(appointment_id, "no-show", context=staff_context())
+        assert act(appointment_id, "undo", body=WHY)["statusCode"] == 403
+        elsewhere = staff_context(clinicId="c-elsewhere")
+        assert act(appointment_id, "undo", context=elsewhere, body=WHY)["statusCode"] == 403
+
+
+class TestLeftUnseen:
+    """ADR 0033: here, then gone before anyone saw them. Called off by them, refunded whole."""
+
+    def test_the_desk_records_a_patient_who_left(self, wired):
+        repository, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        CLOCK["now"] = ON_THE_DAY
+        act(appointment_id, "arrive", context=staff_context())
+        left = body_of(act(appointment_id, "left", context=staff_context()))
+        assert (left["state"], left["outcome"]) == ("PATIENT_CANCELLED", "LEFT_UNSEEN")
+        assert left["entitlement"] == "FULL"
+        entry = repository.get(keys.fee_ledger_entry(TENANT, appointment_id))
+        assert (entry["outcome"], entry["entitlement"]) == ("LEFT_UNSEEN", "FULL")
+        kept = {e["kind"]: e for e in events(repository, appointment_id)}
+        assert kept["LEFT_UNSEEN"]["reason"] == "Left before being seen."
+        assert not any(repository.get(keys.slot_lock(TENANT, clinician, u)) for u in units(START))
+
+    def test_only_a_patient_who_is_here_can_have_left(self, wired):
+        _repo, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        CLOCK["now"] = ON_THE_DAY
+        refused = act(appointment_id, "left", context=staff_context())
+        assert body_of(refused)["detail"]["rule"] == "NOT_HERE"
+        assert act(appointment_id, "left")["statusCode"] == 403
+
+    def test_once_called_it_is_for_the_doctor_who_called_them(self, wired):
+        _repo, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        CLOCK["now"] = ON_THE_DAY
+        act(appointment_id, "arrive", context=staff_context())
+        act(appointment_id, "start", context=clinician_context(clinician))
+        assert act(appointment_id, "left", context=staff_context())["statusCode"] == 403
+        other = clinician_context("s-other", personId="p-other")
+        assert act(appointment_id, "left", context=other)["statusCode"] == 403
+        left = act(appointment_id, "left", context=clinician_context(clinician))
+        assert body_of(left)["outcome"] == "LEFT_UNSEEN"
+
+    def test_a_visit_left_open_for_days_can_still_be_closed(self, wired):
+        _repo, clinician = wired
+        appointment_id = book(clinician)["appointmentId"]
+        CLOCK["now"] = ON_THE_DAY
+        act(appointment_id, "arrive", context=staff_context())
+        CLOCK["now"] = ON_THE_DAY + dt.timedelta(days=3)
+        assert act(appointment_id, "left", context=staff_context())["statusCode"] == 200
+
+
 class TestTheDayList:
     def day(self):
         from atria.services.directory import clinicians as directory

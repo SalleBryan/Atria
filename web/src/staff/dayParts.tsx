@@ -28,6 +28,7 @@ import {
   mondayOf,
   noonOf,
   patientName,
+  saidState,
   type StaffRole,
   scheduleUrl,
   shiftDate,
@@ -135,7 +136,7 @@ export function useStanding(words: Partial<Record<string, string>> = {}) {
       return unconfirmed(visit, type) ? { text: t("standing.unconfirmed"), tone: "awaiting" } : null;
     }
     const tone = group === "here" ? "confirmed" : visit.state.endsWith("CANCELLED") ? "cancelled" : "neutral";
-    return { text: words[visit.state] ?? t(`state.${visit.state}`), tone };
+    return { text: words[visit.state] ?? t(`state.${saidState(visit)}`), tone };
   };
 }
 

@@ -305,9 +305,9 @@ class TestApiStack:
         assert not set(audited.ROUTES) & set(audited.UNRECORDED)
 
     def test_the_contract_describes_every_route(self, synthesised):
-        """docs/openapi/atria.yaml is what a client is written from, so it leaves nothing out."""
+        """spec/openapi/atria.yaml is what a client is written from, so it leaves nothing out."""
         contract = yaml.safe_load(
-            (pathlib.Path(__file__).parents[2] / "docs" / "openapi" / "atria.yaml").read_text(
+            (pathlib.Path(__file__).parents[2] / "spec" / "openapi" / "atria.yaml").read_text(
                 encoding="utf-8"
             )
         )

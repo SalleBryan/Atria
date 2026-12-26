@@ -12,12 +12,11 @@ Technical Document (ATR-TD-001).
 
 | Path | What it holds |
 | --- | --- |
-| `spec/` | The specification as data: roles and permissions, the entity model, the table design, the lifecycles. The single source for both the code and the documents. |
+| `spec/` | The specification as data: roles and permissions, the entity model, the table design, the lifecycles, and the API contract in `spec/openapi/`. The single source for both the code and the documents. |
 | `backend/` | Lambda services in Python, with the domain rules, the data access layer and the shared HTTP layer. |
 | `infra/` | AWS CDK application in Python. |
 | `web/` | React web client for all roles. TypeScript. |
 | `app/` | Flutter application for patients and staff. |
-| `docs/` | Architecture decision records, the API contract, the constraints. |
 
 Everything that runs on AWS is Python and imports `spec/` directly. The web
 client cannot, so it holds a generated copy that CI checks is current
@@ -94,8 +93,43 @@ cd infra && npx aws-cdk@2 deploy --all
 cd .. && python tools/web_env.py && python tools/deploy_web.py
 ```
 
-What to do when something goes wrong is in `docs/runbooks/`: failed messages
-(`redrive.md`), lost or damaged data (`restore.md`), and the two providers.
+## When something goes wrong
+
+**Messages fail.** Every queue keeps what it could not deliver for 14 days, and
+an alarm mails the alarms topic when one arrives. Read the function's log and
+fix the cause first, then look at what waits and send it again:
+
+```bash
+python tools/redrive.py                   # how many wait in each queue
+python tools/redrive.py outbox            # what would be sent again; nothing changes
+python tools/redrive.py outbox --write
+```
+
+A notice for a visit that has moved on is dropped, not sent. The other queues,
+and what each one holds, are described at the top of `tools/redrive.py`.
+
+**Data is lost or damaged.** Both tables, `atria-<env>-main` and
+`atria-<env>-care-context`, keep every change of the last 35 days. DynamoDB
+restores into a new table, never into one that exists:
+
+```bash
+aws dynamodb restore-table-to-point-in-time --source-table-name atria-<env>-main \
+  --target-table-name atria-<env>-main-restored --restore-date-time <time>
+```
+
+Stop the requests (API stage throttling at 0) and the notices (the dispatcher's
+stream trigger and the scheduled rules) before copying records back: a record
+written to the live table looks like a change, and patients would be told of it.
+A restored table comes without point in time recovery, its stream, expiry on
+`expiresAt`, deletion protection and tags; switch them on again before it serves.
+Sign-in accounts live in Cognito and are not part of a restore.
+
+**A provider refuses.** The Fapshi credentials are in Secrets Manager as
+`atria/<env>/fapshi` (`atria/sandbox/fapshi` in development: `apiuser`, `apikey`,
+`webhookSecret`), the SMSPRO ones as `atria/<env>/smspro` (`apiKey`,
+`webhookSecret`). Enter them only in the consoles. Each webhook address is an
+output of the API stack, `FapshiWebhookUrl` and `SmsproWebhookUrl`. A payment
+with no answer appears under Payments, where **Check again** asks Fapshi.
 
 ## Where things are decided
 
@@ -104,13 +138,15 @@ What to do when something goes wrong is in `docs/runbooks/`: failed messages
 | Who may do what | `spec/atria_spec/roles.py`, applied by `backend/src/atria/core/permissions.py` |
 | What states a booking can move through | `spec/atria_spec/lifecycle.py`, applied by `backend/src/atria/core/lifecycle.py` |
 | How records are keyed | `spec/atria_spec/keys.py`, built by `backend/src/atria/data/keys.py` |
-| Why the architecture is shaped this way | `docs/adr/` |
-| What the API promises | `docs/openapi/atria.yaml`, which a test holds to the routes served; what is planned is in `docs/openapi/routes.md` |
+| What the API promises | `spec/openapi/atria.yaml`, which a test holds to the routes served |
+
+Comments name the decision they follow as "ADR" and a number, and the
+requirement as "FR" or "NFR". The decision records and the three documents are
+kept outside this repository.
 
 ## Contributing
 
 Work on a short branch from `main`, named `<type>/<subject>`, and merge it by
 pull request once every check passes. Commit subjects read
 `type(scope): what changed`. Tests name the requirement they verify. Use
-synthetic data only. [docs/adr](docs/adr) holds the decisions this code is
-built on.
+synthetic data only.

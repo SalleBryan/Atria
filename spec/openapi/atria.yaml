@@ -8,7 +8,7 @@ info:
 
     This document is the contract between the services and the two clients. It
     grows one milestone at a time: an operation appears here before it is
-    implemented, and the routes still to come are listed in routes.md with the
+    implemented, and the routes still to come are in the Technical Document with the
     permission each one needs.
 
     Authorisation. Every operation needs a Cognito access token. The authoriser

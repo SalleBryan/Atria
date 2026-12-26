@@ -355,9 +355,10 @@
   object-position: 50% 18%;
   background: #9ec0f8;
   transform: translate(-50%, -50%);
+  /* backwards: the photo has its shape while the morph waits to begin, never a bare square. */
   animation:
     portrait-in 900ms var(--ex-spring, ease-out) 150ms both,
-    m3-morph 12s cubic-bezier(0.45, 0, 0.55, 1) 1s infinite;
+    m3-morph 12s cubic-bezier(0.45, 0, 0.55, 1) 1s infinite backwards;
 }
 @keyframes portrait-in {
   from {

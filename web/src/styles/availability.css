@@ -1,6 +1,6 @@
 /*
- * Availability (staff/Availability.tsx). The head, the blue card and the tabs
- * are desk.css's, the day's bar the roster's, the bar that saves the settings',
+ * Availability (staff/Availability.tsx). The title's row, the tabs and the rows
+ * are page.css's, the day's bar the roster's, the bar that saves the settings',
  * the sheets people.css's; here are a day's card and a piece of time off.
  */
 
@@ -20,32 +20,83 @@
 .av-waiting .desk-list {
   padding-bottom: 96px;
 }
-.av .av-who {
-  width: 290px;
-  height: 50px;
+/* Whose week it is: the title, which opens the others. */
+.av h1 .av-name {
+  gap: 8px;
+  width: auto;
+  max-width: calc(100% + 20px); /* what the margins give back */
+  height: auto;
+  min-height: 44px;
+  margin: 0 -10px;
+  padding: 2px 10px;
   border: 0;
-  border-radius: 25px;
-  background: #ffffff;
+  border-radius: 16px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  box-shadow: none;
 }
-.av-title {
-  margin: 4px 0 0 4px;
-  font-size: 15px;
-  line-height: 21px;
-  color: var(--ink-650);
+.av h1 .av-name:is(:active, [aria-expanded="true"]) {
+  background: var(--soft);
 }
-.av .desk-next {
-  min-height: 0;
+.av-name .picker-avatar {
+  display: none;
 }
-.av .desk-next h2 {
-  text-wrap: balance;
+.av-name .picker-value {
+  overflow: visible;
+  white-space: normal;
 }
-.av .desk-next .care-actions {
-  align-self: stretch;
+.av h1:has(.av-name) {
+  overflow: visible;
 }
-.av .desk-next .care-action {
-  flex: 1;
+.av-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
 }
-
+.av-now strong {
+  font-weight: 700;
+}
+/* The hours in one line, with the way back to the unit's beside them. */
+.av-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 32px;
+  padding: 0 4px;
+}
+.av-head > .top-line {
+  font-size: var(--text-detail);
+  font-variant-numeric: tabular-nums;
+}
+.av .av-follow {
+  align-self: flex-start;
+  margin: 0;
+  font-size: var(--text-detail);
+}
+.av-head > .av-follow {
+  margin: -11px -8px -11px auto;
+}
+.desk-bar h1 .av-name {
+  margin-right: 0;
+}
+.av :is(.av-head, .av-outside, .av-offs) > h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-name);
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--title);
+}
+.av .av-offs > h2 {
+  min-height: 32px;
+  padding: 4px;
+  box-sizing: border-box;
+}
 /* ------------------------------------------------------------- the week */
 
 .av-days {
@@ -79,7 +130,7 @@
   padding: 8px 22px;
 }
 .av-day > b {
-  font-size: 15.5px;
+  font-size: var(--text-body);
   color: var(--ink-primary);
 }
 .av-day > .rs-lane {
@@ -138,92 +189,62 @@
 .av-edit:active {
   border-radius: 12px;
 }
-.av .av-follow {
-  flex: none;
-  align-self: flex-start;
-}
-
 /* Who may change the week, for somebody who may not. */
 .av-setby {
-  display: grid;
+  display: flex;
   flex: none;
-  grid-template-columns: 44px minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
+  gap: 12px;
   margin: 0;
-  padding: 14px 20px 14px 14px;
-  border-radius: 22px;
-  font-size: 14px;
+  padding: 8px 4px;
+  font-size: var(--text-detail);
   line-height: 20px;
-  color: var(--ink-650);
-  background: #ffffff;
+  text-wrap: pretty;
+  color: var(--detail);
 }
 .av-setby b {
   display: block;
-  font-size: 15.5px;
-  line-height: 21px;
-  color: var(--ink-primary);
+  color: var(--title);
 }
-.av-setby-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 16px;
-  color: var(--blue-700);
-  background: var(--care-ground);
+/* Nobody can change anything until this is put right. */
+.av-setby-none {
+  padding: 14px 16px;
+  border-radius: 24px;
+  color: #6b4100;
+  background: #ffedcf;
 }
-.av-setby-none .av-setby-icon {
-  color: #8a4b00;
-  background: #fdeed3;
+.av-setby-none b {
+  color: inherit;
+}
+.av-setby svg {
+  flex: none;
 }
 
 /* Visits booked before the hours changed. */
 .av-outside {
   display: grid;
   flex: none;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: 4px;
+  margin-bottom: 10px;
 }
-.av-outside > .av-say {
-  margin: -4px 4px 2px;
-  font-size: 14px;
+.av .av-outside > h2 {
+  padding: 0 4px;
+  color: var(--wait);
+}
+.av-outside > p {
+  margin: 0;
+  padding: 0 4px;
+  font-size: var(--text-detail);
   line-height: 20px;
-  color: var(--ink-650);
+  text-wrap: pretty;
+  color: var(--detail);
 }
 .av-outside > ul {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin-top: 6px;
 }
-.av-outside a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.av-outside .open-row {
   min-height: 64px;
-  padding: 8px 16px 8px 18px;
-  box-sizing: border-box;
-  border-radius: 22px;
-  font-size: 13.5px;
-  line-height: 19px;
   font-variant-numeric: tabular-nums;
-  text-decoration: none;
-  color: var(--ink-650);
-  background: #fdf3e1;
-  transition: border-radius var(--move-fast);
-}
-.av-outside a:active {
-  border-radius: 12px;
-}
-.av-outside a b {
-  display: block;
-  font-size: 15.5px;
-  line-height: 21px;
-  color: var(--ink-primary);
 }
 
 /* ------------------------------------------------------------- time off */
@@ -240,38 +261,22 @@
   list-style: none;
 }
 .av-off {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 12px;
-  padding: 16px 20px;
+  gap: 12px;
+  padding: 14px 14px 14px 20px;
   border-radius: 24px;
-  font-size: 13.5px;
-  line-height: 19px;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-650);
-  background: #ffffff;
+  background: var(--card);
+  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
 }
-.av-off > b {
-  font-size: 15.5px;
-  line-height: 21px;
-  color: var(--ink-primary);
+.av-off > .day-row-who {
+  flex: 1 1 170px;
 }
-.av-off > .desk-standing {
-  grid-row: auto;
-  grid-column: 2;
-}
-.av-off > span:not(.desk-standing) {
-  grid-column: 1 / 3;
-}
-.av-off > .av-why {
+.av-off .av-why {
+  flex: 1 0 100%;
   overflow-wrap: anywhere;
-}
-.av-off > .people-pill {
-  grid-column: 1 / 3;
-  justify-self: start;
-  height: 44px;
-  margin-top: 10px;
 }
 .av-kinds {
   display: grid;
@@ -321,7 +326,7 @@
     right: 0;
   }
 }
-/* An upright tablet: whose week it is first, then the week beside the time off below it. */
+/* An upright tablet: the week, then the time off below it. */
 @media (min-width: 768px) and (max-width: 1100px) {
   .av .desk-cols {
     display: flex;
@@ -330,10 +335,6 @@
   }
   .av .desk-open {
     display: contents;
-  }
-  .av .desk-next {
-    order: 0;
-    flex: none;
   }
   .av .desk-list {
     order: 1;
@@ -349,20 +350,28 @@
   .av-waiting .av-offs {
     padding-bottom: 96px;
   }
-  .av .desk-next .care-action {
-    flex: 0 1 auto;
-  }
 }
 
 /* ================================================================ phone */
 
 @media (max-width: 767px) {
-  .av .av-who {
-    width: 100%;
+  .desk .av-take {
+    gap: 4px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-size: var(--text-detail);
+  }
+  .av .av-take:has(> svg) {
+    padding-left: 12px;
+  }
+  .av .top-wide {
+    margin-top: -4px;
   }
   .av .desk-list {
     overflow: visible;
-    margin: 14px 0 0;
+    margin: 10px 0 0;
+    gap: 10px;
     padding: 0;
   }
   .av .desk-open {
@@ -370,17 +379,11 @@
     border-radius: 0;
     gap: 14px;
   }
-  .av .desk-open .desk-tabs {
-    margin: 0;
-  }
   .av-waiting .desk-cols {
     padding-bottom: 84px;
   }
-  .av-offs > .av-title {
+  .av .av-offs > h2 {
     display: none;
-  }
-  .av-days {
-    gap: 12px;
   }
   .av-day {
     grid-template-columns: 60px minmax(0, 1fr) auto;
@@ -395,12 +398,6 @@
   .av-day > .rs-lane {
     display: none;
   }
-  .av .av-follow {
-    align-self: stretch;
-  }
-  .av-off > .people-pill {
-    justify-self: stretch;
-  }
   .av-pair .qd-day .picker-field {
     padding: 0 12px;
   }
@@ -413,5 +410,16 @@
   .av > .set-save {
     right: 12px;
     left: 12px;
+  }
+}
+/* A folded phone: the longest day's name beside its hours. */
+@media (max-width: 359px) {
+  .av-day:has(> .set-switch) {
+    gap: 0 4px;
+    padding: 7px 10px 7px 4px;
+  }
+  .av-edit {
+    gap: 2px;
+    padding: 0 8px 0 12px;
   }
 }

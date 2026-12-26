@@ -28,11 +28,13 @@ import { api, ApiError, type Me } from "../api/client";
 import { useSession } from "../auth/session";
 import { Checkbox, Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Alert, Calendar, Check, ChevronRight, Clock, Plus, Pulse, Stethoscope, User } from "../components/icons";
+import { Alert, Calendar, Check, ChevronRight, Clock, Plus, Stethoscope } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
+import { PageTop } from "../components/PageTop";
 import { DatePicker, SelectMenu } from "../components/Pickers";
+import { Tabs } from "../components/Tabs";
 import { daysOf, timeOptions, type Week, weekFrom } from "../components/WeekHours";
 import { useTier } from "../layout/fit";
 import { clock, initials } from "../patient/data";
@@ -45,7 +47,6 @@ import {
   inOrder,
   isNow,
   type Kind,
-  KIND_TONE,
   MAX_LEAVE_DAYS,
   mayGive,
   type TimeOff,
@@ -62,6 +63,8 @@ import { Snackbar } from "./Snackbar";
 import { useLive } from "./useLive";
 import { toMinutes, weekdayOf } from "./weekRules";
 
+/** The colour of the word for a piece of time off; blocked time is nobody's trouble. */
+const SAID: Partial<Record<Kind, string>> = { LEAVE: "said-wait", UNAVAILABLE: "said-bad" };
 /** What the days are drawn to when nobody works at all. */
 const PLAIN_DAY = { from: 7 * 60, to: 17 * 60 };
 /** The most the API keeps of a reason (core/booking.py::require_reason). */
@@ -96,6 +99,7 @@ function useWords() {
 
 function UnitAvailability({ me }: { me: Me }) {
   const { t } = useTranslation(["availability", "settings"]);
+  const { spell } = useWords();
   const { state: directory } = useStaffData();
   const phone = useTier() === "mobile";
   const [params, setParams] = useSearchParams();
@@ -184,7 +188,7 @@ function UnitAvailability({ me }: { me: Me }) {
   const takeText = t(writes ? "take.open" : "take.absence");
   const picker = !own && colleagues.length > 1 && (
     <SelectMenu
-      className="av-who"
+      className="av-name"
       label={t("who")}
       value={id}
       width={300}
@@ -208,11 +212,28 @@ function UnitAvailability({ me }: { me: Me }) {
 
   const timeOff = found ? inOrder(found.timeOff) : [];
   const unset = saved && !totalOf(saved).days && !draft;
-  const list = found && saved && week && (
+  const sum = saved && totalOf(saved);
+  const toUnits = found && writes && !found.usesUnitHours && !draft && Object.keys(found.unitHours).length > 0 && (
+    <RippleButton className="top-link av-follow" onClick={() => setFollowing(true)}>
+      {t("follow.open")}
+    </RippleButton>
+  );
+  const list = found && saved && sum && week && (
     <section className="desk-list" aria-label={t("week.title")}>
       {found.visitsOutside.length > 0 && <Outside visits={found.visitsOutside} name={id ?? ""} />}
-      {!writes && <SetBy found={found} own={own} />}
-      {(!phone || found.visitsOutside.length > 0) && <h2 className="av-title">{t("week.title")}</h2>}
+      {!writes && !found.managers.length && <SetBy found={found} own={own} />}
+      {!unset && (
+        <div className="av-head">
+          {(!phone || found.visitsOutside.length > 0) && <h2>{t("week.title")}</h2>}
+          <p className="top-line">
+            {t("now.week", {
+              whose: t(found.usesUnitHours ? "now.unit" : "now.own"),
+              total: t("now.total", { count: sum.days, hours: spell(sum.minutes) }),
+            })}
+          </p>
+          {!phone && toUnits}
+        </div>
+      )}
       {unset ? (
         <EmptyState icon={Clock} title={t("noHours.title")} body={t(writes ? "noHours.body" : "noHours.reader")}>
           {writes && (
@@ -224,36 +245,29 @@ function UnitAvailability({ me }: { me: Me }) {
       ) : (
         <WeekCards week={week} changed={changed} writes={writes && !busy} phone={phone} names={names} onChange={change} />
       )}
-      {writes && !found.usesUnitHours && !draft && Object.keys(found.unitHours).length > 0 && (
-        <RippleButton className="people-pill av-follow" onClick={() => setFollowing(true)}>
-          {t("follow.open")}
-        </RippleButton>
-      )}
+      {phone && toUnits}
+      {!writes && found.managers.length > 0 && <SetBy found={found} own={own} />}
     </section>
   );
   const offs = found && <TimeOffList items={timeOff} may={{ writes, reports }} own={own} name={name} onGive={setGiving} />;
 
   return (
     <div className={`desk av${changed.length ? " av-waiting" : ""}`}>
-      {phone ? (
-        <>
-          <header className="care-bar">
-            <span className="care-logo" aria-hidden="true">
-              <Pulse size={20} />
-            </span>
-            <span className="care-wordmark">ATRIA</span>
-          </header>
-          <div className="desk-head">
-            <h1>{t("title")}</h1>
-          </div>
-          {picker}
-        </>
-      ) : (
-        <header className="desk-bar">
-          <h1>{t("title")}</h1>
-          {picker}
-        </header>
-      )}
+      <PageTop
+        title={own || !clinician ? t("title") : name}
+        pick={picker}
+        wide
+        under={found && saved && <NowLine found={found} specialty={own ? null : (clinician?.specialty ?? null)} />}
+        tools={
+          found &&
+          kinds.length > 0 && (
+            <RippleButton className="top-do av-take" aria-label={takeText} onClick={() => setTaking(true)}>
+              {writes && <Plus size={18} />}
+              {t(writes ? "take.short" : "take.today")}
+            </RippleButton>
+          )
+        }
+      />
 
       {directory.status === "loading" && !own ? (
         <LoadingPane label={t("loading")} />
@@ -268,28 +282,17 @@ function UnitAvailability({ me }: { me: Me }) {
       ) : (
         <div className="desk-cols">
           <aside className="desk-open">
-            <Now
-              found={found}
-              week={saved}
-              name={own ? null : name}
-              specialty={clinician?.specialty ?? null}
-              take={kinds.length > 0 ? takeText : null}
-              onTake={() => setTaking(true)}
-            />
             {phone && (
-              <div className="desk-tabs" role="group" aria-label={t("views")}>
-                {(["week", "off"] as const).map((v) => (
-                  <RippleButton
-                    key={v}
-                    className={`desk-tab${view === v ? " desk-tab-on" : ""}`}
-                    aria-pressed={view === v}
-                    onClick={() => go({ view: v === "week" ? null : v })}
-                  >
-                    {t(`view.${v}`)}
-                    {v === "off" && timeOff.length > 0 && <span className="desk-count">{timeOff.length}</span>}
-                  </RippleButton>
-                ))}
-              </div>
+              <Tabs
+                label={t("views")}
+                options={(["week", "off"] as const).map((v) => ({
+                  id: v,
+                  label: t(`view.${v}`),
+                  count: v === "off" && timeOff.length ? timeOff.length : undefined,
+                }))}
+                value={view}
+                onChange={(v) => go({ view: v === "week" ? null : v })}
+              />
             )}
             {(!phone || view === "off") && offs}
           </aside>
@@ -374,28 +377,11 @@ function plainWeek(): Week {
   return Object.fromEntries(Object.entries(week).map(([day, row]) => [day, { ...row, on: Number(day) < 5 }]));
 }
 
-/** Whose week it is, how much of it is worked, and what today looks like. */
-function Now({
-  found,
-  week,
-  name,
-  specialty,
-  take,
-  onTake,
-}: {
-  found: Found;
-  week: Week;
-  name: string | null;
-  specialty: string | null;
-  take: string | null;
-  onTake: () => void;
-}) {
+/** What the doctor treats and how today stands, in the line under their name. */
+function NowLine({ found, specialty }: { found: Found; specialty: string | null }) {
   const { t } = useTranslation("availability");
-  const { spell } = useWords();
-  const { days, minutes } = totalOf(week);
   const date = today();
   const now = todayOf(hoursInForce(found), found.timeOff, { date, time: clock.time(new Date()), weekday: weekdayOf(date) });
-  const total = days ? t("now.total", { count: days, hours: spell(minutes) }) : t("now.none");
   const todays =
     now.kind === "works"
       ? t("now.works", { from: now.start, to: now.end })
@@ -405,20 +391,10 @@ function Now({
           ? t("now.awayUntil", { to: now.off.endTime })
           : t("now.away");
   return (
-    <section className="care-next desk-next" aria-label={t("now.label")}>
-      <p className="care-eyebrow">{t(!days ? "now.label" : found.usesUnitHours ? "now.unit" : "now.own").toUpperCase()}</p>
-      <h2>{name ?? total}</h2>
-      {name && <p className="care-who">{total}</p>}
-      <p className={name ? "care-where" : "care-who"}>{[name && specialty, todays].filter(Boolean).join(" · ")}</p>
-      {take && (
-        <div className="care-actions">
-          <RippleButton className="care-action care-action-main" onClick={onTake}>
-            <Plus size={18} />
-            <b>{take}</b>
-          </RippleButton>
-        </div>
-      )}
-    </section>
+    <p className="top-line av-now">
+      <strong className={now.kind === "away" ? "said-wait" : undefined}>{todays}</strong>
+      {specialty && <span>{specialty}</span>}
+    </p>
   );
 }
 
@@ -430,13 +406,11 @@ function SetBy({ found, own }: { found: Found; own: boolean }) {
   const names = new Intl.ListFormat(lng === "pcm" ? "en" : lng, { type: "disjunction" }).format(managers);
   return (
     <p className={`av-setby${managers.length ? "" : " av-setby-none"}`}>
-      <span className="av-setby-icon" aria-hidden="true">
-        {managers.length ? <User size={20} /> : <Alert size={20} />}
-      </span>
+      {!managers.length && <Alert size={20} />}
       <span>
         <b>{managers.length ? t("setBy.title", { names }) : t("setBy.none")}</b>
         {managers.length ? t(own ? "setBy.own" : "setBy.body") : t("setBy.noneBody")}
-        {hoursChangedAt && ` ${t("setBy.changed", { day: dayShort(hoursChangedAt, lng) })}`}
+        {hoursChangedAt && ` ${t("setBy.changed", { day: dayShort(hoursChangedAt, lng).replace(/\.$/, "") })}`}
       </span>
     </p>
   );
@@ -449,19 +423,19 @@ function Outside({ visits, name }: { visits: readonly VisitOutside[]; name: stri
   const pages = usePages(visits, PAGE_ROWS, name);
   return (
     <section className="av-outside" aria-label={t("outside.title", { count: visits.length })}>
-      <h2 className="av-title">{t("outside.title", { count: visits.length })}</h2>
-      <p className="av-say">{t("outside.body")}</p>
-      <ul>
+      <h2>{t("outside.title", { count: visits.length })}</h2>
+      <p>{t("outside.body")}</p>
+      <ul className="open-rows">
         {pages.shown.map((visit) => (
           <li key={visit.appointmentId}>
-            <Link to={`/console/visits/${encodeURIComponent(visit.appointmentId)}`}>
-              <span>
+            <Link className="open-row" to={`/console/visits/${encodeURIComponent(visit.appointmentId)}`}>
+              <span className="open-row-said">
                 <b>
                   {dayShort(visit.startAt, lng)}, {clock.time(visit.startAt)}
                 </b>
                 {visit.reference}
               </span>
-              <ChevronRight size={18} />
+              <ChevronRight size={20} />
             </Link>
           </li>
         ))}
@@ -663,21 +637,23 @@ function TimeOffList({
   const [date, time] = [today(), clock.time(new Date())];
   return (
     <section className="av-offs" aria-label={t("off.title")}>
-      <h2 className="av-title">{t("off.title")}</h2>
+      <h2>{t("off.title")}</h2>
       {items.length ? (
         <>
           <ul className="av-off-list">
             {pages.shown.map((off) => (
               <li key={off.groupId} className="av-off">
-                <b>{dates(off)}</b>
-                <span className={`desk-standing desk-standing-${KIND_TONE[off.kind]}`}>{t(`kind.${off.kind}`)}</span>
-                <span>
-                  {times(off)}
-                  {isNow(off, date, time) && ` · ${t("off.now")}`}
+                <span className="day-row-who">
+                  <b>{dates(off)}</b>
+                  <strong className={SAID[off.kind]}>{t(`kind.${off.kind}`)}</strong>
+                  <span>
+                    {times(off)}
+                    {isNow(off, date, time) && `, ${t("off.now")}`}
+                  </span>
+                  {off.reason && <span className="av-why">{off.reason}</span>}
                 </span>
-                {off.reason && <span className="av-why">{off.reason}</span>}
                 {mayGive(off, may, date) && (
-                  <RippleButton className="people-pill" onClick={() => onGive(off)}>
+                  <RippleButton className="do" aria-label={`${t("give.open")}: ${dates(off)}`} onClick={() => onGive(off)}>
                     {t("give.open")}
                   </RippleButton>
                 )}

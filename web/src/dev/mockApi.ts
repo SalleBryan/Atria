@@ -596,6 +596,9 @@ const appointments: Record<string, unknown>[] = [
 /**
  * The patient's own list for the states a seed cannot hold all at once:
  *     &visits=none        an account that has never booked
+ *     &visits=settled     nothing waits for a new time
+ *     &visits=several     four visits wait for a new time
+ *     &visits=only        the one visit there is waits for a new time
  *     &visits=many        a year of visits, enough to search and filter
  *     &visits=today       a queue place for now, whatever the hour
  *     &visits=procedure   a procedure the unit has booked, to be confirmed
@@ -616,6 +619,16 @@ const appointments: Record<string, unknown>[] = [
 const visitsShown = new URLSearchParams(window.location.search).get("visits");
 if (visitsShown === "none") {
   for (const mine of appointments.filter((a) => a.patientProfileId === "pp-preview")) appointments.splice(appointments.indexOf(mine), 1);
+}
+const waiting = appointments.find((a) => a.patientProfileId === "pp-preview" && a.state === "DISRUPTED");
+if (visitsShown === "settled" && waiting) appointments.splice(appointments.indexOf(waiting), 1);
+if (visitsShown === "several" && waiting) {
+  for (const [n, who] of ["s-bello", "s-nkoulou", "s-mbarga"].entries())
+    appointments.push(appointment(who, "at-spec-first", local(5 + n, 9 + n), "DISRUPTED", 6));
+}
+if (visitsShown === "only") {
+  for (const mine of appointments.filter((a) => a.patientProfileId === "pp-preview" && a.state === "BOOKED"))
+    appointments.splice(appointments.indexOf(mine), 1);
 }
 if (visitsShown === "many") {
   const doctors = clinicians.filter((c) => c.clinicId);

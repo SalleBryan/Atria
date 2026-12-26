@@ -218,6 +218,10 @@
   max-width: min(500px, calc(100% - 240px));
   font-size: 50px;
 }
+/* The day and the hour each stay whole, on one line where both fit. */
+.care-when > span {
+  white-space: nowrap;
+}
 .care-who {
   font-size: 19px;
   font-weight: 700;
@@ -329,6 +333,42 @@
   }
 }
 
+/* While another visit waits for a new time the next one is only read, so the
+   amber card alone asks for something. */
+.care-next.care-calm {
+  color: var(--title);
+  background: var(--card);
+  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+}
+.care-calm :is(.care-eyebrow, .care-where, .care-reminder) {
+  color: var(--detail);
+}
+.care-calm .care-action {
+  border-color: transparent;
+  color: var(--on-soft);
+  background: var(--soft);
+}
+.care-calm .care-action:hover {
+  background: #cfdffb;
+}
+.care-calm .care-face {
+  background: var(--soft);
+}
+.care-calm .care-ring {
+  border-color: #b9cdf2;
+}
+/* The name of a part of the page. */
+.care-part {
+  margin: 0;
+  padding: 4px 4px 0;
+  font-family: var(--font-display);
+  font-size: var(--text-name);
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--title);
+}
+
 /* The ways to get care, one shape for all of them. */
 .care-services {
   display: grid;
@@ -378,10 +418,6 @@
   background: var(--care-tint);
   box-shadow: none;
 }
-.care-services .care-now:first-child .care-now-icon {
-  color: #ffffff;
-  background: var(--blue-700);
-}
 .care-services .care-now-text:not(:has(+ .care-now-places)) {
   grid-row: 1 / span 2;
 }
@@ -422,10 +458,21 @@
   background: #fff3df;
   box-shadow: none;
 }
+.care-home .needs-time h2 {
+  font-size: var(--text-heading);
+  line-height: 28px;
+}
+.care-home .needs-time p {
+  font-size: var(--text-body);
+  line-height: 21px;
+  text-wrap: pretty;
+}
 .care-home .needs-time-action {
   height: 48px;
+  padding: 0 26px;
   border-radius: 24px;
-  background: var(--care-navy);
+  font-size: var(--text-body);
+  background: var(--next);
   box-shadow: none;
 }
 .care-home .needs-time-action:active {
@@ -457,12 +504,10 @@
   padding: 0;
   list-style: none;
 }
-/* One surface, divided by space: a list to run an eye down. */
+/* Each visit is a card of its own. */
 .care-coming > ul {
-  padding: 8px;
-  border-radius: 32px;
-  background: #ffffff;
-  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  display: grid;
+  gap: 10px;
 }
 .care-row {
   position: relative;
@@ -470,17 +515,19 @@
   align-items: center;
   gap: 16px;
   min-height: 76px;
-  padding: 10px 14px 10px 12px;
-  border-radius: 24px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 28px;
   color: var(--ink-primary);
   text-decoration: none;
+  background: var(--card);
+  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
   overflow: hidden;
   transition:
-    background-color var(--fade-fast),
+    box-shadow var(--fade-fast),
     border-radius var(--move-fast);
 }
 .care-row:hover {
-  background: var(--care-ground);
+  box-shadow: 0 16px 34px -16px rgba(16, 42, 94, 0.3);
 }
 .care-row:active {
   border-radius: 16px;
@@ -538,16 +585,13 @@
   margin: 0;
   padding: 2px 2px 6px;
   overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scroll-padding: 2px;
   scrollbar-width: none;
 }
 .free-today li {
   flex: none;
-  scroll-snap-align: start;
   animation: pop-in var(--move-fast) both calc(var(--i, 0) * 40ms);
 }
-.free-today a {
+.free-today li a {
   display: grid;
   justify-items: center;
   width: 78px;
@@ -760,7 +804,7 @@
   }
   .care-next h2 {
     padding: 14px 0 8px;
-    font-size: clamp(33px, 10.4vw, 46px);
+    font-size: clamp(30px, 9.1vw, 40px);
   }
   .care-who {
     font-size: 17px;
@@ -806,9 +850,15 @@
   }
 
   .care-home .needs-time {
-    gap: 10px 12px;
-    padding: 16px 18px;
+    gap: 14px 12px;
+    padding: 20px;
     border-radius: 28px;
+  }
+  .care-home .needs-time h2 {
+    padding-bottom: 4px;
+    font-size: var(--text-title);
+    line-height: 34px;
+    letter-spacing: -0.03em;
   }
   /* The colour already says it; the room goes to the words. */
   .care-home .needs-time-icon {
@@ -818,66 +868,84 @@
     grid-column: 1 / -1;
   }
 
-  /* Two doors side by side, the third a row beneath. */
-  .care-services,
-  .care-home > .needs-time + .care-services {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* The calm visit: the day and the hour at the two ends of one line. */
+  .care-after {
+    display: grid;
+    gap: 10px;
+  }
+  .care-next.care-calm {
+    padding: 18px 20px 20px;
+    border-radius: 28px;
+  }
+  .care-next.care-calm h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-self: stretch;
+    justify-content: space-between;
+    gap: 0 12px;
+    max-width: none;
+    padding: 0 0 6px;
+    font-size: var(--text-title);
+    line-height: 34px;
+    letter-spacing: -0.03em;
+  }
+  .care-calm h2 > span:last-child {
+    color: var(--on-soft);
+  }
+  .care-calm .care-comma {
+    display: none;
+  }
+  .care-calm .chip {
+    margin-top: 10px;
+  }
+  .care-calm .care-actions {
+    gap: 8px;
+  }
+  .care-calm .care-action {
+    flex: 1 1 0;
+    width: auto;
+    padding: 0 12px;
+  }
+  .care-calm .care-action > span {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  /* The ways to get care, one under the other. */
+  .care-home > :is(.care-services, .needs-time + .care-services) {
+    grid-template-columns: minmax(0, 1fr);
     grid-auto-flow: row;
     grid-auto-rows: auto;
-    gap: 12px;
+    gap: 10px;
   }
   .care-services .care-now {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 4px;
-    min-height: 0;
-    padding: 16px;
+    gap: 2px 14px;
+    min-height: 76px;
+    padding: 12px 16px 12px 14px;
     border-radius: 28px;
   }
   .care-services .care-now-icon {
-    grid-row: 1;
-    width: 44px;
-    height: 44px;
-    margin-bottom: 8px;
-  }
-  .care-services .care-now-text,
-  .care-services .care-now-text:not(:has(+ .care-now-places)) {
-    grid-row: 2;
-  }
-  .care-services .care-now-places {
-    grid-column: 1;
-    grid-row: 3;
+    width: 46px;
+    height: 46px;
   }
   .care-services .care-now-title {
-    font-size: 17px;
-    line-height: 21px;
+    font-size: var(--text-name);
+    line-height: 22px;
   }
   .care-services .care-now-sub {
-    font-size: 13px;
-    line-height: 18px;
-  }
-  .care-services .care-now-go {
-    display: none;
-  }
-  .care-services .care-now:nth-child(odd):last-child {
-    grid-column: 1 / -1;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 14px;
-    padding: 12px 16px;
-  }
-  .care-services .care-now:nth-child(odd):last-child .care-now-icon {
-    margin: 0;
-  }
-  .care-services .care-now:nth-child(odd):last-child .care-now-text {
-    grid-row: 1;
+    font-size: var(--text-detail);
+    line-height: 19px;
   }
 
   .care-head {
     padding: 8px 4px 10px;
   }
   .care-head h2 {
-    font-size: 20px;
+    font-size: var(--text-name);
+    line-height: 22px;
   }
   .care-row {
     gap: 12px;
@@ -886,15 +954,35 @@
   .care-row .chip {
     display: none;
   }
-  .care-coming > ul {
-    border-radius: 28px;
-  }
 
   /* Edge to edge under a thumb. */
   .free-today ul {
     margin: 0 -16px;
     padding: 2px 12px 6px;
     scroll-padding: 12px;
+  }
+}
+
+/* Beside the shape the actions keep to their own side, on two lines where they must. */
+@media (min-width: 1001px) {
+  .care-home > .care-next .care-actions {
+    gap: 8px;
+    max-width: calc(100% - 196px);
+  }
+  .care-home > .care-next .care-action {
+    padding: 0 16px;
+  }
+  .care-home > .care-next .care-action-main {
+    padding: 0 22px;
+  }
+  .care-home > .care-next .care-face {
+    right: 36px;
+  }
+  .care-home > .care-next .care-ring {
+    right: 36px;
+    width: 240px;
+    height: 240px;
+    margin: -120px -25px 0 0;
   }
 }
 

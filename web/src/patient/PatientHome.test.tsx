@@ -27,6 +27,8 @@ async function instance(lng: "en" | "fr" | "pcm") {
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("../api/client", () => ({ api, apiAll: (path: string) => api(path) }));
+// The phone's bar holds it, and it needs the whole app's language; each test here picks its own.
+vi.mock("../i18n/LanguageSwitcher", () => ({ LanguageSwitcher: () => null }));
 
 const ME = { personId: "p-1", givenName: "Amina", familyName: "Ngo", patientProfileId: "pp-1" } as Me;
 const AHEAD = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -134,6 +136,7 @@ describe("PatientHome", () => {
     const hero = await screen.findByRole("region", { name: "Your next visit" });
     expect(hero).toHaveTextContent("Dr Esther Mbarga");
     expect(hero).toHaveTextContent("Paediatrics · Medical Outpatient Unit");
+    expect(hero).not.toHaveClass("care-calm");
     expect(within(hero).getByRole("link", { name: "View details" })).toHaveAttribute("href", "/visits/a-1");
     // Three days ahead is more than a day away, so a reminder is on its way.
     expect(hero).toHaveTextContent(/We will text you .+ at \d\d:\d\d/);
@@ -231,6 +234,54 @@ describe("PatientHome", () => {
     expect(screen.getByRole("region", { name: "Coming up" })).toBeInTheDocument();
   });
 
+  describe("on a phone", () => {
+    const width = window.innerWidth;
+    beforeEach(() => Object.defineProperty(window, "innerWidth", { value: 390, configurable: true, writable: true }));
+    afterEach(() => Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true }));
+
+    it("puts the next visit under its own heading while another waits for a new time", async () => {
+      respond([visit({ state: "DISRUPTED" }), visit({ appointmentId: "a-2" })]);
+      await renderHome();
+      const next = await screen.findByRole("region", { name: "Your next visit" });
+      expect(next).toHaveTextContent(/^Next visit/);
+      expect(within(next).getByRole("link", { name: "View details" })).toHaveAttribute("href", "/visits/a-2");
+      expect(within(next).getByRole("link", { name: "Directions" })).toBeInTheDocument();
+    });
+
+    it("says the places and the hours of a session in one line", async () => {
+      queue = { sessions: [session(TODAY)] };
+      respond([]);
+      await renderHome();
+      expect(await screen.findByRole("link", { name: /^See a doctor today/ })).toHaveTextContent("12 places left, open until 24:00");
+    });
+
+    it("names the first free time today, and shows who is free once all have answered", async () => {
+      respond([]);
+      const one = api.getMockImplementation()!;
+      const slow = { answer: () => {} };
+      api.mockImplementation(async (path: string) => {
+        if (path === "/clinicians") return { clinicians: [MBARGA, { ...MBARGA, clinicianProfileId: "s-bello", familyName: "Bello" }] };
+        if (path === "/appointment-types") {
+          const type = { appointmentTypeId: "at-1", name: "First visit", serviceLine: "SPECIALIST", bookableBy: "BOTH", durationUnits: 3 };
+          return { gridUnitMinutes: 10, appointmentTypes: [{ ...type, clinicIds: ["c-akwa"] }] };
+        }
+        if (path.includes("s-mbarga/slots")) return { slots: [{ startAt: `${TODAY}T15:00:00Z` }] };
+        if (path.includes("s-bello/slots"))
+          return new Promise((done) => {
+            slow.answer = () => done({ slots: [{ startAt: `${TODAY}T14:00:00Z` }] });
+          });
+        return one(path);
+      });
+      await renderHome();
+      expect(await screen.findByRole("link", { name: /^Choose a specialist/ })).toHaveTextContent("Pick a day and a time");
+      expect(screen.queryByRole("region", { name: "Free today" })).not.toBeInTheDocument();
+      slow.answer();
+      const free = await screen.findByRole("region", { name: "Free today" });
+      expect(within(free).getAllByRole("listitem")[0]).toHaveTextContent("Bello15:00");
+      expect(screen.getByRole("link", { name: /^Choose a specialist/ })).toHaveTextContent("Free today from 15:00");
+    });
+  });
+
   it("does not list a cancelled visit as upcoming", async () => {
     respond([visit({ state: "PATIENT_CANCELLED" })]);
     await renderHome();
@@ -270,13 +321,15 @@ describe("PatientHome", () => {
     it("comes first, with one action that opens it, and is not shown as going ahead", async () => {
       respond([visit({ state: "DISRUPTED" }), visit({ appointmentId: "a-2", reference: "APT-2" })]);
       await renderHome();
-      const card = await screen.findByRole("region", { name: "Your visit needs a new time" });
+      const card = await screen.findByRole("region", { name: "Choose a new time" });
       expect(card).toHaveTextContent(/Dr Esther Mbarga can no longer see you on .+ at \d\d:\d\d\. Please do not come at that time\./);
       expect(within(card).getAllByRole("link")).toHaveLength(1);
-      expect(within(card).getByRole("link", { name: "Choose a new time" })).toHaveAttribute("href", "/visits/a-1");
+      expect(within(card).getByRole("link", { name: "See free times" })).toHaveAttribute("href", "/visits/a-1");
       const hero = screen.getByRole("region", { name: "Your next visit" });
       expect(within(hero).getByRole("link", { name: "View details" })).toHaveAttribute("href", "/visits/a-2");
       expect(card.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // One strong card at a time: the next visit gives its colour up until this is settled.
+      expect(hero).toHaveClass("care-calm");
     });
 
     it("promises no choice of time for a procedure, which the unit places", async () => {
@@ -290,7 +343,7 @@ describe("PatientHome", () => {
     it("does not also say nothing is booked when it is the only visit", async () => {
       respond([visit({ state: "DISRUPTED" })]);
       await renderHome();
-      await screen.findByRole("region", { name: "Your visit needs a new time" });
+      await screen.findByRole("region", { name: "Choose a new time" });
       expect(screen.queryByRole("region", { name: "Your next visit" })).not.toBeInTheDocument();
       expect(screen.queryByText(/We will text you/)).not.toBeInTheDocument();
     });
@@ -299,7 +352,7 @@ describe("PatientHome", () => {
       const gone = new Date(Date.now() - 60000).toISOString();
       respond([visit({ state: "DISRUPTED", startAt: gone, endAt: gone })]);
       await renderHome();
-      expect(await screen.findByRole("region", { name: "Your visit needs a new time" })).toBeInTheDocument();
+      expect(await screen.findByRole("region", { name: "Choose a new time" })).toBeInTheDocument();
     });
 
     it("lists several soonest first, each opening its own visit, and leaves the rest to My visits", async () => {

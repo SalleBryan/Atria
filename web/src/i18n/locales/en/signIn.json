@@ -39,7 +39,17 @@
     "closed": "This account has been closed by the hospital. Contact the front desk: it can be restored within 30 days of closing.",
     "temporaryExpired": "This temporary password has expired. Ask your administrator to issue a new one; it is valid for 7 days.",
     "unavailable": "Signing in is not available right now. Try again in a few minutes.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "staff": {
+      "NotAuthorizedException": "Those details do not match a staff account.",
+      "UserNotFoundException": "Those details do not match a staff account.",
+      "closed": "This account is suspended or closed. Ask your administrator to bring it back."
+    },
+    "authenticator": {
+      "CodeMismatchException": "That code is not right. Codes change every 30 seconds: enter the one showing now.",
+      "EnableSoftwareTokenMFAException": "That code is not right. Codes change every 30 seconds: enter the one showing now.",
+      "ExpiredCodeException": "That code was used already or has run out. Enter the one showing now."
+    }
   },
   "back": "Back to the step before",
   "step": "Step {{at}} of {{of}}",
@@ -76,5 +86,62 @@
     "changed": "Password changed. Sign in with the new one.",
     "noEmail": "That account has no email to send a code to. Ask your administrator for a new temporary password.",
     "unsure": "The password may have changed already, before the connection dropped. Try signing in with the new one, or ask for a new code."
+  },
+  "console": {
+    "pitch": "The whole day, on one screen.",
+    "pitchSub": "Bookings, the queue and reminders, as they happen.",
+    "name": "Staff console",
+    "lede": "With the account your administrator gave you.",
+    "patients": "Patient sign-in",
+    "trust": "Trust device for {{hours}} hours",
+    "trustNote": "Only on a computer that is yours to use. Administrators are still signed out when the tab closes.",
+    "help": "First time here? Use your temporary password, then choose your own. What you change in the console is logged.",
+    "late": "That took too long, so the sign-in ran out. Enter your password again.",
+    "unsupported": "This account needs a step the console does not have yet. Ask your administrator.",
+    "patient": "That is a patient account. Use Patient sign-in instead.",
+    "signOut": "Sign out",
+    "first": {
+      "title": "Choose your password",
+      "lede": "It replaces the temporary one for <b>{{account}}</b>, which stops working straight away.",
+      "go": "Save and continue",
+      "saved": "Password saved. Sign in with it now.",
+      "help": "Nobody else can see it, not even your administrator."
+    },
+    "code": {
+      "title": "Enter the app's code",
+      "lede": "Open the authenticator app you set up for <b>{{account}}</b>. It shows six digits for Atria.",
+      "label": "Authenticator code",
+      "help": "Lost the phone? Ask another administrator, or whoever runs Atria for your hospital, to reset your authenticator."
+    },
+    "setup": {
+      "title": "Set up your authenticator",
+      "lede": "Add Atria to Google Authenticator, Microsoft Authenticator or an app like them.",
+      "why": "A stolen password alone must not open an administrator's account.",
+      "loading": "Preparing your key",
+      "qr": "QR code for your authenticator app",
+      "key": "Or type this key",
+      "open": "Open my authenticator app",
+      "again": "Try again",
+      "codeTitle": "Enter the code it shows",
+      "codeLede": "Six digits, new every 30 seconds.",
+      "go": "Turn on and continue",
+      "done": "Authenticator on",
+      "help": "From now on every sign-in asks for a code. Keep the app on a phone you have with you at work."
+    }
+  },
+  "restore": {
+    "title": "Your account is deleted",
+    "lede": "You can still take it back as it was.",
+    "ledeHospital": "It was deleted by the hospital. The front desk at {{hospital}} can restore it.",
+    "left_one": "day left",
+    "left_other": "days left",
+    "erased": "Erased for good on {{date}}",
+    "back": "Your details and past visits come back.",
+    "visits": "Cancelled visits stay cancelled. Book again once you are back.",
+    "go": "Restore my account",
+    "going": "Restoring your account",
+    "done": "Account restored",
+    "leave": "Keep it deleted and sign out",
+    "leaving": "Signing out"
   }
 }

@@ -200,6 +200,7 @@ export function ResetPassword({ audience = "patient" }: { audience?: Audience })
 
   return (
     <EntryPage
+      staff={staff}
       title={t(`reset.${step}.title`)}
       lede={
         step === "code" ? (

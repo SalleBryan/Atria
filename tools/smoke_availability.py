@@ -4,11 +4,11 @@
 
 On the smoke tenant (tools/smoke_booking.py seeds it), through the API:
 
-1. the clinician sets their own week, and the free search follows it;
-2. the receptionist cannot set it;
+1. the unit manager sets a clinician's week, and the free search follows it;
+2. neither the receptionist nor the clinician can (ADR 0032);
 3. a block over a booked visit is refused and names it (FR-DIR-04);
-4. the receptionist marks the clinician unavailable over it, and the visit
-   is disrupted (FR-STF-10);
+4. the receptionist cannot mark the clinician away on a later day; the manager
+   does, and the visit is disrupted (FR-STF-10);
 5. the patient's side, a reschedule of the disrupted visit, books it again.
 
 The smoke patient has no email or phone, so no notice reaches anyone.
@@ -62,9 +62,21 @@ def main() -> int:
             "roles": ["RECEPTIONIST"],
         },
     )
+    manager = sb.create_staff(
+        base,
+        admin,
+        {
+            "givenName": "Smoke",
+            "familyName": "Manager",
+            "phoneE164": sb.phone(),
+            "clinicId": sb.CLINIC_ID,
+            "roles": ["CLINIC_MANAGER"],
+        },
+    )
     cid = str(clinician["staffId"])
     desk_token = sb.sign_in_as(idp, pool_id, staff_client, desk)
     own_token = sb.sign_in_as(idp, pool_id, staff_client, clinician)
+    manager_token = sb.sign_in_as(idp, pool_id, staff_client, manager)
     print(f"run {sb.RUN}: clinician {cid}")
 
     # A Wednesday a week or two out, 10:00 in Douala (09:00 UTC).
@@ -75,13 +87,15 @@ def main() -> int:
     week = {"days": {"2": {"start": "09:00", "end": "13:00"}}}
     desk_hours, _ = sb.call(f"{base}/clinicians/{cid}/hours", desk_token, method="PUT", body=week)
     own_hours, _ = sb.call(f"{base}/clinicians/{cid}/hours", own_token, method="PUT", body=week)
+    set_hours, _ = sb.call(f"{base}/clinicians/{cid}/hours", manager_token, method="PUT", body=week)
     status, raw = sb.call(
         f"{base}/clinicians/{cid}/slots?date={day.isoformat()}&typeId={sb.APPOINTMENT_TYPE_ID}",
         desk_token,
     )
     starts = [s["startAt"] for s in json.loads(raw).get("slots", [])] if status == 200 else []
     print(
-        f"hours: desk {desk_hours}, clinician {own_hours}; {len(starts)} starts, first {starts[:1]}"
+        f"hours: desk {desk_hours}, clinician {own_hours}, manager {set_hours}; "
+        f"{len(starts)} starts, first {starts[:1]}"
     )
 
     booked_status, booked_raw = sb.call(
@@ -101,15 +115,14 @@ def main() -> int:
     window = {"date": day.isoformat(), "startTime": "09:00", "endTime": "12:00"}
     block_status, block_raw = sb.call(
         f"{base}/clinicians/{cid}/time-off",
-        own_token,
+        manager_token,
         method="POST",
         body={"kind": "BLOCK", "reason": "smoke: meeting", **window},
     )
+    away = {"kind": "UNAVAILABLE", "reason": "smoke: called away", **window}
+    desk_off, _ = sb.call(f"{base}/clinicians/{cid}/time-off", desk_token, method="POST", body=away)
     off_status, off_raw = sb.call(
-        f"{base}/clinicians/{cid}/time-off",
-        desk_token,
-        method="POST",
-        body={"kind": "UNAVAILABLE", "reason": "smoke: called away", **window},
+        f"{base}/clinicians/{cid}/time-off", manager_token, method="POST", body=away
     )
     off = json.loads(off_raw) if off_status == 201 else {}
     status_after, after_raw = sb.call(
@@ -125,13 +138,15 @@ def main() -> int:
 
     checks = {
         "the desk cannot set a clinician's hours": desk_hours == 403,
-        "the clinician sets their own": own_hours == 200,
+        "nor can the clinician": own_hours == 403,
+        "the unit manager sets them": set_hours == 200,
         "the free search follows them": bool(starts)
         and starts[0] == f"{day.isoformat()}T08:00:00Z",
         "the visit books": booked_status == 201,
         "a block over it is refused": block_status == 409
         and visit.get("reference", "?") in block_raw,
-        "the desk marks the clinician unavailable": off_status == 201,
+        "the desk cannot mark them away on a later day": desk_off == 403,
+        "the unit manager does": off_status == 201,
         "the visit is disrupted": status_after == 200
         and json.loads(after_raw).get("state") == "DISRUPTED",
         "and named in the answer": [a.get("appointmentId") for a in off.get("disrupted", [])]

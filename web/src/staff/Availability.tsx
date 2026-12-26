@@ -4,16 +4,20 @@
  * What a role may do decides what is offered, from the same matrix the API
  * enforces:
  *
- *   a clinician     their own hours, blocks and leave, and marking themselves unavailable
- *   a unit manager  the same for every clinician in the unit
- *   the front desk  reads it, and marks a clinician unavailable
+ *   a unit manager  the hours, blocks and leave of every clinician in the unit
+ *   a clinician     reads theirs and who set them, and reports themselves away today
+ *   the front desk  reads the unit's, and reports a clinician away today
+ *
+ * The manager decides because closing a day moves patients (ADR 0032). Today is
+ * the exception: somebody who falls ill cannot wait for the manager.
  *
  * Each day is a card, drawn to the same hours as the others. Changes wait in a
  * bar until they are saved, and are kept while another clinician is looked at.
  * Blocking time a visit already holds is refused by the API, and the reason is
  * shown with the way to that day; leave and "unavailable" disrupt the visits
  * inside instead, and the page says how many patients were asked to choose a
- * new time. The rules are in availabilityView.ts and tested.
+ * new time. Visits the hours no longer cover stay booked and are listed until
+ * somebody has dealt with each. The rules are in availabilityView.ts and tested.
  */
 
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -24,7 +28,7 @@ import { api, ApiError, type Me } from "../api/client";
 import { useSession } from "../auth/session";
 import { Checkbox, Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Calendar, Check, ChevronRight, Clock, Plus, Pulse, Stethoscope } from "../components/icons";
+import { Alert, Calendar, Check, ChevronRight, Clock, Plus, Pulse, Stethoscope, User } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
@@ -43,9 +47,11 @@ import {
   type Kind,
   KIND_TONE,
   MAX_LEAVE_DAYS,
+  mayGive,
   type TimeOff,
   todayOf,
   totalOf,
+  type VisitOutside,
   wrongWith,
 } from "./availabilityView";
 import { can, doctor, noonOf, roleOf, today, useStaffData } from "./data";
@@ -96,7 +102,7 @@ function UnitAvailability({ me }: { me: Me }) {
   const role = roleOf(me);
   const own = role === "CLINICIAN";
   const writes = can(role, "availability.write");
-  const disrupts = can(role, "session.disrupt");
+  const reports = can(role, "absence.report");
   const go = (changes: Record<string, string | null>) =>
     setParams(
       (was) => {
@@ -174,8 +180,8 @@ function UnitAvailability({ me }: { me: Me }) {
   };
 
   const view = params.get("view") === "off" ? "off" : "week";
-  const kinds = (["BLOCK", "LEAVE", "UNAVAILABLE"] as const).filter((k) => (k === "UNAVAILABLE" ? disrupts : writes));
-  const takeText = t(kinds.length === 1 ? "take.unavailable" : "take.open");
+  const kinds: readonly Kind[] = writes ? ["BLOCK", "LEAVE", "UNAVAILABLE"] : reports ? ["UNAVAILABLE"] : [];
+  const takeText = t(writes ? "take.open" : "take.absence");
   const picker = !own && colleagues.length > 1 && (
     <SelectMenu
       className="av-who"
@@ -204,7 +210,9 @@ function UnitAvailability({ me }: { me: Me }) {
   const unset = saved && !totalOf(saved).days && !draft;
   const list = found && saved && week && (
     <section className="desk-list" aria-label={t("week.title")}>
-      {!phone && <h2 className="av-title">{t("week.title")}</h2>}
+      {found.visitsOutside.length > 0 && <Outside visits={found.visitsOutside} name={id ?? ""} />}
+      {!writes && <SetBy found={found} own={own} />}
+      {(!phone || found.visitsOutside.length > 0) && <h2 className="av-title">{t("week.title")}</h2>}
       {unset ? (
         <EmptyState icon={Clock} title={t("noHours.title")} body={t(writes ? "noHours.body" : "noHours.reader")}>
           {writes && (
@@ -223,7 +231,7 @@ function UnitAvailability({ me }: { me: Me }) {
       )}
     </section>
   );
-  const offs = found && <TimeOffList items={timeOff} writes={writes} disrupts={disrupts} own={own} name={name} onGive={setGiving} />;
+  const offs = found && <TimeOffList items={timeOff} may={{ writes, reports }} own={own} name={name} onGive={setGiving} />;
 
   return (
     <div className={`desk av${changed.length ? " av-waiting" : ""}`}>
@@ -308,6 +316,7 @@ function UnitAvailability({ me }: { me: Me }) {
           clinicianId={id}
           name={own ? null : name}
           kinds={kinds}
+          todayOnly={!writes}
           title={takeText}
           onClose={() => setTaking(false)}
           onUnsure={again}
@@ -409,6 +418,55 @@ function Now({
           </RippleButton>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Who to ask for a change. A unit with no manager says so: until it has one, nobody can make it. */
+function SetBy({ found, own }: { found: Found; own: boolean }) {
+  const { t, i18n } = useTranslation("availability");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const { managers, hoursChangedAt } = found;
+  const names = new Intl.ListFormat(lng === "pcm" ? "en" : lng, { type: "disjunction" }).format(managers);
+  return (
+    <p className={`av-setby${managers.length ? "" : " av-setby-none"}`}>
+      <span className="av-setby-icon" aria-hidden="true">
+        {managers.length ? <User size={20} /> : <Alert size={20} />}
+      </span>
+      <span>
+        <b>{managers.length ? t("setBy.title", { names }) : t("setBy.none")}</b>
+        {managers.length ? t(own ? "setBy.own" : "setBy.body") : t("setBy.noneBody")}
+        {hoursChangedAt && ` ${t("setBy.changed", { day: dayShort(hoursChangedAt, lng) })}`}
+      </span>
+    </p>
+  );
+}
+
+/** Visits booked before the hours changed, which nobody is there for now (owner decision 20). */
+function Outside({ visits, name }: { visits: readonly VisitOutside[]; name: string }) {
+  const { t, i18n } = useTranslation("availability");
+  const lng = i18n.resolvedLanguage ?? i18n.language;
+  const pages = usePages(visits, PAGE_ROWS, name);
+  return (
+    <section className="av-outside" aria-label={t("outside.title", { count: visits.length })}>
+      <h2 className="av-title">{t("outside.title", { count: visits.length })}</h2>
+      <p className="av-say">{t("outside.body")}</p>
+      <ul>
+        {pages.shown.map((visit) => (
+          <li key={visit.appointmentId}>
+            <Link to={`/console/visits/${encodeURIComponent(visit.appointmentId)}`}>
+              <span>
+                <b>
+                  {dayShort(visit.startAt, lng)}, {clock.time(visit.startAt)}
+                </b>
+                {visit.reference}
+              </span>
+              <ChevronRight size={18} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {pages.pages > 1 && <Pager {...pages} onPrevious={pages.previous} onNext={pages.next} />}
     </section>
   );
 }
@@ -588,16 +646,13 @@ function TimePair({
 
 function TimeOffList({
   items,
-  writes,
-  disrupts,
+  may,
   own,
   name,
   onGive,
 }: {
   items: readonly TimeOff[];
-  writes: boolean;
-  /** May mark a clinician away, and so may take that back. */
-  disrupts: boolean;
+  may: { writes: boolean; reports: boolean };
   own: boolean;
   name: string;
   onGive: (off: TimeOff) => void;
@@ -621,7 +676,7 @@ function TimeOffList({
                   {isNow(off, date, time) && ` · ${t("off.now")}`}
                 </span>
                 {off.reason && <span className="av-why">{off.reason}</span>}
-                {(off.kind === "UNAVAILABLE" ? disrupts : writes) && (
+                {mayGive(off, may, date) && (
                   <RippleButton className="people-pill" onClick={() => onGive(off)}>
                     {t("give.open")}
                   </RippleButton>
@@ -642,6 +697,7 @@ function TakeSheet({
   clinicianId,
   name,
   kinds,
+  todayOnly,
   title,
   onClose,
   onUnsure,
@@ -651,6 +707,8 @@ function TakeSheet({
   /** Nothing when it is the reader's own time. */
   name: string | null;
   kinds: readonly Kind[];
+  /** An absence reported without the manager covers today and nothing else. */
+  todayOnly: boolean;
   title: string;
   onClose: () => void;
   onUnsure: () => void;
@@ -752,7 +810,7 @@ function TakeSheet({
           <RippleButton className="people-pill" disabled={busy} onClick={onClose}>
             {t("cancel")}
           </RippleButton>
-          <Go text={t("take.go")} busyText={t("saving")} busy={busy} form={`${id}-form`} />
+          <Go text={t(todayOnly ? "take.goToday" : "take.go")} busyText={t("saving")} busy={busy} form={`${id}-form`} />
         </>
       }
     >
@@ -774,33 +832,35 @@ function TakeSheet({
             ))}
           </div>
         ) : (
-          <p className="people-note">{t(`hint.${kind}`)}</p>
+          <p className="people-note">{t(todayOnly ? "hint.today" : `hint.${kind}`)}</p>
         )}
-        <div className={leave ? "people-pair av-pair" : "av-one"}>
-          <div className="field qd-day">
-            <span className="field-label">{t(leave ? "take.first" : "take.day")}</span>
-            <DatePicker
-              label={t(leave ? "take.first" : "take.day")}
-              min={day}
-              value={from}
-              onChange={(date) => {
-                setFrom(date);
-                if (to < date) setTo(date);
-              }}
-            />
-          </div>
-          {leave && (
+        {!todayOnly && (
+          <div className={leave ? "people-pair av-pair" : "av-one"}>
             <div className="field qd-day">
-              <span className="field-label">{t("take.last")}</span>
-              <DatePicker label={t("take.last")} min={from} value={to} onChange={setTo} />
-              {tooLong && (
-                <span className="field-error" role="alert">
-                  {t("take.tooLong", { count: MAX_LEAVE_DAYS })}
-                </span>
-              )}
+              <span className="field-label">{t(leave ? "take.first" : "take.day")}</span>
+              <DatePicker
+                label={t(leave ? "take.first" : "take.day")}
+                min={day}
+                value={from}
+                onChange={(date) => {
+                  setFrom(date);
+                  if (to < date) setTo(date);
+                }}
+              />
             </div>
-          )}
-        </div>
+            {leave && (
+              <div className="field qd-day">
+                <span className="field-label">{t("take.last")}</span>
+                <DatePicker label={t("take.last")} min={from} value={to} onChange={setTo} />
+                {tooLong && (
+                  <span className="field-error" role="alert">
+                    {t("take.tooLong", { count: MAX_LEAVE_DAYS })}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         {!leave && (
           <Checkbox checked={whole} onChange={setWhole}>
             {t("take.whole")}

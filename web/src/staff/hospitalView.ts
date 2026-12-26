@@ -6,6 +6,7 @@
  *   leave     a doctor is away next week with patients already booked
  *   cover     a unit is open next week on a day none of its doctors work
  *   messages  visits still to come whose patient a message did not reach
+ *   manager   a unit whose doctors have nobody to set their hours or leave
  *   setup     a unit patients cannot book at yet, and what it lacks
  *   accounts  staff who have not signed in for the first time
  *
@@ -30,6 +31,8 @@ export interface Delivery {
 export interface Capacity {
   leave: { clinicianProfileId: string; clinicianName: string; clinicId: string; from: string; to: string; booked: number }[];
   uncovered: { clinicId: string; clinicName: string; dates: string[] }[];
+  /** Units with doctors and no manager (ADR 0032). */
+  unmanaged?: { clinicId: string; clinicName: string }[];
   /** Clinicians suspended, deleted or given another role, with visits still booked with them. */
   left?: { clinicianProfileId: string; clinicianName: string; clinicId: string; booked: number; firstStartAt: string }[];
 }
@@ -71,6 +74,7 @@ export type HospitalNeed =
   | { id: "leave"; leave: Leave }
   | { id: "cover"; units: Gap[] }
   | { id: "messages"; count: number; day: string | null }
+  | { id: "manager"; units: NonNullable<Capacity["unmanaged"]> }
   | { id: "setup"; units: { unit: Clinic; lacks: Lack[] }[] }
   | { id: "accounts"; count: number };
 
@@ -94,6 +98,7 @@ export function hospitalNeeds({
   ];
   if (capacity?.uncovered.length) needs.push({ id: "cover", units: capacity.uncovered });
   if (unreached?.visits) needs.push({ id: "messages", count: unreached.visits, day: unreached.day });
+  if (capacity?.unmanaged?.length) needs.push({ id: "manager", units: capacity.unmanaged });
   const unready = (directory?.clinics ?? []).map((unit) => ({ unit, lacks: lacksOf(unit, directory!) })).filter((u) => u.lacks.length);
   if (unready.length) needs.push({ id: "setup", units: unready });
   if (awaiting) needs.push({ id: "accounts", count: awaiting });

@@ -206,6 +206,21 @@
   text-underline-offset: 3px;
 }
 
+.entry-again {
+  margin-top: 28px;
+}
+.entry-lost {
+  display: grid;
+  order: -1;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 20px;
+  border-radius: 26px;
+  color: var(--blue-700);
+  background: #dce8fd;
+  animation: pop-in var(--move) both;
+}
 .entry-dock {
   display: grid;
   justify-items: center;
@@ -303,7 +318,7 @@
 .entry-legal a::after {
   content: "";
   position: absolute;
-  inset: -10px -10px -14px;
+  inset: -14px -10px -8px;
 }
 
 /* ------------------------------------------------------- creating an account */
@@ -665,6 +680,17 @@ button.entry-staff {
   }
   .entry-dock {
     margin-top: auto;
+  }
+  /* Nothing to fill in: said in the middle, with the way on at the foot. */
+  .entry-main:has(.entry-lost) {
+    align-items: center;
+    text-align: center;
+  }
+  .entry-lost {
+    margin-top: auto;
+  }
+  .entry-again {
+    width: 100%;
   }
   /* A phone cannot scan its own screen: it opens the app instead. */
   .entry-totp {

@@ -217,7 +217,7 @@ export function Settings() {
         </div>
       )}
 
-      {found && open && (
+      {found && open && open !== "payment-sandbox" && (
         <section className={`set-open set-open-${open}`} aria-labelledby="settings-open" key={open}>
           {head}
           {content(open)}
@@ -225,9 +225,10 @@ export function Settings() {
       )}
       {/* Kept while another section is open, so a payment being tried is not lost. */}
       {found?.paymentSandboxEnabled && (
-        <div className="set-open set-sandbox" hidden={open !== "payment-sandbox"}>
+        <section className="set-open" hidden={open !== "payment-sandbox"} aria-label={t("sections.payment-sandbox")}>
+          {open === "payment-sandbox" && head}
           <PaymentSandbox />
-        </div>
+        </section>
       )}
 
       {count > 0 && (

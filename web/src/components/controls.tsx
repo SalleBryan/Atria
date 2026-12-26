@@ -21,7 +21,6 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { Alert, CheckMark, Eye, EyeOff, Info } from "./icons";
-import { LoadingIndicator } from "./LoadingIndicator";
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -140,33 +139,6 @@ export function useRipples() {
     />
   ));
   return { start, layer };
-}
-
-interface ButtonProps {
-  children: ReactNode;
-  variant?: "primary" | "secondary";
-  type?: "button" | "submit";
-  disabled?: boolean;
-  busy?: boolean;
-  onClick?: () => void;
-}
-
-export function Button({ children, variant = "primary", type = "button", disabled, busy, onClick }: ButtonProps) {
-  const { start, layer } = useRipples();
-  return (
-    <button
-      type={type}
-      className={`button button-${variant}`}
-      disabled={disabled || busy}
-      aria-busy={busy || undefined}
-      onClick={onClick}
-      onPointerDown={disabled || busy ? undefined : start}
-    >
-      {layer}
-      {busy ? <LoadingIndicator size={22} label="Working" /> : null}
-      <span>{children}</span>
-    </button>
-  );
 }
 
 /** A button that keeps its own class and look, with the platform's state layer and ripple. */

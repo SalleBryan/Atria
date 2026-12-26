@@ -395,3 +395,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Over the sign-up forms the text opens in `components/Sheet.tsx`, like every other pop-up. Tab now goes round inside every sheet; before, it could reach the page behind.
 - A reader in French or Pidgin is told that the text is only in English for now.
 - No page is left on the old look.
+
+## 2026-12-26 (the last pieces of the old look)
+- Branch `fix/last-old-pieces`, web only: the loading screen, "We cannot reach Atria", a page that did not load, the filter menu's button and the test payments in Settings use the shared parts. The old `Button` and its styles are gone; use `Go`, `RippleButton` or `GoButton`.
+- On a laptop the test payments sat half way down Settings, because they were a second row beside the list of sections. They open at the top now.
+- Preview: `?state=unreachable` and `?state=loading`, with `as=` for staff.

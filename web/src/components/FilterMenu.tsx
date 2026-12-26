@@ -19,6 +19,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import "../i18n";
 import { Close, Filter } from "./icons";
+import { RippleButton } from "./controls";
 
 export type FilterOption = {
   id: string;
@@ -348,9 +349,9 @@ export function FilterMenu({
           <button type="button" className="link-button" onClick={onClear} disabled={!set}>
             {t("filters.clear")}
           </button>
-          <button type="button" className="button button-primary filter-menu-done" onClick={onClose}>
+          <RippleButton className="people-go filter-menu-done" onClick={onClose}>
             {results}
-          </button>
+          </RippleButton>
         </div>
       </div>
     </div>,

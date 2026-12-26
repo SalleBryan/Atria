@@ -448,3 +448,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - The day in numbers (FR-STF-02) stands beside the tabs on wide screens, and with All on a phone. The ones that are nought are left out.
 - "Did they come?" has a tab only while it is open. A chosen visit with nothing to record is a white card.
 - The head of the day (`DayHead`) is the shared `PageTop`, so the manager's and the administrator's day have it too; the rest of those pages is still to do. "Open the queue" went from the phone's page: the menu under it leads there.
+
+## 2026-12-26 (the unit manager's day, to the same rules)
+- Branch `feat/clearer-unit-day`, web only. The blue card that counted the visits is one line under the title. What needs the manager comes first, each a card that opens the matter as a whole (`OpenRow`); the first starts at 224 px on a phone, and the buttons on them are gone.
+- On a phone up to four doctors at work stand under it, with their next patient or the time they blocked; all of them are on the Doctors tab. On wide screens the doctors moved to the right, beside what needs the manager.
+- The visits are the desk's short rows. One whose time was taken away no longer offers Arrived in the manager's list: the card opens it to be given a new time. A patient who came anyway is still recorded on the visit (lifecycle, DISRUPTED to ARRIVED).
+- The numbers of the day (FR-STF-02) are beside the Visits tab. "Open the queue" on the card went; the menu and the head lead there.

@@ -1,12 +1,11 @@
 /**
  * A unit's day for its manager: what needs them, who is working and how full
- * their day is, and every visit.
+ * their day is, and every visit (one clear order of importance, 2026-12-26).
  *
- * The desk works visit by visit; a manager looks after the unit, so the page
- * opens on what is in trouble (unitView.ts) and on the doctors. Choosing a
- * doctor shows only their visits. On a phone these are three tabs, one at a
- * time; on a wide screen the doctors stay open and the other two share the
- * column beside them.
+ * The day itself is one line under its name. What is in trouble (unitView.ts)
+ * comes first, each a card that opens the matter. The doctors follow: on a
+ * phone those at work now under it and all of them on a tab, on a wide screen
+ * beside it. Choosing a doctor shows only their visits.
  */
 
 import { type ComponentType, useState } from "react";
@@ -16,25 +15,27 @@ import { Link, useNavigate } from "react-router-dom";
 import type { Me } from "../api/client";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Alert, Calendar, Chart, Check, ChevronRight, Clock, Close, ListOrdered, Mail, Search, User, Wallet } from "../components/icons";
+import { Alert, Calendar, Chart, Check, Clock, Close, Mail, Search, User, Wallet } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { rank } from "../components/SearchSuggest";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { initials } from "../patient/data";
 import { dayLong } from "../patient/homeText";
-import { DayHead, DeskCard, NeedCard, useDay } from "./dayParts";
+import { DayCounts, DayHead, OpenRow, useDay, useStanding, VisitRow } from "./dayParts";
 import { doctor, joinDirectory, mondayOf, noonOf, today, useStaffData } from "./data";
-import { groupOf, sortDay } from "./deskView";
+import { countDay, groupOf, sortDay } from "./deskView";
 import { usePaymentsWaiting } from "./paymentsView";
-import { runsQueue } from "./Queue";
 import { NEARLY_FULL, type Roster, type RosterRow, STATUS_TONE } from "./rosterView";
 import { Snackbar } from "./Snackbar";
-import { type Need, needsOf, openFirst } from "./unitView";
+import { aheadOf, atWork, type Need, needsOf, openFirst, sumOf } from "./unitView";
 import { type Live, useLive } from "./useLive";
 
 type Show = "needs" | "doctors" | "visits" | "moves" | "check";
 const SHOWS: readonly Show[] = ["needs", "doctors", "visits", "moves", "check"];
+/** How many doctors at work stand under what needs the manager; the rest are on their own tab. */
+const AT_WORK = 4;
 
 export function UnitBoard({ me }: { me: Me }) {
   const { t, i18n } = useTranslation(["unit", "desk"]);
@@ -85,19 +86,22 @@ export function UnitBoard({ me }: { me: Me }) {
     setQuery("");
     go({ show: next, clinician });
   };
-  const queue = runsQueue(data?.types ?? [], me.clinicId);
-  const narrowed = chosenName ?? (show === "check" ? t("desk:show.check") : show === "moves" ? t("moves.short") : null);
+  const narrowed = chosenName ?? (show === "check" ? t("check.short") : show === "moves" ? t("moves.short") : null);
 
-  const tabs = (
-    <div className="desk-tabs" role="group" aria-label={t("desk:filters")}>
-      {(phone ? (["needs", "doctors", "visits"] as const) : (["needs", "visits"] as const)).map((id) => (
-        <RippleButton key={id} className={`desk-tab${tab === id ? " desk-tab-on" : ""}`} aria-pressed={tab === id} onClick={() => open(id)}>
-          {t(`tab.${id}`)}{" "}
-          <span className="desk-count">{id === "needs" ? needs.length : id === "doctors" ? doctors.length : day.all.length}</span>
-        </RippleButton>
-      ))}
-    </div>
-  );
+  const standing = useStanding();
+  const sum = sumOf(visits, isToday);
+  const visitsSaid = t(`sum.${sum.kind}`, "count" in sum ? { count: sum.count } : {});
+  const working = atWork(doctors, isToday);
+  const line =
+    state.status !== "ready"
+      ? ""
+      : // On a wide screen how many doctors work stands over the doctors themselves.
+        !phone || roster.live.status !== "ready"
+        ? visitsSaid
+        : t("sum.both", {
+            visits: visitsSaid,
+            doctors: doctors.length ? t("sum.working", { count: doctors.length, working: working.length }) : t("sum.noDoctors"),
+          });
 
   const doctorCards = (
     <Doctors
@@ -108,44 +112,74 @@ export function UnitBoard({ me }: { me: Me }) {
     />
   );
 
+  const week = report.live.status === "ready" && report.live.data.attended + report.live.data.noShow > 0 ? report.live.data : null;
+  const weekRow = week && (
+    <OpenRow
+      mark={<Chart size={20} />}
+      plain
+      title={t("week.title")}
+      body={t("week.came", { count: week.attended + week.noShow, attended: week.attended })}
+      to="/console/reports"
+    />
+  );
+
   const needList = (
     <>
-      {unread && (
-        <NeedCard icon={Alert} title={t("unread.title")} body={t("unread.body")}>
-          <RippleButton
-            className="unit-need-do"
-            onClick={() => {
-              roster.again();
-              messages.again();
-            }}
-          >
-            {t("desk:tryAgain")}
-          </RippleButton>
-        </NeedCard>
+      {(unread || needs.length > 0) && (
+        <ul className="open-rows" aria-label={t("tab.needs")}>
+          {unread && (
+            <OpenRow
+              mark={<Alert size={20} />}
+              title={t("unread.title")}
+              body={t("unread.body")}
+              end={t("desk:tryAgain")}
+              run={() => {
+                roster.again();
+                messages.again();
+              }}
+            />
+          )}
+          {needs.map((need) => (
+            <NeedRow
+              key={need.id === "away" ? need.clinicianProfileId : need.id}
+              need={need}
+              name={need.id === "away" ? doctor(data?.clinicians.find((c) => c.clinicianProfileId === need.clinicianProfileId)) : ""}
+              onOpen={() => (need.id === "away" ? open("visits", need.clinicianProfileId) : open(need.id as Show))}
+            />
+          ))}
+        </ul>
       )}
-      {needs.map((need) => (
-        <NeedRow
-          key={need.id === "away" ? need.clinicianProfileId : need.id}
-          need={need}
-          name={need.id === "away" ? doctor(data?.clinicians.find((c) => c.clinicianProfileId === need.clinicianProfileId)) : ""}
-          onOpen={() => (need.id === "away" ? open("visits", need.clinicianProfileId) : open(need.id as Show))}
-        />
-      ))}
       {!needs.length && !unread && checking && <LoadingPane label={t("checking")} />}
       {!needs.length && !unread && !checking && <EmptyState icon={Check} title={t("calm.title")} body={t("calm.body")} />}
-      {report.live.status === "ready" && report.live.data.attended + report.live.data.noShow > 0 && (
-        <Link className="unit-week" to="/console/reports">
-          <Chart size={20} />
-          <span>
-            <b>{t("week.title")}</b>
-            {t("week.came", {
-              count: report.live.data.attended + report.live.data.noShow,
-              attended: report.live.data.attended,
+      {phone && working.length > 0 && (
+        <section className="unit-now">
+          <div className="unit-now-head">
+            <h2>{t(isToday ? "people.now" : "people.day")}</h2>
+            {working.length > AT_WORK && (
+              <RippleButton className="top-link" onClick={() => open("doctors")}>
+                {t("people.all", { count: doctors.length })}
+              </RippleButton>
+            )}
+          </div>
+          <ul className="open-rows" aria-label={t(isToday ? "people.now" : "people.day")}>
+            {working.slice(0, AT_WORK).map((row) => {
+              const ahead = aheadOf(row, visits, isToday);
+              const booked = row.visits ? t("doctors.visits", { count: row.visits }) : t("sum.none");
+              return (
+                <OpenRow
+                  key={row.clinicianProfileId}
+                  mark={initials(row.givenName, row.familyName)}
+                  plain
+                  title={doctor(row)}
+                  body={ahead ? t("people.join", { visits: booked, more: t(`people.${ahead.kind}`, ahead) }) : booked}
+                  run={() => open("visits", row.clinicianProfileId)}
+                />
+              );
             })}
-          </span>
-          <ChevronRight size={18} />
-        </Link>
+          </ul>
+        </section>
       )}
+      {weekRow && <ul className="open-rows">{weekRow}</ul>}
     </>
   );
 
@@ -160,20 +194,35 @@ export function UnitBoard({ me }: { me: Me }) {
       {listed.length > 0 ? (
         <>
           <ul className="desk-cards" aria-label={t("desk:list")}>
-            {pages.shown.map((visit) => (
-              <DeskCard
-                key={visit.appointmentId}
-                visit={visit}
-                name={named(visit)}
-                on={false}
-                next={false}
-                today={isToday}
-                busy={busy}
-                onOpen={() => navigate(`/console/visits/${visit.appointmentId}?date=${date}`)}
-                onArrive={() => void record(visit, "arrive")}
-                onAnswer={(came) => void record(visit, came ? "arrive" : "no-show")}
-              />
-            ))}
+            {pages.shown.map((visit) => {
+              const { clinician, type } = joinDirectory(data, visit);
+              const group = groupOf(visit);
+              const withWhom = visit.sessionId ? t("desk:place", { place: visit.position ?? "" }) : clinician && doctor(clinician);
+              return (
+                <VisitRow
+                  key={visit.appointmentId}
+                  visit={visit}
+                  name={named(visit)}
+                  // One doctor's visits name them once, over the list.
+                  detail={chosen ? [type?.name] : [withWhom, type?.name]}
+                  // Where both answers stand on the card, they ask the question.
+                  standing={group === "check" ? null : standing(visit, isToday)}
+                  busy={busy}
+                  onOpen={() => navigate(`/console/visits/${visit.appointmentId}?date=${date}`)}
+                  act={
+                    // One without a time is opened to be given one, not marked as here.
+                    isToday && group === "due" && visit.state !== "DISRUPTED"
+                      ? {
+                          text: t("desk:arrived"),
+                          named: t("desk:arrivedNamed", { name: named(visit) }),
+                          run: () => void record(visit, "arrive"),
+                        }
+                      : undefined
+                  }
+                  onAnswer={group === "check" ? (came) => void record(visit, came ? "arrive" : "no-show") : undefined}
+                />
+              );
+            })}
           </ul>
           {pages.pages > 1 && (
             <Pager
@@ -212,7 +261,7 @@ export function UnitBoard({ me }: { me: Me }) {
   );
 
   return (
-    <div className="desk unit">
+    <div className="desk ub">
       <DayHead
         me={me}
         phone={phone}
@@ -222,6 +271,7 @@ export function UnitBoard({ me }: { me: Me }) {
         query={query}
         onQuery={setQuery}
         onClinician={(id) => open("visits", id)}
+        line={line}
       />
 
       {failed && <Notice tone="error">{failed}</Notice>}
@@ -236,24 +286,35 @@ export function UnitBoard({ me }: { me: Me }) {
         </EmptyState>
       ) : (
         <div className="desk-cols">
-          <div className="unit-main">
-            {!words && (
-              <UnitToday
-                here={day.here.length}
-                coming={day.due.filter((v) => v.state !== "DISRUPTED").length}
-                booked={day.all.filter((v) => groupOf(v) !== "done" || !v.state.endsWith("CANCELLED")).length}
-                ask={day.check.length}
-                date={date}
-                doctors={roster.live.status === "ready" ? doctors : null}
-                queue={queue && isToday}
-              />
-            )}
-            {!phone && doctorCards}
-          </div>
           <section className="desk-list" aria-label={t(`tab.${tab}`)}>
-            {!words && tabs}
-            {tab === "needs" ? <div className="unit-needs">{needList}</div> : tab === "doctors" ? doctorCards : visitList}
+            {!words && (
+              <div className="day-parts">
+                <Tabs
+                  label={t("desk:filters")}
+                  options={(phone ? (["needs", "doctors", "visits"] as const) : (["needs", "visits"] as const)).map((id) => ({
+                    id,
+                    label: t(`tab.${id}`),
+                    count: id === "needs" ? needs.length : id === "doctors" ? doctors.length : day.all.length,
+                  }))}
+                  value={tab}
+                  onChange={(id) => open(id)}
+                />
+                {show === "visits" && !chosen && day.all.length > 0 && <DayCounts counts={countDay(visits)} ahead={date > today()} />}
+              </div>
+            )}
+            {tab === "needs" ? <div className="ub-needs">{needList}</div> : tab === "doctors" ? doctorCards : visitList}
           </section>
+          {!phone && (
+            <aside className="ub-doctors" aria-label={t("tab.doctors")}>
+              <div className="unit-now-head">
+                <h2>{t("tab.doctors")}</h2>
+                {doctors.length > 0 && (
+                  <p className="top-line">{t("people.working", { count: doctors.length, working: working.length })}</p>
+                )}
+              </div>
+              {doctorCards}
+            </aside>
+          )}
         </div>
       )}
 
@@ -262,7 +323,7 @@ export function UnitBoard({ me }: { me: Me }) {
   );
 }
 
-/** The unit in one sentence: how many are still to be seen, and by how many doctors. */
+/** The hospital's day in one sentence (HospitalDay.tsx): how many are still to be seen, and by how many doctors. */
 export function UnitToday({
   label,
   line,
@@ -272,7 +333,6 @@ export function UnitToday({
   ask,
   date,
   doctors,
-  queue,
 }: {
   /** What the sentence is about, when it is not the reader's own unit. */
   label?: string;
@@ -284,7 +344,6 @@ export function UnitToday({
   ask: number;
   date: string;
   doctors: RosterRow[] | null;
-  queue: boolean;
 }) {
   const { t } = useTranslation(["unit", "desk"]);
   const isToday = date === today();
@@ -308,14 +367,6 @@ export function UnitToday({
         <p className="care-who">{t(isToday ? "now.onShift" : "now.working", { count: doctors.length, working })}</p>
       )}
       {isToday && left > 0 && <p className="care-where">{t("now.split", { here, coming })}</p>}
-      {queue && (
-        <div className="care-actions">
-          <Link className="care-action care-action-main" to="/console/queue">
-            <ListOrdered size={19} />
-            <b>{t("desk:queue")}</b>
-          </Link>
-        </div>
-      )}
     </section>
   );
 }
@@ -330,22 +381,15 @@ const NEED_ICON: Record<Need["id"], ComponentType<{ size?: number }>> = {
 
 function NeedRow({ need, name, onOpen }: { need: Need; name: string; onOpen: () => void }) {
   const { t } = useTranslation("unit");
+  const Mark = NEED_ICON[need.id];
+  const part = need.id === "away" && !need.allDay;
   return (
-    <NeedCard
-      icon={NEED_ICON[need.id]}
-      title={need.id === "away" && !need.allDay ? t("away.titlePart", { name }) : t(`${need.id}.title`, { count: need.count, name })}
-      body={need.id === "away" && !need.allDay ? t("away.bodyPart", { count: need.count }) : t(`${need.id}.body`, { count: need.count })}
-    >
-      {need.id === "messages" || need.id === "payments" ? (
-        <Link className="unit-need-do" to={`/console/${need.id}`}>
-          {t(`${need.id}.do`)}
-        </Link>
-      ) : (
-        <RippleButton className="unit-need-do" onClick={onOpen}>
-          {t(`${need.id}.do`)}
-        </RippleButton>
-      )}
-    </NeedCard>
+    <OpenRow
+      mark={<Mark size={20} />}
+      title={part ? t("away.titlePart", { name }) : t(`${need.id}.title`, { count: need.count, name })}
+      body={part ? t("away.bodyPart", { count: need.count }) : t(`${need.id}.body`, { count: need.count })}
+      {...(need.id === "messages" || need.id === "payments" ? { to: `/console/${need.id}` } : { run: onOpen })}
+    />
   );
 }
 

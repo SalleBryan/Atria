@@ -92,23 +92,23 @@ describe("One visit, from the desk", () => {
     respond();
     renderVisit();
     // Two fetches in turn (the visit, then its day), so this waits longer than the default.
-    expect(await screen.findByRole("heading", { name: "Ama Darko", level: 2 }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ama Darko", level: 1 }, { timeout: 5000 })).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${clock.isoDate(VISIT.startAt)}`);
-    expect(screen.getByRole("heading", { name: "Visit APT-4194", level: 1 })).toBeInTheDocument();
-    const hero = screen.getByRole("region", { name: "Visit" });
-    expect(hero).toHaveTextContent(`${clock.time(VISIT.startAt)} to ${clock.time(VISIT.endAt)}, 30 minutes`);
-    expect(hero).toHaveTextContent("Dr Esther Mbarga · Follow-up consultation");
+    const page = screen.getByRole("main");
+    expect(page).toHaveTextContent(`${clock.time(VISIT.startAt)} to ${clock.time(VISIT.endAt)}`);
+    expect(page).toHaveTextContent("VisitFollow-up consultation, 30 minutes");
+    // Days ahead, nothing is due, so nothing is the strong card.
+    expect(screen.queryByRole("region", { name: "What is due now" })).not.toBeInTheDocument();
   });
 
   it("states what the record holds, and no more", async () => {
     respond();
     renderVisit();
-    await screen.findByRole("region", { name: "Visit" });
+    await screen.findByRole("heading", { name: "Ama Darko" });
     const facts = screen.getByRole("main");
     expect(facts).toHaveTextContent("APT-4194");
-    expect(facts).toHaveTextContent("Booked byA receptionist");
+    expect(facts).toHaveTextContent("Booked byA receptionist, at the desk");
     expect(facts).toHaveTextContent("Medical Outpatient Unit");
-    expect(facts).toHaveTextContent("At the desk");
     expect(facts).toHaveTextContent("Dr Esther Mbarga");
     expect(facts).not.toHaveTextContent(/fee|room|notes/i);
     expect(screen.getByRole("heading", { name: "Activity" })).toBeInTheDocument();
@@ -123,8 +123,8 @@ describe("One visit, from the desk", () => {
       referral: { referringFacility: "A district clinic", referringClinicianName: "Dr Abena" },
     });
     renderVisit();
-    expect(await screen.findByRole("link", { name: "+237600000002" })).toHaveAttribute("href", "tel:+237600000002");
-    expect(screen.getByRole("link", { name: "+237600000001" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Call +237600000002" })).toHaveAttribute("href", "tel:+237600000002");
+    expect(screen.getByRole("link", { name: "Call +237600000001" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveTextContent("Referred byDr Abena, A district clinic");
   });
 
@@ -137,7 +137,7 @@ describe("One visit, from the desk", () => {
         : base(path),
     );
     renderVisit();
-    expect(await screen.findByText("Not confirmed yet", { selector: ".desk-standing" })).toBeInTheDocument();
+    expect(await screen.findByText("Not confirmed yet", { selector: "[role=status]" })).toBeInTheDocument();
   });
 
   it("offers no move for a place in the queue", async () => {
@@ -157,7 +157,7 @@ describe("One visit, from the desk", () => {
     respond({ ...VISIT, state: "CLINIC_CANCELLED" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel visit" }));
     expect(await screen.findByText(/APT-4194 cancelled/)).toBeInTheDocument();
-    expect(await screen.findByText("Cancelled by the hospital", { selector: ".desk-standing" })).toBeInTheDocument();
+    expect(await screen.findByText("Cancelled by the hospital", { selector: "[role=status]" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel visit" })).not.toBeInTheDocument();
   });
 
@@ -193,21 +193,20 @@ describe("One visit, from the desk", () => {
         : base(path),
     );
     renderVisit("/console/visits/a-1", ADMIN);
-    const hero = await screen.findByRole("region", { name: "Visit" });
-    expect(hero).toHaveTextContent("Ama Darko");
-    expect(within(hero).queryByRole("button")).not.toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Ama Darko" });
+    expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument();
     expect(await screen.findByText("The patient's answers are read only by them and their clinician.")).toBeInTheDocument();
     expect(api).not.toHaveBeenCalledWith(expect.stringContaining("care-context"));
-    expect(screen.getByRole("link", { name: "See their week" })).toHaveAttribute("href", expect.stringContaining("clinic=c-akwa"));
+    expect(screen.getByRole("link", { name: /See their week/ })).toHaveAttribute("href", expect.stringContaining("clinic=c-akwa"));
   });
 
   it("holds details and activity in tabs on a phone", async () => {
     vi.stubGlobal("innerWidth", 390);
     respond();
     renderVisit();
-    expect(await screen.findByText("At the desk")).toBeInTheDocument();
+    expect(await screen.findByText("A receptionist, at the desk")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Activity" }));
-    expect(screen.queryByText("At the desk")).not.toBeInTheDocument();
+    expect(screen.queryByText("A receptionist, at the desk")).not.toBeInTheDocument();
     expect(screen.getByText("SMS reminder")).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
@@ -250,9 +249,91 @@ describe("What the desk can do to a visit (wave 2)", () => {
   it("fr_stf_05: asks, rather than assumes, once the grace has passed", async () => {
     respondWith({ ...VISIT, startAt: at(-2), endAt: at(-1.5) });
     renderVisit();
-    expect(await screen.findByText(/Did Ama Darko come\?/)).toBeInTheDocument();
+    expect(await screen.findByText("Did they come?")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Did not come" }));
     expect(api).toHaveBeenCalledWith("/appointments/a-1/no-show", { method: "POST" });
+  });
+
+  /** The same visit, with what has become of its fee. */
+  function withFee(visit: Record<string, unknown>, ...answers: Record<string, unknown>[]) {
+    respondWith(visit);
+    const base = api.getMockImplementation() as (path: string, init?: { method?: string }) => Promise<unknown>;
+    let read = 0;
+    api.mockImplementation(async (path: string, init?: { method?: string }) =>
+      path === "/appointments/a-1/payment"
+        ? {
+            appointmentId: "a-1",
+            amount: 1500,
+            currency: "XAF",
+            paid: false,
+            status: "NONE",
+            ...answers[Math.min(read++, answers.length - 1)],
+          }
+        : base(path, init),
+    );
+  }
+  const here = () => ({ ...VISIT, state: "ARRIVED", startAt: at(0.5), endAt: at(1) });
+
+  it("fr_msr_08: a fee owed by somebody who is here is what the desk does next", async () => {
+    withFee(here(), {}, {}, { paid: true, status: "SUCCESSFUL" });
+    renderVisit();
+    const due = await screen.findByRole("region", { name: "What is due now" });
+    expect(due).toHaveTextContent("1,500 XAF");
+    expect(screen.queryByText("Fee payment")).not.toBeInTheDocument();
+    await userEvent.click(within(due).getByRole("button", { name: "Check the payment again" }));
+    expect(await within(due).findByText(/Checked at/)).toBeInTheDocument();
+    await userEvent.click(within(due).getByRole("button", { name: "Check the payment again" }));
+    expect((await screen.findAllByText(/Paid in full, 1,500 XAF/)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("region", { name: "What is due now" })).not.toBeInTheDocument();
+  });
+
+  it("says a payment could not be checked, and keeps what is owed", async () => {
+    withFee(here(), {});
+    const base = api.getMockImplementation() as (path: string, init?: { method?: string }) => Promise<unknown>;
+    let first = true;
+    api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (path.endsWith("/payment") && !first) throw new Error("offline");
+      if (path.endsWith("/payment")) first = false;
+      return base(path, init);
+    });
+    renderVisit();
+    const due = await screen.findByRole("region", { name: "What is due now" });
+    await userEvent.click(within(due).getByRole("button", { name: "Check the payment again" }));
+    expect(await within(due).findByRole("alert")).toHaveTextContent("could not check the payment");
+    expect(due).toHaveTextContent("1,500 XAF");
+  });
+
+  it("asks for the arrival first, and says what is to pay with it", async () => {
+    withFee({ ...VISIT, startAt: at(0.5), endAt: at(1) }, {});
+    renderVisit();
+    const due = await screen.findByRole("region", { name: "What is due now" });
+    expect(within(due).getByRole("button")).toHaveTextContent("Record arrival");
+    expect(await within(due).findByText("1,500 XAF to pay at the desk.")).toBeInTheDocument();
+  });
+
+  it("a doctor starts the visit; the fee is only one of its facts", async () => {
+    withFee(here(), {});
+    renderVisit(undefined, { ...DESK, roles: ["CLINICIAN"], staffId: "s-mbarga" } as Me);
+    const due = await screen.findByRole("region", { name: "What is due now" });
+    expect(within(due).getByRole("button")).toHaveTextContent("Start consultation");
+    expect(due).not.toHaveTextContent("XAF");
+    expect(await screen.findByText("Not paid, 1,500 XAF owed")).toBeInTheDocument();
+  });
+
+  it("offers a new time first when the hospital took the old one away", async () => {
+    respondWith({ ...VISIT, state: "DISRUPTED" });
+    renderVisit();
+    const due = await screen.findByRole("region", { name: "What is due now" });
+    expect(within(due).getByRole("button", { name: "Move visit" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Move visit" })).toHaveLength(1);
+  });
+
+  it("keeps what puts a record right last, under its own heading", async () => {
+    withFee(here(), {});
+    renderVisit();
+    const right = await screen.findByRole("region", { name: "Put something right" });
+    expect(within(right).getAllByRole("button")).toHaveLength(2);
+    expect(within(screen.getByRole("region", { name: "What is due now" })).queryByRole("button", { name: "Undo arrival" })).toBeNull();
   });
 
   it("the desk does not open a consultation", async () => {
@@ -283,7 +364,7 @@ describe("What the desk can do to a visit (wave 2)", () => {
     unmount();
     respondWith({ ...VISIT, state: "NO_SHOW", startAt: at(-26), endAt: at(-25.5) });
     renderVisit();
-    await screen.findByRole("region", { name: "Visit" });
+    await screen.findByRole("heading", { name: "Ama Darko" });
     expect(screen.queryByRole("button", { name: "Undo missed visit" })).not.toBeInTheDocument();
   });
 
@@ -310,7 +391,7 @@ describe("What the desk can do to a visit (wave 2)", () => {
     const inside = { ...VISIT, state: "IN_CONSULTATION", startAt: at(-0.1), endAt: at(0.4) };
     respondWith(inside);
     const { unmount } = renderVisit();
-    await screen.findByRole("region", { name: "Visit" });
+    await screen.findByRole("heading", { name: "Ama Darko" });
     expect(screen.queryByRole("button", { name: "Left unseen" })).not.toBeInTheDocument();
     unmount();
     renderVisit(undefined, { ...DESK, roles: ["CLINIC_MANAGER"], staffId: "s-mgr" } as Me);

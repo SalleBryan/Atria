@@ -15,7 +15,10 @@ from uuid import UUID
 from atria_spec.payment_sandbox import (
     APPOINTMENT_PAYMENT_PATH,
     CURRENCY,
+    PAYMENT_CHECK_PATH,
+    PAYMENT_CLOSE_PATH,
     PAYMENT_PATH,
+    PAYMENTS_PATH,
     PERMISSION,
     REFERENCE_PREFIX,
     TABLE_ENV,
@@ -204,7 +207,14 @@ def _status(repo: Repository, key: Key) -> Item:
     )
     if transaction is None and _never_sent(row):
         return _save(repo, key, row, {"status": "EXPIRED"})
-    return _apply(repo, key, row, transaction)
+    return _settled(repo, key, _apply(repo, key, row, transaction))
+
+
+def _settled(repo: Repository, key: Key, row: Item) -> Item:
+    # Imported here: the staff's list builds on this module's helpers.
+    from atria.services.payment_sandbox import unresolved
+
+    return unresolved.settled(repo, key, row)
 
 
 def _webhook(event: dict[str, Any], repo: Repository) -> dict[str, Any]:
@@ -230,27 +240,42 @@ def _webhook(event: dict[str, Any], repo: Repository) -> dict[str, Any]:
         verified = Fapshi(credentials).status(
             reference, trans_id, int(row.get("amount", TEST_AMOUNT))
         )
-        _apply(repo, key, row, verified)
+        _settled(repo, key, _apply(repo, key, row, verified))
     return responses.ok({"received": True})
 
 
+def _table() -> Repository:
+    table = os.environ.get(TABLE_ENV)
+    if not table:
+        raise SandboxUnavailableError("the payment sandbox is unavailable")
+    return Repository(table_name=table)
+
+
 def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
+    function_arn = getattr(context, "invoked_function_arn", None)
+    if "paymentCheck" in event:
+        # From the schedule, never the API. One that fails is run again by Lambda.
+        from atria.services.payment_sandbox import unresolved
+
+        return unresolved.run(event, _table(), function_arn)
     try:
         route = (event.get("httpMethod"), event.get("resource"))
         appointment_route = route in {
             ("POST", APPOINTMENT_PAYMENT_PATH),
             ("GET", APPOINTMENT_PAYMENT_PATH),
         }
-        if not appointment_route and route not in {
+        follow_up_route = route in {
+            ("GET", PAYMENTS_PATH),
+            ("POST", PAYMENT_CHECK_PATH),
+            ("POST", PAYMENT_CLOSE_PATH),
+        }
+        if not (appointment_route or follow_up_route) and route not in {
             ("POST", WEBHOOK_PATH),
             ("POST", PAYMENT_PATH),
             ("GET", PAYMENT_PATH),
         }:
             raise NotFound("no such sandbox route")
-        table = os.environ.get(TABLE_ENV)
-        if not table:
-            raise SandboxUnavailableError("the payment sandbox is unavailable")
-        repo = Repository(table_name=table)
+        repo = _table()
 
         if route == ("POST", WEBHOOK_PATH):
             return _webhook(event, repo)
@@ -262,7 +287,14 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
             # Staff who open or start a patient's payment are on the audit log.
             audit.begin()
-            return audit.after(event, appointment_payment.route(event, repo, principal))
+            return audit.after(
+                event, appointment_payment.route(event, repo, principal, function_arn)
+            )
+        if follow_up_route:
+            from atria.services.payment_sandbox import unresolved
+
+            audit.begin()
+            return audit.after(event, unresolved.route(event, repo, principal))
         permissions.require(principal, PERMISSION)
         attempt_id = _attempt_id(event)
         key = _payment_key(principal.tenant_id, attempt_id)

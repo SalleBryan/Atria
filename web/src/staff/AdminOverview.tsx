@@ -32,6 +32,7 @@ import {
   Shield,
   Sliders,
   User,
+  Wallet,
 } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { useTier } from "../layout/fit";
@@ -52,6 +53,7 @@ import {
   deliveredOf,
 } from "./hospitalView";
 import { HospitalCharts, WavyShare } from "./HospitalCharts";
+import { usePaymentsWaiting } from "./paymentsView";
 import { signInsOf } from "./peopleView";
 import { type Live, useLive } from "./useLive";
 
@@ -99,6 +101,8 @@ export function AdminOverview() {
     SLOW,
   );
 
+  const payments = usePaymentsWaiting(mine ? me : null);
+
   // Seen once this session, "/console" is the schedule again (StaffShell).
   useEffect(() => {
     try {
@@ -120,6 +124,7 @@ export function AdminOverview() {
     unreached: dataOf(delivery.live)?.unreached,
     directory: places,
     awaiting: dataOf(staff.live)?.facets.status.awaiting ?? 0,
+    payments,
   });
   const checks = [directory, capacity, delivery, staff];
   const unread = checks.filter((c) => c.live.status === "failed");
@@ -430,6 +435,7 @@ const NEED_ICON: Record<HospitalNeed["id"], ComponentType<{ size?: number }>> = 
   leave: Calendar,
   cover: Clock,
   messages: Mail,
+  payments: Wallet,
   manager: Shield,
   setup: Sliders,
   accounts: User,
@@ -482,6 +488,8 @@ function NeedRow({ need }: { need: HospitalNeed }) {
           body: t("messages.body"),
           to: `/console/messages?${need.day ? `date=${need.day}&` : ""}show=FAILED`,
         };
+      case "payments":
+        return { title: t("payments.title", { count: need.count }), body: t("payments.body"), to: "/console/payments" };
       case "manager":
         return {
           title:

@@ -233,6 +233,7 @@
       "report-read": "Read report",
       "message-send": "Send message",
       "message-read": "Read message wey go",
+      "payment-resolve": "Follow payment wey no get answer",
       "payment_sandbox-use": "Use test payment"
     }
   },
@@ -395,9 +396,9 @@
     "noReference": "No reference"
   },
   "fee": {
-    "lede": "Now {{amount}}. New amount go start today; visit before go keep di old one.",
+    "lede": "Now {{amount}}. New amount na for visit wey dem book from today. Di ones wey dem don book keep dia own.",
     "save": "Save amount",
-    "saved": "{{name}} na {{amount}} from today. Old amount go stay for visit before.",
+    "saved": "{{name}} na {{amount}} for visit wey dem book from today. Di ones wey dem don book keep dia own.",
     "amount": "Amount for {{currency}}",
     "wrong": "Full number, no pass {{most}}",
     "free": "{{name}} go free from today.",

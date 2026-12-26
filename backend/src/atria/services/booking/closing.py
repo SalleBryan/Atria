@@ -40,6 +40,7 @@ from aws_lambda_powertools import Logger
 from atria.core import booking as rules
 from atria.data.catalogue import Catalogue
 from atria.data.ledger import CLOSING, Ledger
+from atria.data.terms import VisitTerms
 from atria.services.booking.appointments import booking
 
 logger = Logger(service="atria-closing")
@@ -84,12 +85,11 @@ def _no_show(tenant_id: str, appointment: dict[str, Any], now: dt.datetime) -> N
 
 def _hospital_cancelled(tenant_id: str, appointment: dict[str, Any], now: dt.datetime) -> None:
     data = booking()
-    kind = data.appointment_type(tenant_id, str(appointment["appointmentTypeId"]))
     decided = rules.cancellation(
         cancelled_by="CLINIC",
         start_at=rules.parse_instant(appointment["startAt"], name="startAt"),
         now=now,
-        cancellation_window_minutes=int(kind.get("cancellationWindowMinutes") or 0),
+        cancellation_window_minutes=VisitTerms(data.repository, tenant_id).window(appointment),
     )
     entry = Ledger(data.repository).entry_for(
         tenant_id=tenant_id,

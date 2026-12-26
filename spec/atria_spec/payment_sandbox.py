@@ -9,9 +9,20 @@ ENABLED_ENV = "FAPSHI_SANDBOX_ENABLED"
 PAYMENT_PATH = "/admin/payment-sandbox/{id}"
 # Pay one appointment's fee; the desk reads whether it was paid.
 APPOINTMENT_PAYMENT_PATH = "/appointments/{id}/payment"
+# The payments no check could settle, for the desk to follow up (ADR 0035).
+PAYMENTS_PATH = "/payments"
+PAYMENT_CHECK_PATH = "/payments/{id}/check"
+PAYMENT_CLOSE_PATH = "/payments/{id}/close"
 WEBHOOK_PATH = "/webhooks/fapshi"
 TABLE_ENV = "FAPSHI_SANDBOX_TABLE"
 SECRET_ENV = "FAPSHI_SANDBOX_SECRET_NAME"
+# Holds only the payments on that list: a payment carries the key while it is unresolved.
+UNRESOLVED_INDEX = "UnresolvedIndex"
+# One check per payment: the minutes to wait before each, the schedules' group, and the
+# role that may start one.
+CHECK_MINUTES_ENV = "PAYMENT_CHECK_MINUTES"
+CHECK_SCHEDULES_ENV = "PAYMENT_CHECK_SCHEDULES"
+CHECK_ROLE_ENV = "PAYMENT_CHECK_ROLE_ARN"
 # Which Fapshi environment the function talks to, set per deployment like the SMS sender:
 # sandbox.fapshi.com in development, live.fapshi.com in production.
 HOST_ENV = "FAPSHI_HOST"

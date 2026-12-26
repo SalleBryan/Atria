@@ -39,10 +39,10 @@ from atria.data.catalogue import Catalogue
 from atria.data.ledger import Ledger
 from atria.data.people import People
 from atria.data.sessions import Sessions, window_of
+from atria.data.terms import VisitTerms, fee_in
 from atria.http import audit, requests
 from atria.http.views import appointment_view
 from atria.services.booking.appointments import booking, no_shows, role_used, subject_of
-from atria.services.booking.fees import FeeLookup
 
 logger = Logger(service="atria-queue")
 
@@ -190,10 +190,12 @@ def general_type(tenant_id: str, clinic_id: str) -> dict[str, Any]:
     raise NotFound("this unit runs no general consultation queue")
 
 
-def walk_in_fee(tenant_id: str, clinic_id: str, fees: FeeLookup) -> dict[str, Any] | None:
-    """The fee a walk-in will be asked for: that of the unit's general consultation."""
+def walk_in_fee(tenant_id: str, clinic_id: str, terms: VisitTerms) -> dict[str, Any] | None:
+    """The fee a walk-in will be asked for: that of the unit's general consultation, today."""
+    today = booking().now().date().isoformat()
     try:
-        return fees.for_type(general_type(tenant_id, clinic_id).get("appointmentTypeId"))
+        kind = general_type(tenant_id, clinic_id)
+        return fee_in(terms.on(kind.get("appointmentTypeId"), today))
     except NotFound:
         return None
 
@@ -302,7 +304,12 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         actor_role=role_used(caller, permission),
         window=arrival,
         given_up=sum(1 for t in tickets if t.get("state") in queue.GIVEN_UP),
-        extra=extra,
+        extra={
+            **extra,
+            "terms": VisitTerms(data.repository, principal.tenant_id).on(
+                kind["appointmentTypeId"], data.now().date().isoformat()
+            ),
+        },
     )
     if channel == "WALK_IN" and str(session["sessionDate"]) == today.isoformat():
         # A walk-in is somebody at the desk now, so they are here already.
@@ -416,18 +423,18 @@ def live_queue(principal: Principal, event: dict[str, Any], *, people: People) -
         0.0, (min(booking().now(), window.closes_at) - window.opens_at).total_seconds() / 3600
     )
     rostered = int(session.get("rosteredClinicianCount") or 1)
-    fees = FeeLookup(booking().repository, principal.tenant_id, str(session["sessionDate"]))
+    terms = VisitTerms(booking().repository, principal.tenant_id)
     return {
         **session_view(session),
         "appointments": [
             {
                 **appointment_view(t),
                 **ticket_flags(t, booking().now(), policy),
-                "fee": fees.for_type(t.get("appointmentTypeId")),
+                "fee": terms.fee(t),
             }
             for t in tickets
         ],
-        "walkInFee": walk_in_fee(principal.tenant_id, str(session["clinicId"]), fees),
+        "walkInFee": walk_in_fee(principal.tenant_id, str(session["clinicId"]), terms),
         "patients": people.patient_names(
             principal.tenant_id, [str(t["patientProfileId"]) for t in tickets]
         ),
@@ -992,15 +999,15 @@ def cancel_waiting(principal: Principal, tenant_id: str, tickets: list[dict[str,
     now = data.now()
     tenant = data.tenant(tenant_id)
     ledger = Ledger(data.repository)
+    terms = VisitTerms(data.repository, tenant_id)
     zone = data.zone(tenant_id)
     done = 0
     for ticket in tickets:
-        kind = data.appointment_type(tenant_id, str(ticket["appointmentTypeId"]))
         decided = rules.cancellation(
             cancelled_by="CLINIC",
             start_at=rules.parse_instant(ticket["startAt"], name="startAt"),
             now=now,
-            cancellation_window_minutes=int(kind.get("cancellationWindowMinutes") or 0),
+            cancellation_window_minutes=terms.window(ticket),
         )
         entry = ledger.entry_for(
             tenant_id=tenant_id,

@@ -60,6 +60,12 @@
     "bodyMany": "Open, but none of their doctors work: {{units}}.",
     "do": "See the week"
   },
+  "payments": {
+    "title_one": "{{count}} payment to look into",
+    "title_other": "{{count}} payments to look into",
+    "body": "An answer never came, or a visit was paid twice.",
+    "do": "See payments"
+  },
   "messages": {
     "title_one": "{{count}} coming visit with a failed message",
     "title_other": "{{count}} coming visits with a failed message",

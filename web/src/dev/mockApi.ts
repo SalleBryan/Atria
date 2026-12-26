@@ -2833,10 +2833,30 @@ function auditSelection(url: URL) {
   return { from, reachable, chosen };
 }
 
+/** Cognito's part in resetting a password, invented: nothing leaves the browser and no email is sent. */
+async function answerCognito(target: string, body: { Username?: string; ConfirmationCode?: string }): Promise<Response> {
+  const refuse = (name: string) => json(400, { __type: name, message: name }, 700);
+  if (target.endsWith(".ForgotPassword")) {
+    // A colleague whose account has no email.
+    if (body.Username === "+237670000000") return refuse("InvalidParameterException");
+    return json(200, { CodeDeliveryDetails: { AttributeName: "email", DeliveryMedium: "EMAIL", Destination: "a***@e***" } }, 700);
+  }
+  if (target.endsWith(".ConfirmForgotPassword")) {
+    if (body.ConfirmationCode === "000000") return refuse("CodeMismatchException");
+    if (body.ConfirmationCode === "111111") return refuse("ExpiredCodeException");
+    return json(200, {}, 900);
+  }
+  return refuse("NotAuthorizedException");
+}
+
 export function installMockApi(): void {
   const real = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, window.location.origin);
+    if (url.hostname.startsWith("cognito-idp.")) {
+      const sent = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Parameters<typeof answerCognito>[1];
+      return answerCognito(new Headers(init?.headers).get("x-amz-target") ?? "", sent);
+    }
     if (!url.pathname.startsWith("/api/")) return real(input, init);
     // Offline simulation for the preview: window.__atriaNetwork = "down" fails every
     // request the way a dead connection does; "slow" answers after four seconds.

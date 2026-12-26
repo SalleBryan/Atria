@@ -44,5 +44,38 @@
   },
   "back": "Go back one step",
   "step": "Step {{at}} for {{of}}",
-  "ended": "Your sign-in don end for dis device. Sign in again make you go back where you bi dey."
+  "ended": "Your sign-in don end for dis device. Sign in again make you go back where you bi dey.",
+  "reset": {
+    "staffName": "Work email or mobile",
+    "missing": {
+      "staff": "Put yu work email or mobile",
+      "staffWrong": "Put di full email address or mobile number"
+    },
+    "account": {
+      "title": "Reset yu password",
+      "lede": "We go send code to yu email address.",
+      "ledeStaff": "We go send code to di email wey dey yu account.",
+      "help": "Yu sign up with Google? Atria password no dey to reset. Use Continue with Google to sign in.",
+      "helpStaff": "No email dey yu account? Ask yu administrator for new temporary password."
+    },
+    "code": {
+      "title": "Put di code",
+      "lede": "If <b>{{account}}</b> get account, six-number code dey come. E dey work for one hour.",
+      "label": "Reset code"
+    },
+    "password": {
+      "title": "Choose new password",
+      "lede": "Na dis one yu go use sign in from now.",
+      "label": "New password"
+    },
+    "changeStaff": "Change account",
+    "send": "Send di code",
+    "sending": "We dey send di code",
+    "save": "Save new password",
+    "saving": "We dey save di password",
+    "saved": "Password don change",
+    "changed": "Password don change. Sign in with di new one.",
+    "noEmail": "Dat account no get email wey we fit send code. Ask yu administrator for new temporary password.",
+    "unsure": "Di password fit don change already, before di connection cut. Try sign in with di new one, or ask for new code."
+  }
 }

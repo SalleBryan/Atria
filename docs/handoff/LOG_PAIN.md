@@ -372,3 +372,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 ## 2026-12-26 (the phone front page)
 - Branch `feat/landing-phone-hero`, web only: the first screen on phones, asked for by the owner. Laptops and tablets were compared picture by picture and did not change.
 - A pop-up that closes gives focus back without scrolling; before, a menu link to a section was pulled back to the top.
+
+## 2026-12-26 (resetting a password)
+- Branch `feat/password-reset`, web only, for patients and staff: three short steps (the account, the code, the new password) in English, French and Pidgin. FR-ACC-06 and the rules for who may reset did not change.
+- A wrong or expired code is known only when the password is saved, since Cognito takes both together. It goes back to the code with the password kept, so the right code saves at once.
+- Creating an account and resetting a password share `PasswordFields`; both code screens share `useCountdown`.
+- The dev preview has a signed-out visitor (`?as=visitor&at=/reset-password`) with invented codes: 000000 is wrong, 111111 has expired.
+- Tried in the preview only: no real reset email was sent.

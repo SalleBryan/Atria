@@ -263,7 +263,8 @@ export function VisitCard({
   );
 }
 
-const SAID: Record<string, string> = { awaiting: "said-wait", confirmed: "said-good", cancelled: "said-bad" };
+/** The word for a status, in the colour that carries it. */
+export const SAID: Record<string, string> = { awaiting: "said-wait", confirmed: "said-good", cancelled: "said-bad" };
 
 /** One visit in a line of a list: when, who, with whom, how it stands in a word, and the one thing recorded from here. */
 export function VisitRow({
@@ -515,6 +516,7 @@ export function DayHead({
             <div className="top-links">
               {(isToday || line) && inFull}
               <span className="top-ways">
+                {children}
                 {!isToday && (
                   <RippleButton className="top-link" onClick={() => onPick(null)}>
                     {t("day.back")}

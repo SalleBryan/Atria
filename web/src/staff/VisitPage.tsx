@@ -48,6 +48,7 @@ import {
   patientName,
   readsOwnCalendar,
   roleOf,
+  saidState,
   scheduleUrl,
   today,
   useReminderAt,
@@ -55,6 +56,7 @@ import {
   useStaffData,
 } from "./data";
 import { staffState } from "./labels";
+import { type Fix, PutRight, undoOf } from "./PutRight";
 import { Snackbar } from "./Snackbar";
 
 /** The states in which a visit still holds its time (the lifecycle's Scheduled). */
@@ -78,6 +80,7 @@ export function VisitPage() {
   const [said, setSaid] = useState<string | null>(came?.said ?? null);
   const [acting, setActing] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [fixing, setFixing] = useState<Fix | null>(null);
   const [tab, setTab] = useState<Tab>("details");
   const phone = useTier() === "mobile";
 
@@ -181,6 +184,11 @@ export function VisitPage() {
   const asks = can(role, "appointment.mark_no_show") && over;
   const canArrive = can(role, "appointment.check_in") && scheduled && !asks && clock.isoDate(appointment.startAt) === today();
   const own = readsOwnCalendar(role);
+  const undo = undoOf(appointment, { checkIn: can(role, "appointment.check_in"), noShow: can(role, "appointment.mark_no_show") });
+  // Once called, only whoever called them knows they did not come in.
+  const canLeave =
+    (state === "ARRIVED" && can(role, "appointment.check_in")) ||
+    (state === "IN_CONSULTATION" && consults && (role === "CLINIC_MANAGER" || appointment.clinicianProfileId === me?.staffId));
   const patient = fullName(name, t("patient"));
   const inSentence = fullName(name, t("thePatient"));
   const clinician = joined.clinician ? doctor(joined.clinician) : appointment.clinicianProfileId ? t("clinician") : null;
@@ -222,7 +230,7 @@ export function VisitPage() {
       <b>{words}</b>
     </RippleButton>
   );
-  const actions = (step || asks || canMove || canCancel) && (
+  const actions = (step || asks || canMove || canCancel || undo || canLeave) && (
     <div className="care-actions">
       {step && main(step, t(`act.${step}`), t(`said.${step}`, { name: patient }))}
       {asks && (
@@ -246,6 +254,16 @@ export function VisitPage() {
       {canCancel && (
         <RippleButton className="care-action" onClick={() => dialog("cancel")}>
           <b>{t("act.cancel")}</b>
+        </RippleButton>
+      )}
+      {canLeave && (
+        <RippleButton className="care-action" disabled={acting !== null} onClick={() => setFixing("left")}>
+          <b>{t("putRight.left.open")}</b>
+        </RippleButton>
+      )}
+      {undo && (
+        <RippleButton className="care-action" disabled={acting !== null} onClick={() => setFixing(undo)}>
+          <b>{t(`putRight.${undo}.open`)}</b>
         </RippleButton>
       )}
     </div>
@@ -363,7 +381,7 @@ export function VisitPage() {
             {at(appointment.createdAt)}
           </Step>
           {cancelled && (
-            <Step tone="dot-red" icon={<Close size={11} />} title={stateWords(state)}>
+            <Step tone="dot-red" icon={<Close size={11} />} title={stateWords(saidState(appointment))}>
               {t("history.freed")}
             </Step>
           )}
@@ -387,7 +405,7 @@ export function VisitPage() {
       {head(
         t("title", { reference: appointment.reference }),
         <span className={`desk-standing desk-standing-${tone}`} role="status">
-          {stateWords(state)}
+          {stateWords(saidState(appointment))}
         </span>,
       )}
       {failed && <Notice tone="error">{failed}</Notice>}
@@ -449,6 +467,18 @@ export function VisitPage() {
           onClose={() => dialog(null)}
           onCancelled={(message) => {
             dialog(null);
+            setSaid(message);
+            setFresh((n) => n + 1);
+          }}
+        />
+      )}
+      {fixing && (
+        <PutRight
+          fix={fixing}
+          visit={appointment}
+          name={patient}
+          onClose={() => setFixing(null)}
+          onDone={(message) => {
             setSaid(message);
             setFresh((n) => n + 1);
           }}

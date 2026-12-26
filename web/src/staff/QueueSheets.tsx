@@ -39,6 +39,7 @@ export function AskSheet({
   lede,
   go,
   reason: needsReason = true,
+  failure,
   onClose,
   onGo,
 }: {
@@ -46,6 +47,8 @@ export function AskSheet({
   lede: string;
   go: string;
   reason?: boolean;
+  /** Why it did not go through, for a sheet that stays open to say so. */
+  failure?: string | null;
   onClose: () => void;
   onGo: (reason: string) => Promise<void>;
 }) {
@@ -68,6 +71,7 @@ export function AskSheet({
       title={title}
       lede={lede}
       icon={needsReason ? Clipboard : Alert}
+      focus="textarea"
       onClose={onClose}
       held={busy}
       foot={
@@ -77,7 +81,14 @@ export function AskSheet({
         </>
       }
     >
-      <form id={`${id}-form`} ref={fields.form} className="people-form" onSubmit={(event) => void submit(event)} noValidate>
+      <form
+        id={`${id}-form`}
+        ref={fields.form}
+        className="people-form"
+        hidden={!needsReason && !failure}
+        onSubmit={(event) => void submit(event)}
+        noValidate
+      >
         {needsReason && (
           <div className="field" {...fields.leaving("reason")}>
             <label className="field-label" htmlFor={id}>
@@ -88,7 +99,6 @@ export function AskSheet({
               className={`qd-reason${said ? " input-invalid" : ""}`}
               maxLength={REASON_MAX}
               rows={3}
-              autoFocus
               value={reason}
               aria-invalid={!!said || undefined}
               aria-describedby={said ? `${id}-wrong` : undefined}
@@ -101,6 +111,7 @@ export function AskSheet({
             )}
           </div>
         )}
+        {failure && <Notice tone="error">{failure}</Notice>}
       </form>
     </Sheet>
   );

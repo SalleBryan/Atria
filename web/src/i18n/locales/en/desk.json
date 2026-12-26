@@ -49,7 +49,8 @@
     "NO_SHOW": "Did not come",
     "PATIENT_CANCELLED": "Cancelled by patient",
     "CLINIC_CANCELLED": "Cancelled by the hospital",
-    "DECLINED": "Declined"
+    "DECLINED": "Declined",
+    "LEFT_UNSEEN": "Left unseen"
   },
   "open": {
     "label": "Selected visit",

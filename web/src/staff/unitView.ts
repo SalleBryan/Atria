@@ -14,7 +14,7 @@
 
 import { type Appointment, clock } from "../patient/data";
 import { awayAllDay as allDayOff, type RosterRow } from "./rosterView";
-import { sortDay } from "./deskView";
+import { countDay, sortDay } from "./deskView";
 
 export type Need =
   | { id: "away"; clinicianProfileId: string; count: number; allDay: boolean }
@@ -22,8 +22,6 @@ export type Need =
   | { id: "check"; count: number }
   | { id: "payments"; count: number }
   | { id: "messages"; count: number };
-
-/** Not there at all that day, against a part of it blocked. */
 
 /** Whether the doctor is not there at this visit's start, on the hospital's clock. */
 export function awayAt(row: RosterRow, visit: Appointment): boolean {
@@ -64,4 +62,35 @@ export function openFirst(visits: readonly Appointment[], at = Date.now()): Appo
   const day = sortDay(visits, at);
   const open = new Set([...day.here, ...day.due, ...day.check]);
   return [...day.all.filter((v) => open.has(v)), ...day.all.filter((v) => !open.has(v))];
+}
+
+/** The day in one state: how many are still to be seen today, or booked on another day. */
+export type DaySum = { kind: "left" | "booked"; count: number } | { kind: "none" | "over" | "seen" };
+
+export function sumOf(visits: readonly Appointment[], isToday: boolean, at = Date.now()): DaySum {
+  const day = sortDay(visits, at);
+  const { booked } = countDay(visits);
+  if (!booked) return { kind: "none" };
+  if (!isToday) return { kind: "booked", count: booked };
+  const left = day.here.length + day.due.filter((v) => v.state !== "DISRUPTED").length;
+  if (left) return { kind: "left", count: left };
+  return { kind: day.check.length ? "over" : "seen" };
+}
+
+/** Who is seeing patients: now, on the day itself, or at some time of another day. */
+export const atWork = (roster: readonly RosterRow[], isToday: boolean) =>
+  roster.filter((row) => row.status === (isToday ? "ON_SHIFT" : "SCHEDULED"));
+
+/** What comes next for a doctor at work: time blocked later on, else their next patient. Nothing once both are over. */
+export function aheadOf(
+  row: RosterRow,
+  visits: readonly Appointment[],
+  isToday: boolean,
+  at = Date.now(),
+): { kind: "blocked"; from: string; to: string } | { kind: "next"; time: string } | null {
+  const now = clock.time(new Date(at));
+  const blocked = row.timeOff.find((off) => off.startTime && off.endTime && (!isToday || off.endTime > now));
+  if (blocked?.startTime && blocked.endTime) return { kind: "blocked", from: blocked.startTime, to: blocked.endTime };
+  const next = sortDay(visits, at).due.find((v) => v.state !== "DISRUPTED" && v.clinicianProfileId === row.clinicianProfileId);
+  return next ? { kind: "next", time: clock.time(next.startAt) } : null;
 }

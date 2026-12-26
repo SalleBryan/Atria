@@ -17,6 +17,7 @@ import { Close, Plus, Search } from "./icons";
 export function PageTop({
   title,
   under,
+  wide = false,
   search,
   tools,
   add,
@@ -24,6 +25,8 @@ export function PageTop({
   title: string;
   /** What the page is showing, such as a menu of the day's sessions. */
   under?: ReactNode;
+  /** On a phone, whether that takes the width under the buttons too. */
+  wide?: boolean;
   search?: {
     value: string;
     onChange: (words: string) => void;
@@ -76,7 +79,7 @@ export function PageTop({
     <header className="top" ref={top}>
       <div className="top-name">
         <h1>{title}</h1>
-        {under}
+        {!wide && under}
       </div>
       {search && (
         <RippleButton
@@ -93,6 +96,7 @@ export function PageTop({
       )}
       {tools}
       {addButton("top-button top-add", <Plus size={22} />)}
+      {wide && <div className="top-wide">{under}</div>}
       {search && searching && (search.field ?? <PeopleSearch {...search} focus />)}
     </header>
   );

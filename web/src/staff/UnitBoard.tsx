@@ -27,7 +27,7 @@ import { DayCounts, DayHead, OpenRow, useDay, useStanding, VisitRow } from "./da
 import { doctor, joinDirectory, mondayOf, noonOf, today, useStaffData } from "./data";
 import { countDay, groupOf, sortDay } from "./deskView";
 import { usePaymentsWaiting } from "./paymentsView";
-import { NEARLY_FULL, type Roster, type RosterRow, STATUS_TONE } from "./rosterView";
+import { NEARLY_FULL, type Roster, STATUS_TONE } from "./rosterView";
 import { Snackbar } from "./Snackbar";
 import { aheadOf, atWork, type Need, needsOf, openFirst, sumOf } from "./unitView";
 import { type Live, useLive } from "./useLive";
@@ -320,54 +320,6 @@ export function UnitBoard({ me }: { me: Me }) {
 
       <Snackbar message={said} onDone={hush} />
     </div>
-  );
-}
-
-/** The hospital's day in one sentence (HospitalDay.tsx): how many are still to be seen, and by how many doctors. */
-export function UnitToday({
-  label,
-  line,
-  here,
-  coming,
-  booked,
-  ask,
-  date,
-  doctors,
-}: {
-  /** What the sentence is about, when it is not the reader's own unit. */
-  label?: string;
-  /** Said in place of the doctors, when more than one unit is shown. */
-  line?: string;
-  here: number;
-  coming: number;
-  booked: number;
-  ask: number;
-  date: string;
-  doctors: RosterRow[] | null;
-}) {
-  const { t } = useTranslation(["unit", "desk"]);
-  const isToday = date === today();
-  const left = here + coming;
-  const working = doctors?.filter((d) => (isToday ? d.status === "ON_SHIFT" : d.status === "SCHEDULED")).length ?? 0;
-  const title = !booked
-    ? t("now.none")
-    : !isToday
-      ? t("now.booked", { count: booked })
-      : left
-        ? t("now.left", { count: left })
-        : ask
-          ? t("now.over")
-          : t("now.seen");
-  return (
-    <section className="care-next desk-next" aria-label={label ?? t("now.label")}>
-      <p className="care-eyebrow">{(label ?? t("now.label")).toUpperCase()}</p>
-      <h2>{title}</h2>
-      {line && <p className="care-who">{line}</p>}
-      {doctors && doctors.length > 0 && (
-        <p className="care-who">{t(isToday ? "now.onShift" : "now.working", { count: doctors.length, working })}</p>
-      )}
-      {isToday && left > 0 && <p className="care-where">{t("now.split", { here, coming })}</p>}
-    </section>
   );
 }
 

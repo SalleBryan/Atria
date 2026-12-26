@@ -5,21 +5,6 @@
     "visits": "Visits"
   },
   "showAll": "{{name}}. Show every visit",
-  "now": {
-    "label": "The unit",
-    "none": "Nobody is booked",
-    "booked_one": "{{count}} visit booked",
-    "booked_other": "{{count}} visits booked",
-    "left_one": "{{count}} patient still to see",
-    "left_other": "{{count}} patients still to see",
-    "over": "No one else is expected",
-    "seen": "Everyone booked has been seen",
-    "onShift_one": "{{working}} of {{count}} doctor working now",
-    "onShift_other": "{{working}} of {{count}} doctors working now",
-    "working_one": "{{working}} of {{count}} doctor working",
-    "working_other": "{{working}} of {{count}} doctors working",
-    "split": "{{here}} here, {{coming}} to arrive"
-  },
   "sum": {
     "both": "{{visits}}, {{doctors}}",
     "left_one": "{{count}} to see",

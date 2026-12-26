@@ -136,6 +136,8 @@
     "appointment_start": "started a consultation",
     "appointment_complete": "completed a visit",
     "appointment_no_show": "recorded that a patient did not come",
+    "appointment_undo": "took back an arrival or a no-show",
+    "appointment_left": "recorded a patient who left before being seen",
     "appointment_place": "set the time of a procedure",
     "appointment_decline": "declined a procedure request",
     "appointment_urgent": "marked a patient as urgent",

@@ -314,6 +314,7 @@ interface MockSession {
  *     &queue=heldsoon the next free doctor waits for place 4
  *     &queue=breach   a call runs past place 4's window
  *     &queue=broken   the queue cannot be read
+ *     &queue=mixed    place 1 left before being seen, place 2 did not come
  */
 const queueShown = new URLSearchParams(window.location.search).get("queue");
 /** Booking for a patient, as it looks on a bad day: ?book=full | nodoctors | broken. */
@@ -522,6 +523,9 @@ const todayQueue: Record<string, unknown>[] = [];
 }
 for (const t of todayQueue) {
   if (queueShown === "done") t.state = "COMPLETED";
+  // One who left before being seen, and one recorded as not having come (ADR 0033).
+  if (queueShown === "mixed" && t.position === 1) Object.assign(t, { state: "PATIENT_CANCELLED", outcome: "LEFT_UNSEEN" });
+  if (queueShown === "mixed" && t.position === 2) t.state = "NO_SHOW";
   if (queueShown === "absent" && t.state === "ARRIVED") t.state = "BOOKED";
   if ((queueShown === "held" || queueShown === "heldsoon") && t.position === 4) t.bypassCount = 1;
   if (queueShown === "breach" && t.position === 4) t.arrivalWindowEnd = iso(new Date(Date.now() + 8 * 60000));
@@ -771,7 +775,9 @@ function historyOf(found: Record<string, unknown>): Record<string, unknown>[] {
       : step("BOOKED", created, { byYou: byPatient, actorRole: byPatient ? null : found.bookedByRole }),
   ];
   const state = String(found.state);
-  if (state === "PATIENT_CANCELLED") made.push(step("CANCELLED", later(90), { toState: state, byYou: true }));
+  if (found.outcome === "LEFT_UNSEEN")
+    made.push(step("LEFT_UNSEEN", later(90), { toState: state, actorRole: "RECEPTIONIST", reason: "Left before being seen." }));
+  else if (state === "PATIENT_CANCELLED") made.push(step("CANCELLED", later(90), { toState: state, byYou: true }));
   if (state === "CLINIC_CANCELLED") made.push(step("CANCELLED", later(240), { toState: state, actorRole: "RECEPTIONIST" }));
   if (state === "DISRUPTED") made.push(step("DISRUPTED", later(300), { actorRole: "CLINIC_MANAGER" }));
   if (state === "CONFIRMED") made.push(step("CONFIRMED", later(600), { byYou: true }));
@@ -1044,7 +1050,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
                     ? "NO_SHOW"
                     : found.state === "CLINIC_CANCELLED"
                       ? "CLINIC_CANCELLED"
-                      : "CANCELLED_IN_WINDOW",
+                      : (found.outcome ?? "CANCELLED_IN_WINDOW"),
               entitlement: found.state === "COMPLETED" || found.state === "NO_SHOW" ? "NONE" : "FULL",
               settledAt: null,
             }
@@ -1154,7 +1160,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     }
   }
   // What happens after booking (services/booking/visits.py), without the rules' fine print.
-  const acted = path.match(/^\/appointments\/([^/]+)\/(reschedule|confirm|arrive|start|complete|no-show)$/);
+  const acted = path.match(/^\/appointments\/([^/]+)\/(reschedule|confirm|arrive|start|complete|no-show|undo|left)$/);
   if (method === "POST" && acted) {
     const found = appointments.find((a) => a.appointmentId === acted[1]) ?? todayQueue.find((a) => a.appointmentId === acted[1]);
     if (!found) return json(404, { code: "not_found", message: "no such appointment" });
@@ -1169,6 +1175,21 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     // The visit's past is read before the step, and the move keeps where it was.
     historyOf(found);
     const was = String(found.startAt);
+    const asked = body as { reason?: string } | undefined;
+    // What the desk puts right (ADR 0033): the visit goes back to the state it had, or closes as left unseen.
+    if (acted[2] === "undo") {
+      if (!asked?.reason?.trim()) return json(400, { code: "invalid", message: "a reason is required to change a visit" });
+      const kind = found.state === "NO_SHOW" ? "NO_SHOW_UNDONE" : "ARRIVAL_UNDONE";
+      Object.assign(found, { state: found.before ?? "BOOKED", arrivedAt: null, version: Number(found.version) + 1 });
+      recordStep(found, kind, { reason: asked.reason.trim() });
+      return json(200, found, 500);
+    }
+    if (acted[2] === "left") {
+      Object.assign(found, { state: "PATIENT_CANCELLED", outcome: "LEFT_UNSEEN", version: Number(found.version) + 1 });
+      recordStep(found, "LEFT_UNSEEN", { reason: "Left before being seen." });
+      return json(200, { ...found, entitlement: "FULL" }, 500);
+    }
+    if (acted[2] === "arrive" || acted[2] === "no-show") found.before = found.state;
     if (acted[2] === "reschedule") {
       const startAt = String((body as { startAt?: string } | undefined)?.startAt ?? "");
       const length = new Date(String(found.endAt)).getTime() - new Date(String(found.startAt)).getTime();
@@ -1193,7 +1214,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (unitSessions && method === "GET") {
     // As the API does, a patient is not offered a session whose hours are over.
     const hospitalNow = new Date(Date.now() + OFFSET_MS).toISOString();
-    const patient = !window.location.pathname.startsWith("/console");
+    const patient = callerRole === "PATIENT";
     const open = (s: MockSession) => !patient || `${s.sessionDate}T${s.endTime}` > hospitalNow.slice(0, 16);
     return json(
       200,

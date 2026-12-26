@@ -19,7 +19,8 @@ still be recorded as arrived. After the day, nobody is going to.
 
 A visit that arrived but was never closed by the clinician is left alone. The
 lifecycle has no move for it that a clock could make honestly: the patient
-was there, and whether they were seen is the clinician's to say.
+was there, and whether they were seen or left first is for the clinician or the
+desk to say (visits.left, ADR 0033).
 
 Each visit is closed on its own; one that fails stays open and is tried again
 the next hour, and the run ends in an error, which raises an alarm: until then

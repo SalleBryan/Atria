@@ -176,6 +176,10 @@ export const noonOf = (date: string) => new Date(`${date}T12:00:00+01:00`);
 export const isDate = (value: string | null): value is string =>
   Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)));
 
+/** The state to say in words: a patient who left unseen did not simply cancel (ADR 0033). */
+export const saidState = (visit: { state: string; outcome?: string | null }): string =>
+  visit.outcome === "LEFT_UNSEEN" ? "LEFT_UNSEEN" : visit.state;
+
 export const CANCELLED_STATES: readonly string[] = ["PATIENT_CANCELLED", "CLINIC_CANCELLED", "DECLINED"];
 
 /** Minutes between the start and the end. */

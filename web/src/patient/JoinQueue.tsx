@@ -3,27 +3,31 @@
  *
  * The general line is a place in a session, not a time with a named doctor:
  * the patient chooses a day and a part of the day, the server gives the next
- * place, and the ticket shows when to arrive.
- *
- * It extends Find care's Rev A look: the glass panel, its header, Find care's
- * day chips, the platform's pickers and the booking dock.
+ * place, and the ticket shows when to arrive. It stands beside Find care's
+ * list, and is a page of its own on a phone.
  */
 
-import { type FormEvent, useId, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api } from "../api/client";
 import { describeFailure } from "../api/failure";
-import { Notice, useRipples } from "../components/controls";
+import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { FailureNotice } from "../components/FailureNotice";
-import { ArrowLeft, ChevronRight, Clock, Info, Users } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
+import { Calendar, Users } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { refusalText } from "../components/refusals";
-import { type Appointment, type AppointmentType, clock, feeText, hoursText, useContact, usePatientData } from "./data";
-import { nextPlaces, openUnits, PART, queueUnits, sessionWhen, useQueueSessions } from "./queueSessions";
+import { CareBar, CareDock, CarePoints, GoodToKnow } from "./CareParts";
+import { noon, useCareWords } from "./careWords";
+import { type Appointment, clock, type Loaded, useContact } from "./data";
+import { dayShort } from "./homeText";
+import { nextPlaces, openUnits, type QueueUnit, type useQueueSessions } from "./queueSessions";
+import { type Standing, VisitStatement } from "./VisitStatement";
+
+/** Days shown in the row; the calendar has the rest. */
+const DAYS = 7;
 
 function sentence(text: string): string {
   const trimmed = text.trim();
@@ -31,71 +35,24 @@ function sentence(text: string): string {
   return /[.!?]$/.test(capitalised) ? capitalised : `${capitalised}.`;
 }
 
-/**
- * What taking a place means and what it costs. The fee and "nothing is charged
- * now" are always in view; the rest opens under them, so the choice of a day
- * starts near the top of a phone. Whether the hospital takes mobile money is
- * known only once a ticket exists, so this says where it would appear and
- * never promises it (ADR 0023).
- */
-function QueueFacts({ type }: { type: AppointmentType | undefined }) {
-  const fee = feeText(type);
-  const { phone } = useContact();
-  const [open, setOpen] = useState(false);
-  const { start, layer } = useRipples();
-  const id = useId();
-  return (
-    <div className={`queue-facts${open ? " queue-facts-open" : ""}`}>
-      <button
-        type="button"
-        className="queue-facts-head"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-        onPointerDown={start}
-      >
-        {layer}
-        <Info size={17} />
-        <span className="queue-facts-text">
-          <span className="queue-facts-title">{fee ? `Visit fee ${fee}` : "The desk tells you the visit fee"}</span>
-          <span className="queue-facts-sub">Nothing is charged now. See how it works.</span>
-        </span>
-        <span className="queue-facts-turn">
-          <ChevronRight size={16} />
-        </span>
-      </button>
-      <div className="queue-facts-more" id={id}>
-        <ul>
-          <li>
-            <Users size={17} />
-            Take a place in a session. You are told when to arrive, and a doctor sees you in the order places were taken.{" "}
-            {phone ? "We text you if the queue moves." : "Your ticket shows if the queue moves."}
-          </li>
-          {type?.cancellationWindowMinutes ? (
-            <li>
-              <Clock size={17} />
-              You can give up your place free of charge until {hoursText(type.cancellationWindowMinutes)} before your arrival time. After
-              that it is recorded as late.
-            </li>
-          ) : null}
-          <li>
-            <Info size={17} />
-            You can pay the fee at the hospital. If this hospital takes mobile money, you will see that choice on your ticket after you take
-            a place.
-          </li>
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-export function JoinQueue() {
-  const { state, reload } = usePatientData();
-  const navigate = useNavigate();
+export function JoinQueue({
+  data,
+  reload,
+  units,
+  sessions: { sessions: every, failed, refresh },
+  phone,
+}: {
+  data: Loaded;
+  reload: () => Promise<void>;
+  /** The units that may run a queue. */
+  units: readonly QueueUnit[];
+  sessions: ReturnType<typeof useQueueSessions>;
+  phone: boolean;
+}) {
+  const { t, lng, part, range, upper, day: dayName } = useCareWords();
   const { t: tv } = useTranslation("visitPage");
-  const data = state.status === "ready" ? state.data : undefined;
-  const units = useMemo(() => queueUnits(data), [data]);
-  const { sessions: every, failed, refresh } = useQueueSessions(units);
+  const contact = useContact();
+  const navigate = useNavigate();
   // The unit is only a question when more than one has published sessions.
   const [params, setParams] = useSearchParams();
   const open = useMemo(() => openUnits(units, every ?? []), [units, every]);
@@ -108,16 +65,16 @@ export function JoinQueue() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const { start, layer } = useRipples();
 
   const next = useMemo(() => nextPlaces(sessions ?? []), [sessions]);
   // The first day with a place is chosen for the patient; they can move it.
   const day = picked ?? next?.sessionDate ?? null;
-
-  const days = useMemo(() => [...new Set((sessions ?? []).map((s) => s.sessionDate))], [sessions]);
+  const days = useMemo(() => [...new Set((sessions ?? []).map((s) => s.sessionDate))].sort(), [sessions]);
   const onDay = (sessions ?? []).filter((s) => s.sessionDate === day);
-  // A session that filled up while it was being chosen is no longer a choice.
-  const session = onDay.find((s) => s.sessionId === chosen && s.remaining > 0);
+  // A session that filled up while it was being chosen is no longer a choice,
+  // and a day with a single session has nothing to choose. A session never
+  // takes the place of another by itself, so what is pressed is what was read.
+  const session = onDay.find((s) => s.remaining > 0 && (s.sessionId === chosen || onDay.length === 1));
   const today = clock.isoDate(new Date());
 
   async function take(event: FormEvent) {
@@ -130,14 +87,12 @@ export function JoinQueue() {
       await reload();
       navigate(`/visits/${made.appointmentId}`);
     } catch (caught) {
-      const failed = describeFailure(caught, { write: true });
-      const refused = refusalText(tv, caught, "patient");
+      const lost = describeFailure(caught, { write: true });
+      const why = refusalText(tv, caught, "patient") ?? sentence(lost.text);
       setFailure(
-        failed.outcomeUnknown
-          ? `${failed.text} Look in My visits before you try again, so you do not take two places.`
-          : failed.kind === "offline" || failed.kind === "server"
-            ? `${failed.text} No place was taken. Your choice is kept.`
-            : `${refused ?? sentence(failed.text)} No place was taken.`,
+        lost.outcomeUnknown
+          ? t("queue.unsure", { why: lost.text })
+          : t(lost.kind === "offline" || lost.kind === "server" ? "queue.kept" : "queue.refused", { why }),
       );
       setBusy(false);
       // The places left may be why it was refused.
@@ -145,167 +100,182 @@ export function JoinQueue() {
     }
   }
 
-  return (
-    <div className="find-care queue-page">
-      <form className="find-list glass queue-panel" aria-labelledby="queue-title" onSubmit={take}>
-        <header className="find-head">
-          <Link to="/find-care" className="square-button" aria-label="Back to Find care">
-            <ArrowLeft size={16} />
-          </Link>
-          <div>
-            <h1 id="queue-title">See a doctor</h1>
-            <p>{unit ? `A general consultation at the ${unit.name}` : "A general consultation"}</p>
-          </div>
-        </header>
-        {unit && <QueueFacts type={found?.type} />}
-        {open.length > 1 && (
-          <>
-            <p className="dialog-label">{tv("queueUnit")}</p>
-            <div className="chips" role="radiogroup" aria-label={tv("queueUnit")}>
-              {open.map(({ unit: u }) => (
-                <button
-                  key={u.clinicId}
-                  type="button"
-                  role="radio"
-                  aria-checked={u.clinicId === unit?.clinicId}
-                  className={`chip-choice${u.clinicId === unit?.clinicId ? " chip-on" : ""}`}
-                  onClick={() => {
-                    setParams({ unit: u.clinicId }, { replace: true });
-                    setPicked(null);
-                    setChosen(null);
-                  }}
-                >
-                  {u.name}
-                </button>
-              ))}
+  const page = (children: ReactNode) => (
+    <section className="visit-open care-open" aria-label={t("general.title")}>
+      {phone && <CareBar title={t("general.title")} back={t("doctor.backQueue")} />}
+      {children}
+    </section>
+  );
+  const how = (
+    <section className="visit-card" aria-labelledby="how-title">
+      <h3 id="how-title">{t("queue.how")}</h3>
+      <CarePoints
+        points={[
+          { key: "take", title: t("queue.how1") },
+          { key: "come", title: t(contact.phone ? "queue.how2" : "queue.how2Here") },
+          { key: "seen", title: t("queue.how3") },
+        ]}
+      />
+    </section>
+  );
+  /** Nothing to take a place in: why, and what else there is. */
+  const nothing = (standing: Standing, tag: string, title: string, body: string) =>
+    page(
+      <>
+        <VisitStatement standing={standing} tag={tag} title={title} where={body}>
+          {/* Beside the list, the specialists are already in view. */}
+          {phone && data.bookable.length > 0 && (
+            <div className="visit-answer">
+              <Link className="visit-yes" to="/find-care">
+                {t("queue.specialist")}
+              </Link>
             </div>
-          </>
-        )}
+          )}
+        </VisitStatement>
+        <div className="visit-cards">
+          {how}
+          <GoodToKnow type={found?.type} />
+        </div>
+      </>,
+    );
 
-        {state.status === "failed" ? (
-          <FailureNotice message={state.message} onRetry={() => void reload()} />
-        ) : !unit ? (
-          state.status === "ready" && state.data.incomplete ? (
-            <FailureNotice message={tv("directoryUnread")} onRetry={() => void reload()} />
-          ) : state.status === "ready" ? (
-            <Notice tone="info">No unit runs a queue at the moment.</Notice>
-          ) : (
-            <LoadingPane label="Loading" />
-          )
-        ) : sessions === null && failed ? (
-          <FailureNotice message="The sessions could not be loaded. Check your connection." onRetry={refresh} />
-        ) : sessions === null ? (
-          <LoadingPane label="Loading sessions" />
-        ) : !days.length ? (
-          <p className="today-empty">No sessions are published for the next two weeks yet. The desk can add you when you arrive.</p>
-        ) : (
-          <>
-            {next?.sessionDate !== today && (
-              <p className="queue-next" role="status">
-                <Clock size={15} />
-                {next
-                  ? `${days.includes(today) ? "Today is full" : "No more places today"}. The next places are ${sessionWhen(next)}.`
-                  : "Every published session is full. Look again later, or ask the desk."}
-              </p>
-            )}
-            <div className="queue-day-head">
-              <p className="dialog-label">DAY</p>
-              <DatePickerMenu
-                value={day ?? days[0]}
-                minDate={days[0]}
-                maxDate={days[days.length - 1]}
-                label="Pick a date"
-                onChange={(chosenDate) => {
-                  setPicked(chosenDate);
+  if (!unit) {
+    if (data.incomplete) return page(<FailureNotice message={tv("directoryUnread")} onRetry={() => void reload()} />);
+    return nothing("off", t("queue.noUnitTag"), t("queue.noUnit"), t("queue.noUnitBody"));
+  }
+  if (!sessions) {
+    return page(failed ? <FailureNotice message={t("queue.failed")} onRetry={refresh} /> : <LoadingPane label={t("queue.loading")} />);
+  }
+  if (!days.length) return nothing("off", t("queue.noneTag"), t("queue.none"), t("queue.noneBody"));
+  if (!next) return nothing("off", t("queue.allFullTag"), t("queue.allFull"), t("queue.allFullBody"));
+
+  // What the top says follows the day chosen, before a part of it is.
+  const shown = session ?? nextPlaces(onDay) ?? next;
+  const row = day && !days.slice(0, DAYS).includes(day) ? [day, ...days.filter((d) => d !== day)].slice(0, DAYS) : days.slice(0, DAYS);
+  const tag = shown.sessionDate === today || picked ? "queue.next" : days.includes(today) ? "queue.todayFull" : "queue.todayOver";
+  return page(
+    <>
+      <VisitStatement
+        standing="on"
+        tag={t(tag)}
+        title={upper(part(shown))}
+        who={unit.name}
+        where={`${range(shown.startTime, shown.endTime)} · ${t("queue.left", { count: shown.remaining })}`}
+        face={<Users size={48} />}
+      />
+
+      <form id="join-queue" className="visit-card care-when care-queue visit-move" onSubmit={(event) => void take(event)}>
+        {open.length > 1 && (
+          <div className="visit-reasons care-kinds" role="radiogroup" aria-label={t("queue.unit")}>
+            {open.map(({ unit: u }) => (
+              <RippleButton
+                key={u.clinicId}
+                role="radio"
+                aria-checked={u === unit}
+                className={u === unit ? "visit-reason-on" : undefined}
+                onClick={() => {
+                  setParams({ unit: u.clinicId }, { replace: true });
+                  setPicked(null);
                   setChosen(null);
                 }}
-              />
-            </div>
-            <div className="days" role="radiogroup" aria-label="Day">
-              {(day && !days.slice(0, 7).includes(day) ? [day, ...days.filter((d) => d !== day)] : days).slice(0, 7).map((date) => {
-                const held = sessions.filter((s) => s.sessionDate === date);
-                const places = held.reduce((n, s) => n + s.remaining, 0);
-                const on = date === day;
-                return (
-                  <button
-                    key={date}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    disabled={!places}
-                    className={`day${on ? " day-on" : ""}${places ? "" : " day-closed"}`}
-                    onClick={() => {
-                      setPicked(date);
-                      setChosen(null);
-                    }}
-                  >
-                    <span className="day-name">{clock.weekday(`${date}T12:00:00Z`)}</span>
-                    <span className="day-number">{Number(date.slice(8))}</span>
-                    <span className="day-free">
-                      {places ? `${places} ${places === 1 ? "place" : "places"}` : held.length ? "Full" : "None"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            {day && <p className="dialog-label queue-part-label">PART OF THE DAY</p>}
-            {day && !onDay.length && <p className="queue-none">No session is published for this day. Choose another day.</p>}
-            <ul className="queue-sessions" role="radiogroup" aria-label="Session">
-              {onDay.map((s) => {
-                const on = s.sessionId === chosen;
-                return (
-                  <li key={s.sessionId}>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      disabled={!s.remaining}
-                      className={`queue-session${on ? " queue-session-on" : ""}`}
-                      onClick={() => {
-                        setPicked(s.sessionDate);
-                        setChosen(s.sessionId);
-                      }}
-                    >
-                      <span className="queue-session-part">{PART[s.partOfDay]}</span>
-                      <span className="queue-session-time">
-                        <Clock size={14} />
-                        {s.startTime} to {s.endTime}
-                      </span>
-                      <span className={`chip ${s.remaining ? "chip-confirmed" : "chip-neutral"}`}>
-                        {s.remaining ? `${s.remaining} of ${s.capacity} places left` : "Full"}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+              >
+                {u.name}
+              </RippleButton>
+            ))}
+          </div>
         )}
-        <div className="dock queue-dock">
-          {failure && <Notice tone="error">{failure}</Notice>}
-          <div className="dock-row">
-            <span className="dock-selection" aria-live="polite">
-              <span className="dock-label">{session ? "Your place" : "No session chosen"}</span>
-              <span className="dock-title">
-                {session
-                  ? `${clock.day(`${session.sessionDate}T12:00:00Z`)}, ${PART[session.partOfDay].toLowerCase()}, place ${session.issuedTickets + 1}`
-                  : "Choose a day and a part of the day"}
-              </span>
-            </span>
-            <button
-              type="submit"
-              className="dock-button"
-              disabled={!session || busy}
-              aria-busy={busy || undefined}
-              onPointerDown={session && !busy ? start : undefined}
-            >
-              {layer}
-              {busy ? <LoadingIndicator size={20} label="Taking a place" /> : null}
-              {busy ? "Taking a place" : "Take a place"}
-            </button>
+        <div className="row-head">
+          <p className="dialog-label">{t("queue.day")}</p>
+          <div className="week-nav">
+            <DatePickerMenu
+              value={day}
+              minDate={days[0]}
+              maxDate={days[days.length - 1]}
+              label={t("queue.pick")}
+              buttonClass="icon-button"
+              align="end"
+              onChange={(date) => {
+                setPicked(date);
+                setChosen(null);
+              }}
+            />
           </div>
         </div>
+        <div className="days" role="radiogroup" aria-label={t("queue.day")}>
+          {row.map((date) => {
+            const held = sessions.filter((s) => s.sessionDate === date);
+            const places = held.reduce((n, s) => n + s.remaining, 0);
+            const on = date === day;
+            return (
+              <button
+                key={date}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={!places}
+                className={`day${on ? " day-on" : ""}${places ? "" : " day-closed"}`}
+                onClick={() => {
+                  setPicked(date);
+                  setChosen(null);
+                }}
+              >
+                <span className="day-name">{dayShort(noon(date), lng).split(/[\s.]/)[0]}</span>
+                <span className="day-number">{Number(date.slice(8))}</span>
+                <span className="day-free">
+                  {places ? t("queue.places", { count: places }) : held.length ? t("queue.full") : tv("slots.none")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="dialog-label">{t("queue.part")}</p>
+        {onDay.length ? (
+          <ul className="care-sessions" role="radiogroup" aria-label={t("queue.part")}>
+            {onDay.map((s) => {
+              const on = s === session;
+              return (
+                <li key={s.sessionId}>
+                  <RippleButton
+                    role="radio"
+                    aria-checked={on}
+                    disabled={!s.remaining}
+                    className={`care-session${on ? " care-session-on" : ""}`}
+                    onClick={() => {
+                      setPicked(s.sessionDate);
+                      setChosen(s.sessionId);
+                      setFailure(null);
+                    }}
+                  >
+                    <b>{upper(t(`part.${s.partOfDay}`))}</b>
+                    <span>{range(s.startTime, s.endTime)}</span>
+                    <span>{s.remaining ? t("queue.left", { count: s.remaining }) : t("queue.full")}</span>
+                  </RippleButton>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="care-no-session">
+            <Calendar size={17} />
+            {t("queue.noneDay")}
+          </p>
+        )}
+        <CareDock
+          form="join-queue"
+          failure={failure}
+          line={session ? t("queue.yours", { place: session.issuedTickets + 1 }) : null}
+          sub={session && `${upper(dayName(session.sessionDate))}, ${range(session.startTime, session.endTime)}`}
+          ask={t("queue.chooseOne")}
+          text={t("queue.take")}
+          busyText={t("queue.taking")}
+          busy={busy}
+        />
       </form>
-    </div>
+
+      <div className="visit-cards">
+        {how}
+        <GoodToKnow type={found?.type} />
+      </div>
+    </>,
   );
 }

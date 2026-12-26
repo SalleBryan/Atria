@@ -14,7 +14,10 @@
   },
   "filters": {
     "close": "Fermer les filtres",
-    "clear": "Tout effacer"
+    "clear": "Tout effacer",
+    "all": "Tout",
+    "more": "{{count}} de plus",
+    "open": "Filtres"
   },
   "dismiss": "Fermer",
   "calendar": {
@@ -96,5 +99,14 @@
     "title": "Cette page ne s'est pas chargée",
     "body": "Réessayez. Si cela continue, attendez quelques minutes.",
     "offline": "Il n'y a pas de connexion. Réessayez une fois de retour en ligne."
+  },
+  "tryAgain": "Réessayer",
+  "failure": {
+    "dropped": "La connexion a coupé avant la réponse : nous ne savons pas si c'est passé.",
+    "offlineWrite": "Vous êtes hors ligne : rien n'a été envoyé.",
+    "offlineRead": "Atria n'est pas joignable. Vérifiez votre connexion.",
+    "timeout": "Atria n'a pas répondu à temps : nous ne savons pas si c'est passé.",
+    "server": "Atria a un problème en ce moment. Patientez un peu et réessayez.",
+    "other": "Cela n'a pas abouti."
   }
 }

@@ -240,7 +240,9 @@
     "noneToday": "No free time remain today.",
     "noneWeek": "No free time dis week. Try di next one.",
     "finding": "Dey find free time",
-    "broken": "We no fit load free time. Check yu connection and try again."
+    "broken": "We no fit load free time. Check yu connection and try again.",
+    "pick": "Pick date",
+    "unread": "No read"
   },
   "told": {
     "email": "We go tell {{name}} by email.",

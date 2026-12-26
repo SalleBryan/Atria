@@ -7,7 +7,14 @@
   "cancel": "Cancel",
   "working": "E dey go",
   "today": "Today",
-  "views": "Today session dem, or all",
+  "views": "Which session",
+  "when": {
+    "MORNING": "Dis morning",
+    "AFTERNOON": "Dis afternoon",
+    "EVENING": "Dis evening",
+    "today": "Today",
+    "sessions": "All session dem"
+  },
   "list": "Today line",
   "filters": "Show",
   "search": "Name, place or reference",
@@ -15,6 +22,7 @@
   "aPatient": "One patient",
   "place": "Place",
   "window": "{{from}} to {{to}}",
+  "until": "till {{at}}",
   "withDoctor": "Dey with {{name}}",
   "sawDoctor": "{{name}} don see am",
   "openVisit": "Open visit",
@@ -72,27 +80,32 @@
     "label": "Wetin to do next",
     "call": "Next to call",
     "urgent": "Urgent, call now",
-    "absent": "Next wey we dey expect, never come",
+    "absent": "Next wey we dey expect",
     "held_one": "Doctor dey wait, e remain {{count}} min",
     "held_other": "Doctor dey wait, e remain {{count}} min",
     "heldEnding": "Di waiting dey finish",
-    "heldFor": "Place {{place}}. Don book, but never come.",
     "phone": "Call dem before you call another person.",
-    "here": "Place {{place}}, dey here now. {{channel}}.",
-    "expected": "Place {{place}}, we dey expect am {{from}} to {{to}}",
     "passes": "E go pass {{names}}, wey never come. We go call am next when e reach.",
     "passesMany": "E go pass {{names}}, wey never come. We go call dem next as dem reach.",
     "passed": "{{name}} (place {{place}}, time finish {{at}})",
     "passedPlain": "{{name}} (place {{place}})",
     "breach_one": "Consultation dey take like {{count}} min, e pass di time wey remain.",
     "breach_other": "Consultation dey take like {{count}} min, e pass di time wey remain.",
-    "finished": "Dis session",
     "finishedTitle": "We don call everybody",
     "finishedBody": "Person wey take place now go enter for front.",
     "finishedClosed": "Dis session don close.",
     "heldNext": "Next free doctor di wait",
     "phoneSoon": "Call dem now, before doctor free.",
-    "noPhone": "No number dey for record."
+    "noPhone": "No number dey for record.",
+    "expected": "We dey expect am {{from}} to {{to}}.",
+    "heldFor": "Place {{place}}, don book, but never come.",
+    "at": "{{what}}, place {{place}}",
+    "hereNow": "E dey here now.",
+    "ahead": "E go pass {{name}}, wey never come.",
+    "aheadMany_one": "E go pass {{name}} and {{count}} more, wey never come.",
+    "aheadMany_other": "E go pass {{name}} and {{count}} more, wey never come.",
+    "why": "Why",
+    "then": "After dis, {{name}}, place {{place}}"
   },
   "mine": {
     "label": "Dey with you now"
@@ -100,14 +113,16 @@
   "call": {
     "next": "Call next patient",
     "mine": "Call my next patient",
-    "anyway": "Call like dat"
+    "anyway": "Call like dat",
+    "short": "Call"
   },
   "doctor": {
     "label": "Doctor",
-    "choose": "Which doctor dey free?",
+    "choose": "Which doctor?",
     "none": "No doctor for dis unit",
     "free": "Dey free",
-    "with": "Dey with {{name}}"
+    "with": "Dey with {{name}}",
+    "first": "First choose doctor wey dey free."
   },
   "invite": {
     "go": "Tell dem come early",
@@ -127,7 +142,7 @@
   },
   "fee": {
     "free": "Free",
-    "amount": "Fee {{amount}}"
+    "label": "Fee"
   },
   "mark": {
     "next": "Next",
@@ -154,23 +169,17 @@
   "act": {
     "arrived": "Don come",
     "arrivedNamed": "{{name}} don come",
-    "urgent": "Urgent",
-    "urgentNamed": "Mark {{name}} urgent",
+    "urgent": "Mark am urgent",
     "clear": "No urgent again",
-    "clearNamed": "{{name}} no urgent again",
     "finishNamed": "{{name}} don finish",
-    "invited": "Weti {{name}} talk about coming early",
-    "askedEarlier": "We ask dem make dem come early",
-    "coming": "Dem di come",
-    "notComing": "No fit",
+    "coming": "E dey come early",
+    "notComing": "E no fit come early",
     "absent": "No come",
-    "absentNamed": "{{name}} no come",
-    "left": "Don go",
-    "leftNamed": "{{name}} go before doctor see am",
+    "left": "Don go before doctor see am",
+    "more": "More for {{name}}",
     "undo": {
-      "go": "Remove",
-      "arrival": "Remove di arrival for {{name}}",
-      "missed": "Remove di no come for {{name}}"
+      "arrival": "Remove di arrival",
+      "missed": "Remove di no come"
     }
   },
   "urgent": {
@@ -265,7 +274,6 @@
   },
   "publish": {
     "open": "Publish session",
-    "short": "Publish",
     "lede": "We dey count di place dem from di hour, di doctor dem and how old session dem move.",
     "day": "Day",
     "doctors": "Doctor dem",
@@ -280,7 +288,6 @@
   },
   "walkIn": {
     "open": "Add person wey just come",
-    "short": "Add",
     "title": "Add for di line",
     "lede": "Dem go take di next number, same line with online booking.",
     "find": "Name, mobile or patient number",

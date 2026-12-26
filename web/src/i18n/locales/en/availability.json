@@ -56,7 +56,7 @@
   "noHours": {
     "title": "No working hours yet",
     "body": "Patients can book once there are hours. Start from Monday to Friday and change what you need.",
-    "reader": "The doctor or the unit manager sets them. They then appear here day by day.",
+    "reader": "The unit manager sets them. They then appear here day by day.",
     "do": "Set the hours"
   },
   "follow": {
@@ -78,7 +78,8 @@
   "hint": {
     "BLOCK": "Free time only. Refused if a visit is booked inside.",
     "LEAVE": "Whole days. Patients booked inside are asked to choose a new time.",
-    "UNAVAILABLE": "Short notice. Patients booked inside are asked to choose a new time."
+    "UNAVAILABLE": "Short notice. Patients booked inside are asked to choose a new time.",
+    "today": "Today only. For any other day, ask the unit manager. Patients booked inside are asked to choose a new time."
   },
   "off": {
     "title": "Time off",
@@ -93,7 +94,6 @@
   },
   "take": {
     "open": "Take time off",
-    "unavailable": "Mark unavailable",
     "lede": "Patients cannot book this time.",
     "kind": "Kind of time off",
     "day": "Day",
@@ -117,7 +117,9 @@
     "insideNone": "No visits are booked in this time.",
     "here_one": "{{count}} patient is here already and waits for them.",
     "here_other": "{{count}} patients are here already and wait for them.",
-    "already": "This time is already taken off."
+    "already": "This time is already taken off.",
+    "absence": "Report absence today",
+    "goToday": "Report absence"
   },
   "give": {
     "open": "Give back",
@@ -146,5 +148,18 @@
     "body": "An administrator adds them in Staff accounts. Their hours and time off then appear here.",
     "own": "No schedule on this account",
     "ownBody": "An administrator links your account to your unit. Your hours and time off then appear here."
+  },
+  "setBy": {
+    "title": "Unit manager: {{names}}",
+    "own": "Ask them to change your hours or give you leave.",
+    "body": "Only the unit manager changes hours and leave.",
+    "changed": "Hours last changed on {{day}}.",
+    "none": "This unit has no manager",
+    "noneBody": "Its hours and leave cannot be changed until an administrator gives it one in Staff accounts."
+  },
+  "outside": {
+    "title_one": "{{count}} visit outside these hours",
+    "title_other": "{{count}} visits outside these hours",
+    "body": "Booked before the hours changed, and still booked. Move or cancel each one, so the patient is told."
   }
 }

@@ -430,6 +430,7 @@ const NEED_ICON: Record<HospitalNeed["id"], ComponentType<{ size?: number }>> = 
   leave: Calendar,
   cover: Clock,
   messages: Mail,
+  manager: Shield,
   setup: Sliders,
   accounts: User,
 };
@@ -480,6 +481,15 @@ function NeedRow({ need }: { need: HospitalNeed }) {
           title: t("messages.title", { count: need.count }),
           body: t("messages.body"),
           to: `/console/messages?${need.day ? `date=${need.day}&` : ""}show=FAILED`,
+        };
+      case "manager":
+        return {
+          title:
+            need.units.length === 1
+              ? t("manager.title", { name: need.units[0]?.clinicName })
+              : t("manager.titleMany", { count: need.units.length }),
+          body: `${need.units.length > 1 ? `${need.units.map((u) => u.clinicName).join(", ")}. ` : ""}${t("manager.body")}`,
+          to: "/console/staff",
         };
       case "setup": {
         const [only] = need.units;

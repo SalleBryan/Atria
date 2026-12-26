@@ -3,9 +3,8 @@
  * card, the sheet a form opens in, and what a list that could not be read says.
  */
 
-import { type ComponentType, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createPortal } from "react-dom";
 import type { TFunction } from "i18next";
 
 import { ApiError } from "../api/client";
@@ -146,99 +145,7 @@ export function Broken({ icon, title, again }: { icon: Icon; title: string; agai
   );
 }
 
-/**
- * Puts the cursor inside something that has just opened, and gives it back to
- * where it was once that has really closed.
- */
-export function useFocusInside(box: RefObject<HTMLElement | null>, first: string) {
-  const before = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    before.current ??= document.activeElement as HTMLElement | null;
-    (box.current?.querySelector<HTMLElement>(first) ?? box.current)?.focus();
-    return () => {
-      requestAnimationFrame(() => !box.current && before.current?.focus?.());
-    };
-  }, [box, first]);
-}
-
-/**
- * A form over the page: from the foot of a phone, in the middle of a wider
- * screen. It scrolls between a head and a foot that stay in view.
- */
-export function Sheet({
-  title,
-  lede,
-  icon: IconComponent,
-  done = false,
-  onClose,
-  held = false,
-  top,
-  foot,
-  children,
-}: {
-  title: string;
-  lede?: string;
-  icon: Icon;
-  /** The work is finished: the icon says so. */
-  done?: boolean;
-  onClose: () => void;
-  /** Not to be closed by a stray press: something is under way, or shown only once. */
-  held?: boolean;
-  /** Under the title, such as how far along a form is. */
-  top?: ReactNode;
-  foot?: ReactNode;
-  children: ReactNode;
-}) {
-  const { t } = useTranslation("people");
-  const id = useId();
-  const sheet = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-
-  useFocusInside(sheet, "input:not([type=file])");
-  useEffect(() => {
-    if (held) return;
-    const onKey = (event: KeyboardEvent) => {
-      // A menu opened from the sheet closes first.
-      if (event.key === "Escape" && !document.querySelector(".menu-layer:not(.menu-layer-passive)")) close.current();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [held]);
-
-  return createPortal(
-    <div className="scrim" onClick={() => !held && onClose()}>
-      <div
-        ref={sheet}
-        className="people-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id}
-        tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <header className="people-sheet-head">
-          <span className={`people-sheet-icon${done ? " people-sheet-done" : ""}`} aria-hidden="true">
-            {done ? <CheckMark size={22} /> : <IconComponent size={22} />}
-          </span>
-          <span>
-            <h2 id={id}>{title}</h2>
-            {lede && <p>{lede}</p>}
-          </span>
-          {!held && (
-            <RippleButton className="icon-button" aria-label={t("close")} onClick={onClose}>
-              <Close size={19} />
-            </RippleButton>
-          )}
-        </header>
-        {top}
-        <div className="people-sheet-body">{children}</div>
-        {foot && <footer className="people-sheet-foot">{foot}</footer>}
-      </div>
-    </div>,
-    document.body,
-  );
-}
+export { Go, Sheet, useFocusInside } from "../components/Sheet";
 
 /** Something shown once, to be passed on: with a button that copies it. */
 export function Secret({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
@@ -261,38 +168,6 @@ export function Secret({ label, value, mono }: { label: string; value: string; m
         {copied ? t("secret.copied") : t("secret.copy")}
       </RippleButton>
     </div>
-  );
-}
-
-/** The sheet's main button, which says what it is doing while it does it. */
-export function Go({
-  text,
-  busyText,
-  busy = false,
-  disabled = false,
-  form,
-  onClick,
-}: {
-  text: string;
-  busyText?: string;
-  busy?: boolean;
-  disabled?: boolean;
-  /** Submits this form rather than being pressed. */
-  form?: string;
-  onClick?: () => void;
-}) {
-  return (
-    <RippleButton
-      type={form ? "submit" : "button"}
-      form={form}
-      className="people-go"
-      disabled={disabled || busy}
-      aria-busy={busy || undefined}
-      onClick={onClick}
-    >
-      {busy && <LoadingIndicator size={20} label={busyText ?? text} />}
-      {busy ? (busyText ?? text) : text}
-    </RippleButton>
   );
 }
 

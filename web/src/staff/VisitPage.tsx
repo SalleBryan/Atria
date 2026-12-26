@@ -422,7 +422,7 @@ export function VisitPage() {
         <MoveVisit
           appointment={appointment}
           type={joined.type}
-          who={{ givenName: name.givenName, familyName: name.familyName, label: patient }}
+          who={{ label: patient }}
           withWhom={doctor(joined.clinician, "")}
           byStaff
           onClose={() => dialog(null)}

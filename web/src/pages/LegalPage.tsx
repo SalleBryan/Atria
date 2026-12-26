@@ -3,19 +3,59 @@
  * of one layout. Open to anyone, signed in or not, because a person has to be
  * able to read them before they agree and from a link someone sent them.
  * The logo leads home: the front page, or a signed-in person's dashboard.
+ *
+ * A laptop shows the parts, the text and the short version side by side. A
+ * tablet keeps the short version beside a list of parts that open, and a
+ * phone puts one under the other.
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { type LegalDoc, LegalSections, LegalSummary, LegalSwitch, useLegalText } from "../components/Legal";
-import { ArrowUpRight, Pulse } from "../components/icons";
+import { Pulse } from "../components/icons";
+import { type LegalDoc, LegalDraft, LegalSections, LegalSummary, LegalSwitch, useLegalText } from "../components/Legal";
+import { useTier } from "../layout/fit";
 import { TENANT } from "../tenant";
 
+/** How far down the window a part's title is when it counts as the one being read. */
+const READING_LINE = 180;
+
+/** The part being read, for the list beside the text. */
+function useReading(ids: string[], on: boolean): string | undefined {
+  const [at, setAt] = useState(ids[0]);
+  const all = ids.join(" ");
+  useEffect(() => {
+    if (!on) return;
+    const parts = all.split(" ");
+    const look = () => {
+      const page = document.documentElement;
+      const atEnd = page.scrollTop > 0 && page.scrollTop + window.innerHeight >= page.scrollHeight - 2;
+      const passed = parts.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= READING_LINE);
+      setAt(atEnd ? parts.at(-1) : (passed.at(-1) ?? parts[0]));
+    };
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    window.addEventListener("resize", look);
+    return () => {
+      window.removeEventListener("scroll", look);
+      window.removeEventListener("resize", look);
+    };
+  }, [all, on]);
+  return at;
+}
+
 export function LegalPage({ doc }: { doc: LegalDoc }) {
-  const { t, title, lede, meta, language, sections } = useLegalText(doc);
+  const { t, title, lede, meta, language, onlyEnglish, sections } = useLegalText(doc);
+  const { i18n } = useTranslation();
   const navigate = useNavigate();
   const { hash } = useLocation();
+  const tier = useTier();
+  const wide = tier === "desktop";
+  const reading = useReading(
+    sections.map((section) => section.id),
+    wide,
+  );
 
   useEffect(() => {
     const before = document.title;
@@ -35,43 +75,53 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
 
   return (
     <div className="legal-page" lang={language}>
-      <span className="orb orb-form-top" aria-hidden="true" />
       <header className="legal-bar">
-        <Link className="landing-logo legal-logo" to="/" aria-label={t("home")}>
-          <span className="logo-mark">
-            <Pulse size={21} />
+        <Link className="entry-logo" to="/" aria-label={t("home")}>
+          <span className="entry-mark">
+            <Pulse size={22} />
           </span>
-          <span className="landing-wordmark">ATRIA</span>
+          <span>ATRIA</span>
         </Link>
-        <Link className="outline-button" to="/">
-          {t("home")} <ArrowUpRight size={15} />
+        <LegalSwitch doc={doc} onPick={(next) => void navigate(`/${next}`)} />
+        <Link className="entry-staff" to="/">
+          {t("home")}
         </Link>
       </header>
-      <main className="legal-main">
-        <LegalSwitch doc={doc} onPick={(next) => void navigate(`/${next}`)} />
-        <div key={doc} className="legal-columns legal-turn">
-          <div className="legal-head">
-            <h1>{title}</h1>
-            <p className="legal-lede">{lede}</p>
-            <p className="legal-meta">
-              {TENANT.name}. {meta}
+      <main key={doc} className={`legal-main${hash ? "" : " legal-turn"}`}>
+        <div className="legal-head">
+          <h1>{title}</h1>
+          <p className="legal-lede">{lede}</p>
+          <p className="legal-meta">
+            {TENANT.name}. {meta}
+          </p>
+          {onlyEnglish && (
+            <p className="legal-meta" lang={i18n.language}>
+              {onlyEnglish}
             </p>
-            <LegalSummary doc={doc} />
-          </div>
+          )}
+          {wide && <LegalDraft />}
+        </div>
+        <aside className="legal-aside">
+          <LegalSummary doc={doc} />
+          {!wide && <LegalDraft folded />}
+        </aside>
+        {wide && (
           <nav className="legal-contents" aria-label={t("contents")}>
             <p>{t("contents")}</p>
             <ol>
               {sections.map((section) => (
                 <li key={section.id}>
-                  <Link to={`#${section.id}`}>{section.title}</Link>
+                  <Link to={`#${section.id}`} aria-current={section.id === reading ? "location" : undefined}>
+                    {section.title}
+                  </Link>
                 </li>
               ))}
             </ol>
           </nav>
-          <article className="legal-article">
-            <LegalSections doc={doc} anchors />
-          </article>
-        </div>
+        )}
+        <article className="legal-article">
+          <LegalSections doc={doc} anchors folded={!wide} at={hash.slice(1)} first={tier === "tablet" ? sections[0]?.id : undefined} />
+        </article>
       </main>
     </div>
   );

@@ -94,9 +94,9 @@ Gotchas (Windows, Git Bash, OneDrive):
 
 ## 8. Current state (updated 2026-12-26, pain lane, My visits, Find care, every sign-in page and the legal pages redesigned)
 
-- **Every page is being given one clear order of importance, and colours by their job (owner approved the rules 2026-12-26).** Done one page at a time, each shown to the owner before the next: the Queue, Payments and the front desk's day are published, the unit manager's day is on `feat/clearer-unit-day`, then the staff visit page, the weekly report and the patient's Home. The rules, for any page you touch:
+- **Every page is being given one clear order of importance, and colours by their job (owner approved the rules 2026-12-26).** Done one page at a time, each shown to the owner before the next: the Queue, Payments, the front desk's day and the unit manager's day are published, the staff visit page is on `feat/clearer-visit-page`, then the weekly report and the patient's Home. The rules, for any page you touch:
   - One strong card a page (`.care-next`), only where it holds the next thing to do. Where it would only state a fact, write one plain line under the title. With nothing to do there is no such card.
-  - One row at the top: `components/PageTop.tsx` (name, what it covers as a menu, search, one plain button). On phones the logo stays on Home only.
+  - One row at the top: `components/PageTop.tsx` (name, what it covers as a menu, search, one plain button; `back` where the page was opened from another). On phones the logo stays on Home only.
   - Parts of a list are `components/Tabs.tsx`: bold words with a line under them, never a solid pill.
   - The strong card's look is `.now` (white with `.now-calm` where there is nothing to do), a visit in a list is `VisitRow` in `staff/dayParts.tsx`, and what is left to settle is one `.settle` line. A card that opens one thing and holds no button is `OpenRow` in the same file; `DayHead` takes a `line` that says the day in a few words.
   - One button on a list card; the rest behind three dots (`components/RowActions.tsx`, headed with the person's name).

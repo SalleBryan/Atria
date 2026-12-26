@@ -420,17 +420,37 @@
 
 /* ============================================================ one visit */
 
+/* Booking for a patient has this page's older bar (staff/BookForPatient.tsx). */
+.vp .vp-bar h1 {
+  margin: 0 6px 0 0;
+}
+.vp-bar .icon-button,
+.top-back {
+  background: #ffffff;
+}
+.vp .account-change {
+  color: var(--blue-700);
+  background: var(--care-tint);
+}
 .vp.desk {
   grid-template-rows: auto minmax(0, 1fr);
 }
 .vp.desk:has(> .notice) {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
-.vp .vp-bar h1 {
-  margin: 0 6px 0 0;
+/* How the visit stands, in words, under or beside the patient's name. */
+.desk .desk-bar > .vp-line {
+  overflow: hidden;
+  margin-right: auto;
+  margin-left: 6px;
+  text-overflow: ellipsis;
 }
-.vp-bar .icon-button {
-  background: #ffffff;
+.vp-line strong {
+  margin-right: 4px;
+  font-weight: 700;
+}
+.vp-line strong:not([class]) {
+  color: var(--title);
 }
 .vp-cols {
   display: grid;
@@ -450,78 +470,131 @@
   padding: 0 10px 20px;
   overflow-y: auto;
 }
-.vp .vp-now {
-  min-height: 0;
-  padding: 26px 30px 28px;
+.vp :is(.vp-side, .vp-answers, .vp-right) h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-name);
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--title);
 }
-.vp .vp-now h2 {
-  max-width: none;
-  font-size: 44px;
-}
-.vp-now .care-where {
-  max-width: 560px;
-}
-.vp-now .care-action:disabled {
-  opacity: 0.7;
-}
-/* The last row stretches, so no fact is left beside an empty space. */
-.vp .vp-facts {
+
+/* How to reach the patient, and what can be done with the visit. */
+.vp-acts,
+.vp-choices {
   display: flex;
   flex-wrap: wrap;
+  gap: 10px;
 }
-.vp .vp-facts > div {
-  flex: 1 1 200px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  min-height: 64px;
+.vp-reach {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 68px;
+  padding: 12px 14px 12px 20px;
+  border-radius: 24px;
+  background: var(--card);
+}
+.vp-reach p {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-detail);
+  line-height: 20px;
+  color: var(--detail);
+}
+.vp-reach b {
+  font-size: var(--text-name);
+  line-height: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--title);
+}
+.vp-reach .do {
+  text-decoration: none;
+}
+.vp .vp-choice {
+  height: 48px;
+  border-radius: 24px;
+  font-size: var(--text-body);
+  background: var(--card);
+}
+.vp-acts > .vp-choices {
+  flex: none;
+  align-items: center;
+}
+.vp-choice > svg {
+  flex: none;
+}
+@media (max-width: 370px) {
+  .vp-choice > svg {
+    display: none;
+  }
+}
+/* Red on a button is kept for what ends something. */
+.vp .vp-choice-ends {
+  color: var(--bad);
+}
+.vp-right {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.vp-right > h2 {
+  padding: 0 4px;
+}
+
+/* The facts, read as one quiet table. */
+.vp-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 40px;
+  margin: 0;
   padding: 10px 20px;
+  border-radius: 24px;
+  background: var(--card);
 }
-.vp .vp-facts dd {
+.vp-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  font-size: var(--text-detail);
+  line-height: 20px;
+}
+.vp-facts dt {
+  flex: none;
+  max-width: 45%;
+  color: var(--detail);
+}
+.vp-facts dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--title);
+}
+.vp-facts dd > span {
   display: block;
-  line-height: 19px;
-  text-align: left;
 }
 .vp-facts .link-button {
   min-height: 44px;
-  margin: -10px 0;
-  color: var(--blue-700);
-}
-.vp-person {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border-radius: 24px;
-  font-size: 13.5px;
-  line-height: 19px;
-  color: var(--ink-650);
-  background: #ffffff;
-}
-.vp .account-change {
-  color: var(--blue-700);
-  background: var(--care-tint);
+  margin: -8px 0 -12px;
+  color: var(--on-soft);
 }
 .vp-answers {
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-radius: 24px;
-  background: #ffffff;
+  background: var(--card);
 }
-.vp-answers h2,
-.vp-side > h2 {
+.vp-main > .before-private {
   margin: 0;
-  font-size: 17px;
-  line-height: 24px;
-  font-weight: 700;
-  color: var(--ink-primary);
-}
-.vp-side > h2 {
-  padding: 10px 0 0;
-}
-.vp-answers > .before-private {
-  margin: 6px 0 0;
+  padding: 0 4px;
 }
 
 /* What happened, step by step, the way a chat shows it: each its own card. */
@@ -578,11 +651,19 @@
   line-height: 18px;
   color: var(--ink-650);
 }
-/* A short laptop window: the choices matter more than the picture above them. */
 
+@media (min-width: 768px) {
+  .vp .now .care-action {
+    flex: 0 1 auto;
+    min-width: 200px;
+  }
+}
 @media (min-width: 768px) and (max-width: 1199px) {
   .vp-cols {
     grid-template-columns: minmax(0, 1fr) minmax(280px, 38%);
+  }
+  .vp-facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 /* An upright tablet: one column that scrolls as one. */
@@ -600,7 +681,10 @@
     overflow: visible;
   }
   .vp-side {
-    margin-top: 12px;
+    margin-top: 20px;
+  }
+  .vp-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 767px) {
@@ -618,53 +702,27 @@
     display: block;
   }
   .vp-main {
-    gap: 14px;
+    gap: 10px;
     margin: 0;
     padding: 0;
     overflow: visible;
   }
-  .vp .vp-now {
-    min-height: 0;
-    padding: 20px;
-    border-radius: 28px;
+  .vp .top-back {
+    margin-left: -8px;
+    background: none;
   }
-  .vp .vp-now h2 {
-    padding: 14px 0 6px;
-    font-size: 32px;
+  .vp-acts > .vp-choices {
+    flex: 1 1 100%;
   }
-  .vp-now .care-who {
-    font-size: 16px;
-  }
-  /* What happens next has the width; the rest share a line under it. */
-  .vp-now .care-actions {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .vp-now .care-action {
+  .vp .vp-choice {
     flex: 1 1 40%;
-    width: auto;
     padding: 0 12px;
-    font-size: 14px;
   }
-  .vp-now .care-action-main {
-    flex-basis: 100%;
+  .vp-facts {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 16px;
   }
-  .vp .vp-facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .vp .vp-facts > div {
-    padding: 10px 14px;
-    overflow-wrap: anywhere;
-  }
-  .vp .vp-facts > div:has(.link-button),
-  .vp .vp-facts > div:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .vp-person {
-    grid-template-columns: 44px minmax(0, 1fr);
-  }
-  .vp-person .account-change {
-    grid-column: 1 / -1;
+  .vp-reach {
+    padding: 12px 12px 12px 16px;
   }
 }

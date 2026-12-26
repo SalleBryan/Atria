@@ -454,3 +454,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - On a phone up to four doctors at work stand under it, with their next patient or the time they blocked; all of them are on the Doctors tab. On wide screens the doctors moved to the right, beside what needs the manager.
 - The visits are the desk's short rows. One whose time was taken away no longer offers Arrived in the manager's list: the card opens it to be given a new time. A patient who came anyway is still recorded on the visit (lifecycle, DISRUPTED to ARRIVED).
 - The numbers of the day (FR-STF-02) are beside the Visits tab. "Open the queue" on the card went; the menu and the head lead there.
+
+## 2026-12-26 (the staff visit page, to the same rules)
+- Branch `feat/clearer-visit-page`, web only. The patient's name is the title, with how the visit stands and its time in one line under it. The reference moved to the last row of the facts.
+- The blue card holds what is due now, in this order: did they come, a new time, the arrival, the consultation, the fee of somebody who is here. With none of these there is no such card. The fee is on it for whoever takes payments at the desk (`payment.resolve` and `appointment.check_in`); a doctor and an administrator read it among the facts.
+- Undo arrival, Undo missed visit and Left unseen stand last, under "Put something right". Move and Cancel are plain buttons beside the phone number, which has a Call button.
+- The facts are one table. "Booked by" and the channel are one row. A doctor's page has the patient's answers above it.
+- Open: Atria has no record of a fee paid in cash, so a visit paid at the desk goes on reading "Not paid". Raised with the owner; nothing was changed.

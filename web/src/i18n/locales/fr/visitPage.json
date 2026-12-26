@@ -1,8 +1,6 @@
 {
-  "title": "Visite {{reference}}",
   "visit": "Visite",
   "patient": "Patient",
-  "thePatient": "le patient",
   "clinician": "Clinicien",
   "back": {
     "day": "Retour à la journée",
@@ -15,10 +13,6 @@
   "hiddenBody": "Elle appartient peut-être à une autre unité, ou le lien est ancien.",
   "tryAgain": "Réessayer",
   "failed": "Cela n'a pas abouti. Réessayez.",
-  "today": "Aujourd'hui, {{day}}",
-  "when_one": "{{from}} à {{to}}, {{count}} minute",
-  "when_other": "{{from}} à {{to}}, {{count}} minutes",
-  "place": "Place {{place}} dans la file",
   "tabs": "Afficher",
   "details": "Détails",
   "activity": "Activité",
@@ -40,7 +34,6 @@
     "LEFT_UNSEEN": "Parti non vu"
   },
   "unrecorded": "La visite est terminée et aucune arrivée n'a été notée.",
-  "ask": "{{name}} : est-ce que la personne est venue ?",
   "act": {
     "arrive": "Noter l'arrivée",
     "start": "Commencer la consultation",
@@ -60,31 +53,26 @@
   },
   "facts": {
     "unit": "Unité",
-    "type": "Type de visite",
-    "booked": "Réservée le",
+    "booked": "Réservée",
     "by": "Réservée par",
-    "how": "Moyen",
     "reminder": "Rappel par SMS",
     "unnamed": "Non indiqué",
     "unknown": "Non noté",
     "phone": "Téléphone du patient",
     "callback": "Rappeler au",
     "referred": "Adressé par",
-    "referralNote": "Note d'orientation"
+    "referralNote": "Note d'orientation",
+    "reference": "Référence",
+    "length_one": "{{type}}, {{count}} minute",
+    "length_other": "{{type}}, {{count}} minutes",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes"
   },
   "by": {
     "PATIENT": "Le patient",
     "RECEPTIONIST": "Un réceptionniste",
     "CLINICIAN": "Un clinicien",
     "CLINIC_MANAGER": "Le responsable de l'unité"
-  },
-  "channel": {
-    "ONLINE": "Atria web",
-    "WEB": "Atria web",
-    "APP": "Application Atria",
-    "PHONE": "Par téléphone",
-    "WALK_IN": "À l'accueil",
-    "REFERRAL": "Par orientation"
   },
   "reminder": {
     "at": "Envoi {{at}}",
@@ -162,7 +150,7 @@
     "CLINIC_CANCELLED": "Annulée par l'hôpital",
     "payment": "Paiement du tarif",
     "paid": "Payé en totalité, {{amount}} par mobile money",
-    "waiting": "En attente de l'accord du payeur",
+    "waiting": "{{amount}}, en attente de l'accord du payeur",
     "owed": "Non payé, {{amount}} dus",
     "check": "Vérifier à nouveau",
     "checking": "Vérification",
@@ -333,6 +321,7 @@
   "notBookable": "{{doctor}} ne prend pas de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file.",
   "gone": "Le médecin de ce lien ne prend plus de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file.",
   "putRight": {
+    "title": "Corriger",
     "arrival": {
       "open": "Retirer l'arrivée",
       "title": "Retirer l'arrivée de {{name}}",
@@ -354,5 +343,48 @@
       "go": "Noter le départ",
       "said": "Le départ de {{name}} sans être vu est noté."
     }
+  },
+  "line": {
+    "today": "aujourd'hui",
+    "time": "{{day}}, {{from}} à {{to}}",
+    "queue": "Place {{place}}, {{day}} {{from}} à {{to}}"
+  },
+  "due": {
+    "label": "À faire maintenant",
+    "came": "Le patient est-il venu ?",
+    "taken": "L'hôpital a retiré cet horaire.",
+    "newTime": "Choisir un nouvel horaire",
+    "at": "Attendu à {{time}}",
+    "late_one": "{{count}} minute de retard",
+    "late_other": "{{count}} minutes de retard",
+    "payToo": "{{amount}} à payer à l'accueil.",
+    "pay": "À payer à l'accueil",
+    "notPaid": "Paiement mobile pas encore reçu.",
+    "notApproved": "Le payeur n'a pas encore validé le paiement mobile.",
+    "check": "Vérifier à nouveau le paiement",
+    "checked": "Vérifié à {{time}}.",
+    "arrive": {
+      "what": "Pas encore arrivé"
+    },
+    "start": {
+      "what": "Sur place, en attente",
+      "title": "Prêt pour la consultation"
+    },
+    "complete": {
+      "what": "Quand vous avez fini",
+      "title": "La visite est-elle terminée ?"
+    }
+  },
+  "via": {
+    "ONLINE": "en ligne",
+    "WEB": "en ligne",
+    "APP": "dans l'application",
+    "PHONE": "par téléphone",
+    "WALK_IN": "à l'accueil",
+    "REFERRAL": "par orientation"
+  },
+  "call": {
+    "do": "Appeler",
+    "label": "Appeler le {{number}}"
   }
 }

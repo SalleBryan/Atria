@@ -1,9 +1,7 @@
 {
   "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
-  "title": "Visit {{reference}}",
   "visit": "Visit",
   "patient": "Patient",
-  "thePatient": "di patient",
   "clinician": "Doctor",
   "back": {
     "day": "Go back to di day",
@@ -16,10 +14,6 @@
   "hiddenBody": "Maybe na for another unit, or di link don old.",
   "tryAgain": "Try again",
   "failed": "E no go through. Try again.",
-  "today": "Today, {{day}}",
-  "when_one": "{{from}} to {{to}}, {{count}} minute",
-  "when_other": "{{from}} to {{to}}, {{count}} minutes",
-  "place": "Place {{place}} for di line",
   "tabs": "Show",
   "details": "Details",
   "activity": "Wetin happen",
@@ -41,7 +35,6 @@
     "LEFT_UNSEEN": "Don go"
   },
   "unrecorded": "Di visit don finish and nobody mark say dem come.",
-  "ask": "{{name}} come?",
   "act": {
     "arrive": "Mark say dem come",
     "start": "Start consultation",
@@ -61,31 +54,26 @@
   },
   "facts": {
     "unit": "Unit",
-    "type": "Kind of visit",
     "booked": "Dem book am",
     "by": "Who book am",
-    "how": "How dem book am",
     "reminder": "Text reminder",
     "unnamed": "No name",
     "unknown": "Nobody write am",
     "phone": "Patient phone",
     "callback": "Call dem back for",
     "referred": "Who send dem",
-    "referralNote": "Referral note"
+    "referralNote": "Referral note",
+    "reference": "Reference",
+    "length_one": "{{type}}, {{count}} minute",
+    "length_other": "{{type}}, {{count}} minutes",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes"
   },
   "by": {
     "PATIENT": "Di patient",
     "RECEPTIONIST": "Receptionist",
     "CLINICIAN": "Doctor",
     "CLINIC_MANAGER": "Di unit manager"
-  },
-  "channel": {
-    "ONLINE": "Atria web",
-    "WEB": "Atria web",
-    "APP": "Atria app",
-    "PHONE": "By phone",
-    "WALK_IN": "For desk",
-    "REFERRAL": "Dem send am"
   },
   "reminder": {
     "at": "E go go {{at}}",
@@ -163,7 +151,7 @@
     "CLINIC_CANCELLED": "Hospital cancel am",
     "payment": "Fee payment",
     "paid": "Dem don pay all, {{amount}} by mobile money",
-    "waiting": "We dey wait make di person wey dey pay approve",
+    "waiting": "{{amount}}, we dey wait make di person wey dey pay approve",
     "owed": "Dem never pay, {{amount}} remain",
     "check": "Check again",
     "checking": "Dey check",
@@ -334,6 +322,7 @@
   "notBookable": "{{doctor}} no di take booking for here. Choose another doctor, or see doctor for di queue.",
   "gone": "Di doctor for dat link no di take booking for here again. Choose another doctor, or see doctor for di queue.",
   "putRight": {
+    "title": "Correct something",
     "arrival": {
       "open": "Remove di arrival",
       "title": "Remove di arrival for {{name}}",
@@ -355,5 +344,48 @@
       "go": "Mark say dem don go",
       "said": "We mark say {{name}} go before doctor see am."
     }
+  },
+  "line": {
+    "today": "today",
+    "time": "{{day}}, {{from}} to {{to}}",
+    "queue": "Place {{place}}, {{day}} {{from}} to {{to}}"
+  },
+  "due": {
+    "label": "Wetin dey for do now",
+    "came": "Dem come?",
+    "taken": "Di hospital don take dis time.",
+    "newTime": "Choose new time",
+    "at": "Dem suppose come for {{time}}",
+    "late_one": "Dem late {{count}} minute",
+    "late_other": "Dem late {{count}} minutes",
+    "payToo": "{{amount}} dey for pay for desk.",
+    "pay": "To pay for desk",
+    "notPaid": "Mobile payment never enter.",
+    "notApproved": "Di person wey dey pay never approve di mobile payment.",
+    "check": "Check di payment again",
+    "checked": "We check am for {{time}}.",
+    "arrive": {
+      "what": "Dem never come"
+    },
+    "start": {
+      "what": "Dem dey here dey wait",
+      "title": "Ready make doctor see dem"
+    },
+    "complete": {
+      "what": "When you finish",
+      "title": "Di visit don finish?"
+    }
+  },
+  "via": {
+    "ONLINE": "online",
+    "WEB": "online",
+    "APP": "inside di app",
+    "PHONE": "by phone",
+    "WALK_IN": "for desk",
+    "REFERRAL": "dem send am"
+  },
+  "call": {
+    "do": "Call",
+    "label": "Call {{number}}"
   }
 }

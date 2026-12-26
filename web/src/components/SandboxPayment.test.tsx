@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import "../i18n";
-import { FeePayment, PayFee } from "./SandboxPayment";
+import { FeePayment, PayFee, useDeskFee } from "./SandboxPayment";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("../api/client", () => ({ api }));
@@ -98,12 +98,17 @@ describe("PayFee, once the visit is not going ahead", () => {
   });
 });
 
+function Row({ state }: { state: string }) {
+  const { fee } = useDeskFee("a-1", state);
+  return fee && <FeePayment fee={fee} />;
+}
+
 describe("FeePayment, the desk's side", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("does not call a fee owed for a visit that did not happen", async () => {
     api.mockResolvedValueOnce(NONE);
-    const { container } = render(<FeePayment appointmentId="a-1" state="DISRUPTED" />);
+    const { container } = render(<Row state="DISRUPTED" />);
     await act(async () => undefined);
     expect(container).toBeEmptyDOMElement();
   });
@@ -112,7 +117,7 @@ describe("FeePayment, the desk's side", () => {
     api.mockResolvedValueOnce(PAID);
     render(
       <dl>
-        <FeePayment appointmentId="a-1" state="BOOKED" />
+        <Row state="BOOKED" />
       </dl>,
     );
     expect(await screen.findByText("Paid in full, 1,500 XAF by mobile money (6.. ... 000)")).toBeInTheDocument();
@@ -123,10 +128,10 @@ describe("FeePayment, the desk's side", () => {
     api.mockResolvedValueOnce(STARTED).mockResolvedValueOnce(PAID);
     render(
       <dl>
-        <FeePayment appointmentId="a-1" state="BOOKED" />
+        <Row state="BOOKED" />
       </dl>,
     );
-    expect(await screen.findByText("Waiting for the payer to approve")).toBeInTheDocument();
+    expect(await screen.findByText("1,500 XAF, waiting for the payer to approve")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(await screen.findByText("Paid in full, 1,500 XAF by mobile money (6.. ... 000)")).toBeInTheDocument();
   });
@@ -135,7 +140,7 @@ describe("FeePayment, the desk's side", () => {
     api.mockResolvedValueOnce(NONE);
     render(
       <dl>
-        <FeePayment appointmentId="a-1" state="BOOKED" />
+        <Row state="BOOKED" />
       </dl>,
     );
     expect(await screen.findByText("Not paid, 1,500 XAF owed")).toBeInTheDocument();

@@ -371,28 +371,6 @@
   border-radius: 16px;
   background: var(--surface-field);
 }
-.segment {
-  height: 34px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 12px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-650);
-  background: transparent;
-  cursor: pointer;
-  transition:
-    background var(--fade),
-    color var(--fade),
-    box-shadow var(--fade),
-    border-radius var(--move-fast);
-}
-.segment-on {
-  border-radius: 17px;
-  color: var(--ink-primary);
-  background: #ffffff;
-  box-shadow: 0 2px 8px rgba(16, 42, 94, 0.1);
-}
 
 .patient-main {
   position: static;

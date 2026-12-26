@@ -272,7 +272,9 @@
       "visits": "visits are booked in it",
       "sessions": "it has queue sessions"
     },
-    "removeFirst": "Only an empty unit can be deleted: no staff, visit types, sessions or visits booked."
+    "removeFirst": "Only an empty unit can be deleted: no staff, visit types, sessions or visits booked.",
+    "keep": "Keep unit",
+    "removing": "Deleting"
   },
   "unit": {
     "new": "Add a unit",
@@ -289,7 +291,6 @@
     "services": "Services",
     "addService": "Add",
     "removeService": "Remove {{service}}",
-    "servicePlaceholder": "Minor surgery",
     "hours": "Opening hours",
     "open": "Open on {{day}}",
     "opens": "Opens on {{day}}",
@@ -298,9 +299,7 @@
     "where": "Where the unit is",
     "whereHint": "Patients see this on the hospital map, and directions take them to this entrance rather than the main gate.",
     "building": "Building",
-    "buildingPlaceholder": "Block B",
     "floor": "Floor",
-    "floorPlaceholder": "Ground floor",
     "way": "Walking directions from the gate",
     "wayPlaceholder": "Follow the blue line past the pharmacy; the unit is on the left.",
     "lat": "Entrance latitude",
@@ -311,7 +310,16 @@
     "noPosition": "This browser cannot share a position. Type the entrance's latitude and longitude instead.",
     "positionFailed": "The position could not be read. Type the entrance's latitude and longitude instead.",
     "holidays": "Open on public holidays",
-    "holidaysHint": "Closed on them otherwise: specialist visits cannot be booked for those days. A queue session can still be opened for any day."
+    "holidaysHint": "Closed on them otherwise: specialist visits cannot be booked for those days. A queue session can still be opened for any day.",
+    "nameNeeded": "Give the unit a name",
+    "service": "A service it offers",
+    "noServices": "Services you add appear here. Patients see them on the unit's page.",
+    "parts": {
+      "about": "About",
+      "services": "Services",
+      "hours": "Hours",
+      "place": "Place"
+    }
   },
   "types": {
     "none": "No visit types yet",
@@ -368,7 +376,12 @@
     "where": "Units",
     "whereHint": "None ticked means every unit.",
     "offered": "Offered for booking",
-    "offeredHint": "Off retires it. Visits already booked stay."
+    "offeredHint": "Off retires it. Visits already booked stay.",
+    "nameNeeded": "Give the visit type a name",
+    "parts": {
+      "what": "The visit",
+      "booking": "Booking"
+    }
   },
   "fees": {
     "none": "No fees yet",
@@ -431,9 +444,10 @@
     "highest": "Highest",
     "required": "Needed to share answers",
     "addQuestion": "Add a question",
-    "needsWords": "Every question needs its words.",
-    "needsOptions": "\"{{question}}\" needs at least two options.",
-    "needsRange": "\"{{question}}\" needs a lowest number below its highest."
+    "needsWords": "Write the question",
+    "needsOptions": "At least two options",
+    "needsRange": "The lowest comes before the highest",
+    "nameNeeded": "Give the form a name"
   },
   "sandbox": {
     "lede": "For trying payments only. No real money moves.",
@@ -456,5 +470,6 @@
       "INITIATION_UNKNOWN": "Checkout creation unconfirmed",
       "INITIATION_REJECTED": "Checkout creation refused"
     }
-  }
+  },
+  "step": "Step {{step}} of {{steps}}"
 }

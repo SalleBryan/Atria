@@ -59,15 +59,26 @@ describe("Cancelling from the desk", () => {
     api.mockResolvedValue({ outcome: "CLINIC_CANCELLED" });
   });
 
-  it("will not cancel until a reason says who called it off", () => {
+  it("fr_vis_05: will not cancel without a reason, and asks for it", async () => {
+    const { dialog, user } = open();
+    for (const option of within(dialog).getAllByRole("radio")) expect(option).not.toBeChecked();
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel visit" }));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Choose a reason first");
+    expect(api).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("radio", { name: "Double booking" }));
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("opens on the answer that keeps the visit", () => {
     const { dialog } = open();
-    expect(within(dialog).getByRole("button", { name: "Cancel visit" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Keep appointment" })).toHaveFocus();
   });
 
   it("fr_vis_03: a clinic reason cancels as the clinic, and says the entitlement is kept", async () => {
     const { dialog, onCancelled, user } = open();
     await user.click(within(dialog).getByRole("radio", { name: "Clinician unavailable" }));
-    expect(dialog).toHaveTextContent("the patient keeps a full refund");
+    expect(dialog).toHaveTextContent("Cancelled by the hospitalFull refund");
     await user.click(within(dialog).getByRole("button", { name: "Cancel visit" }));
     expect(api).toHaveBeenCalledWith("/appointments/a-1", {
       method: "DELETE",
@@ -79,14 +90,16 @@ describe("Cancelling from the desk", () => {
   it("warns that a patient's cancellation inside the window is late", async () => {
     const { dialog, user } = open(10);
     await user.click(within(dialog).getByRole("radio", { name: "Patient called to cancel" }));
-    expect(dialog).toHaveTextContent("inside the 24 hour window, so it counts as a late cancellation");
+    expect(dialog).toHaveTextContent("Counts as a late cancellation");
+    expect(dialog).toHaveTextContent("Less than 24 hours ahead");
+    expect(dialog).toHaveTextContent("Partial refund");
   });
 
   it("cx_4: promises a text, not an email, to a patient with no address", async () => {
     const { dialog, onCancelled, user } = open(72, { patientHasEmail: false, patientPhone: "+237600000001" });
     await user.click(within(dialog).getByRole("radio", { name: "Clinician unavailable" }));
-    expect(dialog).toHaveTextContent("Cancellation text");
-    expect(dialog).not.toHaveTextContent("Cancellation email");
+    expect(dialog).toHaveTextContent("so they are told by text");
+    expect(dialog).not.toHaveTextContent("told by email");
     await user.click(within(dialog).getByRole("button", { name: "Cancel visit" }));
     expect(onCancelled).toHaveBeenCalledWith(expect.stringContaining("so they are told by text"));
   });
@@ -99,7 +112,7 @@ describe("Cancelling from the desk", () => {
   it("d_07: a time the hospital took away is never a late cancellation", async () => {
     const { dialog, user } = open(1, { state: "DISRUPTED" });
     await user.click(within(dialog).getByRole("radio", { name: "Patient called to cancel" }));
-    expect(dialog).toHaveTextContent("keeps a full refund whoever cancels it");
+    expect(dialog).toHaveTextContent("The hospital took this time awayFull refund");
     expect(dialog).not.toHaveTextContent("late cancellation");
   });
 
@@ -114,10 +127,12 @@ describe("Cancelling from the desk", () => {
     const { dialog, user } = open();
     await user.click(within(dialog).getByRole("radio", { name: "Other" }));
     const submit = within(dialog).getByRole("button", { name: "Cancel visit" });
-    expect(submit).toBeDisabled();
+    await user.click(submit);
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Say who called it off");
     await user.click(within(dialog).getByRole("radio", { name: "The patient" }));
     // "Other" says why before it can be recorded.
-    expect(submit).toBeDisabled();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Say why");
+    expect(api).not.toHaveBeenCalled();
     await user.type(within(dialog).getByRole("textbox", { name: "Note" }), "Moved away");
     await user.click(submit);
     expect(api).toHaveBeenCalledWith("/appointments/a-1", {
@@ -133,5 +148,15 @@ describe("Cancelling from the desk", () => {
     await user.click(within(dialog).getByRole("button", { name: "Cancel visit" }));
     expect(await within(dialog).findByText("That appointment is already cancelled. Nothing was changed; try again.")).toBeInTheDocument();
     expect(onCancelled).not.toHaveBeenCalled();
+  });
+
+  it("f16: reads the visit again when no answer came back, and says it is done if it is", async () => {
+    api
+      .mockRejectedValueOnce(new ApiError(0, "No answer", undefined, true))
+      .mockResolvedValueOnce(visit(72, { state: "CLINIC_CANCELLED" }));
+    const { dialog, onCancelled, user } = open();
+    await user.click(within(dialog).getByRole("radio", { name: "Double booking" }));
+    await user.click(within(dialog).getByRole("button", { name: "Cancel visit" }));
+    expect(onCancelled).toHaveBeenCalledWith(expect.stringContaining("APT-1"));
   });
 });

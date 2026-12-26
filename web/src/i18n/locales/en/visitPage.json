@@ -185,24 +185,27 @@
   "cancel": {
     "span": "{{from}} to {{to}}",
     "title": "Cancel this visit?",
-    "lede": "The time returns to the unit's calendar straight away and the patient's reminder is removed. This is recorded against your account.",
+    "lede": "The time is free again at once and the reminder is removed. Recorded against your account.",
     "who": "Who called it off?",
     "why": "Say why, in a few words. Kept with the cancellation",
-    "byHospital": "Recorded as cancelled by the hospital, so the patient keeps a full refund.",
-    "late": "Recorded as cancelled by the patient inside the {{hours}} hour window, so it counts as a late cancellation.",
-    "inTime": "Recorded as cancelled by the patient, more than {{hours}} hours ahead, so nothing is flagged.",
-    "tell": "Tell the patient",
-    "email": "Cancellation email",
-    "emailBody": "Sent automatically once the visit is cancelled",
-    "always": "Always",
+    "byHospital": "Nothing is held against the patient.",
+    "late": "Less than {{hours}} hours ahead, which is the notice this visit needs.",
+    "inTime": "More than {{hours}} hours ahead, so nothing is held against the patient.",
     "failed": "The visit could not be cancelled",
     "unchanged": "{{why}} Nothing was changed; try again.",
     "keep": "Keep appointment",
     "do": "Cancel visit",
     "doing": "Cancelling",
-    "text": "Cancellation text",
-    "textBody": "Sent by SMS once the visit is cancelled, because they have no email address",
-    "disrupted": "The hospital took this time away, so the patient keeps a full refund whoever cancels it."
+    "disrupted": "Nothing is held against the patient, whoever cancels it.",
+    "needReason": "Choose a reason first.",
+    "needWho": "Say who called it off.",
+    "needNote": "Say why, in a few words.",
+    "said": {
+      "lost": "The hospital took this time away",
+      "hospital": "Cancelled by the hospital",
+      "late": "Counts as a late cancellation",
+      "inTime": "Cancelled in time"
+    }
   },
   "move": {
     "title": "Move this visit",

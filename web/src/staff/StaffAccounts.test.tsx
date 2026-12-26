@@ -421,7 +421,7 @@ describe("Staff accounts", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Actions for Kofi Ngassa" }));
     await user.click(screen.getByRole("menuitem", { name: "Suspend" }));
-    await user.click(within(screen.getByRole("dialog", { name: "Suspend Kofi Ngassa?" })).getByRole("button", { name: "Suspend" }));
+    await user.click(within(screen.getByRole("alertdialog", { name: "Suspend Kofi Ngassa?" })).getByRole("button", { name: "Suspend" }));
     expect(change).toHaveBeenCalledWith("/admin/staff/s-new/suspend", undefined);
   });
 
@@ -429,13 +429,10 @@ describe("Staff accounts", () => {
     respond();
     renderAccounts();
     const user = userEvent.setup();
-    for (const [act, role] of [
-      ["Suspend", "dialog"],
-      ["Delete", "alertdialog"],
-    ] as const) {
+    for (const act of ["Suspend", "Delete"]) {
       await user.click(await screen.findByRole("button", { name: "Actions for Esther Mbarga" }));
       await user.click(screen.getByRole("menuitem", { name: act }));
-      const dialog = await screen.findByRole(role, { name: `${act} Esther Mbarga?` });
+      const dialog = await screen.findByRole("alertdialog", { name: `${act} Esther Mbarga?` });
       expect(await within(dialog).findByText(/2 visits are still booked with them, the first on Tue 5 Jan/)).toBeInTheDocument();
       await user.click(within(dialog).getByRole("button", { name: "Keep the account" }));
     }
@@ -449,7 +446,7 @@ describe("Staff accounts", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Actions for Kofi Ngassa" }));
     await user.click(screen.getByRole("menuitem", { name: "Suspend" }));
-    await user.click(within(screen.getByRole("dialog", { name: "Suspend Kofi Ngassa?" })).getByRole("button", { name: "Suspend" }));
+    await user.click(within(screen.getByRole("alertdialog", { name: "Suspend Kofi Ngassa?" })).getByRole("button", { name: "Suspend" }));
     expect(await screen.findByText(/sign-in could not be ended/)).toBeInTheDocument();
   });
 
@@ -460,7 +457,7 @@ describe("Staff accounts", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Actions for Kofi Ngassa" }));
     await user.click(screen.getByRole("menuitem", { name: "Suspend" }));
-    const dialog = screen.getByRole("dialog", { name: "Suspend Kofi Ngassa?" });
+    const dialog = screen.getByRole("alertdialog", { name: "Suspend Kofi Ngassa?" });
     await user.click(within(dialog).getByRole("button", { name: "Suspend" }));
     expect(await within(dialog).findByText(/only administrator who can sign in.*Nothing was changed/)).toBeInTheDocument();
   });

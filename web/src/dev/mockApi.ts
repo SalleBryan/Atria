@@ -2,7 +2,7 @@
  * A stand-in for the Atria API, for the development preview only.
  *
  * It answers the routes the patient screens call with invented data, in the
- * same shapes as docs/openapi/atria.yaml, and keeps bookings and
+ * same shapes as spec/openapi/atria.yaml, and keeps bookings and
  * cancellations in memory, so a screen can be looked at, clicked through and
  * checked without anyone signing in. Every name is invented. Nothing here is
  * imported outside src/dev, and src/dev is only loaded by the dev server.

@@ -2,7 +2,7 @@
 /// development preview (web/src/dev/mockApi.ts) so both clients show the same
 /// invented hospital, the same people and the same behaviour.
 ///
-/// It answers in the shapes of docs/openapi/atria.yaml and keeps bookings,
+/// It answers in the shapes of spec/openapi/atria.yaml and keeps bookings,
 /// cancellations, queue tickets, time off and the rest in memory. Every name is
 /// invented, and every phone number is a fictional 555-01xx or +237 6000 number.
 /// Hospital time is UTC+1 all year (Africa/Douala has no daylight saving).

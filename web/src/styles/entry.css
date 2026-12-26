@@ -296,7 +296,14 @@
   margin-top: 8px;
 }
 .entry-legal a {
+  position: relative;
   color: inherit;
+}
+/* A finger's reach around a small line of text. */
+.entry-legal a::after {
+  content: "";
+  position: absolute;
+  inset: -10px -10px -14px;
 }
 
 /* ------------------------------------------------------- creating an account */

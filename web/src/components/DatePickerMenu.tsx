@@ -74,7 +74,7 @@ export function DatePickerMenu({
     setView("days");
   }, []);
 
-  const { place } = useMenu({
+  const { place, admin } = useMenu({
     open,
     onClose: close,
     anchor: button,
@@ -132,7 +132,7 @@ export function DatePickerMenu({
 
       {open &&
         createPortal(
-          <div className="menu-layer">
+          <div className={`menu-layer${admin ? " menu-admin" : ""}`}>
             <div className="menu-scrim menu-scrim-clear" onClick={close} aria-hidden="true" />
             <div ref={panel} className="suggest date-picker birth-picker" role="dialog" aria-label={label} style={place}>
               <div className="date-picker-head">

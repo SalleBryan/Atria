@@ -1,16 +1,14 @@
 /**
- * What an administrator does to a staff account, each in its own sheet or
- * dialog: create one (FR-ACC-03, FR-ACC-04), change its role (FR-ACC-18),
- * suspend it, give it a new first password, and set its priority places
- * (FR-STF-13). Which fields a role needs, and what each role may do, are read
+ * What an administrator does to a staff account, each in its own pop-up:
+ * create one (FR-ACC-03, FR-ACC-04), change its role (FR-ACC-18), suspend it,
+ * give it a new first password, and set its priority places (FR-STF-13). Which fields a role needs, and what each role may do, are read
  * from the specification (src/generated), never restated here.
  *
  * A temporary password is shown once, to be passed on in person, and is never
  * kept by the console.
  */
 
-import { type ComponentType, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -18,14 +16,13 @@ import { api } from "../api/client";
 import { type CountryCode, HOME_COUNTRY, normalisePhone, PACK } from "../auth/phone";
 import { Field, Notice, RippleButton } from "../components/controls";
 import { CheckMark, Close, Download, Key, Lock, Repeat, Shield, Star, Undo, User } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
 import { PhoneField } from "../components/PhoneField";
 import { SelectMenu } from "../components/Pickers";
 import { MATRIX, REQUIRED_ON_CREATE, type Role } from "../generated/permissions";
 import { downloadBatchStaffPdf, downloadSingleStaffPdf, type StaffCredential } from "../utils/credentialPdf";
 import { ROLE_LABEL, useStaffData } from "./data";
 import { dayShort } from "../patient/homeText";
-import { accountRefusal, Go, reasonOf, Secret, Sheet, useFocusInside, useTouched } from "./people";
+import { accountRefusal, Ask, Go, reasonOf, Secret, Sheet, useTouched } from "./people";
 import { type Professional, PROFESSIONAL, type ProfessionalField, ProfessionalFields, wrongProfessional } from "./ProfessionalFields";
 
 export type StaffRole = Exclude<Role, "PATIENT">;
@@ -468,97 +465,18 @@ export function IssuePasswords({
     );
 
   return (
-    <SmallDialog icon={Key} title={title} lede={t("issue.lede")} busy={busy} failure={failure} onClose={onClose}>
-      <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-        {t("people:cancel")}
-      </button>
-      <DialogGo text={t(one ? "issue.do" : "issue.doMany")} busyText={t("issue.busy")} busy={busy} onClick={() => void issue()} />
-    </SmallDialog>
-  );
-}
-
-/** One question over the page, with its answers side by side. */
-function SmallDialog({
-  icon: IconComponent,
-  title,
-  lede,
-  busy,
-  failure,
-  onClose,
-  body,
-  children,
-}: {
-  icon: ComponentType<{ size?: number }>;
-  title: string;
-  lede: string;
-  busy: boolean;
-  failure: string | null;
-  onClose: () => void;
-  body?: ReactNode;
-  /** The answers. */
-  children: ReactNode;
-}) {
-  const close = useRef(onClose);
-  close.current = onClose;
-  const box = useRef<HTMLDivElement>(null);
-  useFocusInside(box, ".keep");
-  useEffect(() => {
-    if (busy) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector(".menu-layer")) close.current();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [busy]);
-  return createPortal(
-    <div className="scrim" onClick={() => !busy && onClose()}>
-      <div
-        ref={box}
-        className="dialog staff-dialog people-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="staff-dialog-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <span className="dialog-icon dialog-icon-blue accounts-dialog-icon" aria-hidden="true">
-          <IconComponent size={22} />
-        </span>
-        <h2 id="staff-dialog-title">{title}</h2>
-        <p className="dialog-lede">{lede}</p>
-        {body}
-        {failure && <Notice tone="error">{failure}</Notice>}
-        <div className="dialog-actions">{children}</div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-function DialogGo({
-  text,
-  busyText,
-  busy,
-  disabled = false,
-  danger = false,
-  onClick,
-}: {
-  text: string;
-  busyText: string;
-  busy: boolean;
-  disabled?: boolean;
-  danger?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <RippleButton
-      className={danger ? "danger-button" : "staff-primary"}
-      disabled={busy || disabled}
-      aria-busy={busy || undefined}
-      onClick={onClick}
-    >
-      {busy ? <LoadingIndicator size={20} label={busyText} /> : null}
-      {busy ? busyText : text}
-    </RippleButton>
+    <Ask
+      icon={Key}
+      title={title}
+      lede={t("issue.lede")}
+      busy={busy}
+      failure={failure}
+      keep={t("people:cancel")}
+      go={t(one ? "issue.do" : "issue.doMany")}
+      busyText={t("issue.busy")}
+      onGo={() => void issue()}
+      onClose={onClose}
+    />
   );
 }
 
@@ -596,41 +514,32 @@ export function ChangeRole({ account, name, onClose, onDone }: Acting) {
   const [role, setRole] = useState<StaffRole | null>(null);
   const { busy, failure, send } = useSend(onDone);
   return (
-    <SmallDialog
+    <Ask
       icon={Repeat}
       title={t("change.title", { name })}
       lede={t("change.lede")}
       busy={busy}
       failure={failure}
-      onClose={onClose}
-      body={
-        movable ? (
-          <RoleChoice roles={INTERCHANGEABLE.filter((r) => r !== current)} value={role} onChange={setRole} label={t("change.new")} />
-        ) : (
-          <Notice>{t("change.cannot")}</Notice>
+      keep={t(movable ? "change.keep" : "people:close")}
+      go={movable ? t("act.role") : undefined}
+      busyText={t("people:saving")}
+      disabled={!role}
+      onGo={() =>
+        role &&
+        void send(
+          `/admin/staff/${account.staffId}/roles`,
+          { method: "PATCH", json: { roles: [role] } },
+          t("said.role", { name, role: t(`role.${role}`).toLowerCase() }),
         )
       }
+      onClose={onClose}
     >
-      <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-        {t(movable ? "change.keep" : "people:close")}
-      </button>
-      {movable && (
-        <DialogGo
-          text={t("act.role")}
-          busyText={t("people:saving")}
-          busy={busy}
-          disabled={!role}
-          onClick={() =>
-            role &&
-            void send(
-              `/admin/staff/${account.staffId}/roles`,
-              { method: "PATCH", json: { roles: [role] } },
-              t("said.role", { name, role: t(`role.${role}`).toLowerCase() }),
-            )
-          }
-        />
+      {movable ? (
+        <RoleChoice roles={INTERCHANGEABLE.filter((r) => r !== current)} value={role} onChange={setRole} label={t("change.new")} />
+      ) : (
+        <Notice>{t("change.cannot")}</Notice>
       )}
-    </SmallDialog>
+    </Ask>
   );
 }
 
@@ -666,24 +575,18 @@ export function Reinstate({ account, name, onClose, onDone }: Acting) {
   const { t } = useTranslation(["staffAccounts", "people"]);
   const { busy, failure, send } = useSend(onDone);
   return (
-    <SmallDialog
+    <Ask
       icon={Undo}
       title={t("reinstate.title", { name })}
       lede={t("reinstate.lede")}
       busy={busy}
       failure={failure}
+      keep={t("reinstate.keep")}
+      go={t("act.reinstate")}
+      busyText={t("reinstate.busy")}
+      onGo={() => void send(`/admin/staff/${account.staffId}/reinstate`, { method: "POST" }, t("said.reinstated", { name }))}
       onClose={onClose}
-    >
-      <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-        {t("reinstate.keep")}
-      </button>
-      <DialogGo
-        text={t("act.reinstate")}
-        busyText={t("reinstate.busy")}
-        busy={busy}
-        onClick={() => void send(`/admin/staff/${account.staffId}/reinstate`, { method: "POST" }, t("said.reinstated", { name }))}
-      />
-    </SmallDialog>
+    />
   );
 }
 
@@ -692,24 +595,18 @@ export function ResetAuthenticator({ account, name, onClose, onDone }: Acting) {
   const { t } = useTranslation(["staffAccounts", "people"]);
   const { busy, failure, send } = useSend(onDone);
   return (
-    <SmallDialog
+    <Ask
       icon={Shield}
       title={t("authenticator.title", { name })}
       lede={t("authenticator.lede")}
       busy={busy}
       failure={failure}
+      keep={t("authenticator.keep")}
+      go={t("authenticator.do")}
+      busyText={t("authenticator.busy")}
+      onGo={() => void send(`/admin/staff/${account.staffId}/authenticator`, { method: "POST" }, t("said.authenticator", { name }))}
       onClose={onClose}
-    >
-      <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-        {t("authenticator.keep")}
-      </button>
-      <DialogGo
-        text={t("authenticator.do")}
-        busyText={t("authenticator.busy")}
-        busy={busy}
-        onClick={() => void send(`/admin/staff/${account.staffId}/authenticator`, { method: "POST" }, t("said.authenticator", { name }))}
-      />
-    </SmallDialog>
+    />
   );
 }
 
@@ -717,30 +614,25 @@ export function Suspend({ account, name, onClose, onDone }: Acting) {
   const { t } = useTranslation(["staffAccounts", "people"]);
   const { busy, failure, send } = useSend(onDone);
   return (
-    <SmallDialog
+    <Ask
+      danger
       icon={Lock}
       title={t("suspend.title", { name })}
       lede={t("suspend.lede")}
       busy={busy}
       failure={failure}
+      keep={t("suspend.keep")}
+      go={t("act.suspend")}
+      busyText={t("suspend.busy")}
+      onGo={() =>
+        void send<{ sessionsEnded?: boolean }>(`/admin/staff/${account.staffId}/suspend`, { method: "POST" }, (reply) =>
+          t(reply.sessionsEnded === false ? "said.stillIn" : "said.suspended", { name }),
+        )
+      }
       onClose={onClose}
-      body={<VisitsAhead account={account} />}
     >
-      <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-        {t("suspend.keep")}
-      </button>
-      <DialogGo
-        danger
-        text={t("act.suspend")}
-        busyText={t("suspend.busy")}
-        busy={busy}
-        onClick={() =>
-          void send<{ sessionsEnded?: boolean }>(`/admin/staff/${account.staffId}/suspend`, { method: "POST" }, (reply) =>
-            t(reply.sessionsEnded === false ? "said.stillIn" : "said.suspended", { name }),
-          )
-        }
-      />
-    </SmallDialog>
+      <VisitsAhead account={account} />
+    </Ask>
   );
 }
 
@@ -759,50 +651,43 @@ export function PriorityAllowance({ account, name, onClose, onDone }: Acting) {
   // An allowance outside the usual range is still shown as it stands.
   const places = [...new Set([...PLACES, held?.quotaPerMonth ?? 0])].sort((a, b) => a - b);
   return (
-    <SmallDialog
+    <Ask
       icon={Star}
       title={t("allowance.title", { name })}
       lede={t("allowance.lede")}
       busy={busy}
       failure={failure}
-      onClose={onClose}
-      body={
-        <>
-          <div className="field field-filled">
-            <span className="field-label">{t("allowance.month")}</span>
-            <SelectMenu
-              label={t("allowance.month")}
-              className="people-select"
-              value={String(quota)}
-              width={260}
-              options={places.map((n) => ({ id: String(n), label: n ? t("allowance.places", { count: n }) : t("allowance.none") }))}
-              onChange={(id) => setQuota(Number(id))}
-            />
-          </div>
-          {held && (
-            <p className="people-used">
-              {t("allowance.used")}
-              <b>{t("allowance.usedOf", { used: held.usedThisMonth, quota: held.quotaPerMonth })}</b>
-            </p>
-          )}
-        </>
+      keep={t("people:cancel")}
+      go={t("allowance.save")}
+      busyText={t("people:saving")}
+      onGo={() =>
+        void send(
+          `/admin/staff/${account.staffId}/priority-allowance`,
+          { method: "PUT", json: { quotaPerMonth: quota } },
+          quota ? t("said.allowance", { name, count: quota }) : t("said.noAllowance", { name }),
+        )
       }
+      onClose={onClose}
     >
-      <button type="button" className="outline-button keep" onClick={onClose} disabled={busy}>
-        {t("people:cancel")}
-      </button>
-      <DialogGo
-        text={t("allowance.save")}
-        busyText={t("people:saving")}
-        busy={busy}
-        onClick={() =>
-          void send(
-            `/admin/staff/${account.staffId}/priority-allowance`,
-            { method: "PUT", json: { quotaPerMonth: quota } },
-            quota ? t("said.allowance", { name, count: quota }) : t("said.noAllowance", { name }),
-          )
-        }
-      />
-    </SmallDialog>
+      <div className="people-form">
+        <div className="field field-filled">
+          <span className="field-label">{t("allowance.month")}</span>
+          <SelectMenu
+            label={t("allowance.month")}
+            className="people-select"
+            value={String(quota)}
+            width={260}
+            options={places.map((n) => ({ id: String(n), label: n ? t("allowance.places", { count: n }) : t("allowance.none") }))}
+            onChange={(id) => setQuota(Number(id))}
+          />
+        </div>
+        {held && (
+          <p className="people-used">
+            {t("allowance.used")}
+            <b>{t("allowance.usedOf", { used: held.usedThisMonth, quota: held.quotaPerMonth })}</b>
+          </p>
+        )}
+      </div>
+    </Ask>
   );
 }

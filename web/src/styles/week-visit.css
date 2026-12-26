@@ -578,36 +578,7 @@
   line-height: 18px;
   color: var(--ink-650);
 }
-
-/* The dialogs that move and cancel, in the same shapes. */
-.dialog.vp-dialog {
-  border: 0;
-  background: #ffffff;
-}
-.vp-dialog .dialog-visit,
-.vp-dialog .tell-box {
-  border: 0;
-  background: var(--care-ground, #eef3fd);
-}
-.vp-dialog .chip-choice {
-  height: 40px;
-  border-radius: 20px;
-}
-.vp-dialog .chip-on {
-  border-radius: 12px;
-}
-.vp-dialog .dialog-actions > button {
-  border-radius: 26px;
-}
-.vp-dialog .dialog-actions > button:active {
-  border-radius: 14px;
-}
 /* A short laptop window: the choices matter more than the picture above them. */
-@media (max-height: 700px) and (min-width: 768px) {
-  .vp-dialog .dialog-icon {
-    display: none;
-  }
-}
 
 @media (min-width: 768px) and (max-width: 1199px) {
   .vp-cols {

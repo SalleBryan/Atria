@@ -262,8 +262,14 @@ describe("Hospital settings", () => {
     renderSettings(ADMIN, "?section=units&edit=u-med");
     const dialog = await screen.findByRole("dialog", { name: "Medical Unit" });
     await user.clear(within(dialog).getByLabelText("Address"));
-    expect(within(dialog).getByRole("button", { name: "Save unit" })).toBeDisabled();
+    // Refused from another part, it comes back to the field and says why.
+    await user.click(within(dialog).getByRole("radio", { name: "Place" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save unit" }));
+    expect(within(dialog).getByLabelText("Address")).toBeInvalid();
+    expect(dialog).toHaveTextContent("A unit keeps an address once it has one");
+    expect(changesSent()).toEqual([]);
     await user.type(within(dialog).getByLabelText("Address"), "Hill Road");
+    await user.click(within(dialog).getByRole("radio", { name: "Hours" }));
     await user.click(within(dialog).getByRole("switch", { name: "Open on Tuesday" }));
     await user.click(within(dialog).getByRole("button", { name: "Save unit" }));
     const [saved] = changesSent();
@@ -277,11 +283,35 @@ describe("Hospital settings", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), { timeout: 5000 });
   });
 
+  it("asks for a new unit a part at a time, and sends nothing before the last", async () => {
+    const user = userEvent.setup();
+    renderSettings(ADMIN, "?section=units&edit=new");
+    const dialog = await screen.findByRole("dialog", { name: "Add a unit" });
+    const next = () => user.click(within(dialog).getByRole("button", { name: "Next" }));
+    await next();
+    expect(dialog).toHaveTextContent("Give the unit a name");
+    await user.type(within(dialog).getByLabelText("Name"), "Dental Unit");
+    await next();
+    expect(dialog).toHaveTextContent("Step 2 of 4");
+    await user.type(within(dialog).getByLabelText("A service it offers"), "Scaling{Enter}");
+    await user.click(within(dialog).getByRole("button", { name: "Back" }));
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Dental Unit");
+    await next();
+    await next();
+    await next();
+    expect(changesSent()).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "Add unit" }));
+    expect(changesSent()[0]).toMatchObject({
+      path: "/admin/clinics",
+      init: { method: "POST", json: { name: "Dental Unit", services: ["Scaling"] } },
+    });
+  });
+
   it("asks before a unit is deleted, and says it cannot be undone", async () => {
     const user = userEvent.setup();
     renderSettings(ADMIN, "?section=units");
     await user.click(await screen.findByRole("button", { name: "Delete Medical Unit" }));
-    const dialog = await screen.findByRole("dialog", { name: "Delete Medical Unit?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Medical Unit?" });
     expect(dialog).toHaveTextContent("This cannot be undone.");
     expect(changesSent()).toEqual([]);
     await user.click(within(dialog).getByRole("button", { name: "Delete unit" }));
@@ -310,7 +340,9 @@ describe("Hospital settings", () => {
     const user = userEvent.setup();
     renderSettings(ADMIN, "?section=types&edit=at-spec-first");
     const dialog = await screen.findByRole("dialog", { name: "First specialist consultation" });
+    await user.click(within(dialog).getByRole("radio", { name: "Booking" }));
     await user.click(within(dialog).getByRole("radio", { name: "Staff only" }));
+    await user.click(within(dialog).getByRole("radio", { name: "Units" }));
     await user.click(within(dialog).getByRole("switch", { name: "Offered for booking" }));
     await user.click(within(dialog).getByRole("button", { name: "Save visit type" }));
     expect(changesSent()[0]).toEqual({
@@ -353,6 +385,10 @@ describe("Hospital settings", () => {
     const user = userEvent.setup();
     renderSettings(ADMIN, "?section=forms&edit=new");
     const dialog = await screen.findByRole("dialog", { name: "Add a form" });
+    await user.click(within(dialog).getByRole("button", { name: "Add form" }));
+    expect(dialog).toHaveTextContent("Give the form a name");
+    expect(dialog).toHaveTextContent("Write the question");
+    expect(changesSent()).toEqual([]);
     await user.type(within(dialog).getByLabelText("Name"), "Before surgery");
     await user.type(within(dialog).getByLabelText("Question"), "Any allergies?");
     await user.click(within(dialog).getByRole("button", { name: "Add form" }));

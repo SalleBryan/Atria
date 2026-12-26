@@ -145,7 +145,7 @@ export function Broken({ icon, title, again }: { icon: Icon; title: string; agai
   );
 }
 
-export { Go, Sheet, useFocusInside } from "../components/Sheet";
+export { Ask, Go, Sheet } from "../components/Sheet";
 
 /** Something shown once, to be passed on: with a button that copies it. */
 export function Secret({ label, value, mono }: { label: string; value: string; mono?: boolean }) {

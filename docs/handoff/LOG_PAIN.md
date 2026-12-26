@@ -356,3 +356,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 
 ## 2026-12-26 (headline cards)
 - Branch `fix/headline-cards`, web only. The rule that kept the date on Home clear of the doctor's circle also narrowed the headline card on every staff page, breaking its words. It applies to Home alone now (`styles/care.css`).
+
+## 2026-12-26 (the console's pop-ups)
+- Branch `feat/console-pop-ups`, web only: every staff pop-up on the shared sheet, in English, French and Pidgin. No route or rule changed.
+- Cancelling a visit now asks for a missing reason when the desk presses the button, and shows what the cancellation means for the patient and the fee before it is sent.
+- Adding a unit or a visit type goes in short steps instead of one long form.
+- Tried in the preview only, since the deployed app's patients are real.

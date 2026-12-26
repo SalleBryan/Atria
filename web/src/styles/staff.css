@@ -169,84 +169,6 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
   }
 }
 
-/* ------------------------------------------------------- cancel dialog */
-
-.staff-dialog {
-  max-width: 490px;
-  overflow-x: hidden;
-}
-.staff-dialog .chips {
-  gap: 8px;
-}
-.who-called {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-700);
-  animation:
-    rise var(--move) both,
-    fade-in var(--fade) both;
-}
-.dialog-text {
-  display: block;
-  width: 100%;
-  min-height: 64px;
-  margin-top: 12px;
-  padding: 12px 14px;
-  border: 1.5px solid var(--line-hairline);
-  border-radius: 16px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink-primary);
-  background: #ffffff;
-  resize: none;
-  transition:
-    border-color var(--fade),
-    box-shadow var(--move-fast);
-}
-.dialog-text:focus {
-  outline: 0;
-  border-color: var(--blue-500);
-  box-shadow: 0 0 0 4px rgba(74, 131, 240, 0.15);
-}
-.staff-dialog .dialog-note {
-  margin-top: 12px;
-  animation:
-    rise var(--move) both,
-    fade-in var(--fade) both;
-}
-.tell-box {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border: 1.5px solid rgba(74, 131, 240, 0.4);
-  border-radius: 18px;
-  background: rgba(74, 131, 240, 0.08);
-}
-.tell-title {
-  margin: 0 0 8px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--blue-800);
-}
-.tell-row {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.tell-row .activity-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 11px;
-}
-.tell-row .setting-text {
-  flex: 1;
-  min-width: 0;
-}
-
 /* ------------------------------------------------------------ snackbar */
 
 .snackbar-slot {
@@ -303,12 +225,6 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
   .snackbar-slot {
     bottom: calc(96px + env(safe-area-inset-bottom));
   }
-}
-/* Waiting for a reason, the confirm button says so; busy, it keeps its colour. */
-.staff-dialog .danger-button:disabled:not([aria-busy]) {
-  opacity: 0.45;
-  box-shadow: none;
-  cursor: not-allowed;
 }
 
 /* ------------------------------------------------ one visit (68:2) */
@@ -405,15 +321,9 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
   color: var(--admin-base);
   background: rgba(139, 92, 240, 0.16);
 }
-.accounts-dialog-icon {
-  background: linear-gradient(140deg, var(--admin-light), var(--admin-base)) !important;
-}
 .role-grid-one {
   grid-template-columns: minmax(0, 1fr);
   margin-top: 16px;
-}
-.dialog .staff-primary {
-  height: 52px;
 }
 /* The sheet sits on <body>, outside .admin-app, so the console is asked. */
 body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
@@ -637,13 +547,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-/* Move a visit (components/MoveVisit.tsx): the cancel dialog's shape, with
-   Find care's day and time pickers inside it. */
-.dialog-icon-blue {
-  background: var(--gradient-primary);
-  box-shadow: var(--shadow-primary, 0 10px 24px rgba(44, 99, 222, 0.28));
-}
 /* The dialog keeps its rounded shape; what is inside scrolls, without a bar
    cutting into the corner, and the close button and the actions stay put. */
 .move-dialog {
@@ -669,22 +572,11 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 .move-scroll::-webkit-scrollbar-track {
   margin: 8px 0;
 }
-.move-dialog form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 /* The close sits in the scrolling content, beside the icon, and scrolls away
    with the title: pinned over the content, the rows slid under it
    (audit 2026-10-05). Escape and Cancel close the dialog from anywhere. */
 .move-scroll {
   position: relative;
-}
-.dialog-close {
-  position: absolute;
-  top: 0;
-  right: 14px;
-  z-index: 2;
 }
 /* Content fades out under the dialog's edges as it scrolls, instead of being cut. */
 .move-scroll {
@@ -697,30 +589,8 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   padding-top: 14px;
   border-top: 1px solid var(--line-hairline);
 }
-.move-dialog .row-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 8px;
-}
-.move-dialog .dialog-label {
-  margin: 0;
-}
-.move-dialog .week-nav {
-  display: flex;
-  gap: 4px;
-}
-.move-dialog .days {
-  gap: 6px;
-}
-.move-dialog .day {
-  min-height: 72px;
-}
 .move-slots {
   min-height: 50px;
-}
-.move-dialog .dialog-actions .staff-primary {
-  padding: 0 20px;
 }
 
 /* Availability (staff/Availability.tsx): the week and time off, as two cards. */
@@ -744,28 +614,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 .checkbox-off .checkbox-box {
   opacity: 0.6;
 }
-/* Where the times do not fit beside the day, they take their own line, full width. */
-.off-fields {
-  display: flex;
-  gap: 12px;
-}
-.off-field {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-.off-field .picker-field {
-  width: 100%;
-  text-transform: none;
-  letter-spacing: normal;
-}
 
 /* Hospital settings (Settings.tsx): Staff accounts' page, Availability's cards and dialogs. */
 .settings-card {
@@ -773,77 +621,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 .settings-card .field {
   margin: 0;
-}
-.settings-row-title {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink-800);
-}
-.settings-dialog {
-  width: 100%;
-  max-width: 580px;
-  box-sizing: border-box;
-}
-.settings-dialog-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 100%;
-  overflow-x: hidden;
-  box-sizing: border-box;
-}
-.settings-dialog-form .field {
-  margin: 0;
-  padding-bottom: 0;
-}
-.settings-grow {
-  flex: 1;
-  min-width: 0;
-}
-.settings-service-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-}
-.settings-service-row .input {
-  flex: 1;
-  min-width: 0;
-  height: 52px;
-}
-.settings-service-row .tonal-button {
-  flex: none;
-  height: 52px;
-  padding: 0 20px;
-  white-space: nowrap;
-}
-.settings-coords-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
-  max-width: 100%;
-}
-.settings-coords-row .field {
-  flex: 1 1 120px;
-  min-width: 0;
-}
-.settings-coords-row .tonal-button {
-  flex: 0 0 auto;
-  height: 52px;
-  padding: 0 18px;
-  margin-bottom: 0;
-  white-space: nowrap;
-}
-.settings-unit-checks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
-}
-@media (max-width: 767px) {
-  .settings-unit-checks {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* Booking for a patient (BookForPatient.tsx). */
@@ -858,21 +635,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   font-size: 16px;
   font-weight: 700;
   color: var(--ink-primary);
-}
-.settings-hint {
-  margin: -4px 0 0;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
-.settings-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-@media (max-width: 767px) {
-  .settings-pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @keyframes grow-up {
   from {
@@ -1207,68 +969,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 
 /* Intake forms (staff/IntakeForms.tsx) */
-.form-questions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.form-question {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1.5px solid var(--line-hairline);
-  border-radius: 20px;
-  background: #ffffff;
-  animation: rise var(--move) both;
-  animation-delay: calc(var(--i, 0) * 40ms);
-}
-.form-question-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.form-question-number {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--blue-700);
-  background: rgba(47, 107, 228, 0.12);
-}
-.form-question-tools {
-  display: inline-flex;
-  gap: 4px;
-  margin-left: auto;
-}
-.form-question-tools .turn-up {
-  transform: rotate(90deg);
-}
-.form-question-tools .turn-down {
-  transform: rotate(-90deg);
-}
-.form-options {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.form-options .dialog-text {
-  margin-top: 0;
-}
-.form-add {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-}
 
 .dropzone-title {
   margin: 0 0 4px;

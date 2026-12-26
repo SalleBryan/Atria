@@ -273,7 +273,9 @@
       "visits": "visit don book inside",
       "sessions": "e get session"
     },
-    "removeFirst": "Only empty unit fit delete: no staff, no visit type, no session, no visit wey book."
+    "removeFirst": "Only empty unit fit delete: no staff, no visit type, no session, no visit wey book.",
+    "keep": "Keep di unit",
+    "removing": "Dey delete"
   },
   "unit": {
     "new": "Add unit",
@@ -290,7 +292,6 @@
     "services": "Service dem",
     "addService": "Add",
     "removeService": "Remove {{service}}",
-    "servicePlaceholder": "Small operation",
     "hours": "Opening hour dem",
     "open": "Open for {{day}}",
     "opens": "Time e open for {{day}}",
@@ -299,9 +300,7 @@
     "where": "Where di unit dey",
     "whereHint": "Patient go see am for hospital map, and direction go carry dem go dis door, no be main gate.",
     "building": "Building",
-    "buildingPlaceholder": "Block B",
     "floor": "Floor",
-    "floorPlaceholder": "Ground floor",
     "way": "How for waka from di gate",
     "wayPlaceholder": "Follow di blue line pass pharmacy; di unit dey for left.",
     "lat": "Door latitude",
@@ -312,7 +311,16 @@
     "noPosition": "Dis browser no fit share position. Type di door latitude and longitude.",
     "positionFailed": "We no fit read di position. Type di door latitude and longitude.",
     "holidays": "Open for public holidays",
-    "holidaysHint": "If not, e close dat day: nobody fit book specialist for am. You fit still open queue session for any day."
+    "holidaysHint": "If not, e close dat day: nobody fit book specialist for am. You fit still open queue session for any day.",
+    "nameNeeded": "Give di unit name",
+    "service": "Service wey dem get",
+    "noServices": "Services wey you add go show here. Patients go see dem for di unit page.",
+    "parts": {
+      "about": "About",
+      "services": "Services",
+      "hours": "Time",
+      "place": "Place"
+    }
   },
   "types": {
     "none": "No visit type yet",
@@ -369,7 +377,12 @@
     "where": "Unit dem",
     "whereHint": "If yu no tick any, na every unit.",
     "offered": "Dem fit book am",
-    "offeredHint": "Off mean say e retire. Visit wey dem don book go stay."
+    "offeredHint": "Off mean say e retire. Visit wey dem don book go stay.",
+    "nameNeeded": "Give di visit type name",
+    "parts": {
+      "what": "Di visit",
+      "booking": "Booking"
+    }
   },
   "fees": {
     "none": "No fee yet",
@@ -432,9 +445,10 @@
     "highest": "Highest",
     "required": "Dem must answer am",
     "addQuestion": "Add question",
-    "needsWords": "Every question need dia words.",
-    "needsOptions": "\"{{question}}\" need at least two option.",
-    "needsRange": "\"{{question}}\" lowest number must small pass di highest."
+    "needsWords": "Write di question",
+    "needsOptions": "E need two options or more",
+    "needsRange": "Di lowest must small pass di highest",
+    "nameNeeded": "Give di form name"
   },
   "sandbox": {
     "lede": "Na for try payment only. No real money dey move.",
@@ -457,5 +471,6 @@
       "INITIATION_UNKNOWN": "We no sure say checkout create",
       "INITIATION_REJECTED": "Dem refuse create checkout"
     }
-  }
+  },
+  "step": "Step {{step}} of {{steps}}"
 }

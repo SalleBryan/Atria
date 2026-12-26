@@ -349,8 +349,10 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 .admin-app .filter-on,
 .menu-admin .filter-option-on,
 .menu-admin .filter-menu-done {
-  background: linear-gradient(140deg, var(--admin-light), var(--admin-base));
-  box-shadow: 0 8px 18px rgba(91, 52, 196, 0.28);
+  background: var(--admin-base);
+}
+.menu-admin .filter-menu-done:hover {
+  background: var(--admin-ink);
 }
 .admin-app .filter-button:not(.filter-on) {
   color: var(--admin-base);

@@ -12,9 +12,8 @@ import { Component, type ComponentProps, type ComponentType, lazy, type ReactNod
 import { useTranslation } from "react-i18next";
 
 import { useConnection } from "../api/network";
-import { RippleButton } from "./controls";
-import { EmptyState } from "./EmptyState";
-import { Globe } from "./icons";
+import { EntryPage } from "./EntryPage";
+import { TryAgain } from "./Unreachable";
 import { Waiting } from "./Waiting";
 
 const RELOADED = "atria.reloadedAt";
@@ -74,14 +73,8 @@ function NotLoaded() {
   const { t } = useTranslation("common");
   const offline = useConnection() === "offline";
   return (
-    <main className="page-waiting page-unreachable">
-      <EmptyState icon={Globe} title={t("notLoaded.title")} body={t(offline ? "notLoaded.offline" : "notLoaded.body")}>
-        <div className="unreachable-actions">
-          <RippleButton className="dock-button" onClick={() => page.reload()}>
-            {t("unreachable.again")}
-          </RippleButton>
-        </div>
-      </EmptyState>
-    </main>
+    <EntryPage title={t("notLoaded.title")} lede={t(offline ? "notLoaded.offline" : "notLoaded.body")}>
+      <TryAgain onClick={() => page.reload()} />
+    </EntryPage>
   );
 }

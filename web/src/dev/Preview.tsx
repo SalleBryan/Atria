@@ -15,6 +15,8 @@
  *     http://localhost:5173/__preview?as=visitor&at=/reset-password   someone signed out, on the way in
  *     http://localhost:5173/__preview?as=visitor&at=/staff/sign-in    the same, for staff
  *
+ *     http://localhost:5173/__preview?state=unreachable     nothing answers; add as=receptionist for staff, state=loading to wait
+ *
  * A visitor can go all the way in with any password: new@ has a temporary one,
  * admin@ an authenticator, wrong@ is refused. Code 000000 is wrong, 111111 late.
  *
@@ -201,10 +203,24 @@ export default function Preview() {
 
   const audience = me.roles.includes("PATIENT") ? ("patient" as const) : ("staff" as const);
   const start = query.get("at") ?? (visitor ? "/sign-in" : audience === "staff" ? "/console" : "/home");
+  const status = query.get("state");
+  const held = useMemo(
+    () =>
+      status === "unreachable"
+        ? { status: "unreachable" as const, audience }
+        : status === "loading"
+          ? { status: "loading" as const }
+          : null,
+    [status, audience],
+  );
   const session = useMemo(
     () => ({
-      state: visitor ? { status: "signed-out" as const } : { status: "signed-in" as const, me, audience },
+      state: held ? held : visitor ? { status: "signed-out" as const } : { status: "signed-in" as const, me, audience },
       refresh: async (asked: Audience) => {
+        if (held) {
+          await new Promise((done) => setTimeout(done, 1200));
+          return held;
+        }
         const next: Me = visitor
           ? PEOPLE[asked === "patient" ? "patient" : previewName.startsWith("admin") ? "admin" : "receptionist"]!
           : { ...me, secondFactorRequired: false, deletion: null };
@@ -216,7 +232,7 @@ export default function Preview() {
         window.location.assign("/__preview");
       },
     }),
-    [me, audience, visitor],
+    [me, audience, visitor, held],
   );
   return (
     <SessionContext.Provider value={session}>

@@ -19,6 +19,7 @@ import "./styles/find-care.css";
 import "./styles/settings-reports.css";
 import "./styles/messages-audit.css";
 import "./styles/week-visit.css";
+import "./styles/page.css";
 import "./styles/queue.css";
 import "./styles/desk-booking.css";
 import "./styles/roster.css";

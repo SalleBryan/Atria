@@ -2,17 +2,19 @@
  * The outpatient queue, for the desk, the doctors and the unit manager
  * (FR-BKG-10, FR-BKG-13, ADR 0022; redesigned 2026-12-24).
  *
- * One card says what to do next: call this patient, wait for that one, or
- * invite someone. What a call costs is on it before the press. Under or beside
- * it, everyone still to be called is a card each, in the order their places
- * were taken, online and walk-in together. On a phone the call leads and the
- * session's own figures and rules are a tab; on a wide screen they stay open.
+ * One card is solid blue and says what to do next: call this patient, wait for
+ * that one, invite someone, or finish with the patient in the room. What a call
+ * costs is on it before the press. When there is nothing to do it is not there.
+ * Everyone still to be called is a card each, in the order their places were
+ * taken, online and walk-in together, with one button; what is done less often
+ * is behind the three dots (2026-12-26). On a phone the session's own figures
+ * and rules are a tab; on a wide screen they stay open.
  *
- * The fortnight's sessions are the last tab of the head (QueueSessions.tsx),
- * and the forms are sheets (QueueSheets.tsx).
+ * The menu under the title turns to another session of the day, or to the
+ * fortnight's (QueueSessions.tsx). The forms are sheets (QueueSheets.tsx).
  */
 
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -21,18 +23,21 @@ import { startPolling } from "../api/network";
 import { useSession } from "../auth/session";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Bell, Calendar, Check, Phone, Search, Users } from "../components/icons";
+import { Alert, Bell, Calendar, Check, Clock, Close, Phone, Search, SignOut, Undo, Users } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
-import { SelectMenu } from "../components/Pickers";
+import { PageTop } from "../components/PageTop";
+import { type PickerOption, SelectMenu } from "../components/Pickers";
 import { staffFailure } from "../components/refusals";
+import { type RowAction, RowActions } from "../components/RowActions";
 import { rank } from "../components/SearchSuggest";
+import { Tabs } from "../components/Tabs";
 import { MATRIX } from "../generated/permissions";
 import { useTier } from "../layout/fit";
 import { clock, feeText, offeredAt } from "../patient/data";
 import { doctor, fullName, noShowDue, patientName, roleOf, saidState, useStaffData } from "./data";
 import { phoneShown } from "./Patients";
-import { Broken, PeopleHead, PeopleSearch } from "./people";
+import { Broken } from "./people";
 import { type Fix, PutRight, undoOf } from "./PutRight";
 import { QueueRulesDialog, useRuleWords } from "./QueueRules";
 import { QueueSessions } from "./QueueSessions";
@@ -72,6 +77,10 @@ type Asking =
   | { kind: "doctors" }
   | { kind: "unit-rules" };
 
+/** What the menu under the title holds beside the day's own sessions. */
+const TODAY = "today";
+const SESSIONS = "sessions";
+
 const can = (role: string, permission: keyof typeof MATRIX) => (MATRIX[permission] as Record<string, string>)[role] !== "none";
 
 export function QueuePage() {
@@ -92,7 +101,6 @@ export function QueuePage() {
 function Queue({ me, clinicId }: { me: Me; clinicId: string }) {
   const { t } = useTranslation("queue");
   const role = roleOf(me);
-  const phone = useTier() === "mobile";
   const { state: directory } = useStaffData();
   const [params, setParams] = useSearchParams();
   const [sessions, setSessions] = useState<Session[] | null>(null);
@@ -142,53 +150,47 @@ function Queue({ me, clinicId }: { me: Me; clinicId: string }) {
   const planning = params.get("view") === "sessions";
   const publishes = can(role, "session.publish");
   const unit = directory.status === "ready" ? directory.data.clinics.find((c) => c.clinicId === clinicId) : undefined;
-  const publish = { text: t("publish.open"), short: t("publish.short"), run: () => setAsking({ kind: "publish" }) };
+  const publish = { text: t("publish.open"), run: () => setAsking({ kind: "publish" }) };
   const adds = !planning && !!session && session.status !== "CLOSED" && can(role, "queue.add_walk_in");
 
-  const search = !planning && session && <PeopleSearch value={query} onChange={setQuery} label={t("search")} />;
-  const views = (
-    <div className="desk-tabs qd-views" role="group" aria-label={t("views")}>
-      {(todays.length ? todays : [null]).map((s) => {
-        const on = !planning && s?.sessionId === session?.sessionId;
-        return (
-          <RippleButton
-            key={s?.sessionId ?? "today"}
-            className={`desk-tab${on ? " desk-tab-on" : ""}`}
-            aria-pressed={on}
-            onClick={() => go({ view: null, session: s?.sessionId ?? null, show: null })}
-          >
-            {s ? t(`part.${s.partOfDay}`) : t("today")}
-          </RippleButton>
-        );
-      })}
-      <RippleButton
-        className={`desk-tab${planning ? " desk-tab-on" : ""}`}
-        aria-pressed={planning}
-        onClick={() => go({ view: "sessions", show: null })}
-      >
-        {t("sessions.tab")}
-      </RippleButton>
-    </div>
+  const when = (
+    <SelectMenu
+      className="top-when"
+      label={t("views")}
+      width={260}
+      value={planning ? SESSIONS : (session?.sessionId ?? TODAY)}
+      options={[
+        ...(todays.length
+          ? todays.map((s) => ({
+              id: s.sessionId,
+              label: t(`when.${s.partOfDay}`),
+              hint: t("sessions.hours", { from: s.startTime, to: s.endTime }),
+            }))
+          : [{ id: TODAY, label: t("when.today") }]),
+        { id: SESSIONS, label: t("when.sessions") },
+      ]}
+      onChange={(id) =>
+        go(id === SESSIONS ? { view: "sessions", show: null } : { view: null, session: id === TODAY ? null : id, show: null })
+      }
+    />
   );
 
   return (
     <div className="desk people qd">
-      <PeopleHead
+      <PageTop
         title={t("title")}
-        phone={phone}
+        under={when}
+        search={!planning && session ? { value: query, onChange: setQuery, label: t("search") } : undefined}
         add={
           planning
             ? publishes
               ? publish
               : undefined
             : adds
-              ? { text: t("walkIn.open"), short: t("walkIn.short"), run: () => setAsking({ kind: "walk-in" }) }
+              ? { text: t("walkIn.open"), run: () => setAsking({ kind: "walk-in" }) }
               : undefined
         }
-        search={phone ? views : search || <span className="desk-gap" />}
-      >
-        {views}
-      </PeopleHead>
+      />
 
       {broken && !sessions ? (
         <Broken icon={Calendar} title={t("broken.sessions")} again={reload} />
@@ -215,7 +217,6 @@ function Queue({ me, clinicId }: { me: Me; clinicId: string }) {
           show={(params.get("show") as Show | null) ?? "line"}
           onShow={(show) => go({ show: show === "line" ? null : show })}
           words={query.trim()}
-          search={phone ? search : null}
         />
       ) : (
         <EmptyState icon={Calendar} title={t("none.title")} body={t(publishes ? "none.publish" : "none.wait")}>
@@ -260,7 +261,6 @@ function Live({
   show: asked,
   onShow,
   words,
-  search,
 }: {
   me: Me;
   session: Session;
@@ -272,12 +272,12 @@ function Live({
   show: Show;
   onShow: (show: Show) => void;
   words: string;
-  search: ReactNode;
 }) {
   const { t } = useTranslation("queue");
   const { t: tv } = useTranslation("visitPage");
   const role = roleOf(me);
-  const wide = useTier() === "desktop";
+  const tier = useTier();
+  const wide = tier === "desktop";
   const navigate = useNavigate();
   const { state: directory } = useStaffData();
   const { sessionId } = session;
@@ -384,10 +384,6 @@ function Live({
   // A clinician reads their own patients' visits only (appointment.read), so
   // the others' cards open nothing rather than a page that says no.
   const readable = (ticket: Ticket) => !iAmDoctor || ticket.clinicianProfileId === me.staffId;
-  const openable = (appointmentId: string) => {
-    const ticket = places.all.find((a) => a.appointmentId === appointmentId);
-    return !ticket || readable(ticket);
-  };
   const open = (ticket: Ticket) => navigate(`/console/visits/${ticket.appointmentId}?date=${session.sessionDate}`);
   // A missed place is not put back in a closed session: there is no line left to wait in.
   const undoable = (ticket: Ticket) =>
@@ -401,6 +397,77 @@ function Live({
       undefined,
       settled(ticket, "COMPLETED"),
     );
+
+  const calls = can(role, "queue.assign_next");
+  const calling = busy === `/sessions/${sessionId}/next`;
+  // A doctor finishes with the patient in the room before the next is called, so that is the step shown.
+  const strong = mine.length ? (
+    <>
+      {mine.map((ticket) => (
+        <section key={ticket.appointmentId} className="care-next desk-next qd-now" aria-label={t("mine.label")}>
+          <p className="qd-now-what">{t("now.at", { what: t("mine.label"), place: ticket.position })}</p>
+          <h2>{named(ticket)}</h2>
+          <div className="qd-now-acts">
+            <RippleButton className="care-action care-action-main" disabled={busy !== null} onClick={() => finish(ticket)}>
+              <Check size={19} />
+              {t("finish")}
+            </RippleButton>
+            <Link className="care-action" to={`/console/visits/${ticket.appointmentId}?date=${session.sessionDate}`}>
+              {t("openVisit")}
+            </Link>
+          </div>
+        </section>
+      ))}
+      {(next.kind === "call" || next.kind === "absent" || next.kind === "held") && (
+        <p className="qd-then">
+          {next.kind === "held"
+            ? t("now.then", { name: nameOf(next.appointmentId), place: next.position })
+            : t("now.then", { name: named(next.ticket), place: next.ticket.position })}
+        </p>
+      )}
+    </>
+  ) : next.kind === "call" || next.kind === "absent" || next.kind === "held" ? (
+    <Now next={next} queue={queue} now={now} nameOf={nameOf} brief={tier === "mobile"}>
+      {next.kind === "absent"
+        ? can(role, "queue.invite") &&
+          session.status !== "CLOSED" &&
+          queue.invites && (
+            <Invite
+              outlook={queue.invites}
+              busy={busy !== null}
+              onSend={(count) => void step(`/sessions/${sessionId}/invites`, t("said.invited", { count }), {})}
+            />
+          )
+        : calls &&
+          (next.kind === "call" || next.canCall) && (
+            <Call
+              strong={next.kind === "call"}
+              text={next.kind === "held" ? t("call.anyway") : t(iAmDoctor ? "call.mine" : "call.short")}
+              label={next.kind === "call" && !iAmDoctor ? t("call.next") : undefined}
+              busy={busy !== null}
+              calling={calling}
+              onCall={() => (next.kind === "held" ? ask({ kind: "override" }) : next.breach ? ask({ kind: "confirm" }) : void call())}
+              doctors={
+                iAmDoctor
+                  ? null
+                  : doctors.map((d) => {
+                      const seeing = places.with.find((a) => a.clinicianProfileId === d.clinicianProfileId);
+                      return {
+                        id: d.clinicianProfileId,
+                        label: doctor(d),
+                        hint: seeing ? t("doctor.with", { name: named(seeing) }) : t("doctor.free"),
+                      };
+                    })
+              }
+              chosen={chosen}
+              onChoose={setDoctorId}
+            />
+          )}
+    </Now>
+  ) : null;
+  // Looking for someone on a phone, the matches come first.
+  const aside = wide || (strong && !(tier === "mobile" && words));
+  const over = next.kind === "finished" && show === "line";
 
   return (
     <>
@@ -425,20 +492,17 @@ function Live({
       ) : (
         <div className="desk-cols">
           <section className="desk-list" aria-label={t("list")}>
-            {search}
             {!words && (
-              <div className="desk-tabs" role="group" aria-label={t("filters")}>
-                {SHOWS.filter((id) => !(wide && id === "session")).map((id) => (
-                  <RippleButton
-                    key={id}
-                    className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                    aria-pressed={show === id}
-                    onClick={() => onShow(id)}
-                  >
-                    {t(`show.${id}`)} {id !== "session" && <span className="desk-count">{places[id].length}</span>}
-                  </RippleButton>
-                ))}
-              </div>
+              <Tabs
+                label={t("filters")}
+                value={show}
+                onChange={onShow}
+                options={SHOWS.filter((id) => !(wide && id === "session")).map((id) => ({
+                  id,
+                  label: t(`show.${id}`),
+                  count: id === "session" ? undefined : places[id].length,
+                }))}
+              />
             )}
             {show === "session" && !words ? (
               <div className="qd-panels">{panels}</div>
@@ -529,87 +593,30 @@ function Live({
                 )}
               </EmptyState>
             ) : (
-              <EmptyState icon={show === "done" ? Check : Users} title={t(`empty.${show}.title`)} body={t(`empty.${show}.body`)} />
+              <>
+                <EmptyState
+                  icon={show === "done" ? Check : Users}
+                  title={t(over ? "now.finishedTitle" : `empty.${show}.title`)}
+                  body={t(over ? (session.status === "CLOSED" ? "now.finishedClosed" : "now.finishedBody") : `empty.${show}.body`)}
+                >
+                  {over && session.status !== "CLOSED" && can(role, "queue.add_walk_in") && (
+                    <button type="button" className="account-change" onClick={() => ask({ kind: "walk-in" })}>
+                      {t("walkIn.open")}
+                    </button>
+                  )}
+                </EmptyState>
+                {/* A tablet has room for how the session went, where a phone has its tab. */}
+                {over && tier === "tablet" && <div className="qd-panels">{panels}</div>}
+              </>
             )}
           </section>
 
-          <aside className="desk-open" aria-label={t("now.label")}>
-            {mine.map((ticket) => (
-              <section key={ticket.appointmentId} className="qd-mine" aria-label={t("mine.label")}>
-                <span>
-                  {t("mine.label")}
-                  <b>{named(ticket)}</b>
-                  <Link to={`/console/visits/${ticket.appointmentId}?date=${session.sessionDate}`}>{t("openVisit")}</Link>
-                </span>
-                <RippleButton className="people-pill people-pill-main" disabled={busy !== null} onClick={() => finish(ticket)}>
-                  <Check size={18} />
-                  {t("finish")}
-                </RippleButton>
-              </section>
-            ))}
-            <Now
-              next={next}
-              queue={queue}
-              now={now}
-              nameOf={nameOf}
-              openVisit={(id) => (openable(id) ? `/console/visits/${id}?date=${session.sessionDate}` : null)}
-              invites={
-                can(role, "queue.invite") && session.status !== "CLOSED" && queue.invites ? (
-                  <Invite
-                    outlook={queue.invites}
-                    busy={busy !== null}
-                    onSend={(count) => void step(`/sessions/${sessionId}/invites`, t("said.invited", { count }), {})}
-                  />
-                ) : null
-              }
-            >
-              {(next.kind === "call" || next.kind === "held") && can(role, "queue.assign_next") && (
-                <>
-                  {!iAmDoctor && (
-                    <SelectMenu
-                      className="qd-doctor"
-                      label={t("doctor.label")}
-                      placeholder={doctors.length ? t("doctor.choose") : t("doctor.none")}
-                      disabled={doctors.length === 0}
-                      value={chosen}
-                      width={300}
-                      options={doctors.map((d) => {
-                        const seeing = places.with.find((a) => a.clinicianProfileId === d.clinicianProfileId);
-                        return {
-                          id: d.clinicianProfileId,
-                          label: doctor(d),
-                          hint: seeing ? t("doctor.with", { name: named(seeing) }) : t("doctor.free"),
-                        };
-                      })}
-                      onChange={setDoctorId}
-                    />
-                  )}
-                  {next.kind === "call" ? (
-                    <RippleButton
-                      className="care-action care-action-main"
-                      disabled={busy !== null || (!iAmDoctor && !chosen)}
-                      aria-busy={busy === `/sessions/${sessionId}/next` || undefined}
-                      onClick={() => (next.breach ? ask({ kind: "confirm" }) : void call())}
-                    >
-                      <Bell size={19} />
-                      <b>{t(iAmDoctor ? "call.mine" : "call.next")}</b>
-                    </RippleButton>
-                  ) : (
-                    next.canCall && (
-                      <RippleButton
-                        className="care-action"
-                        disabled={busy !== null || (!iAmDoctor && !chosen)}
-                        onClick={() => ask({ kind: "override" })}
-                      >
-                        <b>{t("call.anyway")}</b>
-                      </RippleButton>
-                    )
-                  )}
-                </>
-              )}
-            </Now>
-            {wide && panels}
-          </aside>
+          {aside && (
+            <aside className="desk-open" aria-label={t("now.label")}>
+              {strong}
+              {wide && panels}
+            </aside>
+          )}
         </div>
       )}
 
@@ -683,95 +690,164 @@ function Now({
   queue,
   now,
   nameOf,
-  openVisit,
-  invites,
+  brief,
   children,
 }: {
-  next: Next;
+  next: Exclude<Next, { kind: "finished" | "nobody" }>;
   queue: LiveQueue;
   now: number;
   nameOf: (appointmentId: string) => string;
-  /** Where a visit opens, or nothing for one this person may not read. */
-  openVisit: (appointmentId: string) => string | null;
-  /** Asking someone to come earlier, for those who may. */
-  invites: ReactNode;
-  /** The call itself. */
+  /** On a phone, who a call goes ahead of is one sentence and the rest opens. */
+  brief: boolean;
+  /** What can be done about it. */
   children: ReactNode;
 }) {
   const { t } = useTranslation("queue");
-  const heldVisit = next.kind === "held" ? openVisit(next.appointmentId) : null;
-  if (next.kind === "finished" || next.kind === "nobody")
-    return (
-      <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
-        <p className="care-eyebrow">{t("now.finished").toUpperCase()}</p>
-        <h2>{t("now.finishedTitle")}</h2>
-        <p className="care-where">{t(queue.status === "CLOSED" ? "now.finishedClosed" : "now.finishedBody")}</p>
-      </section>
-    );
+  const [why, setWhy] = useState(false);
   if (next.kind === "held") {
     const left = minutesLeft(next.until, now);
+    const what = !next.running ? t("now.heldNext") : left > 0 ? t("now.held", { count: left }) : t("now.heldEnding");
     return (
       <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
-        <p className="care-eyebrow">
-          {(!next.running ? t("now.heldNext") : left > 0 ? t("now.held", { count: left }) : t("now.heldEnding")).toUpperCase()}
-        </p>
+        <p className="qd-now-what">{what}</p>
         <h2>{nameOf(next.appointmentId)}</h2>
-        <p className="care-who">{t("now.heldFor", { place: next.position })}</p>
-        <p className="care-reminder">
-          <Phone size={17} />
-          <span>
-            {t(next.running ? "now.phone" : "now.phoneSoon")}{" "}
-            {queue.heldPhone ? (
-              <a className="qd-call" href={`tel:${queue.heldPhone}`}>
-                {phoneShown(queue.heldPhone)}
-              </a>
-            ) : (
-              t("now.noPhone")
-            )}
-          </span>
+        <p>
+          {t("now.heldFor", { place: next.position })} {t(next.running ? "now.phone" : "now.phoneSoon")}{" "}
+          {!queue.heldPhone && t("now.noPhone")}
         </p>
-        <div className="care-actions">
-          {children}
-          {heldVisit && (
-            <Link className="care-action" to={heldVisit}>
-              <b>{t("openVisit")}</b>
-            </Link>
+        <div className="qd-now-acts">
+          {queue.heldPhone && (
+            <a className="care-action care-action-main qd-phone" href={`tel:${queue.heldPhone}`}>
+              <Phone size={19} />
+              {phoneShown(queue.heldPhone)}
+            </a>
           )}
+          {children}
         </div>
       </section>
     );
   }
   const { ticket } = next;
-  const times = span(ticket);
+  const passes = next.kind === "call" ? next.passes : [];
+  const breach = next.kind === "call" && next.breach;
+  // A call that would run past someone's time says so without being asked.
+  const full = !brief || why || breach;
+  const first = passes[0];
   return (
     <section className="care-next desk-next qd-now" aria-label={t("now.label")}>
-      <p className="care-eyebrow">{t(next.kind === "absent" ? "now.absent" : ticket.urgent ? "now.urgent" : "now.call").toUpperCase()}</p>
-      <h2>{nameOf(ticket.appointmentId)}</h2>
-      <p className="care-who">
-        {next.kind === "absent"
-          ? t("now.expected", { place: ticket.position, ...times })
-          : t("now.here", { place: ticket.position, channel: t(`channel.${ticket.channel ?? "ONLINE"}`) })}
+      <p className="qd-now-what">
+        {t("now.at", {
+          what: t(next.kind === "absent" ? "now.absent" : ticket.urgent ? "now.urgent" : "now.call"),
+          place: ticket.position,
+        })}
       </p>
-      {next.kind === "call" && next.passes.length > 0 && (
-        <p className="care-reminder">
-          <span>
-            {t(next.passes.length > 1 ? "now.passesMany" : "now.passes", {
-              names: next.passes
-                .map((p) =>
-                  t(p.windowEnd ? "now.passed" : "now.passedPlain", {
-                    name: nameOf(p.appointmentId),
-                    place: p.position,
-                    at: p.windowEnd ? clock.time(p.windowEnd) : "",
-                  }),
-                )
-                .join(", "),
-            })}{" "}
-            {next.breach && t("now.breach", { count: next.minutes ?? 0 })}
-          </span>
+      <h2>{nameOf(ticket.appointmentId)}</h2>
+      {next.kind === "absent" ? (
+        <p>{t("now.expected", span(ticket))}</p>
+      ) : !first ? (
+        <p>{t("now.hereNow")}</p>
+      ) : full ? (
+        <p>
+          {t(passes.length > 1 ? "now.passesMany" : "now.passes", {
+            names: passes
+              .map((p) =>
+                t(p.windowEnd ? "now.passed" : "now.passedPlain", {
+                  name: nameOf(p.appointmentId),
+                  place: p.position,
+                  at: p.windowEnd ? clock.time(p.windowEnd) : "",
+                }),
+              )
+              .join(", "),
+          })}{" "}
+          {breach && t("now.breach", { count: next.minutes ?? 0 })}
+        </p>
+      ) : (
+        <p>
+          {passes.length > 1
+            ? t("now.aheadMany", { name: nameOf(first.appointmentId), count: passes.length - 1 })
+            : t("now.ahead", { name: nameOf(first.appointmentId) })}{" "}
+          <button type="button" className="qd-why" aria-expanded={false} onClick={() => setWhy(true)}>
+            {t("now.why")}
+          </button>
         </p>
       )}
-      {next.kind === "absent" ? invites : <div className="care-actions">{children}</div>}
+      {next.kind === "call" ? <div className="qd-now-acts">{children}</div> : children}
     </section>
+  );
+}
+
+/** Who is free, and the call. Pressed with nobody chosen, it points at the choice. */
+function Call({
+  strong,
+  text,
+  label,
+  busy,
+  calling,
+  doctors,
+  chosen,
+  onChoose,
+  onCall,
+}: {
+  /** The one thing to do, rather than the way round it. */
+  strong: boolean;
+  text: string;
+  /** What a short button says in full. */
+  label?: string;
+  busy: boolean;
+  calling: boolean;
+  /** Nothing for a doctor, who calls for themselves. */
+  doctors: PickerOption[] | null;
+  chosen: string | null;
+  onChoose: (id: string) => void;
+  onCall: () => void;
+}) {
+  const { t } = useTranslation("queue");
+  const box = useRef<HTMLDivElement>(null);
+  const [missed, setMissed] = useState(false);
+  const lacks = !!doctors && !chosen;
+  function press() {
+    if (!lacks) return onCall();
+    setMissed(true);
+    navigator.vibrate?.([30, 40, 30]);
+    const choice = box.current;
+    if (!choice) return;
+    choice.classList.remove("input-nudge");
+    void choice.offsetWidth; // restart the animation
+    choice.classList.add("input-nudge");
+    choice.querySelector("button")?.focus();
+  }
+  return (
+    <>
+      {doctors && (
+        <div ref={box} className="qd-doctor-box">
+          <SelectMenu
+            className="qd-doctor"
+            label={t("doctor.label")}
+            placeholder={t(doctors.length ? "doctor.choose" : "doctor.none")}
+            disabled={doctors.length === 0}
+            value={chosen}
+            width={300}
+            options={doctors}
+            onChange={onChoose}
+          />
+        </div>
+      )}
+      <RippleButton
+        className={`care-action${strong ? " care-action-main" : ""}`}
+        aria-label={label}
+        disabled={busy || doctors?.length === 0}
+        aria-busy={calling || undefined}
+        onClick={press}
+      >
+        {strong && <Bell size={19} />}
+        {text}
+      </RippleButton>
+      {missed && lacks && (
+        <p className="qd-missed" role="alert">
+          {t("doctor.first")}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -781,19 +857,21 @@ function Invite({ outlook, busy, onSend }: { outlook: NonNullable<LiveQueue["inv
   const count = outlook.eligible.length;
   return (
     <>
-      <p className="care-reminder">
+      <p>
         {count > 0
           ? t("invite.can", { count, minutes: outlook.openMinutes })
           : outlook.open > 0
             ? t("invite.out", { count: outlook.open })
             : t("invite.cannot")}
       </p>
-      <div className="care-actions">
-        <RippleButton className="care-action care-action-main" disabled={busy || count === 0} onClick={() => onSend(count)}>
-          <Bell size={19} />
-          <b>{t("invite.go")}</b>
-        </RippleButton>
-      </div>
+      {count > 0 && (
+        <div className="qd-now-acts">
+          <RippleButton className="care-action care-action-main" disabled={busy} onClick={() => onSend(count)}>
+            <Bell size={19} />
+            {t("invite.go")}
+          </RippleButton>
+        </div>
+      )}
     </>
   );
 }
@@ -839,118 +917,90 @@ function Place({
   onInvited?: (answer: "YES" | "NO") => void;
 }) {
   const { t } = useTranslation("queue");
+  const wide = useTier() === "desktop";
   const group = groupOf(ticket);
-  const fee = ticket.fee ? (feeOf(ticket.fee) ? t("fee.amount", { amount: feeOf(ticket.fee) }) : t("fee.free")) : null;
-  const card = (inside: ReactNode) =>
-    onOpen ? (
-      <RippleButton className="qd-open" onClick={onOpen}>
-        {inside}
-      </RippleButton>
-    ) : (
-      <div className="qd-open qd-still">{inside}</div>
-    );
+  const fee = group === "here" && ticket.fee ? (feeOf(ticket.fee) ?? t("fee.free")) : null;
+  // One thing to say about when or with whom, then what stands out, each in the colour of its kind.
+  const saw = seenBy && (group === "with" || ATTENDED.includes(ticket.state));
+  const times = span(ticket);
+  const about =
+    group === "waiting" || group === "here"
+      ? wide
+        ? t("window", times)
+        : t("until", { at: times.to })
+      : saw
+        ? t(group === "with" ? "withDoctor" : "sawDoctor", { name: seenBy })
+        : group === "with"
+          ? t("until", { at: times.to })
+          : t(`state.${saidState(ticket)}`, { defaultValue: t("state.COMPLETED") });
+  const says: { key: string; tone: string; text: string }[] = [
+    ...(next ? [{ key: "next", tone: "booked", text: t("mark.next") }] : []),
+    ...(group === "here" && !next ? [{ key: "here", tone: "confirmed", text: t("mark.here") }] : []),
+    ...marksOf(ticket).map(({ key, tone }) => ({
+      key,
+      tone,
+      text: key === "accepted" && ticket.invite?.eta ? t("mark.coming", { at: clock.time(ticket.invite.eta) }) : t(`mark.${key}`),
+    })),
+  ];
+  const more: RowAction[] = [
+    ...(onInvited
+      ? [
+          { key: "coming", label: t("act.coming"), icon: Check, pick: () => onInvited("YES") },
+          { key: "notComing", label: t("act.notComing"), icon: Clock, pick: () => onInvited("NO") },
+        ]
+      : []),
+    ...(onUrgent ? [{ key: "urgent", label: t(ticket.urgent ? "act.clear" : "act.urgent"), icon: Alert, pick: onUrgent }] : []),
+    ...(onAbsent ? [{ key: "absent", label: t("act.absent"), icon: Close, pick: onAbsent }] : []),
+    ...(undo ? [{ key: "undo", label: t(`act.undo.${undo}`), icon: Undo, pick: () => onUndo(undo) }] : []),
+    ...(onLeft ? [{ key: "left", label: t("act.left"), icon: SignOut, pick: onLeft }] : []),
+  ];
+  const inside = (
+    <>
+      <span className="qd-place">
+        <span className="visually-hidden">{t("place")} </span>
+        {ticket.position}
+      </span>
+      <span className="qd-who">
+        <b>{name}</b>
+        <span>
+          <span>{about}</span>
+          {says.map(({ key, tone, text }) => (
+            <Fragment key={key}>
+              , <strong className={`qd-is-${tone}`}>{text}</strong>
+            </Fragment>
+          ))}
+        </span>
+      </span>
+    </>
+  );
   return (
-    <li className={`desk-card qd-card${next ? " desk-card-on" : ""}${group === "done" ? " desk-card-done" : ""}`}>
-      {card(
-        <>
-          <span className="qd-place">
-            <span className="visually-hidden">{t("place")} </span>
-            {ticket.position}
-          </span>
-          <span className="qd-who">
-            <b>{name}</b>
-            <span>
-              {group === "waiting" || group === "here" || (group === "done" && !ATTENDED.includes(ticket.state))
-                ? t("window", span(ticket))
-                : seenBy
-                  ? t(group === "with" ? "withDoctor" : "sawDoctor", { name: seenBy })
-                  : t("window", span(ticket))}
-            </span>
-            <span>{[t(`channel.${ticket.channel ?? "ONLINE"}`), ticket.reference, fee].filter(Boolean).join(" · ")}</span>
-          </span>
-          <span className="qd-marks">
-            {next && <span className="desk-standing desk-standing-booked">{t("mark.next")}</span>}
-            {group === "here" && <span className="desk-standing desk-standing-confirmed">{t("mark.here")}</span>}
-            {group === "done" && (
-              <span className="desk-standing desk-standing-neutral">
-                {t(`state.${saidState(ticket)}`, { defaultValue: t("state.COMPLETED") })}
-              </span>
-            )}
-            {marksOf(ticket).map(({ key, tone }) => (
-              <span key={key} className={`desk-standing desk-standing-${tone}`}>
-                {key === "accepted" && ticket.invite?.eta ? t("mark.coming", { at: clock.time(ticket.invite.eta) }) : t(`mark.${key}`)}
-              </span>
-            ))}
-          </span>
-        </>,
+    <li className={`desk-card qd-card${group === "done" ? " desk-card-done" : ""}`}>
+      {onOpen ? (
+        <RippleButton className="qd-open" onClick={onOpen}>
+          {inside}
+        </RippleButton>
+      ) : (
+        <div className="qd-open qd-still">{inside}</div>
       )}
-      {onInvited && (
-        <span className="qd-acts qd-asked" role="group" aria-label={t("act.invited", { name })}>
-          <span>{t("act.askedEarlier")}</span>
-          <RippleButton className="desk-answer qd-quiet" disabled={busy !== null} onClick={() => onInvited("YES")}>
-            {t("act.coming")}
-          </RippleButton>
-          <RippleButton className="desk-answer qd-quiet" disabled={busy !== null} onClick={() => onInvited("NO")}>
-            {t("act.notComing")}
-          </RippleButton>
+      {fee && (
+        <span className="qd-fee">
+          <span className="visually-hidden">{t("fee.label")} </span>
+          {fee}
         </span>
       )}
-      {(onArrive || onUrgent || onFinish || onAbsent || onLeft || undo) && (
-        <span className="qd-acts">
-          {onUrgent && (
-            <RippleButton
-              className="desk-answer qd-quiet"
-              disabled={busy !== null}
-              aria-label={t(ticket.urgent ? "act.clearNamed" : "act.urgentNamed", { name })}
-              onClick={onUrgent}
-            >
-              {t(ticket.urgent ? "act.clear" : "act.urgent")}
-            </RippleButton>
-          )}
-          {undo && (
-            <RippleButton
-              className="desk-answer qd-quiet"
-              disabled={busy !== null}
-              aria-label={t(`act.undo.${undo}`, { name })}
-              onClick={() => onUndo(undo)}
-            >
-              {t("act.undo.go")}
-            </RippleButton>
-          )}
-          {onLeft && (
-            <RippleButton
-              className="desk-answer qd-quiet"
-              disabled={busy !== null}
-              aria-label={t("act.leftNamed", { name })}
-              onClick={onLeft}
-            >
-              {t("act.left")}
-            </RippleButton>
-          )}
-          {onAbsent && (
-            <RippleButton
-              className="desk-answer qd-quiet"
-              disabled={busy !== null}
-              aria-label={t("act.absentNamed", { name })}
-              onClick={onAbsent}
-            >
-              {t("act.absent")}
-            </RippleButton>
-          )}
-          {onArrive && (
-            <RippleButton className="desk-answer" disabled={busy !== null} aria-label={t("act.arrivedNamed", { name })} onClick={onArrive}>
-              <Check size={18} />
-              {t("act.arrived")}
-            </RippleButton>
-          )}
-          {onFinish && (
-            <RippleButton className="desk-answer" disabled={busy !== null} aria-label={t("act.finishNamed", { name })} onClick={onFinish}>
-              <Check size={18} />
-              {t("finish")}
-            </RippleButton>
-          )}
-        </span>
+      {onArrive && (
+        <RippleButton className="desk-answer" disabled={busy !== null} aria-label={t("act.arrivedNamed", { name })} onClick={onArrive}>
+          <Check size={18} />
+          {t("act.arrived")}
+        </RippleButton>
       )}
+      {onFinish && (
+        <RippleButton className="desk-answer" disabled={busy !== null} aria-label={t("act.finishNamed", { name })} onClick={onFinish}>
+          <Check size={18} />
+          {t("finish")}
+        </RippleButton>
+      )}
+      {more.length > 0 && <RowActions label={t("act.more", { name })} title={name} actions={more} disabled={busy !== null} />}
     </li>
   );
 }

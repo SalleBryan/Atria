@@ -21,11 +21,23 @@
     "working_other": "{{working}} of {{count}} doctor go work",
     "split": "{{here}} dey here, {{coming}} dey come"
   },
+  "sum": {
+    "both": "{{visits}}, {{doctors}}",
+    "left_one": "{{count}} for see",
+    "left_other": "{{count}} for see",
+    "booked_one": "{{count}} don book",
+    "booked_other": "{{count}} don book",
+    "none": "Nobody book",
+    "over": "Nobody again dey come",
+    "seen": "Dem don see all man",
+    "working_one": "{{working}} of {{count}} doctor dey work",
+    "working_other": "{{working}} of {{count}} doctor dey work",
+    "noDoctors": "no doctor yet"
+  },
   "away": {
     "title": "{{name}} no dey",
-    "body_one": "{{count}} patient still book with dem. Move or cancel di visit.",
-    "body_other": "{{count}} patient still book with dem. Move or cancel di visit dem.",
-    "do": "See dia visit",
+    "body_one": "{{count}} patient still book. Move or cancel di visit.",
+    "body_other": "{{count}} patient still book. Move or cancel di visit dem.",
     "titlePart": "{{name}} no go dey for part of di day",
     "bodyPart_one": "{{count}} patient book for inside dat time. Move or cancel di visit.",
     "bodyPart_other": "{{count}} patient book for inside dat time. Move or cancel di visit dem."
@@ -34,30 +46,27 @@
     "short": "Need new time",
     "title_one": "{{count}} patient need new time",
     "title_other": "{{count}} patient need new time",
-    "body": "Dem don remove dia time. Dem fit choose another one, or yu fit do am for dem.",
-    "do": "See who",
+    "body": "Choose one for dem, or make dem choose",
     "none": "Nobody need new time",
     "noneBody": "Patient wey dem remove dia time go stay here till dem get another one."
   },
   "check": {
-    "title_one": "{{count}} visit no get arrival mark",
-    "title_other": "{{count}} visit no get arrival mark",
-    "body": "Di time don pass. Talk if dem come.",
-    "do": "Check",
+    "title_one": "{{count}} visit no get arrival",
+    "title_other": "{{count}} visit no get arrival",
+    "body": "Talk if dem come",
     "none": "Nothing remain for check",
-    "noneBody": "Visit wey finish without mark go show here."
+    "noneBody": "Visit wey finish without mark go show here.",
+    "short": "Dem come?"
   },
   "payments": {
     "title_one": "{{count}} payment to check",
     "title_other": "{{count}} payment to check",
-    "body": "Answer never come, or dem pay for one visit two times.",
-    "do": "See payment dem"
+    "body": "No answer, or dem pay two times"
   },
   "messages": {
     "title_one": "{{count}} message fail today",
     "title_other": "{{count}} message fail today",
-    "body": "Di patient dem fit no know about dia visit. Di desk fit call dem.",
-    "do": "See message dem"
+    "body": "Call dis patient dem"
   },
   "unread": {
     "title": "Some check no work",
@@ -85,6 +94,17 @@
     "visits_one": "{{count}} visit",
     "visits_other": "{{count}} visit",
     "load": "How {{name}} day full reach"
+  },
+  "people": {
+    "now": "Dey work now",
+    "day": "Go work dat day",
+    "all_one": "See di doctor",
+    "all_other": "See all {{count}} doctor",
+    "next": "next one {{time}}",
+    "blocked": "block {{from}} to {{to}}",
+    "join": "{{visits}}, {{more}}",
+    "working_one": "{{working}} of {{count}} dey work",
+    "working_other": "{{working}} of {{count}} dey work"
   },
   "status": {
     "ON_SHIFT": "Dey work",

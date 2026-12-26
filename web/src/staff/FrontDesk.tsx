@@ -27,7 +27,7 @@ import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { clock } from "../patient/data";
 import { dayLong } from "../patient/homeText";
-import { CameOrNot, DayHead, Facts, MainAction, NowCard, useDay, useStanding, VisitRow } from "./dayParts";
+import { CameOrNot, DayCounts, DayHead, Facts, MainAction, NowCard, useDay, useStanding, VisitRow } from "./dayParts";
 import { doctor, joinDirectory, noonOf, today, useStaffData } from "./data";
 import { countDay, groupOf, minutesLate, sortDay } from "./deskView";
 import { usePaymentsWaiting } from "./paymentsView";
@@ -281,20 +281,6 @@ function Unsettled({ payments, arrivals, onArrivals }: { payments: number; arriv
     <RippleButton className="settle" onClick={onArrivals}>
       {face}
     </RippleButton>
-  );
-}
-
-/** The day in numbers: how many are booked, and of the rest those there are any of. */
-function DayCounts({ counts, ahead }: { counts: ReturnType<typeof countDay>; ahead: boolean }) {
-  const { t } = useTranslation("desk");
-  // Nobody has come to, or missed, a day that is still ahead.
-  const rest = ahead ? [] : (["arrived", "waiting", "missed"] as const).filter((id) => counts[id] > 0);
-  return (
-    <ul className="day-counts" aria-label={t("sum.label")}>
-      {(["booked", ...rest] as const).map((id) => (
-        <li key={id}>{t(`sum.${id}`, { count: counts[id] })}</li>
-      ))}
-    </ul>
   );
 }
 

@@ -1,5 +1,5 @@
 /** What only the staff console says: every file the patient app does not read. */
 export default import.meta.glob(
-  ["../locales/fr/*.json", "!../locales/fr/{account,common,home,legal,people,signIn,signUp,visitPage,visits}.json"],
+  ["../locales/fr/*.json", "!../locales/fr/{account,common,findCare,home,legal,people,signIn,signUp,visitPage,visits}.json"],
   { eager: true, import: "default" },
 );

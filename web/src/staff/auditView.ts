@@ -12,11 +12,12 @@ import { doctor } from "./data";
 export interface AuditEntry {
   auditEntryId: string;
   occurredAt: string;
+  /** Empty for a sign-in that no staff account stands behind. */
   actorPersonId: string;
   actorName: string;
   actorRole: string | null;
   action: string;
-  kind: "READ" | "WRITE";
+  kind: "READ" | "WRITE" | "SIGN_IN";
   subjectType: string;
   subjectId: string;
   /** Whose staff account it was, as the API names it. */

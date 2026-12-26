@@ -29,12 +29,13 @@
   "flaggedHere_one": "{{count}} on this page to review",
   "flaggedHere_other": "{{count}} on this page to review",
   "noneFlagged": "none flagged for review",
-  "said": "Every time staff open or change a patient's record or the hospital's settings.",
+  "said": "Every time staff sign in, or open or change a patient's record or the hospital's settings.",
   "rules": {
     "title": "How the log is kept",
     "kept": "No one can change or delete an entry.",
     "counted": "The log counts the patients an action touched. It never names them.",
-    "exported": "The export names their records, and is itself recorded."
+    "exported": "The export names their records, and is itself recorded.",
+    "signIn": "A sign-in shows here a few minutes later. Passwords and codes are never kept."
   },
   "export": {
     "do": "Export the log",
@@ -43,13 +44,15 @@
     "failed": "The export could not be made."
   },
   "kinds": {
-    "any": "Opened and changed",
+    "any": "Everything",
     "READ": "Only opened",
-    "WRITE": "Only changed"
+    "WRITE": "Only changed",
+    "SIGN_IN": "Only sign-ins"
   },
   "kind": {
     "READ": "Read only",
-    "WRITE": "Change"
+    "WRITE": "Change",
+    "SIGN_IN": "Sign-in"
   },
   "who": {
     "label": "Who",
@@ -70,7 +73,8 @@
     "read": "Who opened a patient's record",
     "write": "Who changed a visit, an account or a setting",
     "do_one": "Look at the last {{count}} day",
-    "do_other": "Look at the last {{count}} days"
+    "do_other": "Look at the last {{count}} days",
+    "signIn": "Who signed in, and who could not"
   },
   "reason": "Reason given: {{reason}}",
   "noReason": "No reason recorded",
@@ -87,7 +91,8 @@
     "other": "Staff"
   },
   "flag": {
-    "POTENTIAL_SELF_BENEFIT": "Near their own visit"
+    "POTENTIAL_SELF_BENEFIT": "Near their own visit",
+    "TOO_MANY_TRIES": "Too many wrong tries"
   },
   "week": {
     "this": "This week",
@@ -214,7 +219,15 @@
     "staff_read_profile": "opened a clinician's details",
     "staff_read_profile_named": "opened the details of {{name}}",
     "staff_own_mobile": "changed their own mobile",
-    "staff_own_mobile_named": "changed their own mobile"
+    "staff_own_mobile_named": "changed their own mobile",
+    "sign_in_ok": "signed in",
+    "sign_in_wrong_password": "typed a wrong password",
+    "sign_in_wrong_code": "typed a wrong authenticator code",
+    "sign_in_locked": "was stopped after too many wrong tries",
+    "sign_in_expired": "used a temporary password that had expired",
+    "sign_in_suspended": "tried to sign in to a suspended account",
+    "sign_in_unknown": "tried to sign in without a staff account",
+    "sign_in_refused": "could not sign in"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",
@@ -242,5 +255,6 @@
     "SUSPENDED": "suspended",
     "DELETION_PENDING": "deleted"
   },
-  "fromSite": "From {{ip}}, through the website"
+  "fromSite": "From {{ip}}, through the website",
+  "nobody": "Someone"
 }

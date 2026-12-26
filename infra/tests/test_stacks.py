@@ -15,6 +15,7 @@ import importlib
 import json
 import pathlib
 import sys
+from types import ModuleType
 from typing import Any
 
 import aws_cdk as cdk
@@ -36,6 +37,14 @@ def template_for(app: cdk.App, stack: str) -> Template:
     found = app.node.find_child(config.DEV.stack_name(stack))
     assert isinstance(found, cdk.Stack)
     return Template.from_stack(found)
+
+
+def backend(module: str) -> ModuleType:
+    """A module read from the backend's source, which this suite does not install."""
+    source = str(pathlib.Path(__file__).parents[2] / "backend" / "src")
+    if source not in sys.path:
+        sys.path.insert(0, source)
+    return importlib.import_module(module)
 
 
 def routes(template: Template) -> set[tuple[str, str]]:
@@ -234,6 +243,34 @@ class TestIdentityStack:
                 for write in ("PutItem", "UpdateItem", "DeleteItem", "BatchWriteItem", "kms:Encrypt"):
                     assert write not in actions
 
+    def test_the_end_of_every_sign_in_reaches_the_audit_log(self, synthesised):
+        """ADR 0037: the calls the reader knows, through any of the three pages, ended or refused."""
+        template = template_for(synthesised, "identity")
+        [rule] = template.find_resources("AWS::Events::Rule").values()
+        detail = rule["Properties"]["EventPattern"]["detail"]
+        assert detail["eventName"] == list(backend("atria.core.sign_ins").EVENTS)
+        assert len(detail["requestParameters"]["clientId"]) == 3
+        assert {"errorCode": [{"exists": True}]} in detail["$or"]
+        [target] = rule["Properties"]["Targets"]
+        assert target["DeadLetterConfig"]
+
+    def test_the_sign_in_log_adds_audit_entries_and_writes_nothing_else(self, synthesised):
+        template = template_for(synthesised, "identity")
+        role = next(
+            f["Properties"]["Role"]["Fn::GetAtt"][0]
+            for f in template.find_resources("AWS::Lambda::Function").values()
+            if f["Properties"]["Handler"] == "atria.services.audit.sign_ins.handler"
+        )
+        for policy in template.find_resources("AWS::IAM::Policy").values():
+            if role not in str(policy["Properties"].get("Roles")):
+                continue
+            for statement in policy["Properties"]["PolicyDocument"]["Statement"]:
+                actions = str(statement.get("Action"))
+                assert not any(w in actions for w in ("UpdateItem", "DeleteItem", "BatchWriteItem"))
+                if "PutItem" in actions:
+                    keys = statement["Condition"]["ForAllValues:StringLike"]["dynamodb:LeadingKeys"]
+                    assert keys == ["TENANT#*#AUDIT#*", "TENANT#*#VIEWING#*"]
+
     def test_only_the_post_confirmation_trigger_writes(self, synthesised):
         """The pre-token trigger must stay read only: it resolves a caller and
         has no business changing one."""
@@ -290,9 +327,7 @@ class TestApiStack:
 
     def test_every_route_is_recorded_or_says_why_not(self, synthesised):
         """FR-PRV-06: a new route cannot be left out of the audit log unnoticed."""
-        # Read from the source: this suite does not install the backend.
-        sys.path.insert(0, str(pathlib.Path(__file__).parents[2] / "backend" / "src"))
-        audited = importlib.import_module("atria.core.audited")
+        audited = backend("atria.core.audited")
 
         # The payment and SMS gateways report through addresses of their own.
         served = {
@@ -813,9 +848,9 @@ class TestObservabilityStack:
     def test_alarms_cover_errors_latency_and_the_authoriser(self, synthesised):
         template = template_for(synthesised, "observability")
         # The API's three, errors for every other function (below), one for throttles in any
-        # function, four table throttles, four dead letter queues, SES bounces
+        # function, four table throttles, five dead letter queues, SES bounces
         # and SMS spend.
-        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 17 + 1 + 4 + 4 + 2)
+        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 18 + 1 + 4 + 5 + 2)
 
     def test_every_function_that_atria_runs_has_an_errors_alarm(self, synthesised):
         """A function left out fails with nobody told, as the hourly closing once could."""
@@ -908,7 +943,7 @@ def test_cloudtrail_records_every_region_into_a_private_bucket(synthesised: cdk.
 def test_every_dead_letter_queue_is_alarmed(synthesised: cdk.App) -> None:
     alarms = template_for(synthesised, "observability").find_resources("AWS::CloudWatch::Alarm")
     names = [alarm["Properties"]["AlarmName"] for alarm in alarms.values()]
-    for queue in ("outbox", "stream", "reminder", "delivery-report"):
+    for queue in ("outbox", "stream", "reminder", "delivery-report", "sign-in"):
         assert f"atria-dev-{queue}-dead-letters" in names
 
 

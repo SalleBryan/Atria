@@ -1,6 +1,6 @@
 /**
- * The audit log (FR-ADM-04, FR-ADM-05): every time staff opened or changed a
- * patient's record, and every other privileged change. A tenant administrator
+ * The audit log (FR-ADM-04, FR-ADM-05): every time staff signed in or failed to
+ * (ADR 0037), opened or changed a patient's record, and every other privileged change. A tenant administrator
  * reads every unit's; a unit manager their own. The API decides that too
  * (audit.read).
  *
@@ -23,7 +23,7 @@ import { apiFile } from "../api/client";
 import { useSession } from "../auth/session";
 import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Calendar, ChevronRight, Download, Eye, Pencil, Search, Shield, User } from "../components/icons";
+import { Calendar, ChevronRight, Download, Eye, Lock, Pencil, Search, Shield, User } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
@@ -114,6 +114,14 @@ export const ACTION_LABEL: Record<string, string> = {
   "staff.read_profile": "Opened clinician details",
   "staff.own_mobile": "Changed their own mobile",
   "audit.export": "Exported the audit log",
+  "sign_in.ok": "Signed in",
+  "sign_in.wrong_password": "Typed a wrong password",
+  "sign_in.wrong_code": "Typed a wrong authenticator code",
+  "sign_in.locked": "Was stopped after too many wrong tries",
+  "sign_in.expired": "Used a temporary password that had expired",
+  "sign_in.suspended": "Tried to sign in to a suspended account",
+  "sign_in.unknown": "Tried to sign in without a staff account",
+  "sign_in.refused": "Could not sign in",
 };
 
 const VIEWS = ["log", "changes"] as const;
@@ -121,7 +129,7 @@ type View = (typeof VIEWS)[number];
 /** The periods offered, in days; the service reads 31 at most (data/audit.MAX_DAYS). */
 const PERIODS = ["1", "7", "31"];
 const PERIOD = "7";
-const KINDS = ["all", "READ", "WRITE"] as const;
+const KINDS = ["all", "READ", "WRITE", "SIGN_IN"] as const;
 const ANY = "all";
 const SLOW = { every: 5 * 60_000 };
 
@@ -291,6 +299,7 @@ function FullLog({ admin, views }: { admin: boolean; views: ReactNode }) {
         {(
           [
             ["said", Eye],
+            ["signIn", Lock],
             ["kept", Shield],
             ["counted", User],
             ["exported", Download],
@@ -375,6 +384,7 @@ function FullLog({ admin, views }: { admin: boolean; views: ReactNode }) {
                 points={[
                   { icon: Eye, text: t("none.read") },
                   { icon: Pencil, text: t("none.write") },
+                  { icon: Lock, text: t("none.signIn") },
                 ]}
               >
                 {period !== PERIODS.at(-1) && (
@@ -396,18 +406,23 @@ function FullLog({ admin, views }: { admin: boolean; views: ReactNode }) {
                           <b className="day-row-at">{clock.time(e.occurredAt)}</b>
                           <div className="log-text">
                             <p className="log-sentence">
-                              <b>{e.actorName}</b> <span>{did(e.action, e)}</span>
+                              <b>{e.actorPersonId ? e.actorName : t("nobody")}</b> <span>{did(e.action, e)}</span>
                             </p>
                             <Changed changes={e.changes ?? []} />
                             {e.reason && <p className="log-reason">{t("reason", { reason: e.reason })}</p>}
                             <p className="log-more">
                               <span>
-                                {[t(`role.${e.actorRole}`, { defaultValue: t("role.other") }), !inSentence(e) && unitName(e.clinicId)]
+                                {[
+                                  e.actorPersonId && t(`role.${e.actorRole}`, { defaultValue: t("role.other") }),
+                                  !inSentence(e) && unitName(e.clinicId),
+                                ]
                                   .filter(Boolean)
                                   .join(", ")}
                               </span>
                               <span>{t(`kind.${e.kind}`)}</span>
-                              <span>{e.patientCount ? t("patients", { count: e.patientCount }) : t("noPatients")}</span>
+                              {e.kind !== "SIGN_IN" && (
+                                <span>{e.patientCount ? t("patients", { count: e.patientCount }) : t("noPatients")}</span>
+                              )}
                               <span>{fromWhere(t, e)}</span>
                             </p>
                             <Flags flags={e.flags} />

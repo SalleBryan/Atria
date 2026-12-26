@@ -18,7 +18,7 @@ import { Link, useNavigate } from "react-router-dom";
 import type { Me } from "../api/client";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Calendar, Check, ChevronRight, Clock, Close, Search, Users } from "../components/icons";
+import { Calendar, Check, ChevronRight, Clock, Close, Search, Users, Wallet } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { rank } from "../components/SearchSuggest";
@@ -27,6 +27,7 @@ import { dayLong } from "../patient/homeText";
 import { CameOrNot, DayHead, DeskCard, Facts, MainAction, Statement, useDay, useStanding } from "./dayParts";
 import { doctor, joinDirectory, noonOf, today, useStaffData } from "./data";
 import { countDay, groupOf, minutesLate, sortDay } from "./deskView";
+import { usePaymentsWaiting } from "./paymentsView";
 import { runsQueue } from "./Queue";
 import { Snackbar } from "./Snackbar";
 
@@ -45,6 +46,7 @@ export function FrontDesk({ me }: { me: Me }) {
 
   const { params, go, date, isToday, toDay, state, reload, visits, named, record, busy, failed, said, hush } = useDay("RECEPTIONIST", me);
   const standing = useStanding();
+  const payments = usePaymentsWaiting(isToday ? me : null);
 
   const [query, setQuery] = useState("");
   const chosen = params.get("clinician");
@@ -76,6 +78,17 @@ export function FrontDesk({ me }: { me: Me }) {
     const late = minutesLate(selected);
     return late ? t("open.nextLate", { count: late }) : t("open.next");
   };
+  // Reached from here alone, and only while there is one (Payments.tsx).
+  const unsettled = payments > 0 && (
+    <Link className="desk-ask desk-ask-link" to="/console/payments">
+      <Wallet size={20} />
+      <span>
+        <b>{t("payments")}</b>
+        {t("paymentsWaiting", { count: payments })}
+      </span>
+      <ChevronRight size={18} />
+    </Link>
+  );
   return (
     <div className="desk">
       <DayHead
@@ -100,30 +113,38 @@ export function FrontDesk({ me }: { me: Me }) {
           </button>
         </EmptyState>
       ) : !day.all.length ? (
-        <NoVisits
-          today={isToday}
-          day={dayLong(noonOf(date), lng)}
-          clinician={chosenName}
-          onEveryone={() => go({ clinician: null })}
-          queue={queue}
-        />
+        <>
+          {unsettled}
+          <NoVisits
+            today={isToday}
+            day={dayLong(noonOf(date), lng)}
+            clinician={chosenName}
+            onEveryone={() => go({ clinician: null })}
+            queue={queue}
+          />
+        </>
       ) : (
         <div className="desk-cols">
           <section className="desk-list" aria-label={t("list")}>
             {!words && <DayCounts counts={countDay(theirs)} ahead={date > today()} queue={queue && isToday} />}
-            {isToday && !words && day.check.length > 0 && (
-              <RippleButton
-                className={`desk-ask${show === "check" ? " desk-ask-on" : ""}`}
-                aria-pressed={show === "check"}
-                onClick={() => go({ show: show === "check" ? null : "check", visit: null })}
-              >
-                <Clock size={20} />
-                <span>
-                  <b>{t("show.check")}</b>
-                  {t("ask", { count: day.check.length })}
-                </span>
-                <ChevronRight size={18} />
-              </RippleButton>
+            {isToday && !words && (unsettled || day.check.length > 0) && (
+              <div className="desk-asks">
+                {unsettled}
+                {day.check.length > 0 && (
+                  <RippleButton
+                    className={`desk-ask${show === "check" ? " desk-ask-on" : ""}`}
+                    aria-pressed={show === "check"}
+                    onClick={() => go({ show: show === "check" ? null : "check", visit: null })}
+                  >
+                    <Clock size={20} />
+                    <span>
+                      <b>{t("show.check")}</b>
+                      {t("ask", { count: day.check.length })}
+                    </span>
+                    <ChevronRight size={18} />
+                  </RippleButton>
+                )}
+              </div>
             )}
             {isToday && !words && (
               <div className="desk-tabs" role="group" aria-label={t("filters")}>

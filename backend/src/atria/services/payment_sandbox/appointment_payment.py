@@ -5,9 +5,9 @@
 
 The patient (or the desk, for them) gives the number to pay from; Fapshi sends a
 payment prompt to that phone (direct pay) and the payer approves it there. The
-amount is never the caller's: it is the fee band in force on the local day of the
-visit (services/booking/fees.py), so a consultation priced at 1,500 XAF is charged
-1,500 XAF, exactly what the booking page, the desk and the reminder say. A visit
+amount is never the caller's: it is the fee the visit was booked at
+(atria.data.terms), so a consultation priced at 1,500 XAF is charged 1,500 XAF,
+exactly what the booking page, the desk and the reminder say. A visit
 with no fee band, or a free one, has nothing to pay; a cancelled visit cannot be
 paid; a prompt still waiting on a phone is not sent twice.
 
@@ -28,11 +28,11 @@ from atria.core.errors import Conflict, Invalid, NotFound
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
-from atria.data.booking import Booking
 from atria.data.keys import Key
 from atria.data.repository import Item, Repository
+from atria.data.terms import VisitTerms
 from atria.http import audit, requests, responses
-from atria.services.booking.fees import FeeLookup
+from atria.services.payment_sandbox import unresolved
 from atria.services.payment_sandbox.fapshi import (
     Credentials,
     Fapshi,
@@ -64,6 +64,7 @@ def _start(
     phone: str,
     fields: Item,
     message: str,
+    function_arn: str | None,
 ) -> tuple[Item, bool]:
     """Claim the visit and persist the attempt before sending a single prompt."""
     existing = repo.get(key, consistent=True)
@@ -81,6 +82,8 @@ def _start(
         else [],
         conflict="this visit's payment changed; check the status before trying again",
     )
+    # Before the prompt goes, so no payment can be made that nobody would look into.
+    unresolved.arrange(repo, key, function_arn=function_arn)
     try:
         trans_id = provider.direct_pay(key.pk, amount, phone, message)
     except ProviderError as exc:
@@ -125,13 +128,8 @@ def _appointment(main: Repository, principal: Principal, appointment_id: str) ->
 
 
 def _fee(main: Repository, tenant_id: str, appointment: Item) -> tuple[int, str] | None:
-    zone = Booking(main).zone(tenant_id)
-    start = dt.datetime.fromisoformat(str(appointment["startAt"]).replace("Z", "+00:00"))
-    day = start.astimezone(zone).date().isoformat()
-    found = FeeLookup(main, tenant_id, day).for_type(appointment.get("appointmentTypeId"))
-    if not found:
-        return None
-    return int(found["amountMinor"]), str(found["currency"])
+    found = VisitTerms(main, tenant_id).fee(appointment)
+    return (found["amountMinor"], found["currency"]) if found else None
 
 
 def _view(appointment_id: str, row: Item | None, fee: tuple[int, str] | None) -> dict[str, Any]:
@@ -143,10 +141,12 @@ def _view(appointment_id: str, row: Item | None, fee: tuple[int, str] | None) ->
             "amount": fee[0] if fee else None,
             "currency": fee[1] if fee else None,
         }
+    # The desk found that no money was taken: the patient may pay again (ADR 0035).
+    let_go = row.get("closedAt") and row["status"] in WAITING
     view: dict[str, Any] = {
         "appointmentId": appointment_id,
         "attemptId": row.get("attemptId"),
-        "status": row["status"],
+        "status": "EXPIRED" if let_go else row["status"],
         "paid": row["status"] == PAID,
         "amount": int(row["amount"]),
         "currency": row.get("currency", "XAF"),
@@ -157,7 +157,9 @@ def _view(appointment_id: str, row: Item | None, fee: tuple[int, str] | None) ->
     return view
 
 
-def route(event: dict[str, Any], repo: Repository, principal: Principal) -> dict[str, Any]:
+def route(
+    event: dict[str, Any], repo: Repository, principal: Principal, function_arn: str | None = None
+) -> dict[str, Any]:
     """The appointment payment routes on the payments function."""
     main = Repository()
     appointment_id = requests.path_parameter(event, "id")
@@ -203,7 +205,8 @@ def route(event: dict[str, Any], repo: Repository, principal: Principal) -> dict
                 raise Conflict(
                     "a previous payment link is still active; try again after it expires"
                 )
-            if previous["status"] in WAITING and latest["reference"] != key.pk:
+            waiting = previous["status"] in WAITING and not previous.get("closedAt")
+            if waiting and latest["reference"] != key.pk:
                 raise Conflict("a payment prompt is already waiting on the phone")
     row, created = _start(
         repo,
@@ -215,11 +218,13 @@ def route(event: dict[str, Any], repo: Repository, principal: Principal) -> dict
         {
             "attemptId": attempt_id,
             "directPay": True,
+            "tenantId": principal.tenant_id,
             "appointmentId": appointment_id,
             "currency": fee[1],
             "payerPhone": masked(phone),
             "startedAt": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         },
         f"Atria visit {appointment.get('reference') or appointment_id}",
+        function_arn,
     )
     return responses.response(201 if created else 200, _view(appointment_id, row, fee))

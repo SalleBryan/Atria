@@ -13,6 +13,7 @@ import { PatientRecordPage, Patients } from "./Patients";
 import { QueuePage } from "./Queue";
 import { Messages } from "./Messages";
 import { Onboarding } from "./Onboarding";
+import { Payments } from "./Payments";
 import { Reports } from "./Reports";
 import { RosterPage } from "./Roster";
 import { DaySchedule } from "./DaySchedule";
@@ -41,6 +42,7 @@ export const staffRoutes = (
     <Route path="/console/queue" element={<QueuePage />} />
     <Route path="/console/reports" element={<Reports />} />
     <Route path="/console/messages" element={<Messages />} />
+    <Route path="/console/payments" element={<Payments />} />
     <Route path="/console/onboarding" element={<Onboarding />} />
   </Route>
 );

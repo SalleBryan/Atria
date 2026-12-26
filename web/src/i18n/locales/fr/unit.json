@@ -46,6 +46,12 @@
     "none": "Plus rien à vérifier",
     "noneBody": "Les visites terminées sans arrivée notée apparaissent ici."
   },
+  "payments": {
+    "title_one": "{{count}} paiement à vérifier",
+    "title_other": "{{count}} paiements à vérifier",
+    "body": "Une réponse n'est jamais venue, ou une visite a été payée deux fois.",
+    "do": "Voir les paiements"
+  },
   "messages": {
     "title_one": "{{count}} message en échec aujourd'hui",
     "title_other": "{{count}} messages en échec aujourd'hui",

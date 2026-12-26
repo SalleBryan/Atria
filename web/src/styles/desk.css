@@ -253,6 +253,17 @@
 .desk-ask b {
   margin-right: 8px;
 }
+.desk-asks {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+.desk-asks > .desk-ask {
+  flex: 1;
+}
+.desk-ask-link {
+  text-decoration: none;
+}
 .desk-ask:active {
   border-radius: 12px;
 }
@@ -1138,6 +1149,9 @@
   }
   .desk-ask b {
     display: block;
+  }
+  .desk-asks {
+    flex-direction: column;
   }
 
   .desk-cards {

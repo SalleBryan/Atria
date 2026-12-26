@@ -148,7 +148,7 @@ class TestLedger:
         act(booked["appointmentId"], "no-show", staff_context())
         assert ledger(repository, booked["appointmentId"])["entitlement"] == "NONE"
 
-    def test_the_amount_is_the_one_in_force_on_the_day_of_the_visit(self, banded, repository):
+    def test_a_later_amount_does_not_reach_a_booked_visit(self, banded, repository):
         _repo, clinician = banded
         booked = book(clinician)
         # A new amount from after the visit does not reach it.
@@ -168,6 +168,87 @@ class TestLedger:
             body={"cancelledBy": "CLINIC", "reason": "ill"},
         )
         assert ledger(repository, booked["appointmentId"])["amountMinor"] == 5000
+
+
+class TestBookedTerms:
+    """ADR 0034: a visit keeps the price and the free cancellation it was booked on."""
+
+    TYPE = keys.appointment_type(TENANT, TYPE_ID)
+
+    def dearer_and_stricter(self, repository):
+        """The day after booking: a higher price, and two days to cancel instead of one."""
+        after = Settings(repository, clock=lambda: dt.datetime(2026, 3, 1, 12, tzinfo=dt.UTC))
+        after.set_fee_band(
+            TENANT,
+            "fb-first",
+            {"practice": "New", "baseAmountMinor": 9000, "scheduleReference": ""},
+        )
+        repository.put(
+            self.TYPE, {**repository.get(self.TYPE), "cancellationWindowMinutes": 7 * 1440}
+        )
+
+    def test_the_terms_are_written_with_the_visit_and_returned(self, banded, repository):
+        _repo, clinician = banded
+        booked = book(clinician)
+        assert booked["fee"] == {"amountMinor": 5000, "currency": "XAF"}
+        assert booked["cancellationWindowMinutes"] == 1440
+        kept = repository.get(keys.appointment(TENANT, booked["appointmentId"]))["terms"]
+        assert (kept["feeBandId"], kept["amountMinor"]) == ("fb-first", 5000)
+
+    def test_a_change_of_settings_does_not_reach_it(self, banded, repository):
+        _repo, clinician = banded
+        booked = book(clinician)
+        self.dearer_and_stricter(repository)
+        preview = read(booked["appointmentId"])["cancellationPreview"]
+        assert (preview["entitlement"], preview["amountMinor"], preview["freeUntil"]) == (
+            "FULL",
+            5000,
+            "2026-03-03T08:00:00Z",
+        )
+        cancel(booked["appointmentId"])
+        entry = ledger(repository, booked["appointmentId"])
+        assert (entry["outcome"], entry["amountMinor"], entry["practice"]) == (
+            "CANCELLED_IN_WINDOW",
+            5000,
+            "Specialist, first visit",
+        )
+
+    def test_a_visit_that_is_moved_takes_its_terms_along(self, banded, repository):
+        _repo, clinician = banded
+        booked = book(clinician)
+        self.dearer_and_stricter(repository)
+        moved = body_of(
+            service.handler(
+                {
+                    "httpMethod": "POST",
+                    "resource": "/appointments/{id}/reschedule",
+                    "pathParameters": {"id": booked["appointmentId"]},
+                    "requestContext": {"authorizer": patient_context()},
+                    "body": json.dumps({"startAt": "2026-03-04T10:00:00Z"}),
+                },
+                None,
+            )
+        )
+        assert moved["startAt"] == "2026-03-04T10:00:00Z"
+        assert moved["fee"] == {"amountMinor": 5000, "currency": "XAF"}
+        assert moved["cancellationWindowMinutes"] == 1440
+
+    def test_a_visit_from_before_they_were_kept_has_the_price_of_its_day(self, banded, repository):
+        _repo, clinician = banded
+        booked = book(clinician)
+        key = keys.appointment(TENANT, booked["appointmentId"])
+        old = repository.get(key)
+        del old["terms"]
+        repository.put(key, old)
+        day = dt.datetime.fromisoformat(old["createdAt"].replace("Z", "+00:00"))
+        Settings(repository, clock=lambda: day + dt.timedelta(days=1)).set_fee_band(
+            TENANT,
+            "fb-first",
+            {"practice": "New", "baseAmountMinor": 9000, "scheduleReference": ""},
+        )
+        found = read(booked["appointmentId"])
+        assert found["fee"] is None
+        assert found["cancellationPreview"]["amountMinor"] == 5000
 
 
 class TestCancelPreview:

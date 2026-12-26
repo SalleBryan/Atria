@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from atria.data.terms import fee_in
+
 VIEW_FIELDS = (
     "appointmentId",
     "reference",
@@ -40,10 +42,23 @@ VIEW_FIELDS = (
     "declineReason",
 )
 
+# What it was booked on, read from its terms (ADR 0034).
+TERM_FIELDS = ("fee", "cancellationWindowMinutes")
+
 
 def appointment_view(appointment: dict[str, Any]) -> dict[str, Any]:
-    """The appointment as the contract describes it, and nothing further."""
-    return {name: appointment.get(name) for name in VIEW_FIELDS}
+    """The appointment as the contract describes it, and nothing further.
+
+    The price and the free cancellation it was booked on are null for a visit
+    booked before they were kept with it (atria.data.terms).
+    """
+    terms = appointment.get("terms") or {}
+    window = terms.get("cancellationWindowMinutes")
+    return {
+        **{name: appointment.get(name) for name in VIEW_FIELDS},
+        "fee": fee_in(terms),
+        "cancellationWindowMinutes": int(window) if window is not None else None,
+    }
 
 
 def event_view(event: dict[str, Any], *, staff: bool, person_id: str | None) -> dict[str, Any]:

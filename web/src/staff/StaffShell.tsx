@@ -32,6 +32,7 @@ import {
   Users,
 } from "../components/icons";
 import { runsQueue } from "./Queue";
+import { BottomBar } from "../components/BottomBar";
 import { ConnectionBanner } from "../components/ConnectionBanner";
 import { MenuBase } from "../components/MenuBase";
 import { MoreMenu } from "./MoreMenu";
@@ -241,7 +242,12 @@ function Shell({ me }: { me: Me }) {
         <Outlet />
       </main>
 
-      <nav className="bottom-nav" aria-label="Console">
+      <BottomBar
+        label="Console"
+        places={bar.length + (rest.length > 0 ? 1 : 0)}
+        at={selected < bar.length ? selected : bar.length}
+        account={{ to: "/console/account", label: "Account", face }}
+      >
         {bar.map(({ to, label, icon: IconComponent, matches }) => (
           <NavLink
             key={to}
@@ -249,22 +255,14 @@ function Shell({ me }: { me: Me }) {
             className={() => `bottom-item${matches(pathname) ? " active" : ""}`}
             aria-current={matches(pathname) ? "page" : undefined}
           >
-            <span className="bottom-indicator">
-              <IconComponent size={20} />
+            <span className="bottom-icon">
+              <IconComponent size={21} />
             </span>
             <span className="bottom-label">{label}</span>
           </NavLink>
         ))}
         {rest.length > 0 && <MoreMenu items={rest} active={rest.some((d) => d.matches(pathname))} />}
-        <NavLink to="/console/account" className="bottom-item">
-          <span className="bottom-indicator">
-            <span className="nav-face" aria-hidden="true">
-              {face}
-            </span>
-          </span>
-          <span className="bottom-label">Account</span>
-        </NavLink>
-      </nav>
+      </BottomBar>
     </div>
   );
 }

@@ -541,7 +541,8 @@ button.person:disabled {
     dialog-in var(--move) both,
     fade-in var(--fade) both;
 }
-body:has(.admin-app) .people-sheet {
+/* The pop-ups and the phone's menu wear the administrator's violet too. */
+:is(body:has(.admin-app) .people-sheet, .admin-app .bottom-nav) {
   --blue-400: var(--admin-light);
   --blue-500: var(--admin-light);
   --blue-600: var(--admin-base);

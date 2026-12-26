@@ -702,7 +702,7 @@
     max-width: 560px;
   }
   .care-app .patient-main:has(> .set) {
-    padding: 0 16px 92px;
+    padding: 0 16px calc(104px + env(safe-area-inset-bottom));
   }
   .set:has(> .set-save) {
     padding-bottom: 84px;

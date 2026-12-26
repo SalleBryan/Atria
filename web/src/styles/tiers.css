@@ -128,30 +128,6 @@
     flex: 1;
   }
 
-  /* My visits (52:2): the visit's actions in a row under both cards. */
-  /* Equal buttons in one row; a notice takes a row of its own at its own
-     height. (A grid of auto-fit minmax(0, 1fr) made
-     hundreds of 1px tracks.) The cards above never shrink to make room. */
-  .visit-detail > .visit-cols {
-    flex: none;
-  }
-  .visit-detail > .visit-actions {
-    display: flex;
-    flex-wrap: wrap;
-    flex-direction: row;
-    gap: 12px;
-    margin-top: 0;
-  }
-  .visit-detail > .visit-actions > * {
-    flex: 1 1 0;
-    min-width: 0;
-    height: 50px;
-  }
-  .visit-detail > .visit-actions > .notice {
-    flex-basis: 100%;
-    height: auto;
-  }
-
   /* Booked (47:115) fits the tablet frame whole; only its light ran over. */
   .booked-screen {
     overflow: hidden;
@@ -551,9 +527,6 @@
   .find-care.conflict .openings-head h2 {
     font-size: 17px;
   }
-  .patient-app:has(.visit-page) .bottom-nav {
-    display: none;
-  }
 
   /* Staff accounts on a phone: each account a card, its status and actions
      on a second line. */
@@ -609,105 +582,6 @@
   .account .sign-out {
     margin-top: 4px;
     height: 52px;
-  }
-
-  /* My visits (Mobile · My visits, 36:4): each upcoming visit a card with
-     Cancel and Details; one visit (Mobile · Visit details, 36:115) on its own
-     page, its actions held at the foot. */
-  .visit-card {
-    padding: 14px;
-    border: 1px solid #ffffff;
-    border-radius: 24px;
-    background: linear-gradient(150deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.78));
-    box-shadow: 0 4px 18px rgba(16, 42, 94, 0.08);
-  }
-  .visit-card > .visit-item {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .visit-card-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 14px;
-  }
-  .visit-card-actions > * {
-    display: grid;
-    place-items: center;
-    height: 46px;
-    text-decoration: none;
-  }
-  .visits .visit-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .visits[data-step="detail"] .visit-detail > .visit-cols .visit-actions,
-  .visits[data-step="detail"] .visit-detail .visit-actions {
-    position: sticky;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    z-index: 5;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 16px;
-    padding: 12px;
-    border: 1px solid #ffffff;
-    border-radius: 24px;
-    background: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.86));
-    box-shadow: 0 12px 30px rgba(16, 42, 94, 0.16);
-  }
-  .visits[data-step="detail"] .visit-detail .visit-actions > .notice,
-  .visits[data-step="detail"] .visit-detail .visit-actions > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .visits[data-step="detail"] .visit-detail .visit-actions > :is(button, a) {
-    height: 48px;
-    padding: 0 8px;
-    white-space: nowrap;
-  }
-  .visits[data-step="detail"] .visit-detail .visit-actions > .directions {
-    padding: 0 6px;
-    font-size: 13px;
-  }
-  /* Two actions share the row by the length of their words. */
-  .visits[data-step="detail"] .visit-detail .visit-actions:has(> :nth-child(2):last-child) {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  /* Everything a thumb taps on these screens is at least 44px. */
-  .visits .visits-tabs button,
-  .visits .chip-choice {
-    height: 44px;
-  }
-  .visits .filter-button {
-    width: 44px;
-    height: 44px;
-  }
-  .visits .before-visit .panel-head > .link {
-    margin: -13px 0;
-    padding: 13px 0;
-  }
-  /* Nothing to do for this visit: no empty bar. */
-  .visits[data-step="detail"] .visit-detail .visit-actions:empty {
-    display: none;
-  }
-  /* A visit that asks something has its main action at the top, so what is
-     left (cancelling) waits at the end of the page rather than over it. */
-  .visits[data-step="detail"] .visit-detail .visit-actions-quiet {
-    position: static;
-  }
-  /* The answer takes the room; cancelling stays beside it, as wide as its words. */
-  .visit-asks .visit-card-actions {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .visit-asks .visit-card-actions > .outline-danger {
-    padding: 0 14px;
-  }
-  .visit-asks .visit-card-actions > .dock-button {
-    padding: 0 12px;
-  }
-  .visit-asks .visit-card-actions > :only-child {
-    grid-column: 1 / -1;
   }
 
   /* Booked (Mobile · Booking confirmed, 35:89): the check, heading and lede

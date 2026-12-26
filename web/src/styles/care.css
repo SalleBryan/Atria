@@ -8,14 +8,8 @@
  */
 
 .care-app {
-  --care-navy: #0b2462;
-  --care-ground: #eef3fd;
-  --care-tint: #dce8fd;
-  /* The accent of the shared parts (account.css); Account sets its own for an administrator. */
-  --account-ink: var(--blue-700);
-  --account-tint: var(--care-tint);
   grid-template-columns: 256px minmax(0, 1fr);
-  background: linear-gradient(180deg, var(--care-tint) 0%, var(--care-ground) 34%);
+  background: linear-gradient(180deg, var(--soft) 0%, var(--ground) 34%);
 }
 
 /* ------------------------------------------------------------- the menu */
@@ -37,7 +31,7 @@
 }
 .care-app .side-name {
   letter-spacing: 1.2px;
-  color: var(--care-navy);
+  color: var(--navy);
 }
 .care-app .side-scroll {
   margin: 0;
@@ -48,7 +42,7 @@
 }
 .care-app .side-pill {
   border-radius: 26px;
-  background: #ffffff;
+  background: var(--card);
   box-shadow: 0 10px 24px -12px rgba(16, 42, 94, 0.28);
 }
 .care-app .side-item {
@@ -58,7 +52,7 @@
   font-size: 15px;
 }
 .care-app .side-item.active {
-  color: var(--blue-700);
+  color: var(--next);
 }
 .nav-face {
   display: grid;
@@ -70,11 +64,11 @@
   font-family: var(--font-display);
   font-size: 10.5px;
   font-weight: 600;
-  color: #ffffff;
-  background: var(--care-navy);
+  color: var(--on-next);
+  background: var(--navy);
 }
 .active .nav-face {
-  background: var(--blue-700);
+  background: var(--next);
 }
 .side-base {
   display: flex;
@@ -90,7 +84,7 @@
   padding: 0 12px;
 }
 .side-base .side-account.active {
-  background: #ffffff;
+  background: var(--card);
   box-shadow: 0 10px 24px -12px rgba(16, 42, 94, 0.28);
 }
 .side-base .icon-button {
@@ -98,7 +92,7 @@
   width: 44px;
   height: 44px;
   border-radius: 22px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .side-base .icon-button:active {
   border-radius: 12px;
@@ -109,7 +103,7 @@
 }
 .care-app .side-product {
   line-height: 14px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 /* The administration keeps its own accent until its pages are redesigned. */
 .care-app.admin-app .side-item.active {
@@ -175,9 +169,9 @@
   min-height: calc(340px + 60px * var(--tall));
   padding: 34px 36px 36px;
   border-radius: 40px;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--next-ground);
-  box-shadow: 0 30px 60px -32px rgba(11, 36, 98, 0.6);
+  box-shadow: 0 30px 60px -32px rgba(16, 42, 94, 0.6);
   overflow: hidden;
   isolation: isolate;
 }
@@ -193,7 +187,7 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #dce8fd;
+  color: var(--soft);
 }
 .care-eyebrow::before {
   content: "";
@@ -241,7 +235,7 @@
   padding-top: 12px;
   font-size: 13.5px;
   font-weight: 600;
-  color: #dce8fd;
+  color: var(--soft);
 }
 .care-reminder svg {
   flex: none;
@@ -264,7 +258,7 @@
   font: inherit;
   font-size: 14.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--on-next);
   text-decoration: none;
   background: rgba(255, 255, 255, 0.12);
   cursor: pointer;
@@ -284,15 +278,15 @@
 .care-action-main {
   padding: 0 30px;
   border-color: transparent;
-  color: var(--blue-800);
-  background: #ffffff;
+  color: var(--on-soft);
+  background: var(--card);
 }
 .care-action-main:hover {
-  background: #f1f6ff;
+  background: var(--ground);
 }
 .care-home :is(.care-action, .care-row, .care-now, .icon-button):focus-visible,
 .free-today a:focus-visible {
-  outline: 3px solid var(--blue-400);
+  outline: 3px solid var(--light);
   outline-offset: 3px;
 }
 .care-face,
@@ -312,8 +306,8 @@
   font-size: 62px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--blue-700);
-  background: #ffffff;
+  color: var(--next);
+  background: var(--card);
   border-radius: 58% 42% 48% 52% / 48% 56% 44% 52%;
   animation: care-shape 12s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
@@ -349,13 +343,13 @@
   background: var(--soft);
 }
 .care-calm .care-action:hover {
-  background: #cfdffb;
+  background: var(--soft);
 }
 .care-calm .care-face {
   background: var(--soft);
 }
 .care-calm .care-ring {
-  border-color: #b9cdf2;
+  border-color: var(--light);
 }
 /* The name of a part of the page. */
 .care-part {
@@ -393,7 +387,7 @@
   padding: 16px 18px 16px 20px;
   border: 0;
   border-radius: 32px;
-  background: #ffffff;
+  background: var(--card);
   backdrop-filter: none;
   box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
   transition:
@@ -414,8 +408,8 @@
   width: 52px;
   height: 52px;
   border-radius: 26px;
-  color: var(--blue-700);
-  background: var(--care-tint);
+  color: var(--next);
+  background: var(--soft);
   box-shadow: none;
 }
 .care-services .care-now-text:not(:has(+ .care-now-places)) {
@@ -430,7 +424,7 @@
 .care-services .care-now-sub {
   font-size: 13.5px;
   line-height: 19px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .care-services .care-now-places {
   grid-column: 2;
@@ -439,7 +433,7 @@
   padding: 0;
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--blue-700);
+  color: var(--next);
   background: none;
 }
 .care-services .care-now-go {
@@ -447,7 +441,7 @@
   grid-row: 1 / span 2;
   width: auto;
   height: auto;
-  color: var(--ink-soft);
+  color: var(--detail);
   background: none;
 }
 
@@ -455,7 +449,7 @@
 .care-home .needs-time {
   border: 0;
   border-radius: 32px;
-  background: #fff3df;
+  background: var(--wait-soft);
   box-shadow: none;
 }
 .care-home .needs-time h2 {
@@ -480,7 +474,7 @@
 }
 .care-home .care-head .link {
   padding: 12px 0;
-  color: var(--blue-700);
+  color: var(--next);
 }
 
 .care-head {
@@ -496,7 +490,7 @@
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .care-coming > ul,
 .free-today ul {
@@ -517,7 +511,7 @@
   min-height: 76px;
   padding: 10px 16px 10px 12px;
   border-radius: 28px;
-  color: var(--ink-primary);
+  color: var(--title);
   text-decoration: none;
   background: var(--card);
   box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
@@ -534,7 +528,7 @@
 }
 .care-row > svg {
   flex: none;
-  color: var(--ink-soft);
+  color: var(--detail);
 }
 .care-date {
   display: grid;
@@ -545,8 +539,8 @@
   height: 54px;
   border-radius: 20px;
   font-family: var(--font-display);
-  color: var(--blue-800);
-  background: var(--care-tint);
+  color: var(--on-soft);
+  background: var(--soft);
 }
 .care-date > :first-child {
   font-size: 10.5px;
@@ -576,7 +570,7 @@
 .care-row-sub {
   margin-top: 3px;
   font-size: 13.5px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 /* Faces to swipe through. */
 .free-today ul {
@@ -595,7 +589,7 @@
   display: grid;
   justify-items: center;
   width: 78px;
-  color: var(--ink-primary);
+  color: var(--title);
   text-decoration: none;
   border-radius: 24px;
 }
@@ -604,14 +598,14 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  border: 3px solid var(--care-ground);
+  border: 3px solid var(--ground);
   border-radius: 50%;
   font-family: var(--font-display);
   font-size: 19px;
   font-weight: 600;
-  color: var(--blue-800);
-  background: var(--care-tint);
-  box-shadow: 0 0 0 2px var(--blue-500);
+  color: var(--on-soft);
+  background: var(--soft);
+  box-shadow: 0 0 0 2px var(--light);
   transition: border-radius var(--move-fast);
 }
 .free-today a:active .free-face {
@@ -629,7 +623,7 @@
 .free-time {
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--blue-700);
+  color: var(--next);
 }
 /* Nothing booked: what will be listed, beside who is free today. */
 .care-home > .care-coming:has(+ .free-today) {
@@ -773,7 +767,7 @@
     width: 46px;
     height: 46px;
     border-radius: 23px;
-    color: var(--care-navy);
+    color: var(--navy);
   }
   .care-logo {
     display: grid;
@@ -781,7 +775,7 @@
     width: 38px;
     height: 38px;
     border-radius: 13px;
-    color: #ffffff;
+    color: var(--on-next);
     background: var(--gradient-primary);
   }
   .care-wordmark {
@@ -791,7 +785,7 @@
     font-size: 19px;
     font-weight: 600;
     letter-spacing: 1.2px;
-    color: var(--care-navy);
+    color: var(--navy);
   }
 
   .care-next {
@@ -1000,5 +994,5 @@
 /* A notice is see-through; on the blue card it gets a ground of its own, so it can be read. */
 .care-next .notice-error {
   border-color: transparent;
-  background: #fdecee;
+  background: var(--bad-soft);
 }

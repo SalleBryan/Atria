@@ -1,35 +1,8 @@
 /*
- * What every page shares (2026-12-26): colours named by their job, seven sizes
- * of text, the row at the top, tabs, and the one strong card.
- *
- *   --next      solid, once a screen: the next thing to do
- *   --soft      every other button, and where you are in a menu
- *   --card      reading, on --care-ground
- *   --detail    what is read second
- *   --good, --wait, --bad   status only, and always with a word
- *
- * An administrator's pages turn the blues violet by themselves (desk.css,
- * .hospital), which is why the roles are set again there.
+ * What every page shares (2026-12-26): seven sizes of text, the row at the
+ * top, tabs, and the one strong card. The colours are in tokens.css.
  */
 
-:root,
-.care-app,
-.hospital {
-  --next: var(--blue-700);
-  --soft: var(--care-tint, #dce8fd);
-  --on-soft: var(--blue-800);
-  --card: #ffffff;
-  --title: var(--ink-primary);
-  --detail: var(--ink-650);
-  --good: #0a6b45;
-  --wait: #8a4b00;
-  --bad: #97201a;
-  /* White stays readable to the light end (4.8 to 1). */
-  --next-ground: linear-gradient(150deg, #123a8c 0%, #2c63de 58%, #356ddf 100%);
-}
-.hospital {
-  --next-ground: linear-gradient(150deg, var(--admin-ink) 0%, var(--admin-base) 58%, #7445dc 100%);
-}
 :root {
   /* A page's one result; its title; a heading or a name on the strong card's
      own line; a name in a list; what is read; details; the least of all. */
@@ -59,6 +32,9 @@
   justify-items: start;
   min-width: 0;
 }
+.top-back + .top-name {
+  margin-left: 8px;
+}
 .desk .top-name h1 {
   font-size: var(--text-title);
   line-height: 34px;
@@ -74,7 +50,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 22px;
-  color: var(--care-navy);
+  color: var(--navy);
   background: none;
   cursor: pointer;
   transition:
@@ -255,7 +231,7 @@
   cursor: default;
 }
 .now .care-action:focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--card);
 }
 /* Somebody to read about, with nothing to do: no colour of its own. */
 .desk .now-calm {
@@ -269,7 +245,7 @@
   color: var(--detail);
 }
 .now-calm .care-action-main {
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--next);
 }
 .now-calm .care-action:not(.care-action-main) {
@@ -314,7 +290,7 @@
     background-color var(--fade-fast);
 }
 .do-next {
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--next);
 }
 .do:active {
@@ -429,8 +405,8 @@
   font-weight: 600;
   text-align: left;
   text-decoration: none;
-  color: #6b4100;
-  background: #ffedcf;
+  color: var(--wait);
+  background: var(--wait-soft);
   cursor: pointer;
   transition: border-radius var(--move-fast);
 }
@@ -884,7 +860,7 @@
 }
 .hours-news > svg {
   flex: none;
-  color: var(--blue-600);
+  color: var(--next);
 }
 .hours-news-said {
   flex: 1;
@@ -925,10 +901,10 @@
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
-  color: var(--blue-600);
+  color: var(--next);
 }
 .hours-news-link:hover {
-  background: var(--account-tint);
+  background: var(--soft);
 }
 @media (max-width: 767px) {
   .hours-news {

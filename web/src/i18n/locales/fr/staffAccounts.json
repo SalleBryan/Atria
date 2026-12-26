@@ -1,7 +1,6 @@
 {
   "title": "Comptes du personnel",
   "add": "Créer un compte",
-  "addShort": "Compte",
   "search": "Nom, e-mail, mobile ou rôle",
   "loading": "Chargement des comptes",
   "list": "Comptes du personnel",

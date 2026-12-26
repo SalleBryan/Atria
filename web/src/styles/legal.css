@@ -7,13 +7,11 @@
  */
 
 .legal-page {
-  --care-ground: #eef3fd;
-  --care-tint: #dce8fd;
   min-height: 100vh;
   min-height: 100dvh;
   zoom: max(1, var(--fit, 1));
-  color: var(--ink-primary);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
 }
 .legal-bar {
   position: sticky;
@@ -25,7 +23,7 @@
   gap: 12px;
   height: 80px;
   padding: 0 40px;
-  background: #ffffff;
+  background: var(--card);
 }
 .legal-bar .entry-logo {
   justify-self: start;
@@ -78,24 +76,24 @@
 .legal-head h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 44px;
+  font-size: var(--text-title);
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 34px;
+  letter-spacing: -0.02em;
 }
 .legal-lede {
   margin: 12px 0 0;
   font-size: 17px;
   line-height: 25px;
   text-wrap: pretty;
-  color: var(--ink-700);
+  color: var(--detail);
 }
 .legal-meta {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 19px;
   text-wrap: balance;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 
 /* The switch between the two brings the other one in from below. */
@@ -111,8 +109,8 @@
   border-radius: 24px;
   font-size: 14px;
   line-height: 21px;
-  color: var(--status-awaiting-ink);
-  background: #fdf3e2;
+  color: var(--wait);
+  background: var(--wait-soft);
 }
 .legal-draft p {
   margin: 0;
@@ -142,7 +140,7 @@
 .legal-short {
   padding: 24px;
   border-radius: 32px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .legal-short h2 {
   margin: 0;
@@ -164,7 +162,7 @@
   gap: 12px;
   font-size: 15px;
   line-height: 22px;
-  color: var(--ink-900);
+  color: var(--title);
 }
 .legal-tick {
   display: grid;
@@ -173,8 +171,8 @@
   width: 22px;
   height: 22px;
   border-radius: 11px;
-  color: #ffffff;
-  background: var(--blue-700);
+  color: var(--on-next);
+  background: var(--next);
 }
 
 /* -------------------------------------------------------- the sections */
@@ -196,7 +194,7 @@
 .legal-rows dd {
   font-size: 16px;
   line-height: 26px;
-  color: var(--ink-800);
+  color: var(--title);
 }
 .legal-text > p {
   margin: 0 0 12px;
@@ -208,7 +206,7 @@
   padding-left: 20px;
 }
 .legal-list li::marker {
-  color: var(--blue-600);
+  color: var(--next);
 }
 .legal-rows {
   display: grid;
@@ -221,7 +219,7 @@
   gap: 2px 20px;
   padding: 14px 20px;
   border-radius: 20px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .legal-rows dt {
   font-size: 15px;
@@ -236,16 +234,16 @@
 /* What nobody has settled yet: dashed and labelled, so it cannot be read as the text itself. */
 .legal-text > .legal-gap {
   padding: 12px 16px;
-  border: 1.5px dashed var(--status-awaiting);
+  border: 1.5px dashed var(--wait-mark);
   border-radius: 20px;
   font-size: 15px;
   line-height: 23px;
-  background: #fffaf0;
+  background: var(--wait-soft);
 }
 .legal-gap strong {
   display: block;
   font-size: 13px;
-  color: var(--status-awaiting-ink);
+  color: var(--wait);
 }
 
 /* A part that opens: a card of its own, on tablets, phones and in the sheet. */
@@ -274,7 +272,7 @@
 .legal-card {
   overflow: clip;
   border-radius: 24px;
-  background: var(--care-ground);
+  background: var(--ground);
   scroll-margin-top: 92px;
   transition:
     border-radius var(--move-fast),
@@ -291,10 +289,10 @@
   transition: background-color var(--fade-fast);
 }
 .legal-card summary svg {
-  color: var(--blue-700);
+  color: var(--next);
 }
 .legal-card:not([open]) summary:hover {
-  background: var(--care-tint);
+  background: var(--soft);
 }
 .legal-card:not([open]):active {
   border-radius: 16px;
@@ -306,16 +304,16 @@
   font-weight: 700;
   line-height: 23px;
   letter-spacing: -0.01em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .legal-card .legal-text {
   padding: 4px 20px 10px;
 }
 .legal-card .legal-rows > div {
-  background: #ffffff;
+  background: var(--card);
 }
 :is(.legal-page, .legal-read) summary:focus-visible {
-  outline: 3px solid var(--blue-400);
+  outline: 3px solid var(--light);
   outline-offset: -3px;
 }
 /* Opens on a spring where the browser can measure it, and at once elsewhere. */
@@ -352,7 +350,7 @@
   padding: 0 16px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .legal-contents ol {
   display: grid;
@@ -370,7 +368,7 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 19px;
-  color: var(--ink-700);
+  color: var(--detail);
   text-decoration: none;
   transition:
     border-radius var(--move-fast),
@@ -378,11 +376,11 @@
     color var(--fade);
 }
 .legal-contents a:hover {
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .legal-contents a[aria-current] {
-  color: var(--blue-700);
-  background: var(--care-tint);
+  color: var(--next);
+  background: var(--soft);
 }
 .legal-contents a:active {
   border-radius: 10px;
@@ -444,9 +442,6 @@
     display: block;
     padding: 14px 16px 40px;
   }
-  .legal-head h1 {
-    font-size: 36px;
-  }
   .legal-lede {
     margin-top: 8px;
     font-size: 15px;
@@ -480,7 +475,7 @@
 .legal-link {
   position: relative;
   font-weight: 700;
-  color: var(--blue-650);
+  color: var(--next);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -491,10 +486,10 @@
 }
 .legal-link:hover {
   text-decoration-thickness: 2px;
-  background-color: rgba(47, 107, 228, 0.08);
+  background-color: rgba(36, 97, 219, 0.08);
 }
 .legal-link:active {
-  background-color: rgba(47, 107, 228, 0.16);
+  background-color: rgba(36, 97, 219, 0.16);
 }
 /* A finger's reach around a word in a line of text. */
 .legal-link::after {

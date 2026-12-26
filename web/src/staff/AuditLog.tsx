@@ -559,7 +559,7 @@ function WeekChanges({ views }: { views: ReactNode }) {
                 id: a.actorPersonId,
                 label: a.actorName,
                 parts: [
-                  { label: t("week.moved"), color: "var(--blue-700)", value: a.reschedules },
+                  { label: t("week.moved"), color: "var(--next)", value: a.reschedules },
                   { label: t("week.cancelled"), color: "#f59e0b", value: a.cancellations },
                   { label: t("week.disrupted"), color: "#dc2626", value: a.disrupted ?? 0 },
                 ],

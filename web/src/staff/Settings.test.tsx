@@ -310,7 +310,10 @@ describe("Hospital settings", () => {
   it("asks before a unit is deleted, and says it cannot be undone", async () => {
     const user = userEvent.setup();
     renderSettings(ADMIN, "?section=units");
-    await user.click(await screen.findByRole("button", { name: "Delete Medical Unit" }));
+    const unit = await screen.findByRole("button", { name: /Medical Unit/ });
+    expect(screen.queryByRole("button", { name: /^Delete/ })).not.toBeInTheDocument();
+    await user.click(unit);
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete unit" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete Medical Unit?" });
     expect(dialog).toHaveTextContent("This cannot be undone.");
     expect(changesSent()).toEqual([]);

@@ -14,16 +14,16 @@
   border: 0;
   font-size: 14px;
   line-height: 20px;
-  color: var(--ink-primary);
-  background: var(--care-ground);
+  color: var(--title);
+  background: var(--ground);
 }
 .people-sheet .notice-info > svg {
   margin-top: 2px;
-  color: var(--blue-700);
+  color: var(--next);
 }
 .people-sheet-grave {
-  color: #8c1d18;
-  background: #fbe4e2;
+  color: var(--bad);
+  background: var(--bad-soft);
 }
 /* Nothing between the question and its answers. */
 .ask-sheet .people-sheet-body:empty {
@@ -52,11 +52,11 @@
   padding: 0 16px;
   font-size: 14px;
   line-height: 20px;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .ask-points svg {
   margin-top: 2px;
-  color: var(--blue-700);
+  color: var(--next);
 }
 .ask-note {
   display: grid;
@@ -67,11 +67,11 @@
   padding: 0 16px 2px;
   font-size: 14px;
   line-height: 20px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .ask-note svg {
   margin-top: 1px;
-  color: var(--blue-700);
+  color: var(--next);
 }
 
 /* What confirming would record, and how the patient learns of it. */
@@ -124,10 +124,10 @@
   padding: 0 4px;
   font-size: 13.5px;
   line-height: 19px;
-  color: #a5231c;
+  color: var(--bad);
 }
 .visit-note[aria-invalid] {
-  border-color: #c0322a;
+  border-color: var(--bad-mark);
 }
 
 @media (max-width: 767px) {
@@ -178,7 +178,7 @@
   min-height: 52px;
   padding: 6px 14px;
   border-radius: 18px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 /* A question, each its own card. */
 .set-questions {
@@ -193,13 +193,13 @@
   gap: 16px;
   padding: 10px 16px 14px;
   border-radius: 26px;
-  background: var(--care-ground);
+  background: var(--ground);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
 }
 .set-questions .field-label {
-  background: linear-gradient(transparent 50%, #ffffff 50%);
+  background: linear-gradient(transparent 50%, var(--card) 50%);
 }
 .set-question-top {
   display: flex;
@@ -211,7 +211,7 @@
   padding-left: 4px;
   font-family: var(--font-display);
   font-size: 20px;
-  color: var(--blue-700);
+  color: var(--next);
 }
 .set-question-top .icon-button {
   width: 44px;

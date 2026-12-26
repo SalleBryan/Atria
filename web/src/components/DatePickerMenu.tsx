@@ -267,7 +267,7 @@ export function DatePickerMenu({
                       justifyContent: "space-between",
                       alignItems: "center",
                       padding: "8px 12px 4px",
-                      borderTop: "1px solid var(--line-hairline, #e1e7f0)",
+                      borderTop: "1px solid var(--hair)",
                       marginTop: 4,
                     }}
                   >

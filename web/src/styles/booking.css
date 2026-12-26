@@ -14,18 +14,18 @@
   gap: 10px;
   height: 52px;
   padding: 0 8px 0 15px;
-  border: 1.5px solid var(--line-hairline);
+  border: 1.5px solid var(--hair);
   border-radius: 18px;
-  color: var(--ink-550);
-  background: #ffffff;
+  color: var(--detail);
+  background: var(--card);
   transition:
     border-color var(--fade),
     box-shadow var(--move-fast);
 }
 .find-search:focus-within {
-  border-color: var(--blue-500);
+  border-color: var(--light);
   box-shadow: 0 0 0 4px rgba(74, 131, 240, 0.15);
-  color: var(--blue-500);
+  color: var(--light);
 }
 .find-search input {
   flex: 1;
@@ -33,11 +33,11 @@
   border: 0;
   outline: 0;
   font-size: 14px;
-  color: var(--ink-primary);
+  color: var(--title);
   background: transparent;
 }
 .find-search input::placeholder {
-  color: var(--ink-550);
+  color: var(--detail);
 }
 .filter-button {
   display: grid;
@@ -47,9 +47,9 @@
   height: 38px;
   border: 0;
   border-radius: 13px;
-  color: var(--blue-600);
-  background: rgba(47, 107, 228, 0.18);
-  box-shadow: 0 4px 10px rgba(47, 107, 228, 0.3);
+  color: var(--next);
+  background: rgba(36, 97, 219, 0.18);
+  box-shadow: 0 4px 10px rgba(36, 97, 219, 0.3);
   cursor: pointer;
   transition:
     background var(--fade),
@@ -62,7 +62,7 @@
   border-radius: 9px;
 }
 .filter-on {
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-primary);
   border-radius: 19px;
 }
@@ -78,12 +78,12 @@
   height: 38px;
   padding: 0 15px;
   overflow: hidden;
-  border: 1.5px solid var(--line-hairline);
+  border: 1.5px solid var(--hair);
   border-radius: 13px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-700);
-  background: #ffffff;
+  color: var(--detail);
+  background: var(--card);
   cursor: pointer;
   transition:
     border-radius var(--move-fast),
@@ -110,7 +110,7 @@
 .chip-on {
   border-color: transparent;
   border-radius: 19px;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-primary);
   box-shadow: 0 6px 14px rgba(36, 97, 219, 0.3);
 }
@@ -124,7 +124,7 @@
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 14.5px;
-  color: #ffffff;
+  color: var(--on-next);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition:
     border-radius var(--move-fast),
@@ -136,7 +136,7 @@
   font-weight: 600;
   font-size: 14.5px;
   letter-spacing: -0.01em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 /* On a narrow canvas the facts would squeeze the name to a word a line, so
    they move under it and share the hero's width. */
@@ -152,12 +152,12 @@
   font-weight: 600;
   font-size: 16px;
   letter-spacing: -0.012em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .week-nav span {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--blue-600);
+  color: var(--next);
 }
 .week-nav {
   display: flex;
@@ -167,7 +167,7 @@
 .week-nav .icon-button {
   width: 30px;
   height: 30px;
-  color: var(--blue-600);
+  color: var(--next);
 }
 .week-nav .icon-button:disabled {
   opacity: 0.35;
@@ -186,9 +186,9 @@
   justify-content: center;
   gap: 3px;
   height: 76px;
-  border: 1.5px solid var(--line-hairline);
+  border: 1.5px solid var(--hair);
   border-radius: 20px;
-  background: #ffffff;
+  background: var(--card);
   cursor: pointer;
   animation:
     rise var(--move) both,
@@ -227,7 +227,7 @@
 .day-name {
   font-size: 11px;
   font-weight: 600;
-  color: var(--ink-550);
+  color: var(--detail);
   white-space: nowrap;
 }
 .day-number {
@@ -235,7 +235,7 @@
   font-weight: 600;
   font-size: 20px;
   line-height: 24px;
-  color: var(--ink-900);
+  color: var(--title);
 }
 .day-free {
   display: grid;
@@ -243,7 +243,7 @@
   min-height: 14px;
   font-size: 10px;
   font-weight: 600;
-  color: var(--ink-550);
+  color: var(--detail);
   white-space: nowrap;
 }
 .day-on {
@@ -253,12 +253,12 @@
   box-shadow: 0 8px 18px rgba(36, 97, 219, 0.3);
 }
 .day-on span {
-  color: #ffffff;
+  color: var(--on-next);
 }
 .day-closed,
 .day:disabled {
   cursor: default;
-  background: var(--surface-field);
+  background: var(--ground);
   opacity: 0.6;
 }
 
@@ -270,12 +270,12 @@
 }
 .slot {
   height: 50px;
-  border: 1.5px solid var(--line-hairline);
+  border: 1.5px solid var(--hair);
   border-radius: 16px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ink-800);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
   cursor: pointer;
   animation: pop-in var(--move-fast) both;
   transition:
@@ -292,7 +292,7 @@
   animation-delay: 60ms;
 }
 .slot:hover {
-  border-color: var(--line-soft);
+  border-color: var(--off);
   transform: translateY(-1px);
 }
 .slot:active {
@@ -301,7 +301,7 @@
 .slot-on {
   border-color: transparent;
   border-radius: 24px;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-primary);
   box-shadow: 0 8px 18px rgba(36, 97, 219, 0.3);
 }
@@ -312,9 +312,9 @@
   gap: 10px;
   margin-top: auto;
   padding: 17px 20px;
-  border: 1.5px solid var(--line-hairline);
+  border: 1.5px solid var(--hair);
   border-radius: 24px;
-  background: linear-gradient(180deg, #f4f8ff, #ffffff);
+  background: linear-gradient(180deg, var(--ground), var(--card));
 }
 .dock-button {
   position: relative;
@@ -330,7 +330,7 @@
   border-radius: 19px;
   font-size: 14.5px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-primary);
   box-shadow: 0 12px 24px rgba(36, 97, 219, 0.32);
   cursor: pointer;
@@ -344,7 +344,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--gradient-disabled);
+  background: var(--off);
   opacity: 0;
   transition: opacity var(--fade-slow);
 }
@@ -367,16 +367,16 @@
   display: flex;
   gap: 4px;
   padding: 4px;
-  border: 1px solid #ffffff;
+  border: 1px solid var(--card);
   border-radius: 16px;
-  background: var(--surface-field);
+  background: var(--ground);
 }
 
 .patient-main {
   position: static;
 }
 .dot-done {
-  background: var(--blue-700);
+  background: var(--next);
 }
 
 /* ---------------------------------------------------------------- phones */
@@ -431,13 +431,13 @@
 .intake-answers dt {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--detail);
 }
 .intake-answers dd {
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--ink-primary);
+  color: var(--title);
   white-space: pre-wrap;
 }
 .before-private {
@@ -446,5 +446,5 @@
   gap: 6px;
   margin: 0;
   font-size: 12px;
-  color: var(--ink-muted);
+  color: var(--detail);
 }

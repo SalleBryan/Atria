@@ -23,9 +23,9 @@
   opacity: 0.1;
 }
 .inner-card {
-  border: 1px solid #ffffff;
+  border: 1px solid var(--card);
   border-radius: 24px;
-  background: #ffffff;
+  background: var(--card);
   box-shadow: 0 1px 8px rgba(16, 42, 94, 0.06);
   animation:
     rise var(--move-slow) both 100ms,
@@ -38,9 +38,9 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   letter-spacing: -0.01em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .who {
   display: flex;
@@ -50,8 +50,8 @@
 .who-sub {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
-  color: var(--ink-550);
+  font-size: var(--text-small);
+  color: var(--detail);
 }
 
 .timeline {
@@ -82,7 +82,7 @@
   top: 20px;
   bottom: 2px;
   width: 1.5px;
-  background: var(--blue-400);
+  background: var(--light);
   transform-origin: top;
   animation: draw-down var(--move-slow) both 300ms;
 }
@@ -95,32 +95,32 @@
   border-radius: 50%;
 }
 .dot-blue-tint {
-  color: var(--blue-600);
-  background: rgba(47, 107, 228, 0.16);
+  color: var(--next);
+  background: rgba(36, 97, 219, 0.16);
 }
 .dot-amber-tint {
-  color: var(--status-awaiting);
+  color: var(--wait-mark);
   background: rgba(217, 131, 36, 0.18);
 }
 .dot-red {
-  color: #ffffff;
-  background: var(--status-cancelled);
+  color: var(--on-next);
+  background: var(--bad-mark);
 }
 .timeline .dot-done {
-  color: #ffffff;
-  background: var(--blue-600);
+  color: var(--on-next);
+  background: var(--next);
 }
 .timeline-title {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--text-small);
   font-weight: 600;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .timeline-sub {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
-  color: var(--ink-muted);
+  font-size: var(--text-small);
+  color: var(--detail);
 }
 /* Material 3's tonal button: a lesser action beside the filled one. */
 .tonal-button {
@@ -132,10 +132,10 @@
   border: 0;
   border-radius: 16px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-detail);
   font-weight: 600;
-  color: var(--blue-700);
-  background: rgba(47, 107, 228, 0.12);
+  color: var(--next);
+  background: rgba(36, 97, 219, 0.12);
   cursor: pointer;
   transition:
     background-color var(--fade-fast),
@@ -143,15 +143,15 @@
     transform var(--move-fast);
 }
 .tonal-button:hover {
-  background: rgba(47, 107, 228, 0.18);
+  background: rgba(36, 97, 219, 0.18);
 }
 .tonal-button:active {
   border-radius: 12px;
   transform: scale(0.97);
 }
 .tonal-button:disabled {
-  color: var(--ink-muted);
-  background: var(--surface-field);
+  color: var(--detail);
+  background: var(--ground);
   cursor: default;
 }
 .directions {
@@ -184,10 +184,10 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 26px;
-  border: 1px solid #ffffff;
+  border: 1px solid var(--card);
   border-radius: 30px;
-  background: linear-gradient(160deg, #ffffff, #f6f9ff);
-  box-shadow: 0 30px 70px rgba(10, 30, 70, 0.3);
+  background: linear-gradient(160deg, var(--card), var(--ground));
+  box-shadow: 0 30px 70px rgba(16, 42, 94, 0.3);
   animation:
     dialog-in var(--move) both,
     fade-in var(--fade) both;
@@ -201,16 +201,16 @@
   margin: 18px 0 0;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 24px;
+  font-size: var(--text-heading);
   letter-spacing: -0.02em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .dialog-label {
   margin: 18px 0 10px;
-  font-size: 10.5px;
+  font-size: var(--text-small);
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--ink-muted);
+  color: var(--detail);
 }
 /* Nothing flagged: the platform's info blue, not the amber of a warning
    (audit 2026-10-05). */
@@ -244,10 +244,10 @@
   padding: 22px;
   overflow: hidden;
   border-radius: 28px;
-  color: #ffffff;
-  background: linear-gradient(140deg, var(--blue-500) 0%, var(--blue-600) 50%, var(--blue-650) 100%);
+  color: var(--on-next);
+  background: linear-gradient(140deg, var(--light) 0%, var(--next) 50%, var(--next) 100%);
   box-shadow:
-    0 12px 28px rgba(30, 82, 196, 0.3),
+    0 12px 28px rgba(36, 97, 219, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 .profile-card > *:not(.hero-bloom) {
@@ -271,14 +271,14 @@
   display: block;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 19px;
+  font-size: var(--text-name);
   letter-spacing: -0.015em;
 }
 .profile-email {
   display: block;
   margin-top: 3px;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -300,7 +300,7 @@
 }
 .account-hint {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -315,9 +315,9 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 24px;
+  font-size: var(--text-heading);
   letter-spacing: -0.024em;
-  color: var(--ink-primary);
+  color: var(--title);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -349,7 +349,7 @@
     fade-in var(--fade) both;
 }
 .setting-row + .setting-row {
-  border-top: 1px solid var(--line-hairline);
+  border-top: 1px solid var(--hair);
 }
 .setting-row:nth-of-type(2) {
   animation-delay: 40ms, 40ms;
@@ -376,30 +376,30 @@
   align-items: center;
   gap: 2px;
   padding: 12px 0;
-  border: 1.5px solid var(--line-hairline);
+  border: 1.5px solid var(--hair);
   border-radius: 18px;
-  color: var(--ink-450);
-  background: #ffffff;
+  color: var(--detail);
+  background: var(--card);
 }
 /* Not offered yet: a dashed outline on the field colour, so it never reads
    as a choice that did nothing when tapped (audit 2026-10-05). */
 .lead[aria-disabled="true"] {
   border-style: dashed;
-  background: var(--surface-field);
+  background: var(--ground);
   cursor: not-allowed;
 }
 .lead span:first-child {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 16px;
+  font-size: var(--text-body);
 }
 .lead span:last-child {
-  font-size: 11px;
+  font-size: var(--text-small);
 }
 .lead-on {
   border-color: transparent;
   border-radius: 24px;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-primary);
   box-shadow: 0 8px 18px rgba(36, 97, 219, 0.3);
   animation: pop var(--move-fast) 200ms;
@@ -409,26 +409,26 @@
   gap: 12px;
   margin-top: 12px;
   padding: 14px;
-  border: 1px solid var(--line-hairline);
+  border: 1px solid var(--hair);
   border-radius: 18px;
-  background: #f6f9ff;
+  background: var(--ground);
   animation:
     rise var(--move) both 120ms,
     fade-in var(--fade) both 120ms;
 }
 .sms-preview-label {
   display: block;
-  font-size: 10.5px;
+  font-size: var(--text-small);
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--status-awaiting-ink);
+  color: var(--wait);
 }
 .sms-preview-text {
   display: block;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 1.55;
-  color: var(--ink-800);
+  color: var(--title);
 }
 
 .clinic-hours-head {
@@ -448,16 +448,16 @@
   display: flex;
   justify-content: space-between;
   padding: 7px 0;
-  border-top: 1px solid var(--line-hairline);
-  font-size: 12.5px;
+  border-top: 1px solid var(--hair);
+  font-size: var(--text-small);
 }
 .hours dt {
-  color: var(--ink-muted);
+  color: var(--detail);
 }
 .hours dd {
   margin: 0;
   font-weight: 600;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 
 @media (max-width: 767px) {
@@ -480,29 +480,29 @@
 .pay-what {
   align-items: baseline;
   margin: 0;
-  font-size: 13px;
-  color: var(--ink-650);
+  font-size: var(--text-detail);
+  color: var(--detail);
 }
 .pay-what strong {
   flex: none;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 19px;
+  font-size: var(--text-name);
   letter-spacing: -0.015em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .pay-fee-waiting {
   display: flex;
   align-items: center;
   gap: 12px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 1.5;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .pay-fee-waiting > :first-child {
   flex: none;
-  color: var(--blue-600);
+  color: var(--next);
 }
 .pay-fee {
   display: flex;
@@ -528,9 +528,9 @@
 .pay-fee-note {
   margin: 0;
   flex-basis: 100%;
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 1.5;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .pay-fee-paid {
   display: flex;
@@ -541,8 +541,8 @@
   padding: 8px 14px;
   border-radius: 999px;
   background: rgba(14, 156, 107, 0.14);
-  color: #0b7a53;
+  color: var(--good);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--text-detail);
   text-align: center;
 }

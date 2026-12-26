@@ -14,8 +14,8 @@
   height: var(--fit-height, 100vh);
   min-height: 616px;
   zoom: var(--fit, 1);
-  color: var(--ink-primary);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
 }
 
 /* ------------------------------------------------------------ the photograph */
@@ -30,7 +30,7 @@
   margin: 16px 16px 16px 0;
   padding: 44px;
   border-radius: 44px;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-brand);
   animation: fade-in var(--fade-slow) both;
 }
@@ -46,7 +46,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(18, 58, 140, 0.12) 20%, rgba(14, 45, 112, 0.9) 82%);
+  background: linear-gradient(180deg, rgba(36, 97, 219, 0.12) 20%, rgba(16, 42, 94, 0.9) 82%);
 }
 .entry-photo p {
   position: relative;
@@ -105,7 +105,7 @@
   width: 44px;
   height: 44px;
   border-radius: 15px;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-primary);
 }
 .entry-staff,
@@ -115,9 +115,9 @@
   height: 48px;
   border: 0;
   border-radius: 24px;
-  font-size: 14px;
+  font-size: var(--text-detail);
   font-weight: 600;
-  color: var(--ink-800);
+  color: var(--title);
   text-decoration: none;
   background: transparent;
   cursor: pointer;
@@ -135,12 +135,12 @@
 .entry-staff:hover,
 .entry-language:hover,
 .entry-language[aria-expanded="true"] {
-  background: #eef3fd;
+  background: var(--ground);
 }
 .entry-staff:active,
 .entry-language:active {
   border-radius: 14px;
-  background: #dce8fd;
+  background: var(--soft);
 }
 
 .entry-main {
@@ -154,24 +154,24 @@
 .entry-main h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 44px;
+  font-size: var(--text-title);
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 34px;
+  letter-spacing: -0.02em;
 }
 .entry-lede {
   margin: 10px 0 0;
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 22px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .entry-form {
   gap: 16px;
   margin-top: 14px;
 }
 .entry-form .input input:autofill {
-  box-shadow: inset 0 0 0 60px #ffffff;
-  -webkit-text-fill-color: var(--ink-primary);
+  box-shadow: inset 0 0 0 60px var(--card);
+  -webkit-text-fill-color: var(--title);
 }
 .entry-form .input-reveal {
   width: 46px;
@@ -196,9 +196,9 @@
   align-items: center;
   min-height: 46px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--text-detail);
   font-weight: 700;
-  color: var(--blue-700);
+  color: var(--next);
   text-decoration: none;
 }
 .entry-link:hover {
@@ -217,8 +217,8 @@
   height: 72px;
   margin-bottom: 20px;
   border-radius: 26px;
-  color: var(--blue-700);
-  background: #dce8fd;
+  color: var(--next);
+  background: var(--soft);
   animation: pop-in var(--move) both;
 }
 .entry-dock {
@@ -235,7 +235,7 @@
   height: 56px;
   border: 0;
   border-radius: 28px;
-  font-size: 16px;
+  font-size: var(--text-body);
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -245,21 +245,21 @@
     background-color var(--fade-fast);
 }
 .entry-go {
-  color: #ffffff;
-  background: var(--blue-700);
+  color: var(--on-next);
+  background: var(--next);
 }
 .entry-go:hover {
-  background: var(--blue-650);
+  background: var(--next);
 }
 .entry-other {
-  border: 1.5px solid #8a94a8;
-  font-size: 15px;
+  border: 1.5px solid var(--edge);
+  font-size: var(--text-body);
   font-weight: 600;
-  color: var(--ink-primary);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
 }
 .entry-other:hover {
-  background: #eef3fd;
+  background: var(--ground);
 }
 :is(.entry-go, .entry-other):active:not(:disabled) {
   border-radius: 16px;
@@ -273,7 +273,7 @@
   width: 56px;
 }
 .entry-go .loading-shape {
-  fill: #ffffff;
+  fill: var(--card);
 }
 .entry-done {
   display: grid;
@@ -282,7 +282,7 @@
 .entry-dock .divider {
   width: 100%;
   padding: 10px 0;
-  font-size: 13px;
+  font-size: var(--text-detail);
   letter-spacing: 0;
 }
 .entry-new {
@@ -292,17 +292,17 @@
   justify-content: center;
   gap: 0 6px;
   margin: 6px 0 0;
-  font-size: 14px;
-  color: var(--ink-650);
+  font-size: var(--text-detail);
+  color: var(--detail);
 }
 .entry-help {
   flex: none;
   margin: 0;
   padding: 0 0 16px;
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 18px;
   text-align: center;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .entry-legal {
   display: flex;
@@ -334,9 +334,9 @@
   gap: 12px;
   height: 46px;
   margin-bottom: 6px;
-  font-size: 14px;
+  font-size: var(--text-detail);
   font-weight: 600;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .entry-back {
   display: grid;
@@ -347,7 +347,7 @@
   margin-right: -8px;
   border: 0;
   border-radius: 23px;
-  color: var(--ink-800);
+  color: var(--title);
   background: transparent;
   cursor: pointer;
   transition:
@@ -355,11 +355,11 @@
     border-radius var(--move-fast);
 }
 .entry-back:hover {
-  background: #eef3fd;
+  background: var(--ground);
 }
 .entry-back:active {
   border-radius: 14px;
-  background: #dce8fd;
+  background: var(--soft);
 }
 .entry-bars {
   display: flex;
@@ -370,10 +370,10 @@
   width: 28px;
   height: 6px;
   border-radius: 3px;
-  background: #dce3ef;
+  background: var(--hair);
 }
 .entry-bars .on {
-  background: var(--blue-700);
+  background: var(--next);
 }
 .entry-form .entry-pair {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -385,7 +385,7 @@
   margin: 0;
 }
 .entry-lede strong {
-  color: var(--ink-primary);
+  color: var(--title);
   overflow-wrap: anywhere;
 }
 .entry-form .rules {
@@ -397,7 +397,7 @@
 }
 .entry-form .rule {
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 20px;
 }
 .entry-terms .checkbox {
@@ -412,20 +412,20 @@
 }
 .entry-form .code-box {
   height: 68px;
-  border: 1.5px solid #8a94a8;
+  border: 1.5px solid var(--edge);
   border-radius: 20px;
   font-size: 28px;
 }
 .entry-form .code-box:focus {
-  border-color: var(--blue-700);
-  box-shadow: inset 0 0 0 1px var(--blue-700);
+  border-color: var(--next);
+  box-shadow: inset 0 0 0 1px var(--next);
 }
 .entry-form .code-filled:not(:focus) {
-  border-color: var(--ink-650);
+  border-color: var(--detail);
   box-shadow: none;
 }
 .entry-form .code-box[aria-invalid="true"] {
-  border-color: #c0322a;
+  border-color: var(--bad-mark);
 }
 button.entry-link {
   padding: 0;
@@ -438,7 +438,7 @@ button.entry-link:disabled {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
-  color: var(--ink-650);
+  color: var(--detail);
   cursor: default;
 }
 .entry-form > .notice {
@@ -467,7 +467,7 @@ a:is(.entry-go, .entry-other) {
   line-height: 16px;
   letter-spacing: 0;
   white-space: nowrap;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .entry-for-staff .entry-photo img {
   object-position: 50% 22%;
@@ -477,9 +477,9 @@ button.entry-staff {
 }
 .entry-note {
   margin: -6px 0 0;
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 18px;
-  color: var(--ink-650);
+  color: var(--detail);
   animation: rise var(--move-fast) both;
 }
 .entry-totp {
@@ -494,7 +494,7 @@ button.entry-staff {
   width: 176px;
   height: 176px;
   border-radius: 28px;
-  background: #eef3fd;
+  background: var(--ground);
 }
 .entry-qr img {
   width: 152px;
@@ -514,7 +514,7 @@ button.entry-staff {
   gap: 6px;
   padding: 14px 16px;
   border-radius: 28px;
-  background: #eef3fd;
+  background: var(--ground);
 }
 .entry-key .people-secret .people-pill {
   grid-column: 1;
@@ -529,7 +529,7 @@ button.entry-staff {
   gap: 12px;
   padding: 20px 22px;
   border-radius: 28px;
-  background: #eef3fd;
+  background: var(--ground);
 }
 .entry-left p {
   display: flex;
@@ -548,29 +548,29 @@ button.entry-staff {
 }
 .entry-left small {
   font-size: 14px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .entry-left-bar {
   height: 10px;
   overflow: hidden;
   border-radius: 5px;
-  background: #cfdefb;
+  background: var(--soft);
 }
 .entry-left-bar i {
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: var(--blue-700);
+  background: var(--next);
 }
 .entry-points {
   display: grid;
   gap: 10px;
   margin: 0;
   padding: 0 6px;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   line-height: 20px;
   list-style: none;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .entry-points li {
   display: flex;
@@ -579,7 +579,7 @@ button.entry-staff {
 .entry-points svg {
   flex: none;
   margin-top: 1px;
-  color: var(--blue-700);
+  color: var(--next);
 }
 .entry-go + .entry-other {
   margin-top: 12px;
@@ -653,7 +653,7 @@ button.entry-staff {
     padding-top: clamp(4px, 5vh, 48px);
   }
   .entry-main h1 {
-    font-size: 40px;
+    font-size: var(--text-title);
   }
   /* The actions take what height is left and sit at its foot. */
   .entry-form {

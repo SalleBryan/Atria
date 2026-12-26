@@ -118,14 +118,7 @@ export function DonutChart({
         >
           <svg viewBox="0 0 220 220" className="m3-donut-svg" onMouseLeave={() => setHoveredId(null)}>
             {/* Background Track */}
-            <circle
-              cx={center}
-              cy={center}
-              r={radius}
-              fill="transparent"
-              stroke="var(--surface-field, #edf2fb)"
-              strokeWidth={strokeWidth}
-            />
+            <circle cx={center} cy={center} r={radius} fill="transparent" stroke="var(--ground)" strokeWidth={strokeWidth} />
 
             {/* Segments */}
             {total > 0 &&

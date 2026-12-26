@@ -7,9 +7,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Field, RippleButton } from "../components/controls";
+import { Field } from "../components/controls";
 import { Shield } from "../components/icons";
 import { SelectMenu } from "../components/Pickers";
+import { Tabs } from "../components/Tabs";
 import { MATRIX, NOT_BUILT, PERMISSIONS } from "../generated/permissions";
 import { useTier } from "../layout/fit";
 import { KNOBS } from "./QueueRules";
@@ -279,18 +280,12 @@ export function RolesSection() {
     return (
       <>
         {note}
-        <div className="desk-tabs set-scroll" role="group" aria-label={t("sections.roles")}>
-          {ROLES.map((r) => (
-            <RippleButton
-              key={r}
-              className={`desk-tab${role === r ? " desk-tab-on" : ""}`}
-              aria-pressed={role === r}
-              onClick={() => setRole(r)}
-            >
-              {t(`roles.name.${r}`)}
-            </RippleButton>
-          ))}
-        </div>
+        <Tabs
+          label={t("sections.roles")}
+          options={ROLES.map((r) => ({ id: r, label: t(`roles.name.${r}`) }))}
+          value={role}
+          onChange={setRole}
+        />
         {held
           .filter((g) => g.permissions.length)
           .map((g) => (

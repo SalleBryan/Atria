@@ -148,7 +148,7 @@ function Visits({ week }: { week: HospitalReport }) {
   );
 }
 
-const SENT = { ok: "var(--admin-base)", failed: "var(--status-cancelled)", waiting: "#c4b2f3" };
+const SENT = { ok: "var(--admin-base)", failed: "var(--bad-mark)", waiting: "#c4b2f3" };
 
 /** A column for each day: what arrived, what failed, and what no carrier has answered for. */
 function Messages({ days }: { days: ReturnType<typeof messageDays> }) {

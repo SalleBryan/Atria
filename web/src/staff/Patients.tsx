@@ -22,11 +22,13 @@ import { BirthDateField, birthDate } from "../components/BirthDateField";
 import { Checkbox, Field, Notice, RippleButton } from "../components/controls";
 import { BatchRestoreDialog, DeleteAccountDialog, daysLeft, RestoreDialog } from "../components/DeleteAccountDialog";
 import { EmptyState } from "../components/EmptyState";
-import { ArrowLeft, Calendar, CheckMark, ChevronRight, Clock, Search, Shield, Trash, Undo, Upload, User, Users } from "../components/icons";
+import { Calendar, CheckMark, ChevronRight, Clock, Search, Shield, Trash, Undo, Upload, User, Users } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
+import { PageTop } from "../components/PageTop";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { PhoneField } from "../components/PhoneField";
 import { SelectMenu } from "../components/Pickers";
+import { Tabs } from "../components/Tabs";
 import { forEach, SelectionBar, useSelection } from "../components/Selection";
 import { MATRIX } from "../generated/permissions";
 import i18n from "../i18n";
@@ -37,7 +39,7 @@ import { dayShort } from "../patient/homeText";
 import { BatchPatientImport } from "./BatchPatientImport";
 import { clinicianBooks, doctor, roleOf, useStaffData } from "./data";
 import { sentence, staffState } from "./labels";
-import { Broken, Face, Go, PeopleHead, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
+import { Broken, Face, Go, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
 import { visitsOf, yearsOld } from "./peopleView";
 import { Snackbar } from "./Snackbar";
 
@@ -286,16 +288,17 @@ export function Patients() {
     );
   };
 
+  // Finding somebody is the page, so on a phone the field stays in sight.
+  const search = <PeopleSearch value={query} onChange={setQuery} label={t("search")} busy={busy} focus={!phone && !selection.on} />;
+
   return (
     <div className={`desk people${deletes ? " hospital" : ""}`}>
-      <PeopleHead
+      <PageTop
         title={t("title")}
-        phone={phone}
-        add={creates ? { text: t("add"), short: t("addShort"), run: () => setOpen("add") } : undefined}
-        search={
-          !isNew && <PeopleSearch value={query} onChange={setQuery} label={t("search")} busy={busy} focus={!phone && !selection.on} />
-        }
+        search={phone || isNew ? undefined : { value: query, onChange: setQuery, label: t("search"), field: search }}
+        add={creates ? { text: t("add"), run: () => setOpen("add") } : undefined}
       />
+      {phone && !isNew && search}
       <div className="desk-cols">
         <section className="desk-list" aria-label={t("title")}>
           {!isNew && !failure && listed && words.length !== 1 && (
@@ -309,21 +312,16 @@ export function Patients() {
               ) : (
                 <>
                   {tabs && (
-                    <div className="desk-tabs" role="group" aria-label={t("list")}>
-                      {(["all", "leaving"] as const).map((id) => (
-                        <RippleButton
-                          key={id}
-                          className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                          aria-pressed={show === id}
-                          onClick={() => setShow(id)}
-                        >
-                          {t(`tab.${id}`)}
-                          <span className="desk-count">
-                            {id === "all" ? results?.length : results?.filter((p) => p.deletionPurgeAt).length}
-                          </span>
-                        </RippleButton>
-                      ))}
-                    </div>
+                    <Tabs
+                      label={t("list")}
+                      options={(["all", "leaving"] as const).map((id) => ({
+                        id,
+                        label: t(`tab.${id}`),
+                        count: (id === "all" ? results : results?.filter((p) => p.deletionPurgeAt))?.length,
+                      }))}
+                      value={show}
+                      onChange={setShow}
+                    />
                   )}
                   {listed.length > 0 && (
                     <>
@@ -708,11 +706,6 @@ export function PatientRecordPage() {
     };
   }, [id, again]);
 
-  const back = (
-    <Link to="/console/patients" className="icon-button" aria-label={t("record.back")}>
-      <ArrowLeft size={20} />
-    </Link>
-  );
   const visits = visitsOf(record?.appointments ?? []);
   const first: Show = visits.coming.length || !visits.history.length ? "coming" : "history";
   const show = picked && (phone || picked !== "details") ? picked : first;
@@ -760,17 +753,7 @@ export function PatientRecordPage() {
 
   return (
     <div className={`desk people record${manages ? " hospital" : ""}`}>
-      {phone ? (
-        <header className="care-bar record-bar">
-          {back}
-          <h1>{t("record.title")}</h1>
-        </header>
-      ) : (
-        <header className="desk-bar">
-          {back}
-          <h1>{t("record.title")}</h1>
-        </header>
-      )}
+      <PageTop back={{ to: "/console/patients", text: t("record.back") }} title={t("record.title")} />
 
       {failure === "gone" ? (
         <EmptyState icon={User} title={t("record.gone")} body={t("record.goneBody")}>
@@ -791,19 +774,16 @@ export function PatientRecordPage() {
           <section className="desk-list" aria-label={t("visits.label")}>
             <div className="people-tools">
               {(phone || record.appointments.length > 0) && (
-                <div className="desk-tabs" role="group" aria-label={t("visits.label")}>
-                  {(["coming", "history", ...(phone ? (["details"] as const) : [])] as const).map((tab) => (
-                    <RippleButton
-                      key={tab}
-                      className={`desk-tab${show === tab ? " desk-tab-on" : ""}`}
-                      aria-pressed={show === tab}
-                      onClick={() => setPicked(tab)}
-                    >
-                      {t(`show.${tab}`)}
-                      {tab !== "details" && <span className="desk-count">{visits[tab].length}</span>}
-                    </RippleButton>
-                  ))}
-                </div>
+                <Tabs
+                  label={t("visits.label")}
+                  options={(["coming", "history", ...(phone ? (["details"] as const) : [])] as const).map((id) => ({
+                    id,
+                    label: t(`show.${id}`),
+                    count: id === "details" ? undefined : visits[id].length,
+                  }))}
+                  value={show}
+                  onChange={setPicked}
+                />
               )}
               {show !== "details" && <p className="people-count">{t(`visits.${record.visitScope}`)}</p>}
             </div>

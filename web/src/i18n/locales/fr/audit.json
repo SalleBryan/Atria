@@ -5,8 +5,6 @@
     "log": "Toutes",
     "changes": "Déplacées ou annulées"
   },
-  "every": "Toutes les unités",
-  "yours": "Votre unité",
   "today": "Aujourd'hui",
   "yesterday": "Hier, {{day}}",
   "summary": "En bref",
@@ -26,11 +24,11 @@
     "pick": "Dernier jour à montrer : {{day}}",
     "upToToday": "Jusqu'à aujourd'hui"
   },
-  "count_one": "{{count, number}} action enregistrée",
-  "count_other": "{{count, number}} actions enregistrées",
+  "count_one": "{{count, number}} action",
+  "count_other": "{{count, number}} actions",
   "flaggedHere_one": "{{count}} à vérifier sur cette page",
   "flaggedHere_other": "{{count}} à vérifier sur cette page",
-  "noneFlagged": "Aucune à vérifier",
+  "noneFlagged": "aucune à vérifier",
   "said": "Chaque fois que le personnel ouvre ou modifie un dossier de patient ou les paramètres de l'hôpital.",
   "rules": {
     "title": "Comment le journal est tenu",
@@ -40,15 +38,14 @@
   },
   "export": {
     "do": "Exporter le journal",
-    "short": "Exporter",
     "busy": "Export en cours",
     "done": "Export téléchargé. Il est enregistré dans le journal.",
     "failed": "L'export n'a pas pu être fait."
   },
   "kinds": {
-    "all": "Tout",
-    "READ": "Consulté",
-    "WRITE": "Modifié"
+    "any": "Consultés et modifiés",
+    "READ": "Seulement consultés",
+    "WRITE": "Seulement modifiés"
   },
   "kind": {
     "READ": "Lecture seule",
@@ -75,8 +72,6 @@
     "do_one": "Voir le dernier jour",
     "do_other": "Voir les {{count}} derniers jours"
   },
-  "sentence": "{{what}} à {{time}}",
-  "sentenceDay": "{{what}} le {{day}} à {{time}}",
   "reason": "Motif donné : {{reason}}",
   "noReason": "Aucun motif enregistré",
   "patients_one": "{{count}} patient",
@@ -94,7 +89,6 @@
   "flag": {
     "POTENTIAL_SELF_BENEFIT": "Proche de sa propre visite"
   },
-  "openVisit": "Ouvrir la visite",
   "week": {
     "this": "Cette semaine",
     "range": "Du {{from}} au {{to}}",
@@ -124,7 +118,8 @@
     "cancelledCount_other": "{{count}} annulées",
     "disrupted": "À replacer",
     "disruptedCount_one": "{{count}} patient à replacer",
-    "disruptedCount_other": "{{count}} patients à replacer"
+    "disruptedCount_other": "{{count}} patients à replacer",
+    "at": "{{day}} à {{time}}"
   },
   "did": {
     "appointment_read": "a ouvert une visite",

@@ -5,8 +5,6 @@
     "log": "Every action",
     "changes": "Moved or cancelled"
   },
-  "every": "All units",
-  "yours": "Your unit",
   "today": "Today",
   "yesterday": "Yesterday, {{day}}",
   "summary": "In short",
@@ -26,11 +24,11 @@
     "pick": "Last day to show: {{day}}",
     "upToToday": "Up to today"
   },
-  "count_one": "{{count, number}} action recorded",
-  "count_other": "{{count, number}} actions recorded",
-  "flaggedHere_one": "{{count}} on this page is flagged for review",
-  "flaggedHere_other": "{{count}} on this page are flagged for review",
-  "noneFlagged": "None flagged for review",
+  "count_one": "{{count, number}} action",
+  "count_other": "{{count, number}} actions",
+  "flaggedHere_one": "{{count}} on this page to review",
+  "flaggedHere_other": "{{count}} on this page to review",
+  "noneFlagged": "none flagged for review",
   "said": "Every time staff open or change a patient's record or the hospital's settings.",
   "rules": {
     "title": "How the log is kept",
@@ -40,15 +38,14 @@
   },
   "export": {
     "do": "Export the log",
-    "short": "Export",
     "busy": "Exporting",
     "done": "Export downloaded. The export is recorded in the log.",
     "failed": "The export could not be made."
   },
   "kinds": {
-    "all": "All",
-    "READ": "Opened",
-    "WRITE": "Changed"
+    "any": "Opened and changed",
+    "READ": "Only opened",
+    "WRITE": "Only changed"
   },
   "kind": {
     "READ": "Read only",
@@ -75,8 +72,6 @@
     "do_one": "Look at the last {{count}} day",
     "do_other": "Look at the last {{count}} days"
   },
-  "sentence": "{{what}} at {{time}}",
-  "sentenceDay": "{{what}} on {{day}} at {{time}}",
   "reason": "Reason given: {{reason}}",
   "noReason": "No reason recorded",
   "patients_one": "{{count}} patient",
@@ -94,7 +89,6 @@
   "flag": {
     "POTENTIAL_SELF_BENEFIT": "Near their own visit"
   },
-  "openVisit": "Open visit",
   "week": {
     "this": "This week",
     "range": "{{from}} to {{to}}",
@@ -124,7 +118,8 @@
     "cancelledCount_other": "{{count}} cancelled",
     "disrupted": "Need a new time",
     "disruptedCount_one": "{{count}} patient needs a new time",
-    "disruptedCount_other": "{{count}} patients need a new time"
+    "disruptedCount_other": "{{count}} patients need a new time",
+    "at": "{{day}} at {{time}}"
   },
   "did": {
     "appointment_read": "opened a visit",

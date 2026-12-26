@@ -4,21 +4,22 @@
  * No price, and nothing here claims what messaging saved (FR-MSR-04).
  */
 
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { Building, Chart, Download, Mail } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
-import { SelectMenu } from "../components/Pickers";
+import { PageTop } from "../components/PageTop";
 import { useTier } from "../layout/fit";
 import { dayShort } from "../patient/homeText";
 import { TENANT } from "../tenant";
 import { saveCsv } from "../utils/export/csv";
 import { fileName } from "../utils/export/tokens";
 import { noonOf, today, useStaffData } from "./data";
-import { Bars, Broken, PageHead, Said, useAddress } from "./logParts";
+import { Bars, Broken, Pick, useAddress } from "./logParts";
 import { Outcomes, useParts } from "./messageCharts";
 import { type Usage, usageBy } from "./messageView";
 import { useLive } from "./useLive";
@@ -38,7 +39,7 @@ function monthsBack(lng: string): { id: string; label: string }[] {
   });
 }
 
-export function UsageStatement({ views }: { views: ReactNode }) {
+export function UsageStatement() {
   const { t, i18n } = useTranslation("messages");
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const phone = useTier() === "mobile";
@@ -77,12 +78,11 @@ export function UsageStatement({ views }: { views: ReactNode }) {
 
   return (
     <>
-      <PageHead
-        title={t("title")}
-        views={views}
-        step={
-          <SelectMenu
-            className="log-pick"
+      <PageTop
+        back={{ to: "/console/messages", text: t("back") }}
+        title={t("view.usage")}
+        under={
+          <Pick
             label={t("month")}
             value={month.id}
             width={220}
@@ -90,13 +90,18 @@ export function UsageStatement({ views }: { views: ReactNode }) {
             onChange={(id) => go({ month: id === months[0]?.id ? null : id })}
           />
         }
-        corner={
-          Boolean(found?.messages) && (
-            <RippleButton className="desk-book" aria-label={t("usage.save")} onClick={save}>
-              <Download size={18} />
-              {t(phone ? "usage.saveShort" : "usage.save")}
-            </RippleButton>
-          )
+        tools={
+          <>
+            <Link className="top-link" to="/console/messages?view=delivery">
+              {t("view.delivery")}
+            </Link>
+            {Boolean(found?.messages) && (
+              <RippleButton className={phone ? "top-button" : "top-do"} aria-label={t("usage.save")} onClick={save}>
+                <Download size={phone ? 22 : 18} />
+                {!phone && t("usage.save")}
+              </RippleButton>
+            )}
+          </>
         }
       />
       {live.status === "loading" ? (
@@ -116,18 +121,17 @@ export function UsageStatement({ views }: { views: ReactNode }) {
       ) : (
         <div className="log-cols">
           <aside className="log-aside" aria-label={t("summary")}>
-            <Said over={month.label} title={t("usage.total", { count: found.messages })}>
-              <p className="care-who">
-                {t("usage.range", { from: dayShort(noonOf(found.from), lng), to: dayShort(noonOf(found.to), lng) })}
-              </p>
-              <p className="care-where">{t("usage.basis")}</p>
-            </Said>
+            <p className="top-line">
+              <strong>{t("usage.total", { count: found.messages })}</strong>,{" "}
+              <span>{t("usage.range", { from: dayShort(noonOf(found.from), lng), to: dayShort(noonOf(found.to), lng) })}</span>
+            </p>
             <Outcomes counts={counts} title={t("chart.outcomes")} />
           </aside>
           <section className="log-main log-scroll" aria-label={t("view.usage")}>
             <Bars title={t("usage.byUnit")} note={t("chart.kindsNote")} rows={rows("clinicId", unitName)} />
             <Bars title={t("usage.byKind")} note={t("chart.kindsNote")} rows={rows("kind", kindName)} />
             <Bars title={t("usage.byChannel")} note={t("chart.kindsNote")} rows={rows("channel", channelName)} />
+            <p className="log-foot">{t("usage.basis")}</p>
           </section>
         </div>
       )}

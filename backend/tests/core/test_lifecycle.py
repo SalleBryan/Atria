@@ -64,8 +64,14 @@ class TestAppointmentLifecycle:
 
     def test_the_conflict_says_what_is_allowed_instead(self):
         with pytest.raises(Conflict) as raised:
-            lifecycle.require("appointment", "ARRIVED", "COMPLETED")
-        assert raised.value.detail["allowed"] == ["IN_CONSULTATION"]
+            lifecycle.require("appointment", "IN_CONSULTATION", "NO_SHOW")
+        assert raised.value.detail["allowed"] == ["COMPLETED", "PATIENT_CANCELLED"]
+
+    def test_adr_0033_a_wrong_tap_goes_back_only_to_a_scheduled_state(self):
+        for state in ("ARRIVED", "NO_SHOW"):
+            back = set(lifecycle.next_states("appointment", state))
+            assert back <= {*spec.SCHEDULED_STATES, "IN_CONSULTATION", "PATIENT_CANCELLED"}
+        assert not lifecycle.can("appointment", "NO_SHOW", "PATIENT_CANCELLED")
 
 
 class TestSessionLifecycle:

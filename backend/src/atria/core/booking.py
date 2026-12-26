@@ -245,6 +245,7 @@ CANCELLED_BY = ("PATIENT", "CLINIC")
 ENTITLEMENTS = {
     "CANCELLED_IN_WINDOW": "FULL",
     "CANCELLED_LATE": "PARTIAL",
+    "LEFT_UNSEEN": "FULL",
     "CLINIC_CANCELLED": "FULL",
 }
 
@@ -290,6 +291,17 @@ def cancellation(
     outcome = "CANCELLED_LATE" if late else "CANCELLED_IN_WINDOW"
     return Cancellation(
         state="PATIENT_CANCELLED", outcome=outcome, entitlement=ENTITLEMENTS[outcome]
+    )
+
+
+def left_unseen() -> Cancellation:
+    """They came, waited and went before anyone saw them (ADR 0033).
+
+    Called off by the patient, but never late: they were here on time, and it
+    is the wait that sent them away.
+    """
+    return Cancellation(
+        state="PATIENT_CANCELLED", outcome="LEFT_UNSEEN", entitlement=ENTITLEMENTS["LEFT_UNSEEN"]
     )
 
 

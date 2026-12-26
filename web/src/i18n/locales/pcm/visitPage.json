@@ -37,7 +37,8 @@
     "CLINIC_CANCELLED": "Hospital cancel am",
     "PATIENT_CANCELLED": "Patient cancel am",
     "NO_SHOW": "No come",
-    "unconfirmed": "Dem never confirm"
+    "unconfirmed": "Dem never confirm",
+    "LEFT_UNSEEN": "Don go"
   },
   "unrecorded": "Di visit don finish and nobody mark say dem come.",
   "ask": "{{name}} come?",
@@ -132,7 +133,10 @@
     "COMPLETED": "Visit don finish",
     "NO_SHOW": "We mark say dem no come",
     "closed": "E close, dem no come",
-    "freed": "Di time don free"
+    "freed": "Di time don free",
+    "LEFT_UNSEEN": "Go before doctor see am",
+    "ARRIVAL_UNDONE": "We don remove di arrival",
+    "NO_SHOW_UNDONE": "We don remove di no come"
   },
   "message": {
     "SMS": "SMS reminder {{state}}",
@@ -163,7 +167,8 @@
     "owed": "Dem never pay, {{amount}} remain",
     "check": "Check again",
     "checking": "Dey check",
-    "unread": "We no fit check di payment. Try again small time."
+    "unread": "We no fit check di payment. Try again small time.",
+    "LEFT_UNSEEN": "Go before doctor see am"
   },
   "reason": {
     "label": "Reason, e go stay for audit log",
@@ -281,7 +286,10 @@
       "SESSION_CLOSED": "Dis session don close. Give di patient place for di next one.",
       "INVITATION_CLOSED": "Dat invitation don close.",
       "MISSED_VISITS_one": "Dis patient miss {{count}} visit for {{days}} days.",
-      "MISSED_VISITS_other": "Dis patient miss {{count}} visits for {{days}} days."
+      "MISSED_VISITS_other": "Dis patient miss {{count}} visits for {{days}} days.",
+      "UNDO_SAME_DAY": "This visit na for {{day}}. You fit remove record only for di same day.",
+      "NOTHING_TO_UNDO": "No arrival or no come dey here again wey you fit remove.",
+      "NOT_HERE": "We never mark say dis patient dey here, so dem no fit don go."
     },
     "lost": "We no hear back, so e fit don work. Look weti dey show now before you try again."
   },
@@ -324,5 +332,28 @@
   "queueUnit": "UNIT",
   "directoryUnread": "We no fit read di hospital yi units and doctors.",
   "notBookable": "{{doctor}} no di take booking for here. Choose another doctor, or see doctor for di queue.",
-  "gone": "Di doctor for dat link no di take booking for here again. Choose another doctor, or see doctor for di queue."
+  "gone": "Di doctor for dat link no di take booking for here again. Choose another doctor, or see doctor for di queue.",
+  "putRight": {
+    "arrival": {
+      "open": "Remove di arrival",
+      "title": "Remove di arrival for {{name}}",
+      "lede": "Di visit go back as e be. We go keep di reason with your name and di time.",
+      "go": "Remove di arrival",
+      "said": "We don remove di arrival for {{name}}."
+    },
+    "missed": {
+      "open": "Remove di no come",
+      "title": "Remove di no come for {{name}}",
+      "lede": "E no go count as missed again. If dem dey here, mark say dem come. We go keep di reason with your name and di time.",
+      "go": "Remove di no come",
+      "said": "We don remove di no come for {{name}}."
+    },
+    "left": {
+      "open": "Don go",
+      "title": "{{name}} go before doctor see am",
+      "lede": "Di visit go close like say di patient cancel am, with full refund for record. You no fit change am back.",
+      "go": "Mark say dem don go",
+      "said": "We mark say {{name}} go before doctor see am."
+    }
+  }
 }

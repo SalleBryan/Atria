@@ -4,7 +4,8 @@ An entry holds the fee band the visit's type carries, the band's amount on
 the day of the visit (the version in force then, atria.data.settings), the
 currency of the tenant's region pack, the outcome and what it entitles the
 patient to. It is written in the same transaction as the closing transition,
-so a closed visit always has its entry and a visit never has two.
+so a closed visit always has its entry and a visit never has two. A no-show
+taken back takes its entry with it, in one transaction too (ADR 0033).
 
 Nothing settles. settledAt stays null throughout Phase 2 and no payment,
 card, wallet or refund exists anywhere (FR-MSR-07): an entitlement is a
@@ -15,6 +16,7 @@ Outcomes map to entitlement as FR-MSR-06 lists them:
     ATTENDED             NONE
     CANCELLED_IN_WINDOW  FULL
     CANCELLED_LATE       PARTIAL
+    LEFT_UNSEEN          FULL   they came, waited, and nobody saw them (ADR 0033)
     NO_SHOW              NONE
     CLINIC_CANCELLED     FULL
     CLINIC_RESCHEDULED   NONE   recorded on the move's event; the visit stays open
@@ -35,6 +37,7 @@ ENTITLEMENT = {
     "ATTENDED": "NONE",
     "CANCELLED_IN_WINDOW": "FULL",
     "CANCELLED_LATE": "PARTIAL",
+    "LEFT_UNSEEN": "FULL",
     "NO_SHOW": "NONE",
     "CLINIC_CANCELLED": "FULL",
     "CLINIC_RESCHEDULED": "NONE",

@@ -100,6 +100,15 @@ def jobs_due(record: dict[str, Any]) -> list[dict[str, Any]]:
     old = plain(change.get("OldImage"))
     to_state = str(new.get("state") or "")
     from_state = old.get("state")
+    # A visit put back where it was: the arrival or the no-show was a wrong tap,
+    # and the patient was never told of either (ADR 0033).
+    if from_state in ("ARRIVED", "NO_SHOW") and to_state in (
+        "BOOKED",
+        "CONFIRMED",
+        "RESCHEDULED",
+        "DISRUPTED",
+    ):
+        return []
     # A move to another time. A second move lands in RESCHEDULED again, so the
     # time, not the state, is what says it happened (FR-VIS-07). A visit whose
     # doctor was away is booked again when it gets its new time, and its patient

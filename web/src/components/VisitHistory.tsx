@@ -144,6 +144,11 @@ function step(
         tone: "dot-red",
         icon: <User size={11} />,
       };
+    case "LEFT_UNSEEN":
+      return { title: t("history.LEFT_UNSEEN"), tone: "dot-red", icon: <User size={11} /> };
+    case "ARRIVAL_UNDONE":
+    case "NO_SHOW_UNDONE":
+      return { title: withWho(t(`history.${event.kind}`)), tone: "dot-amber-tint", icon: <Repeat size={11} /> };
     default:
       return {
         title: event.kind.charAt(0) + event.kind.slice(1).toLowerCase().replace(/_/g, " "),
@@ -216,7 +221,7 @@ export function VisitHistory({
               <span className="timeline-title">{title}</span>
               <span className="timeline-sub">
                 {dayShort(event.occurredAt, lng)}, {clock.time(event.occurredAt)}
-                {event.reason ? ` · ${known ? t(`reason.${known}`) : event.reason}` : ""}
+                {event.reason && event.kind !== "LEFT_UNSEEN" ? ` · ${known ? t(`reason.${known}`) : event.reason}` : ""}
               </span>
             </span>
           </li>

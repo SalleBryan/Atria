@@ -147,7 +147,8 @@
     "NO_SHOW": "Pas venu",
     "PATIENT_CANCELLED": "Annulé par le patient",
     "CLINIC_CANCELLED": "Annulé par l'hôpital",
-    "DISRUPTED": "Nouvelle date à fixer"
+    "DISRUPTED": "Nouvelle date à fixer",
+    "LEFT_UNSEEN": "Parti sans être vu"
   },
   "act": {
     "arrived": "Arrivé",
@@ -162,7 +163,14 @@
     "coming": "Vient",
     "notComing": "Pas plus tôt",
     "absent": "N'est pas venu",
-    "absentNamed": "{{name}} n'est pas venu"
+    "absentNamed": "{{name}} n'est pas venu",
+    "left": "Parti",
+    "leftNamed": "{{name}} est parti sans être vu",
+    "undo": {
+      "go": "Retirer",
+      "arrival": "Retirer l'arrivée de {{name}}",
+      "missed": "Retirer l'absence de {{name}}"
+    }
   },
   "urgent": {
     "title": "Marquer {{name}} urgent",

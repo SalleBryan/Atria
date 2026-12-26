@@ -29,6 +29,8 @@ export interface Appointment {
   startAt: string;
   endAt: string;
   state: string;
+  /** How a cancelled visit ended; LEFT_UNSEEN when they were here and nobody saw them (ADR 0033). */
+  outcome?: string | null;
   channel: string | null;
   bookedByRole: string | null;
   createdAt: string;

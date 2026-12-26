@@ -137,6 +137,8 @@
     "appointment_start": "start one consultation",
     "appointment_complete": "finish one visit",
     "appointment_no_show": "mark say patient no come",
+    "appointment_undo": "take back person wey come or wey no come",
+    "appointment_left": "write say patient go before doctor see am",
     "appointment_place": "put time for one procedure",
     "appointment_decline": "no accept one procedure request",
     "appointment_urgent": "mark one patient as urgent",

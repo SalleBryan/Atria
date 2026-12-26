@@ -591,6 +591,37 @@ class TestClosingASession:
         CLOCK["now"] = at(12, 1)
         assert close_session(session["sessionId"])["statusCode"] == 409
 
+    def test_adr_0033_a_session_closes_once_whoever_left_unseen_is_recorded(self, opd):
+        session = body_of(publish())
+        made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(8, 5)
+        act(made["appointmentId"], "arrive")
+        assert close_session(session["sessionId"])["statusCode"] == 409
+        assert body_of(act(made["appointmentId"], "left"))["outcome"] == "LEFT_UNSEEN"
+        after = live(session["sessionId"])
+        assert (after["taken"], after["arrived"]) == (0, 0)
+        assert close_session(session["sessionId"])["statusCode"] == 200
+
+    def test_adr_0033_an_arrival_undone_waits_again_in_the_same_place(self, opd):
+        session = body_of(publish())
+        made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(8, 5)
+        act(made["appointmentId"], "arrive")
+        undone = body_of(act(made["appointmentId"], "undo", body={"reason": "Wrong patient"}))
+        assert (undone["state"], undone["position"]) == ("BOOKED", made["position"])
+        after = live(session["sessionId"])
+        assert (after["taken"], after["arrived"], after["waiting"]) == (1, 0, 1)
+
+    def test_adr_0033_a_missed_place_is_not_put_back_in_a_closed_session(self, opd):
+        session = body_of(publish())
+        made = body_of(ticket(session["sessionId"]))
+        CLOCK["now"] = at(12, 45)
+        assert body_of(act(made["appointmentId"], "no-show"))["state"] == "NO_SHOW"
+        assert close_session(session["sessionId"])["statusCode"] == 200
+        refused = act(made["appointmentId"], "undo", body={"reason": "Wrong patient"})
+        assert refused["statusCode"] == 409
+        assert body_of(refused)["detail"]["rule"] == "SESSION_CLOSED"
+
     def test_nobody_arrives_in_a_closed_session(self, opd):
         session = body_of(publish())
         made = body_of(ticket(session["sessionId"]))

@@ -301,7 +301,7 @@ MODEL = {
     ("feeBandId", "string", "FK", "FEE_BAND"),
     ("amountMinor", "int", "", ""),
     ("currency", "string", "", ""),
-    ("outcome", "enum", "", "ATTENDED, CANCELLED_IN_WINDOW, CANCELLED_LATE, NO_SHOW, "
+    ("outcome", "enum", "", "ATTENDED, CANCELLED_IN_WINDOW, CANCELLED_LATE, LEFT_UNSEEN, NO_SHOW, "
                             "CLINIC_CANCELLED, CLINIC_RESCHEDULED"),
     ("entitlement", "enum", "", "NONE, PARTIAL, FULL"),
     ("settledAt", "datetime", "", "Null throughout Phase 2"),

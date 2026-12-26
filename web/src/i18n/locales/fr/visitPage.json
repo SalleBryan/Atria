@@ -36,7 +36,8 @@
     "CLINIC_CANCELLED": "Annulée par l'hôpital",
     "PATIENT_CANCELLED": "Annulée par le patient",
     "NO_SHOW": "Absent",
-    "unconfirmed": "Pas encore confirmée"
+    "unconfirmed": "Pas encore confirmée",
+    "LEFT_UNSEEN": "Parti non vu"
   },
   "unrecorded": "La visite est terminée et aucune arrivée n'a été notée.",
   "ask": "{{name}} : est-ce que la personne est venue ?",
@@ -131,7 +132,10 @@
     "COMPLETED": "Visite terminée",
     "NO_SHOW": "Absence notée",
     "closed": "Clôturée, patient absent",
-    "freed": "L'heure a été libérée"
+    "freed": "L'heure a été libérée",
+    "LEFT_UNSEEN": "Parti sans être vu",
+    "ARRIVAL_UNDONE": "Arrivée retirée",
+    "NO_SHOW_UNDONE": "Absence retirée"
   },
   "message": {
     "SMS": "Rappel SMS {{state}}",
@@ -162,7 +166,8 @@
     "owed": "Non payé, {{amount}} dus",
     "check": "Vérifier à nouveau",
     "checking": "Vérification",
-    "unread": "Le paiement n'a pas pu être vérifié. Réessayez dans quelques secondes."
+    "unread": "Le paiement n'a pas pu être vérifié. Réessayez dans quelques secondes.",
+    "LEFT_UNSEEN": "Parti sans être vu"
   },
   "reason": {
     "label": "Raison, conservée dans le journal d'audit",
@@ -280,7 +285,10 @@
       "SESSION_CLOSED": "Cette session est clôturée. Donnez au patient une place dans la prochaine.",
       "INVITATION_CLOSED": "Cette invitation est terminée.",
       "MISSED_VISITS_one": "Ce patient a {{count}} visite manquée en {{days}} jours.",
-      "MISSED_VISITS_other": "Ce patient a {{count}} visites manquées en {{days}} jours."
+      "MISSED_VISITS_other": "Ce patient a {{count}} visites manquées en {{days}} jours.",
+      "UNDO_SAME_DAY": "Cette visite était prévue le {{day}}. Une correction n'est possible que le jour même.",
+      "NOTHING_TO_UNDO": "Il n'y a plus d'arrivée ni d'absence à retirer ici.",
+      "NOT_HERE": "Ce patient n'est pas noté comme présent : il ne peut pas être parti."
     },
     "lost": "Aucune réponse reçue : l'action a peut-être abouti. Regardez ce qui est affiché avant de réessayer."
   },
@@ -323,5 +331,28 @@
   "queueUnit": "UNITÉ",
   "directoryUnread": "Les unités et les médecins de l'hôpital n'ont pas pu être lus.",
   "notBookable": "{{doctor}} ne prend pas de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file.",
-  "gone": "Le médecin de ce lien ne prend plus de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file."
+  "gone": "Le médecin de ce lien ne prend plus de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file.",
+  "putRight": {
+    "arrival": {
+      "open": "Retirer l'arrivée",
+      "title": "Retirer l'arrivée de {{name}}",
+      "lede": "La visite redevient comme avant. Le motif est conservé avec votre nom et l'heure.",
+      "go": "Retirer l'arrivée",
+      "said": "L'arrivée de {{name}} est retirée."
+    },
+    "missed": {
+      "open": "Retirer l'absence",
+      "title": "Retirer l'absence de {{name}}",
+      "lede": "La visite ne compte plus comme manquée. Si le patient est là, notez ensuite son arrivée. Le motif est conservé avec votre nom et l'heure.",
+      "go": "Retirer l'absence",
+      "said": "L'absence de {{name}} est retirée."
+    },
+    "left": {
+      "open": "Parti non vu",
+      "title": "{{name}} est parti sans être vu",
+      "lede": "La visite est clôturée comme annulée par le patient, avec un remboursement total noté. Cette action est définitive.",
+      "go": "Noter le départ",
+      "said": "Le départ de {{name}} sans être vu est noté."
+    }
+  }
 }

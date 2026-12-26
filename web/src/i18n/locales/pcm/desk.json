@@ -50,7 +50,8 @@
     "NO_SHOW": "No come",
     "PATIENT_CANCELLED": "Patient cancel am",
     "CLINIC_CANCELLED": "Hospital cancel am",
-    "DECLINED": "Dem no gree"
+    "DECLINED": "Dem no gree",
+    "LEFT_UNSEEN": "Go before doctor see am"
   },
   "open": {
     "label": "Visit wey yu choose",

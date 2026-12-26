@@ -46,9 +46,6 @@ export interface VisitOutside {
 export const mayGive = (off: TimeOff, may: { writes: boolean; reports: boolean }, date: string): boolean =>
   may.writes || (may.reports && off.kind === "UNAVAILABLE" && off.from === date && off.to === date);
 
-/** The same colours as the roster's. */
-export const KIND_TONE: Record<Kind, string> = { BLOCK: "neutral", LEAVE: "awaiting", UNAVAILABLE: "cancelled" };
-
 /** The longest leave one request covers (core/schedule.py::MAX_LEAVE_DAYS). */
 export const MAX_LEAVE_DAYS = 62;
 

@@ -22,16 +22,15 @@
     "both": "{{h}} h {{m}}"
   },
   "now": {
-    "label": "En bref",
     "own": "Horaires propres",
     "unit": "Horaires de l'unité",
     "total_one": "{{count}} jour, {{hours}} par semaine",
     "total_other": "{{count}} jours, {{hours}} par semaine",
-    "none": "Pas encore de jour de travail",
     "works": "Aujourd'hui de {{from}} à {{to}}",
     "off": "Ne travaille pas aujourd'hui",
     "away": "Absence aujourd'hui",
-    "awayUntil": "Absence jusqu'à {{to}}"
+    "awayUntil": "Absence jusqu'à {{to}}",
+    "week": "{{whose}} : {{total}}"
   },
   "week": {
     "title": "Semaine de travail",
@@ -119,7 +118,9 @@
     "here_other": "{{count}} patients sont déjà sur place et l'attendent.",
     "already": "Ce temps est déjà retiré.",
     "absence": "Signaler une absence",
-    "goToday": "Signaler"
+    "goToday": "Signaler",
+    "short": "Absence",
+    "today": "Absence du jour"
   },
   "give": {
     "open": "Rendre ce temps",

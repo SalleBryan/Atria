@@ -246,7 +246,7 @@ describe("time off", () => {
   it("fr_dir_05: gives leave back once that is confirmed, and so with time marked unavailable", async () => {
     found = { ...OWN, timeOff: [LEAVE, { ...LEAVE, groupId: "x-2", kind: "UNAVAILABLE", reason: "Emergency" }] };
     const user = open(MANAGER, OF_TABI);
-    const back = await screen.findAllByRole("button", { name: "Give back" });
+    const back = await screen.findAllByRole("button", { name: /^Give back: / });
     expect(back).toHaveLength(2);
     await user.click(back[0] as HTMLElement);
     expect(sent("DELETE")).toEqual([]);
@@ -259,7 +259,7 @@ describe("time off", () => {
     const away = { ...LEAVE, kind: "UNAVAILABLE" as const, reason: "Wrong name picked" };
     found = { ...OWN, timeOff: [LEAVE, { ...away, groupId: "x-3" }, { ...away, groupId: "x-2", from: today(), to: today() }] };
     const user = open(DESK);
-    await user.click(await screen.findByRole("button", { name: "Give back" }));
+    await user.click(await screen.findByRole("button", { name: /^Give back: / }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Give back" }));
     expect(sent("DELETE")[0]?.path).toBe("/clinicians/s-bello/time-off/x-2");
   });
@@ -291,8 +291,20 @@ describe("who decides (ADR 0032)", () => {
     expect(await screen.findByText("Unit manager: Nadine Fotso")).toBeInTheDocument();
     expect(screen.getByText(/Ask them to change your hours or give you leave\. Hours last changed on/)).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-    for (const name of ["Take time off", "Give back", "Use the unit's hours"])
+    for (const name of ["Take time off", /^Give back/, "Use the unit's hours"])
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+
+  it("the page is named after the doctor whose week it is, and the name opens the others", async () => {
+    const user = open(MANAGER);
+    const title = await screen.findByRole("heading", { level: 1 });
+    await user.click(await within(title).findByRole("button", { name: "Doctor: Dr Aicha Bello" }));
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+  });
+
+  it("a doctor's own page keeps its own name", async () => {
+    open(TABI);
+    expect(await screen.findByRole("heading", { level: 1, name: "Availability" })).toBeInTheDocument();
   });
 
   it("a doctor who falls ill reports today, and no other day is offered", async () => {

@@ -17,6 +17,7 @@ import { ArrowLeft, Close, Plus, Search } from "./icons";
 export function PageTop({
   back,
   title,
+  pick,
   under,
   wide = false,
   search,
@@ -26,6 +27,8 @@ export function PageTop({
   /** Where a page opened from another one goes back to. */
   back?: { to: string; text: string };
   title: string;
+  /** The title as a menu, where it says whose page this is and another can be chosen. */
+  pick?: ReactNode;
   /** What the page is showing, such as a menu of the day's sessions. */
   under?: ReactNode;
   /** On a phone, whether that takes the width under the buttons too. */
@@ -72,7 +75,7 @@ export function PageTop({
     return (
       <header className="desk-bar">
         {backButton}
-        <h1>{title}</h1>
+        <h1>{pick || title}</h1>
         {under}
         {search ? (search.field ?? <PeopleSearch {...search} />) : <span className="desk-gap" />}
         {tools}
@@ -89,7 +92,7 @@ export function PageTop({
     <header className="top" ref={top}>
       {backButton}
       <div className="top-name">
-        <h1>{title}</h1>
+        <h1>{pick || title}</h1>
         {!wide && under}
       </div>
       {search && (

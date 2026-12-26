@@ -13,7 +13,10 @@
  *     http://localhost:5173/__preview?as=patient-google     a Google sign-up yet to finish their record
  *     http://localhost:5173/__preview?as=patient-deleted    one who deleted their account and came back
  *     http://localhost:5173/__preview?as=visitor&at=/reset-password   someone signed out, on the way in
- *                                                           (code 000000 is wrong, 111111 has expired)
+ *     http://localhost:5173/__preview?as=visitor&at=/staff/sign-in    the same, for staff
+ *
+ * A visitor can go all the way in with any password: new@ has a temporary one,
+ * admin@ an authenticator, wrong@ is refused. Code 000000 is wrong, 111111 late.
  *
  * It exists so screens can be looked at and clicked through without anyone
  * signing in with a real password. main.tsx loads it only on the dev server
@@ -24,13 +27,16 @@ import { useEffect, useMemo, useState } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import type { Me } from "../api/client";
+import type { Audience } from "../auth/config";
 import { SessionContext } from "../auth/session";
 import "../i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import Entry from "../pages/Entry";
 import { patientRoutes } from "../patient/routes";
 import { staffRoutes } from "../staff/routes";
-import { setPreviewCaller } from "./mockApi";
+import { Landing } from "../pages/Landing";
+import { configureFor, settings } from "../auth/config";
+import { dropInventedTokens, holdInventedTokens, previewName, setPreviewCaller } from "./mockApi";
 
 const BASE = {
   tenantId: "t-cm-001",
@@ -166,11 +172,22 @@ PEOPLE["patient-deleted"] = {
 };
 PEOPLE["patient-google"] = { ...PEOPLE.patient!, phoneE164: null, phoneVerified: false, missing: ["phone", "dateOfBirth", "terms"] };
 
+window.addEventListener("pagehide", dropInventedTokens);
+
 export default function Preview() {
   const query = new URLSearchParams(window.location.search);
   const as = query.get("as") ?? "patient";
   const initialMe = PEOPLE[as] ?? PEOPLE.patient!;
-  const [me, setMe] = useState(initialMe);
+  const [me, setMe] = useState(() => {
+    dropInventedTokens();
+    // Setting up an authenticator asks Cognito for a key, as the person signed in.
+    if (initialMe.secondFactorRequired) {
+      configureFor("staff");
+      holdInventedTokens(settings.clients.staff);
+    }
+    return initialMe;
+  });
+  const [visitor, setVisitor] = useState(as === "visitor");
   setPreviewCaller(me);
 
   useEffect(() => {
@@ -182,13 +199,19 @@ export default function Preview() {
     return () => window.removeEventListener("atria:me-updated", onUpdated);
   }, []);
 
-  const visitor = as === "visitor";
   const audience = me.roles.includes("PATIENT") ? ("patient" as const) : ("staff" as const);
   const start = query.get("at") ?? (visitor ? "/sign-in" : audience === "staff" ? "/console" : "/home");
   const session = useMemo(
     () => ({
       state: visitor ? { status: "signed-out" as const } : { status: "signed-in" as const, me, audience },
-      refresh: async () => ({ status: "signed-in" as const, me, audience }),
+      refresh: async (asked: Audience) => {
+        const next: Me = visitor
+          ? PEOPLE[asked === "patient" ? "patient" : previewName.startsWith("admin") ? "admin" : "receptionist"]!
+          : { ...me, secondFactorRequired: false, deletion: null };
+        setMe(next);
+        setVisitor(false);
+        return { status: "signed-in" as const, me: next, audience: asked };
+      },
       signOut: async () => {
         window.location.assign("/__preview");
       },
@@ -201,7 +224,10 @@ export default function Preview() {
         <MemoryRouter initialEntries={[start]}>
           <Routes>
             {visitor ? (
-              <Route path="*" element={<Entry />} />
+              <>
+                <Route path="/" element={<Landing />} />
+                <Route path="*" element={<Entry />} />
+              </>
             ) : (
               <>
                 {patientRoutes}

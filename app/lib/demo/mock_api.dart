@@ -666,6 +666,8 @@ class MockHospital {
             for (var d = 0; d < 5; d++) '$d': {'start': '08:00', 'end': '16:00'},
           },
           'timeOff': timeOff,
+          'managers': ['Nadine Fotso'],
+          'visitsOutside': <Object>[],
         };
       }
       if (method == 'PUT' && avail.group(2) == 'hours') {

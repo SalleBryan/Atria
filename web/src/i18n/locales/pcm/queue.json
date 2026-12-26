@@ -252,7 +252,8 @@
     "waiting_one": "{{count}} patient still di wait. If you close, e place go cancel, e no lose anything, and we go tell am.",
     "waiting_other": "{{count}} patients still di wait. If you close, their places go cancel, dem no lose anything, and we go tell dem.",
     "here_one": "{{count}} patient dey here. See am before you close.",
-    "here_other": "{{count}} patients dey here. See dem before you close."
+    "here_other": "{{count}} patients dey here. See dem before you close.",
+    "keep": "Make e stay open"
   },
   "publish": {
     "open": "Publish session",

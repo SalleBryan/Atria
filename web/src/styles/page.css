@@ -589,9 +589,26 @@
     grid-row: 1;
   }
 }
+/* A doctor's one patient of the moment is the page's result, and has the room of it. */
+@media (min-width: 1101px) {
+  .desk.doctor .now {
+    justify-content: flex-end;
+    min-height: calc(250px + 130px * var(--tall));
+    padding: 28px 32px 32px;
+  }
+  .desk.doctor .now h2 {
+    padding: 4px 0 8px;
+    font-size: var(--text-result);
+    line-height: 1.08;
+  }
+  .doctor .now .care-action {
+    flex: 0 1 auto;
+    padding: 0 26px;
+  }
+}
 /* The visit itself has the rest; an upright tablet keeps the list high. */
 @media (min-width: 768px) and (max-width: 1100px) {
-  .fd .desk-facts {
+  :is(.fd, .doctor) .desk-facts {
     display: none;
   }
 }

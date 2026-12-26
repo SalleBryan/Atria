@@ -325,6 +325,7 @@ export function NowCard({
   what,
   date,
   calm,
+  own = false,
   children,
 }: {
   visit: Appointment;
@@ -333,6 +334,8 @@ export function NowCard({
   what: string;
   date: string;
   calm: boolean;
+  /** The reader is the clinician: how long they have, in place of their own name. */
+  own?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation("desk");
@@ -343,7 +346,11 @@ export function NowCard({
       <p className="now-what">{what}</p>
       <h2>{name}</h2>
       <p>
-        {[visit.sessionId ? t("place", { place: visit.position ?? "" }) : clinician && doctor(clinician), type?.name]
+        {[
+          visit.sessionId ? t("place", { place: visit.position ?? "" }) : !own && clinician && doctor(clinician),
+          type?.name,
+          own && t("minutes", { count: minutesOf(visit) }),
+        ]
           .filter(Boolean)
           .join(" · ")}
       </p>
@@ -368,47 +375,6 @@ export function DayCounts({ counts, ahead }: { counts: ReturnType<typeof countDa
         <li key={id}>{t(`sum.${id}`, { count: counts[id] })}</li>
       ))}
     </ul>
-  );
-}
-
-/** One visit as the page's statement: who, when, for what, and the buttons for what happens next. */
-export function Statement({
-  visit,
-  name,
-  tag,
-  date,
-  own = false,
-  children,
-}: {
-  visit: Appointment;
-  name: string;
-  tag: string;
-  date: string;
-  /** The reader is the clinician, so the card does not tell them their own name. */
-  own?: boolean;
-  children?: ReactNode;
-}) {
-  const { t } = useTranslation("desk");
-  const { state: directory } = useStaffData();
-  const { clinician, type } = joinDirectory(directory.status === "ready" ? directory.data : undefined, visit);
-  return (
-    <section className="care-next desk-next" aria-label={t("open.label")}>
-      <p className="care-eyebrow">{tag.toUpperCase()}</p>
-      <h2>{name}</h2>
-      <p className="care-who">{t("open.when", { time: clock.time(visit.startAt), count: minutesOf(visit) })}</p>
-      <p className="care-where">
-        {[visit.sessionId ? t("place", { place: visit.position ?? "" }) : !own && clinician && doctor(clinician), type?.name]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      {groupOf(visit) === "check" && <p className="care-reminder">{t("open.ask")}</p>}
-      <div className="care-actions">
-        {children}
-        <Link className="care-action" to={`/console/visits/${visit.appointmentId}?date=${date}`}>
-          <b>{t("open.visit")}</b>
-        </Link>
-      </div>
-    </section>
   );
 }
 
@@ -479,6 +445,7 @@ export function DayHead({
   onQuery: setQuery,
   onClinician,
   reading = false,
+  own = false,
   line,
   children,
 }: {
@@ -493,6 +460,8 @@ export function DayHead({
   onClinician: (id: string) => void;
   /** The reader books nothing and calls nobody, so neither is offered. */
   reading?: boolean;
+  /** The reader's own patients: nobody else to look for, and their card leads to the queue. */
+  own?: boolean;
   /** The day in a few words, in place of its date: the tiles below say that. Empty while it is being read. */
   line?: string;
   /** More to choose from, beside the day. */
@@ -502,7 +471,7 @@ export function DayHead({
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const { state: directory } = useStaffData();
   const data = directory.status === "ready" ? directory.data : undefined;
-  const queue = !reading && runsQueue(data?.types ?? [], me.clinicId);
+  const queue = !reading && !own && runsQueue(data?.types ?? [], me.clinicId);
   const isToday = date === today();
   const search = (
     <SearchSuggest
@@ -572,7 +541,7 @@ export function DayHead({
             </>
           )
         }
-        search={{ value: query, onChange: setQuery, label: t("search.open"), field: search }}
+        search={own ? undefined : { value: query, onChange: setQuery, label: t("search.open"), field: search }}
         tools={
           phone
             ? pickDay

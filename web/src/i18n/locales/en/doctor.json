@@ -8,8 +8,8 @@
     "with": "With you now",
     "ready": "Ready for you",
     "next": "Next, not here yet",
-    "nextLate_one": "Next, {{count}} min late",
-    "nextLate_other": "Next, {{count}} min late"
+    "nextLate_one": "Next, {{time}}, {{count}} min late",
+    "nextLate_other": "Next, {{time}}, {{count}} min late"
   },
   "act": {
     "start": "Start consultation",

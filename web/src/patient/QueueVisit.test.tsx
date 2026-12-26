@@ -61,7 +61,7 @@ function renderTicket(appointment: Appointment = TICKET) {
       <LanguageProvider>
         <MemoryRouter>
           <PatientDataProvider>
-            <TicketDetail appointment={appointment} actions={null} />
+            <TicketDetail appointment={appointment} onCancel={() => undefined} />
           </PatientDataProvider>
         </MemoryRouter>
       </LanguageProvider>
@@ -76,9 +76,9 @@ describe("TicketDetail, the live place", () => {
     respond({ ahead: 3, expectedStartAt: "2026-11-13T08:45:00Z", next: false });
     renderTicket();
     expect(await screen.findByText("3 patients")).toBeInTheDocument();
-    const hero = screen.getByText("ARRIVE FROM").closest("dl");
-    expect(hero).toHaveTextContent("AHEAD OF YOU3 patients");
-    expect(hero).toHaveTextContent("SEEN AROUND09:45");
+    const hero = screen.getByText("Arrive").closest("dl");
+    expect(hero).toHaveTextContent("Ahead of you3 patients");
+    expect(hero).toHaveTextContent("Seen around09:45");
     expect(screen.getByText(/Estimated at 08:00/)).toBeInTheDocument();
   });
 
@@ -93,8 +93,8 @@ describe("TicketDetail, the live place", () => {
     respond({ ahead: 3, expectedStartAt: "2026-11-13T08:45:00Z", next: false });
     renderTicket();
     expect(await screen.findByText(/this page shows how many are ahead of you/)).toBeInTheDocument();
-    await screen.findByText("4 of 9");
-    expect(screen.queryByText("AHEAD OF YOU")).not.toBeInTheDocument();
+    await screen.findByText("Place 4 of 9");
+    expect(screen.queryByText("Ahead of you")).not.toBeInTheDocument();
     expect(screen.queryByText("09:45")).not.toBeInTheDocument();
   });
 
@@ -113,8 +113,8 @@ describe("TicketDetail, the live place", () => {
   it("keeps the static place when the live read fails", async () => {
     respond("fail");
     renderTicket();
-    expect(await screen.findByText("4 of 9")).toBeInTheDocument();
-    expect(screen.queryByText("AHEAD OF YOU")).not.toBeInTheDocument();
+    expect(await screen.findByText("Place 4 of 9")).toBeInTheDocument();
+    expect(screen.queryByText("Ahead of you")).not.toBeInTheDocument();
   });
 
   it("does not read the live place of a ticket that is no longer waiting", async () => {
@@ -149,7 +149,7 @@ describe("TicketDetail on a bad connection (audit F16)", () => {
     online.mockReturnValue(false);
     respond({ ahead: 2, expectedStartAt: "2026-11-13T08:45:00Z", next: false });
     renderTicket();
-    expect(await screen.findByText("4 of 9")).toBeInTheDocument();
+    expect(await screen.findByText("Place 4 of 9")).toBeInTheDocument();
     expect(api).not.toHaveBeenCalledWith("/appointments/a-9/ticket");
 
     online.mockReturnValue(true);

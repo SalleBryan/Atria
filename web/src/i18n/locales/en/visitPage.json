@@ -165,7 +165,7 @@
     "unread": "We could not check the payment. Try again in a few seconds."
   },
   "reason": {
-    "label": "REASON · RECORDED IN THE AUDIT LOG",
+    "label": "Reason, kept in the audit log",
     "unavailable": "Clinician unavailable",
     "called": "Patient called to cancel",
     "asked": "Patient asked to move it",
@@ -176,7 +176,11 @@
     "other": "Other",
     "note": "Note",
     "patient": "The patient",
-    "hospital": "The institution"
+    "hospital": "The institution",
+    "better": "Feeling better",
+    "clash": "Schedule clash",
+    "cost": "Cost",
+    "elsewhere": "Booked elsewhere"
   },
   "cancel": {
     "span": "{{from}} to {{to}}",
@@ -206,8 +210,8 @@
     "ledeStaff": "The new time is held and the old one freed in one step, and the reminder moves with it. {{told}}",
     "ledePatient": "Your reference stays the same. We hold the new time, free the old one, and move your reminder.",
     "bookedFor": "Booked for {{time}}",
-    "day": "NEW DAY",
-    "time": "NEW TIME",
+    "day": "New day",
+    "time": "New time",
     "whose": "Whose move is it?",
     "whoseLabel": "Whose move is it",
     "patient": "The patient's",

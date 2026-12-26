@@ -342,3 +342,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - `docs/openapi/atria.yaml` has all routes and a test keeps it so; the Roles page leaves out powers no route uses (`NOT_BUILT` in `spec/atria_spec/roles.py`). A test names them, so building one means taking it off that list.
 - `docs/runbooks/restore.md` is written but **not tried**; a trial on development needs the owner's yes, since it creates tables.
 - Not built, for the owner: sending staff invitations and resending them (FR-ADM-02).
+
+## 2026-12-26 (my visits)
+- Branch `feat/my-visits`, web only: the list, one visit, and the pop-ups for moving, cancelling and answering a new time, in English, French and Pidgin. No route or rule changed.
+- Staff share the move pop-up, so theirs changed too; their cancel dialog waits for the console's pop-ups.
+- Moving then cancelling was tried in the preview only, not on the deployed app, since its patients are real.

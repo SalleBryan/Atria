@@ -3,7 +3,7 @@ import { type FocusEvent, useRef, useState } from "react";
 /**
  * A field says what is wrong once it has been left, and stops as soon as it is
  * right. A refused submit points at every wrong field, shakes, and puts the
- * cursor in the first.
+ * cursor in the first, unless somebody has gone on to another field by then.
  */
 export function useTouched<Name extends string>() {
   const [left, setLeft] = useState<ReadonlySet<Name>>(new Set());
@@ -24,13 +24,15 @@ export function useTouched<Name extends string>() {
     refuse: (names: Name[]) => {
       setLeft((now) => new Set([...now, ...names]));
       navigator.vibrate?.([30, 40, 30]);
+      const from = document.activeElement;
       requestAnimationFrame(() => {
         const box = form.current;
         if (!box) return;
         box.classList.remove("input-nudge");
         void box.offsetWidth; // restart the animation
         box.classList.add("input-nudge");
-        box.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+        const now = document.activeElement;
+        if (now === from || now === document.body) box.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
       });
     },
   };

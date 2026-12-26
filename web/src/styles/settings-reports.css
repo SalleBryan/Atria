@@ -1098,75 +1098,113 @@
 .report.desk {
   grid-template-rows: auto minmax(0, 1fr);
 }
-.report-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 12px 10px;
-}
-.report-head .report-download {
-  grid-row: 1;
-  grid-column: 4;
-}
-.report-head .report-compare {
-  grid-row: 1;
-  grid-column: 3;
-}
-.report-head h1 {
-  grid-column: 1;
-}
-.report-head .report-which {
-  display: flex;
-  grid-row: 1;
-  grid-column: 2;
-  gap: 8px;
-}
-.report-head .set-segments {
-  grid-row: 2;
-  grid-column: 1;
-  width: min(430px, 100%);
-}
-.report-head .set-segments button:not(.set-segment-on) {
-  background: #ffffff;
-}
-.report-head .report-when {
-  display: flex;
-  grid-row: 2;
-  grid-column: 2 / 5;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-}
-.report-date {
+/* What the report covers: one line under the title that opens the choices. */
+.desk .report-covers {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 20px 0 18px;
-  border: 0;
-  border-radius: 24px;
-  font: inherit;
-  font-size: 14.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--care-navy);
-  background: #ffffff;
+  max-width: 100%;
+  font-family: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: border-radius var(--move-fast);
 }
-.report-date:active {
-  border-radius: 14px;
+.report-covers > span:first-child {
+  min-width: 0;
+  line-height: 20px;
 }
-.report-date svg {
-  color: var(--blue-700);
-}
-.report .icon-button:disabled {
+.report .top-button:disabled {
   opacity: 0.35;
   cursor: default;
 }
-.report-compare {
-  height: 44px;
-  padding: 0 18px 0 14px;
+.report-choose {
+  display: grid;
+  gap: 16px;
+}
+.report-choose .date-picker-menu-wrap {
+  width: 100%;
+}
+.report-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid #8a94a8;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--title);
+  background: var(--card);
+  cursor: pointer;
+}
+.report-date:is(:focus-visible, [aria-expanded="true"]) {
+  border-color: var(--blue-700);
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--blue-700);
+}
+.report-date svg {
+  flex: none;
+  color: var(--blue-700);
+}
+.report-beside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.report-beside > span {
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-detail);
+  line-height: 19px;
+  color: var(--detail);
+}
+.report-beside b {
+  font-size: var(--text-body);
+  line-height: 21px;
+  color: var(--title);
+}
+
+/* The one result: the largest thing on the page, and on no card. */
+.report-result {
+  display: grid;
+  gap: 10px;
+  padding: 6px 4px 8px;
+}
+.report-result p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  margin: 0;
+}
+.report-result strong {
+  font-family: var(--font-display);
+  font-size: var(--text-result);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--title);
+}
+.report-result p > span {
+  font-size: var(--text-name);
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--title);
+}
+.report-result .wavy {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.report-result .wavy-done path {
+  stroke: var(--next);
+}
+.report-result .wavy-rest {
+  background: color-mix(in srgb, var(--next) 24%, transparent);
 }
 .report-cols {
   display: grid;
@@ -1177,7 +1215,7 @@
 .report-main,
 .report-panel {
   display: grid;
-  /* The statement card hides its overflow, so an automatic row would squeeze it on a short screen. */
+  grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: max-content;
   align-content: start;
   gap: 14px;
@@ -1195,23 +1233,10 @@
   min-width: 0;
   min-height: 0;
 }
-.report-side .desk-tab {
-  flex: 1 0 auto;
-  padding: 0 14px;
-}
 .report-none {
   display: grid;
   align-content: start;
   gap: 14px;
-}
-.report .care-next {
-  min-height: calc(180px + 50px * var(--tall));
-  padding: 26px 30px 26px;
-}
-.report .care-next h2 {
-  max-width: none;
-  padding: 14px 0 10px;
-  font-size: 44px;
 }
 .report .charts {
   overflow: visible;
@@ -1313,6 +1338,10 @@
 }
 
 /* The detail. */
+.report-rates {
+  display: grid;
+  gap: 14px;
+}
 .report-units {
   display: grid;
   gap: 12px;
@@ -1466,48 +1495,9 @@
   }
 }
 @media (min-width: 768px) and (max-width: 1199px) {
-  /* The title with its actions, then the period, then the unit beside the dates. */
-  .report-head {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .report-head h1 {
-    flex: 1 0 auto;
-  }
-  .report-head .report-download {
-    width: 48px;
-    padding: 0;
-  }
-  .report-head .report-download span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .report-head :is(.report-download, .report-compare) {
-    order: 1;
-  }
-  .report-head .set-segments {
-    flex: 1 0 100%;
-    order: 2;
-  }
-  .report-head .report-when,
-  .report-head .report-which {
-    order: 3;
-  }
-  .report-head .report-which {
-    flex: 1;
-    order: 4;
-    justify-content: flex-end;
-    min-width: 0;
-  }
-  .report-units {
+  .report-units,
+  .report-rates {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .report-side .desk-tab {
-    flex: 0 0 auto;
-    padding: 0 20px;
   }
 }
 @media (max-width: 767px) {
@@ -1517,76 +1507,15 @@
     grid-template-rows: none;
     height: auto;
   }
-  .report-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-top: 14px;
-  }
-  .report-head h1 {
-    flex: 1;
-    overflow: visible;
-    white-space: normal;
-  }
-  /* The two actions are round buttons beside the title. */
-  .report-head :is(.report-download, .report-compare) {
-    flex: none;
-    order: 1;
-    width: 48px;
-    height: 48px;
-    margin: 0;
-    padding: 0;
-  }
-  .report-head :is(.report-download, .report-compare) > span:not(.ripple, .ripples) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .report-head .set-segments,
-  .report-head .report-when,
-  .report-head .report-which {
-    flex: 1 0 100%;
-    order: 2;
-    width: 100%;
-  }
-  .report-when .date-picker-menu-wrap {
-    flex: 1;
-    min-width: 0;
-  }
-  .report-date {
-    flex: 1;
-    justify-content: center;
-    min-width: 0;
-    padding: 6px 12px;
-    font-size: 14px;
-    line-height: 18px;
-    white-space: normal;
-  }
-  .report .report-which .hospital-pick {
-    flex: 1 0 100%;
-    width: 100%;
-    max-width: none;
-    height: 48px;
-  }
   .report-side {
-    display: grid;
     grid-template-rows: none;
     grid-template-columns: minmax(0, 1fr);
+    margin-top: -14px;
   }
   .report-panel {
     margin: 0;
     padding: 0;
     overflow: visible;
-  }
-  .report .care-next {
-    min-height: 0;
-    padding: 20px;
-    border-radius: 28px;
-  }
-  .report .care-next h2 {
-    font-size: 32px;
   }
   .report-bars button {
     grid-template-columns: minmax(0, 1fr) auto;

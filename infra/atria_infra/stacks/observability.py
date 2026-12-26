@@ -128,6 +128,7 @@ class ObservabilityStack(Stack):
             "pre-token": identity.pre_token,
             "post-confirmation": identity.post_confirmation,
             "custom-message": identity.custom_message,
+            "sign-in-log": identity.sign_in_log,
             **api.optional_services,
             "dispatcher": async_.dispatcher,
             "sender": async_.sender,
@@ -177,6 +178,7 @@ class ObservabilityStack(Stack):
             "stream": async_.stream_failures,
             "reminder": async_.reminder_failures,
             "delivery-report": async_.report_failures,
+            "sign-in": identity.sign_in_failures,
         }
         for name, queue in dead_letters.items():
             alarms.append(

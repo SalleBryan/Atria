@@ -25,7 +25,7 @@ import json
 import re
 from typing import Any
 
-from atria.core import permissions, schedule
+from atria.core import permissions, schedule, sign_ins
 from atria.core.errors import AtriaError, Invalid
 from atria.core.principal import Principal
 from atria.data import keys
@@ -78,7 +78,8 @@ FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 # A negative figure or a phone number is safe as it is.
 NUMBER = re.compile(r"[+-]?[\d .,]+$")
 
-KIND_LABEL = {"READ": "Read only", "WRITE": "Change"}
+KIND_LABEL = {"READ": "Read only", "WRITE": "Change", "SIGN_IN": "Sign-in"}
+KINDS = (READ, WRITE, sign_ins.SIGN_IN)
 
 # The Audit log screen's words for each action (web/src/staff/AuditLog.tsx).
 ACTION_LABEL = {
@@ -149,6 +150,14 @@ ACTION_LABEL = {
     "staff.read_profile": "Opened clinician details",
     "staff.own_mobile": "Changed their own mobile",
     "audit.export": "Exported the audit log",
+    "sign_in.ok": "Signed in",
+    "sign_in.wrong_password": "Wrong password",
+    "sign_in.wrong_code": "Wrong authenticator code",
+    "sign_in.locked": "Stopped after too many tries",
+    "sign_in.expired": "Temporary password had expired",
+    "sign_in.suspended": "Tried a suspended account",
+    "sign_in.unknown": "Tried without a staff account",
+    "sign_in.refused": "Could not sign in",
 }
 
 SUBJECT_LABEL = {
@@ -299,8 +308,8 @@ def selected(principal: Principal, event: dict[str, Any]) -> tuple[dict[str, Any
     actor = requests.query_parameter(event, "actor") or None
     action = requests.query_parameter(event, "action") or None
     kind = (requests.query_parameter(event, "kind") or "").upper() or None
-    if kind not in (None, READ, WRITE):
-        raise Invalid("unknown value for kind", detail={"allowed": [READ, WRITE]})
+    if kind not in (None, *KINDS):
+        raise Invalid("unknown value for kind", detail={"allowed": list(KINDS)})
     role = (requests.query_parameter(event, "role") or "").upper() or None
     if role is not None and role not in ROLE_LABEL:
         raise Invalid("unknown value for role", detail={"allowed": list(ROLE_LABEL)})

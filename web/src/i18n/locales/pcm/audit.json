@@ -30,12 +30,13 @@
   "flaggedHere_one": "{{count}} for dis page need check",
   "flaggedHere_other": "{{count}} for dis page need check",
   "noneFlagged": "none need check",
-  "said": "Any time wey staff open or change patient record or di hospital settings.",
+  "said": "Any time wey staff sign in, or open or change patient record or di hospital settings.",
   "rules": {
     "title": "How we dey keep di log",
     "kept": "Nobody fit change or delete anything for here.",
     "counted": "Di log dey count di patient dem wey action touch. E no dey call dia name.",
-    "exported": "Di export dey name dia record, and we dey record di export too."
+    "exported": "Di export dey name dia record, and we dey record di export too.",
+    "signIn": "Sign-in dey show here after some minutes. We no dey ever keep password or code."
   },
   "export": {
     "do": "Export di log",
@@ -44,13 +45,15 @@
     "failed": "We no fit make di export."
   },
   "kinds": {
-    "any": "Open and change",
+    "any": "Everything",
     "READ": "Only open",
-    "WRITE": "Only change"
+    "WRITE": "Only change",
+    "SIGN_IN": "Only sign-in"
   },
   "kind": {
     "READ": "Only read",
-    "WRITE": "Change"
+    "WRITE": "Change",
+    "SIGN_IN": "Sign-in"
   },
   "who": {
     "label": "Who",
@@ -71,7 +74,8 @@
     "read": "Who open patient record",
     "write": "Who change visit, account or setting",
     "do_one": "Look di last {{count}} day",
-    "do_other": "Look di last {{count}} days"
+    "do_other": "Look di last {{count}} days",
+    "signIn": "Who sign in, and who no fit"
   },
   "reason": "Why: {{reason}}",
   "noReason": "No reason dey for record",
@@ -88,7 +92,8 @@
     "other": "Staff"
   },
   "flag": {
-    "POTENTIAL_SELF_BENEFIT": "Near dia own visit"
+    "POTENTIAL_SELF_BENEFIT": "Near dia own visit",
+    "TOO_MANY_TRIES": "Too many wrong try"
   },
   "week": {
     "this": "Dis week",
@@ -215,7 +220,15 @@
     "staff_read_profile": "open doctor yi details",
     "staff_read_profile_named": "open di details of {{name}}",
     "staff_own_mobile": "change their own mobile",
-    "staff_own_mobile_named": "change their own mobile"
+    "staff_own_mobile_named": "change their own mobile",
+    "sign_in_ok": "don sign in",
+    "sign_in_wrong_password": "type wrong password",
+    "sign_in_wrong_code": "type wrong authenticator code",
+    "sign_in_locked": "no fit try again for now, too many wrong try",
+    "sign_in_expired": "use temporary password wey don expire",
+    "sign_in_suspended": "try sign in for account wey dem don suspend",
+    "sign_in_unknown": "try sign in without staff account",
+    "sign_in_refused": "no fit sign in"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",
@@ -243,5 +256,6 @@
     "SUSPENDED": "suspended",
     "DELETION_PENDING": "deleted"
   },
-  "fromSite": "From {{ip}}, through di website"
+  "fromSite": "From {{ip}}, through di website",
+  "nobody": "Somebody"
 }

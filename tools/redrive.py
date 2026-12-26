@@ -5,6 +5,7 @@
     python tools/redrive.py reminder [--write]     reminders the scheduler could not deliver
     python tools/redrive.py stream  [--write]      stream records the dispatcher could not handle
     python tools/redrive.py delivery-report [--write]   SES reports the log could not take
+    python tools/redrive.py sign-in [--write]      sign-ins the audit log could not take
 
 They work on the development environment; add --env production for another.
 Without --write it only says what it would do. The procedure, and when to use
@@ -38,10 +39,12 @@ QUEUES = {
     "reminder": "reminder-failures",
     "stream": "stream-failures",
     "delivery-report": "delivery-report-failures",
+    "sign-in": "sign-in-failures",
 }
 OUTBOX = "outbox.fifo"
 DISPATCHER = "outboxdispatcher"
-STATUS = "deliverystatus"
+# What an EventBridge event that could not be written is handed to again.
+WRITERS = {"delivery-report": "deliverystatus", "sign-in": "signinlog"}
 
 
 def queue_url(sqs: Any, name: str) -> str:  # noqa: ANN401  a boto3 client
@@ -145,13 +148,13 @@ def main() -> int:
                 sqs.send_message(QueueUrl=outbox, **send)
                 sqs.delete_message(QueueUrl=url, ReceiptHandle=message["ReceiptHandle"])
             done += 1
-    elif which == "delivery-report":
+    elif which in WRITERS:
         functions = boto3.client("lambda", region_name=REGION)
         for message in messages:
             print(f"{verb} {message['MessageId']}")
             if write:
                 result = functions.invoke(
-                    FunctionName=prefix + STATUS, Payload=message["Body"].encode()
+                    FunctionName=prefix + WRITERS[which], Payload=message["Body"].encode()
                 )
                 if result.get("FunctionError"):
                     print("the log still refused it; left on the queue")

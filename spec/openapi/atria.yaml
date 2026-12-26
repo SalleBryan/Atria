@@ -3624,8 +3624,8 @@ components:
     AuditKind:
       name: kind
       in: query
-      schema: { type: string, enum: [READ, WRITE] }
-      description: Reads of patient data, or changes.
+      schema: { type: string, enum: [READ, WRITE, SIGN_IN] }
+      description: Reads of patient data, changes, or staff sign-ins and the ones that failed (ADR 0037).
 
   securitySchemes:
     fapshiWebhook:
@@ -3800,11 +3800,11 @@ components:
       properties:
         auditEntryId: { type: string }
         occurredAt: { type: string, format: date-time }
-        actorPersonId: { type: string }
+        actorPersonId: { type: string, description: Empty for a sign-in that no staff account stands behind. }
         actorName: { type: string }
         actorRole: { type: [string, "null"], enum: [RECEPTIONIST, CLINICIAN, CLINIC_MANAGER, TENANT_ADMIN, null] }
         action: { type: string, example: appointment.read }
-        kind: { type: string, enum: [READ, WRITE] }
+        kind: { type: string, enum: [READ, WRITE, SIGN_IN] }
         subjectType: { type: string, enum: [APPOINTMENT, CLINIC, CLINICIAN, STAFF, AUDIT_LOG] }
         subjectId: { type: string }
         clinicId: { type: [string, "null"] }
@@ -3812,7 +3812,7 @@ components:
         reason: { type: [string, "null"] }
         flags:
           type: array
-          items: { type: string, enum: [POTENTIAL_SELF_BENEFIT] }
+          items: { type: string, enum: [POTENTIAL_SELF_BENEFIT, TOO_MANY_TRIES] }
         source:
           type: object
           properties:

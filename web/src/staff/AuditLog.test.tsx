@@ -283,7 +283,7 @@ describe("Audit log", () => {
     renderLog();
     await screen.findByText(VIEWED);
     const shown = await choices(user);
-    await user.click(shown.getByRole("button", { name: "Show: Opened and changed" }));
+    await user.click(shown.getByRole("button", { name: "Show: Everything" }));
     await user.click(await screen.findByRole("option", { name: "Only changed" }));
     expect(await screen.findByText("1 action")).toBeInTheDocument();
     expect(asked.at(-1)).toContain("kind=WRITE");
@@ -303,12 +303,35 @@ describe("Audit log", () => {
     try {
       renderLog();
       await screen.findByText(VIEWED);
-      for (const name of ["Period: Last 7 days", "Who: Anyone", "Action: Any action", "Show: Opened and changed"])
+      for (const name of ["Period: Last 7 days", "Who: Anyone", "Action: Any action", "Show: Everything"])
         expect(screen.getByRole("button", { name })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Change what is shown$/ })).not.toBeInTheDocument();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("says who signed in and who could not, without a count of patients (ADR 0037)", async () => {
+    const signIn = { ...ENTRIES[0], kind: "SIGN_IN", subjectType: "STAFF", patientCount: 0, source: { ip: "196.202.10.20" } };
+    instead = {
+      "/audit?": {
+        count: 2,
+        nextCursor: null,
+        actors: [],
+        actions: ["sign_in.locked"],
+        entries: [
+          { ...signIn, auditEntryId: "in-1", action: "sign_in.locked", flags: ["TOO_MANY_TRIES"] },
+          { ...signIn, auditEntryId: "in-2", action: "sign_in.unknown", actorPersonId: "", actorName: "Unknown account", actorRole: null },
+        ],
+      },
+    };
+    renderLog(ADMIN, "/console/audit?kind=SIGN_IN");
+    expect(await screen.findByText("was stopped after too many wrong tries")).toBeInTheDocument();
+    expect(screen.getByText("Too many wrong tries")).toBeInTheDocument();
+    expect(screen.getByText("Someone")).toBeInTheDocument();
+    expect(screen.queryByText("Unknown account")).not.toBeInTheDocument();
+    expect(screen.queryByText("No patient data")).not.toBeInTheDocument();
+    expect(asked.some((path) => path.includes("kind=SIGN_IN"))).toBe(true);
   });
 
   it("turns the service's pages and comes back", async () => {

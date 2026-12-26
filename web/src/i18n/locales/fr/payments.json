@@ -3,37 +3,31 @@
   "loading": "Lecture des paiements",
   "broken": "Les paiements n'ont pas pu être lus",
   "unknown": "Patient",
-  "every": "Toutes les unités",
-  "summary": "Ce qui vous attend",
   "list": "Paiements à vérifier",
   "count_one": "{{count}} paiement à vérifier",
   "count_other": "{{count}} paiements à vérifier",
-  "countBody": "Le service de paiement n'a pas dit si l'argent a été pris.",
-  "countTwice_one": "{{count}} a été payé deux fois : le second montant est à rendre au patient.",
-  "countTwice_other": "{{count}} ont été payés deux fois : le second montant est à rendre aux patients.",
+  "countEvery_one": "{{count}} paiement à vérifier, dans toutes les unités",
+  "countEvery_other": "{{count}} paiements à vérifier, dans toutes les unités",
   "ways": {
     "label": "Ce que vous pouvez faire",
     "check": "Vérifier interroge le service de paiement. Si l'argent est arrivé, la visite est marquée payée.",
     "close": "Si le service n'en a pas trace non plus, fermez-le. Le patient pourra alors payer à nouveau.",
-    "back": "Fermez un double paiement une fois l'argent rendu au patient."
+    "back": "Payé deux fois ? Le second montant est dû au patient. Fermez-le une fois qu'il l'a récupéré."
   },
   "reason": {
     "UNANSWERED": "Sans réponse",
     "PAID_AGAIN": "Payé deux fois"
   },
-  "why": {
-    "UNANSWERED": "Le patient a reçu une demande sur son téléphone, sans réponse connue. Il a peut-être payé.",
-    "PAID_AGAIN": "Cette visite était déjà payée. Ce second montant est à rendre au patient."
-  },
   "asked": "Demandé le {{day}}, {{time}}",
   "from": "Du {{number}}",
+  "more": "Autres actions pour {{name}}",
   "check": "Vérifier",
   "checking": "Vérification",
   "close": {
     "UNANSWERED": "Rien n'a été pris",
     "PAID_AGAIN": "Argent rendu"
   },
-  "visit": "Visite {{day}}, {{time}}",
+  "visit": "Ouvrir la visite, {{day}}, {{time}}",
   "visitPlain": "Ouvrir la visite",
   "noAnswer": "Le service de paiement n'a pas répondu. Réessayez dans un instant.",
   "notClosed": "Cela n'a pas été enregistré. Réessayez.",

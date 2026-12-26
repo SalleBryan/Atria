@@ -2,27 +2,29 @@
  * Payments: the mobile payments nobody has answered for (ADR 0035).
  *
  * Reached from the page a day starts on, and only while there is one: a
- * payment the service settles never comes here. The oldest is first, each on
- * its own card with what to do about it. Checking again asks the payment
- * service; closing one takes a few words and never marks the visit paid.
+ * payment the service settles never comes here. The oldest is first and its
+ * button is the page's one solid colour; each has its own card with one button
+ * and the rest behind three dots. Checking again asks the payment service;
+ * closing one takes a few words and never marks the visit paid.
  */
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { api, ApiError, type Me } from "../api/client";
 import { useSession } from "../auth/session";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Alert, Check, Clock, Undo, Wallet } from "../components/icons";
+import { Alert, Calendar, Check, Clock, Close, Undo, Wallet } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
-import { useTier } from "../layout/fit";
+import { PageTop } from "../components/PageTop";
+import { RowActions } from "../components/RowActions";
 import { clock } from "../patient/data";
 import { dayShort } from "../patient/homeText";
 import { can, roleOf, useStaffData } from "./data";
-import { Broken, PageHead, Said } from "./logParts";
+import { Broken } from "./logParts";
 import { type PaymentAnswer, type UnresolvedPayment, usePayments } from "./paymentsView";
 import { AskSheet } from "./QueueSheets";
 import { Snackbar } from "./Snackbar";
@@ -37,7 +39,7 @@ export function Payments() {
 function Unresolved({ me }: { me: Me }) {
   const { t, i18n } = useTranslation(["payments", "patient"]);
   const lng = i18n.resolvedLanguage ?? i18n.language;
-  const wide = useTier() === "desktop";
+  const navigate = useNavigate();
   const admin = roleOf(me) === "TENANT_ADMIN";
   const { state: directory } = useStaffData();
   const { live, again } = usePayments(me);
@@ -89,28 +91,12 @@ function Unresolved({ me }: { me: Me }) {
     setSaid(t(`said.${p.reason}`, words(p)));
   }
 
-  const ways = (
-    <ul className="pay-ways" aria-label={t("ways.label")}>
-      <li>
-        <Clock size={19} />
-        {t("ways.check")}
-      </li>
-      <li>
-        <Alert size={19} />
-        {t("ways.close")}
-      </li>
-      {twice > 0 && (
-        <li>
-          <Undo size={19} />
-          {t("ways.back")}
-        </li>
-      )}
-    </ul>
-  );
-
   return (
     <div className={`desk unit log${admin ? " hospital" : ""}`}>
-      <PageHead title={t("title")} />
+      <PageTop
+        title={t("title")}
+        under={listed.length > 0 && <p className="top-line">{t(admin ? "countEvery" : "count", { count: listed.length })}</p>}
+      />
       {failed && <Notice tone="error">{failed}</Notice>}
       {live.status === "loading" ? (
         <LoadingPane label={t("loading")} />
@@ -123,65 +109,76 @@ function Unresolved({ me }: { me: Me }) {
           </Link>
         </EmptyState>
       ) : (
-        <div className="log-cols">
-          <aside className="log-aside" aria-label={t("summary")}>
-            <Said over={(admin ? null : unitOf(me.clinicId)) ?? t("every")} title={t("count", { count: listed.length })}>
-              <p className="care-where">{t(twice ? "countTwice" : "countBody", { count: twice })}</p>
-            </Said>
-            {wide && ways}
-          </aside>
-          <section className="log-main" aria-label={t("list")}>
-            <ul className="desk-cards" aria-label={t("list")}>
-              {listed.map((p) => {
-                const twicePaid = p.reason === "PAID_AGAIN";
-                const asked = p.startedAt ?? p.since;
-                const checking = busy === p.paymentId;
-                return (
-                  <li key={p.paymentId} className="desk-card log-message pay-one">
-                    <span className="desk-card-name">{nameOf(p)}</span>
-                    <b className="pay-sum">{amountOf(p)}</b>
-                    <span className="desk-card-what">
-                      <span className={`desk-standing desk-standing-${twicePaid ? "cancelled" : "awaiting"}`}>
-                        {t(`reason.${p.reason}`)}
-                      </span>
-                      <span>{t("asked", { day: dayShort(asked, lng), time: clock.time(asked) })}</span>
-                      {p.payerPhone && <span>{t("from", { number: p.payerPhone })}</span>}
-                      {admin && unitOf(p.visit.clinicId) && <span>{unitOf(p.visit.clinicId)}</span>}
+        <div className="pay-cols">
+          <ul className="desk-cards" aria-label={t("list")}>
+            {listed.map((p, i) => {
+              const twicePaid = p.reason === "PAID_AGAIN";
+              const asked = p.startedAt ?? p.since;
+              const checking = busy === p.paymentId;
+              const unit = admin ? unitOf(p.visit.clinicId) : null;
+              const settle = () => {
+                setRefused(null);
+                setClosing(p);
+              };
+              return (
+                <li key={p.paymentId} className="desk-card pay-one">
+                  <span className="pay-who">
+                    <b>{nameOf(p)}</b>
+                    <span>
+                      <strong className="pay-sum">{amountOf(p)}</strong>,{" "}
+                      <strong className={twicePaid ? "pay-twice" : "pay-open"}>{t(`reason.${p.reason}`)}</strong>
                     </span>
-                    <p className="log-why">{t(`why.${p.reason}`)}</p>
-                    <span className="log-acts">
-                      {!twicePaid && (
-                        <RippleButton
-                          className="log-act log-act-main"
-                          disabled={busy !== null}
-                          aria-busy={checking || undefined}
-                          onClick={() => void check(p)}
-                        >
-                          {checking && <LoadingIndicator size={18} label={t("checking")} />}
-                          {t(checking ? "checking" : "check")}
-                        </RippleButton>
-                      )}
-                      <RippleButton
-                        className={`log-act${twicePaid ? " log-act-main" : ""}`}
-                        disabled={busy !== null}
-                        onClick={() => {
-                          setRefused(null);
-                          setClosing(p);
-                        }}
-                      >
-                        {t(`close.${p.reason}`)}
-                      </RippleButton>
-                      <Link className="log-act" to={`/console/visits/${encodeURIComponent(p.visit.appointmentId)}`}>
-                        {p.visit.startAt
+                    <span>{t("asked", { day: dayShort(asked, lng), time: clock.time(asked) })}</span>
+                    {p.payerPhone && <span>{t("from", { number: p.payerPhone })}</span>}
+                    {unit && <span>{unit}</span>}
+                  </span>
+                  <RippleButton
+                    className={`pay-do${i === 0 ? " pay-do-next" : ""}`}
+                    disabled={busy !== null}
+                    aria-busy={checking || undefined}
+                    onClick={twicePaid ? settle : () => void check(p)}
+                  >
+                    {checking && <LoadingIndicator size={18} label={t("checking")} />}
+                    {t(twicePaid ? "close.PAID_AGAIN" : checking ? "checking" : "check")}
+                  </RippleButton>
+                  <RowActions
+                    label={t("more", { name: nameOf(p) })}
+                    title={nameOf(p)}
+                    disabled={busy !== null}
+                    actions={[
+                      ...(twicePaid ? [] : [{ key: "close", label: t("close.UNANSWERED"), icon: Close, pick: settle }]),
+                      {
+                        key: "visit",
+                        label: p.visit.startAt
                           ? t("visit", { day: dayShort(p.visit.startAt, lng), time: clock.time(p.visit.startAt) })
-                          : t("visitPlain")}
-                      </Link>
-                    </span>
-                  </li>
-                );
-              })}
+                          : t("visitPlain"),
+                        icon: Calendar,
+                        pick: () => navigate(`/console/visits/${encodeURIComponent(p.visit.appointmentId)}`),
+                      },
+                    ]}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          <section className="pay-ways" aria-label={t("ways.label")}>
+            <h2>{t("ways.label")}</h2>
+            <ul>
+              <li>
+                <Clock size={19} />
+                {t("ways.check")}
+              </li>
+              <li>
+                <Alert size={19} />
+                {t("ways.close")}
+              </li>
+              {twice > 0 && (
+                <li>
+                  <Undo size={19} />
+                  {t("ways.back")}
+                </li>
+              )}
             </ul>
-            {!wide && ways}
           </section>
         </div>
       )}

@@ -4,37 +4,31 @@
   "loading": "We dey read di payment dem",
   "broken": "We no fit read di payment dem",
   "unknown": "Patient",
-  "every": "All unit",
-  "summary": "Wetin need you",
   "list": "Payment wey you go check",
   "count_one": "{{count}} payment to check",
   "count_other": "{{count}} payment to check",
-  "countBody": "Payment service never talk whether dem take di money.",
-  "countTwice_one": "Dem pay {{count}} two times. Di second money na for di patient.",
-  "countTwice_other": "Dem pay {{count}} two times. Di second money na for di patient dem.",
+  "countEvery_one": "{{count}} payment to check, for every unit",
+  "countEvery_other": "{{count}} payment to check, for every unit",
   "ways": {
     "label": "Wetin you fit do",
     "check": "Check again go ask payment service. If money don come, di visit go show say e don pay.",
     "close": "If di service no sabi am too, close am. Di patient fit pay again.",
-    "back": "Close double payment when di patient don get e money back."
+    "back": "Dem pay two time? Di second money na di patient own. Close am when e don get am back."
   },
   "reason": {
     "UNANSWERED": "No answer",
     "PAID_AGAIN": "Pay two times"
   },
-  "why": {
-    "UNANSWERED": "Dem ask di patient to pay for phone, but answer no come. E fit don pay.",
-    "PAID_AGAIN": "Dis visit don already pay. Dis second money na for give di patient back."
-  },
   "asked": "Ask {{day}}, {{time}}",
   "from": "From {{number}}",
+  "more": "More for {{name}}",
   "check": "Check again",
   "checking": "We dey check",
   "close": {
     "UNANSWERED": "Dem no take money",
     "PAID_AGAIN": "Money don go back"
   },
-  "visit": "Visit {{day}}, {{time}}",
+  "visit": "Open di visit, {{day}}, {{time}}",
   "visitPlain": "Open di visit",
   "noAnswer": "Payment service no answer. Try again small time.",
   "notClosed": "E no save. Try again.",

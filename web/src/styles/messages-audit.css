@@ -428,57 +428,129 @@ button.log-act:disabled {
 button.log-act[aria-busy="true"] {
   opacity: 1;
 }
+/* -------------------------------------------------- payments to look into */
+
+.pay-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-content: start;
+  gap: 22px;
+  min-height: 0;
+}
+.pay-cols > .desk-cards {
+  container-type: inline-size;
+}
 .pay-one {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.pay-one .desk-card-what,
-.pay-one .log-why,
-.pay-one .log-acts {
-  grid-column: 1 / 3;
-}
-.pay-one .desk-card-name {
-  grid-row: 1;
-  grid-column: 1;
-}
-.pay-one .pay-sum {
-  grid-row: 1;
-  grid-column: 2;
-}
-.pay-one .desk-card-name,
-.pay-one .pay-sum {
-  align-self: baseline;
-  margin: 0;
-  padding: 0;
-}
-.pay-one .log-why {
-  margin-top: 8px;
-}
-.pay-one .desk-card-what {
-  grid-row: 2;
   display: flex;
-  flex-flow: row wrap;
-  gap: 4px 14px;
   align-items: center;
-  margin-top: 6px;
+  gap: 4px;
+  padding: 16px 4px 16px 20px;
 }
-.pay-one .desk-standing {
-  flex: none;
-  grid-row: auto;
-  align-self: center;
-  width: auto;
+.pay-who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 1px 14px;
+  min-width: 0;
+  font-size: var(--text-detail);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--detail);
+}
+.pay-who b {
+  flex: 1 0 100%;
+  font-size: var(--text-name);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  color: var(--title);
+}
+.pay-who strong {
+  font-weight: 700;
 }
 .pay-sum {
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--ink-900);
+  color: var(--title);
 }
-.desk-cards + .pay-ways {
-  margin-top: 14px;
+.pay-open {
+  color: var(--wait);
+}
+.pay-twice {
+  color: var(--bad);
+}
+.pay-do {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: var(--text-detail);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--on-soft);
+  background: var(--soft);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    background-color var(--fade-fast);
+}
+.pay-do-next {
+  color: #ffffff;
+  background: var(--next);
+}
+.pay-do:active {
+  border-radius: 12px;
+}
+.pay-do:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pay-do[aria-busy="true"] {
+  opacity: 1;
+}
+/* A narrow card: who and how much first, and the button on a line of its own. */
+@container (max-width: 560px) {
+  .pay-one {
+    flex-wrap: wrap;
+    padding: 14px 4px 16px 18px;
+  }
+  .pay-who {
+    flex: 1 0 calc(100% - 52px);
+    max-width: calc(100% - 52px);
+  }
+  .pay-one .row-actions-button {
+    align-self: flex-start;
+    margin-top: -6px;
+  }
+  .pay-do {
+    order: 1;
+    flex: 1 0 100%;
+    max-width: calc(100% - 14px);
+    margin-top: 12px;
+  }
 }
 .pay-ways {
+  align-self: start;
+  padding: 20px 22px 22px;
+  border-radius: 28px;
+  background: var(--card);
+}
+.pay-ways h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: var(--text-name);
+  line-height: 22px;
+  color: var(--title);
+}
+.pay-ways ul {
   display: grid;
-  gap: 10px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -486,17 +558,36 @@ button.log-act[aria-busy="true"] {
 .pay-ways li {
   display: flex;
   gap: 12px;
-  padding: 14px 18px;
-  border-radius: 20px;
-  font-size: 13.5px;
-  line-height: 19px;
-  color: var(--ink-650);
-  background: #ffffff;
+  font-size: var(--text-detail);
+  line-height: 20px;
+  text-wrap: pretty;
+  color: var(--detail);
 }
 .pay-ways svg {
   flex: none;
-  margin-top: 1px;
-  color: var(--blue-700);
+  color: var(--on-soft);
+}
+@media (max-width: 1199px) {
+  .pay-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 14px;
+    overflow-y: auto;
+  }
+  .pay-cols > .desk-cards {
+    padding-bottom: 4px;
+    overflow: visible;
+  }
+}
+/* Beside a phone's cards the explanation is only read, so it has none of its own. */
+@media (max-width: 767px) {
+  .pay-cols {
+    overflow: visible;
+  }
+  .pay-ways {
+    padding: 10px 4px 0;
+    background: none;
+  }
 }
 
 /* ---------------------------------------------------------------- the figures */

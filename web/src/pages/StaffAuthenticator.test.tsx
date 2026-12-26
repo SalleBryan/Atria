@@ -1,9 +1,12 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 
 import type { Me } from "../api/client";
-import { renderAt } from "../test/render";
-import { grouped, StaffAuthenticatorCode, StaffAuthenticatorSetup } from "./StaffAuthenticator";
+import { LanguageProvider } from "../i18n/LanguageProvider";
+import { cognitoError, renderAt as renderPage } from "../test/render";
+import { StaffAuthenticatorCode } from "./StaffAuthenticator";
+import { grouped, StaffAuthenticatorSetup } from "./StaffAuthenticatorSetup";
 import { StaffSignIn } from "./StaffSignIn";
 
 const auth = vi.hoisted(() => ({
@@ -24,6 +27,9 @@ vi.mock("../auth/session", async (original) => ({
   useSession: () => session,
 }));
 
+const renderAt = (path: string, page: ReactElement, state?: unknown) =>
+  renderPage(path, <LanguageProvider>{page}</LanguageProvider>, state);
+
 const ADMIN = { email: "admin@rhb.cm", givenName: "Esther", familyName: "Ndive", roles: ["TENANT_ADMIN"] } as unknown as Me;
 const SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 
@@ -32,6 +38,8 @@ async function typeCode(code = "123456") {
   await user.type(screen.getByLabelText("Digit 1 of 6"), code);
   return user;
 }
+
+const next = async () => userEvent.setup().click(screen.getByRole("button", { name: "Continue" }));
 
 describe("An administrator's authenticator (FR-ACC-11)", () => {
   beforeEach(() => {
@@ -72,6 +80,8 @@ describe("An administrator's authenticator (FR-ACC-11)", () => {
     renderAt("/console", <StaffAuthenticatorSetup me={ADMIN} />);
     expect(await screen.findByAltText("QR code for your authenticator app")).toBeInTheDocument();
     expect(screen.getByText(grouped(SECRET))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open my authenticator app" })).toHaveAttribute("href", expect.stringMatching(/^otpauth:/));
+    await next();
     const user = await typeCode("654321");
     await user.click(screen.getByRole("button", { name: "Turn on and continue" }));
     await waitFor(() => expect(session.refresh).toHaveBeenCalledWith("staff"));
@@ -85,10 +95,40 @@ describe("An administrator's authenticator (FR-ACC-11)", () => {
     auth.verifyTOTPSetup.mockRejectedValue(Object.assign(new Error("Code mismatch"), { name: "CodeMismatchException" }));
     renderAt("/console", <StaffAuthenticatorSetup me={ADMIN} />);
     await screen.findByAltText("QR code for your authenticator app");
+    await next();
     const user = await typeCode();
     await user.click(screen.getByRole("button", { name: "Turn on and continue" }));
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Codes change every 30 seconds");
     expect(auth.updateMFAPreference).not.toHaveBeenCalled();
+    // The same key is still there to look at.
+    await user.click(screen.getByRole("button", { name: "Back to the step before" }));
+    expect(screen.getByText(grouped(SECRET))).toBeInTheDocument();
+    expect(auth.setUpTOTP).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers to try again when no key could be had", async () => {
+    auth.setUpTOTP.mockRejectedValueOnce(cognitoError("NetworkError"));
+    renderAt("/console", <StaffAuthenticatorSetup me={ADMIN} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Atria could not be reached.");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByAltText("QR code for your authenticator app")).toBeInTheDocument();
+  });
+
+  it("talks about the app, not an email, when a sign-in code is wrong", async () => {
+    auth.confirmSignIn.mockRejectedValue(cognitoError("CodeMismatchException"));
+    renderAt("/staff/authenticator", <StaffAuthenticatorCode />, { email: "admin@rhb.cm" });
+    const user = await typeCode();
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("enter the one showing now");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("email");
+  });
+
+  it("goes back to the password when the sign-in ran out", async () => {
+    auth.confirmSignIn.mockRejectedValue(cognitoError("NotAuthorizedException"));
+    renderAt("/staff/authenticator", <StaffAuthenticatorCode />, { email: "admin@rhb.cm" });
+    const user = await typeCode();
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByTestId("landed")).toHaveTextContent('/staff/sign-in {"email":"admin@rhb.cm","late":true}');
   });
 
   it("groups the key in fours", () => {

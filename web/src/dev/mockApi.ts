@@ -2833,20 +2833,100 @@ function auditSelection(url: URL) {
   return { from, reachable, chosen };
 }
 
-/** Cognito's part in resetting a password, invented: nothing leaves the browser and no email is sent. */
-async function answerCognito(target: string, body: { Username?: string; ConfirmationCode?: string }): Promise<Response> {
-  const refuse = (name: string) => json(400, { __type: name, message: name }, 700);
-  if (target.endsWith(".ForgotPassword")) {
-    // A colleague whose account has no email.
-    if (body.Username === "+237670000000") return refuse("InvalidParameterException");
-    return json(200, { CodeDeliveryDetails: { AttributeName: "email", DeliveryMedium: "EMAIL", Destination: "a***@e***" } }, 700);
+const DEV_USER = "preview";
+const COGNITO_KEY = "CognitoIdentityServiceProvider.";
+
+/** A token with nothing in it but a date: enough for the library, worthless anywhere else. */
+function inventedToken(use: "access" | "id"): string {
+  const part = (value: object) => btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const now = Math.floor(Date.now() / 1000);
+  return [part({ alg: "none" }), part({ sub: DEV_USER, username: DEV_USER, token_use: use, iat: now, exp: now + 86400 }), "x"].join(".");
+}
+
+const inventedTokens = () => ({ AccessToken: inventedToken("access"), IdToken: inventedToken("id"), RefreshToken: "x", ExpiresIn: 86400 });
+
+/** Signed in to the invented Cognito, for a page that asks it something, such as a new authenticator. */
+export function holdInventedTokens(clientId: string): void {
+  const { AccessToken, IdToken, RefreshToken } = inventedTokens();
+  const at = `${COGNITO_KEY}${clientId}.`;
+  const kept = { accessToken: AccessToken, idToken: IdToken, refreshToken: RefreshToken, clockDrift: "0" };
+  window.sessionStorage.setItem(`${at}LastAuthUser`, DEV_USER);
+  for (const [name, value] of Object.entries(kept)) window.sessionStorage.setItem(`${at}${DEV_USER}.${name}`, value);
+}
+
+/** The invented sign-in goes with the preview, so the real app beside it never finds it. */
+export function dropInventedTokens(): void {
+  for (const store of [window.localStorage, window.sessionStorage])
+    for (const key of Object.keys(store)) if (key.startsWith(COGNITO_KEY)) store.removeItem(key);
+}
+
+/** Who last signed in on the preview's pages, by what they typed. */
+export let previewName = "";
+
+interface CognitoAsk {
+  Username?: string;
+  ConfirmationCode?: string;
+  UserCode?: string;
+  ChallengeName?: string;
+  AuthParameters?: { USERNAME?: string };
+  ChallengeResponses?: { USERNAME?: string; SOFTWARE_TOKEN_MFA_CODE?: string };
+}
+
+/**
+ * Cognito's part in signing in and in resetting a password, invented: nothing
+ * leaves the browser and no email is sent. The name typed decides what happens:
+ * new@ has a temporary password, admin@ has an authenticator, wrong@ is refused.
+ */
+async function answerCognito(target: string, body: CognitoAsk): Promise<Response> {
+  const refuse = (name: string, message = name) => json(400, { __type: name, message }, 700);
+  const challenge = (ChallengeName: string, ChallengeParameters: object) =>
+    json(200, { ChallengeName, ChallengeParameters, Session: "preview-session-0000000000" }, 500);
+  const signedIn = () => json(200, { ChallengeParameters: {}, AuthenticationResult: inventedTokens() }, 700);
+  switch (target.split(".").pop()) {
+    case "InitiateAuth": {
+      const name = body.AuthParameters?.USERNAME ?? "";
+      if (!name) return signedIn();
+      previewName = name.toLowerCase();
+      return challenge("PASSWORD_VERIFIER", {
+        SALT: "5a1f0c",
+        SECRET_BLOCK: btoa("preview"),
+        SRP_B: "7b3e".repeat(64),
+        USERNAME: name,
+        USER_ID_FOR_SRP: name,
+      });
+    }
+    case "RespondToAuthChallenge": {
+      const code = body.ChallengeResponses?.SOFTWARE_TOKEN_MFA_CODE;
+      if (body.ChallengeName === "SOFTWARE_TOKEN_MFA") {
+        if (code === "000000") return refuse("CodeMismatchException");
+        return code === "111111" ? refuse("NotAuthorizedException", "Invalid session for the user, session is expired.") : signedIn();
+      }
+      if (body.ChallengeName === "NEW_PASSWORD_REQUIRED") return signedIn();
+      if (previewName.startsWith("wrong")) return refuse("NotAuthorizedException", "Incorrect username or password.");
+      if (previewName.startsWith("new"))
+        return challenge("NEW_PASSWORD_REQUIRED", { USER_ID_FOR_SRP: previewName, requiredAttributes: "[]", userAttributes: "{}" });
+      return previewName.startsWith("admin") ? challenge("SOFTWARE_TOKEN_MFA", {}) : signedIn();
+    }
+    case "GetTokensFromRefreshToken":
+      return signedIn();
+    case "AssociateSoftwareToken":
+      return json(200, { SecretCode: "ATRIAPREVIEWKEYNOTREALATRIAPREVIEWKEY" }, 600);
+    case "VerifySoftwareToken":
+      return body.UserCode === "000000" ? refuse("EnableSoftwareTokenMFAException") : json(200, { Status: "SUCCESS" }, 600);
+    case "SetUserMFAPreference":
+    case "RevokeToken":
+    case "GlobalSignOut":
+      return json(200, {}, 100);
+    case "ForgotPassword":
+      // A colleague whose account has no email.
+      if (body.Username === "+237670000000") return refuse("InvalidParameterException");
+      return json(200, { CodeDeliveryDetails: { AttributeName: "email", DeliveryMedium: "EMAIL", Destination: "a***@e***" } }, 700);
+    case "ConfirmForgotPassword":
+      if (body.ConfirmationCode === "000000") return refuse("CodeMismatchException");
+      return body.ConfirmationCode === "111111" ? refuse("ExpiredCodeException") : json(200, {}, 900);
+    default:
+      return refuse("NotAuthorizedException");
   }
-  if (target.endsWith(".ConfirmForgotPassword")) {
-    if (body.ConfirmationCode === "000000") return refuse("CodeMismatchException");
-    if (body.ConfirmationCode === "111111") return refuse("ExpiredCodeException");
-    return json(200, {}, 900);
-  }
-  return refuse("NotAuthorizedException");
 }
 
 export function installMockApi(): void {
@@ -2854,7 +2934,7 @@ export function installMockApi(): void {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, window.location.origin);
     if (url.hostname.startsWith("cognito-idp.")) {
-      const sent = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Parameters<typeof answerCognito>[1];
+      const sent = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as CognitoAsk;
       return answerCognito(new Headers(init?.headers).get("x-amz-target") ?? "", sent);
     }
     if (!url.pathname.startsWith("/api/")) return real(input, init);

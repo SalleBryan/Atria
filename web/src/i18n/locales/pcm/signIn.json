@@ -40,7 +40,17 @@
     "closed": "Di hospital don close dis account. Contact di front desk: dem fit bring am back inside 30 days.",
     "temporaryExpired": "Dis temporary password don expire. Ask yu administrator fo new one; e good fo 7 days.",
     "unavailable": "Sign in no dey available now. Try again after some minutes.",
-    "unknown": "Something go wrong. Try again."
+    "unknown": "Something go wrong. Try again.",
+    "staff": {
+      "NotAuthorizedException": "Dat details no match any staff account.",
+      "UserNotFoundException": "Dat details no match any staff account.",
+      "closed": "Dem don suspend or close dis account. Ask yu administrator make e bring am back."
+    },
+    "authenticator": {
+      "CodeMismatchException": "Dat code no correct. E dey change every 30 seconds: put di one wey dey show now.",
+      "EnableSoftwareTokenMFAException": "Dat code no correct. E dey change every 30 seconds: put di one wey dey show now.",
+      "ExpiredCodeException": "Dat code don already work or e don expire. Put di one wey dey show now."
+    }
   },
   "back": "Go back one step",
   "step": "Step {{at}} for {{of}}",
@@ -77,5 +87,62 @@
     "changed": "Password don change. Sign in with di new one.",
     "noEmail": "Dat account no get email wey we fit send code. Ask yu administrator for new temporary password.",
     "unsure": "Di password fit don change already, before di connection cut. Try sign in with di new one, or ask for new code."
+  },
+  "console": {
+    "pitch": "Di whole day, for one screen.",
+    "pitchSub": "Bookings, di queue and reminders, as dem dey happen.",
+    "name": "Staff console",
+    "lede": "Use di account wey yu administrator give yu.",
+    "patients": "Patient sign in",
+    "trust": "Trust device for {{hours}} hours",
+    "trustNote": "Only for computer wey na yu dey use am. Administrators still go sign out when di tab close.",
+    "help": "First time? Use yu temporary password, den choose yu own. We dey record wetin yu change.",
+    "late": "E don take too long, so di sign in don expire. Put yu password again.",
+    "unsupported": "Dis account need one step wey di console no get yet. Ask yu administrator.",
+    "patient": "Dat na patient account. Use Patient sign in.",
+    "signOut": "Sign out",
+    "first": {
+      "title": "Choose yu password",
+      "lede": "E go replace di temporary one for <b>{{account}}</b>, wey go stop to work now now.",
+      "go": "Save and continue",
+      "saved": "Password don save. Sign in with am now.",
+      "help": "Nobody else fit see am, even yu administrator."
+    },
+    "code": {
+      "title": "Put di app code",
+      "lede": "Open di authenticator app wey yu set up for <b>{{account}}</b>. E go show six numbers for Atria.",
+      "label": "Authenticator code",
+      "help": "Yu lose di phone? Ask another administrator, or di person wey dey run Atria for yu hospital, make e reset yu authenticator."
+    },
+    "setup": {
+      "title": "Set up yu authenticator",
+      "lede": "Add Atria for Google Authenticator, Microsoft Authenticator or any app like dem.",
+      "why": "Password wey person tif no suppose open administrator account.",
+      "loading": "We dey prepare yu key",
+      "qr": "QR code for yu authenticator app",
+      "key": "Or type dis key",
+      "open": "Open my authenticator app",
+      "again": "Try again",
+      "codeTitle": "Put di code wey e show",
+      "codeLede": "Six numbers, new one every 30 seconds.",
+      "go": "Turn am on and continue",
+      "done": "Authenticator don on",
+      "help": "From now every sign in go ask for code. Keep di app for phone wey yu dey carry for work."
+    }
+  },
+  "restore": {
+    "title": "Yu account don delete",
+    "lede": "Yu still fit take am back as e be.",
+    "ledeHospital": "Na di hospital delete am. Di front desk for {{hospital}} fit bring am back.",
+    "left_one": "day remain",
+    "left_other": "days remain",
+    "erased": "E go clear finish on {{date}}",
+    "back": "Yu details and yu old visits go come back.",
+    "visits": "Visits wey don cancel go remain cancelled. Book again when yu come back.",
+    "go": "Bring back my account",
+    "going": "We dey bring back yu account",
+    "done": "Account don come back",
+    "leave": "Leave am deleted and sign out",
+    "leaving": "We dey sign yu out"
   }
 }

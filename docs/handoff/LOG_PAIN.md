@@ -468,3 +468,10 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - On a phone each ring sits beside its key, so both charts are on the first screen of a 390 x 844 phone. Tablets keep the large ring over its key, with one unit's attendance under the charts in place of a tab.
 - The endings are worded as on the rest of the console: Came, Cancelled in time, Cancelled late, Did not come, Not closed yet. The files keep their own wording.
 - A calendar opened by an administrator is violet like their other menus.
+
+## 2026-12-26 (the patient's Home, to the same rules)
+- Branch `feat/clearer-home`, web only. A visit that needs a new time is the only strong card, with one blue button; the next visit turns white under it until that is settled. With nothing to settle the next visit stays blue. What the amber card says is unchanged (FR-STF-10): who, when, and please do not come.
+- The day and the hour each stay whole. On a phone the ways to book are one list under "Book", each a card: the places left and the hours of today's session in one line, and the first free time today beside "Choose a specialist".
+- Each visit under Coming up is a card of its own.
+- "Free today" shows once every doctor has answered. It used to sort itself again as each answer arrived, which could leave the row scrolled to its end.
+- `useFreeToday` reads those times once for the page. Wider screens still ask for them only when nothing is booked.

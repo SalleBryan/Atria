@@ -1,8 +1,6 @@
 {
-  "title": "Visit {{reference}}",
   "visit": "Visit",
   "patient": "Patient",
-  "thePatient": "the patient",
   "clinician": "Clinician",
   "back": {
     "day": "Back to the day",
@@ -15,10 +13,6 @@
   "hiddenBody": "It may belong to another unit, or the link may be old.",
   "tryAgain": "Try again",
   "failed": "That did not go through. Try again.",
-  "today": "Today, {{day}}",
-  "when_one": "{{from}} to {{to}}, {{count}} minute",
-  "when_other": "{{from}} to {{to}}, {{count}} minutes",
-  "place": "Place {{place}} in the queue",
   "tabs": "Show",
   "details": "Details",
   "activity": "Activity",
@@ -40,7 +34,6 @@
     "LEFT_UNSEEN": "Left unseen"
   },
   "unrecorded": "The visit is over and no arrival was recorded.",
-  "ask": "Did {{name}} come?",
   "act": {
     "arrive": "Record arrival",
     "start": "Start consultation",
@@ -60,31 +53,26 @@
   },
   "facts": {
     "unit": "Unit",
-    "type": "Visit type",
-    "booked": "Booked on",
+    "booked": "Booked",
     "by": "Booked by",
-    "how": "Channel",
     "reminder": "Text reminder",
     "unnamed": "Not named",
     "unknown": "Not recorded",
     "phone": "Patient's phone",
     "callback": "Call back on",
     "referred": "Referred by",
-    "referralNote": "Referral note"
+    "referralNote": "Referral note",
+    "reference": "Reference",
+    "length_one": "{{type}}, {{count}} minute",
+    "length_other": "{{type}}, {{count}} minutes",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes"
   },
   "by": {
     "PATIENT": "The patient",
     "RECEPTIONIST": "A receptionist",
     "CLINICIAN": "A clinician",
     "CLINIC_MANAGER": "The unit manager"
-  },
-  "channel": {
-    "ONLINE": "Atria web",
-    "WEB": "Atria web",
-    "APP": "Atria app",
-    "PHONE": "By phone",
-    "WALK_IN": "At the desk",
-    "REFERRAL": "Referred"
   },
   "reminder": {
     "at": "Goes out {{at}}",
@@ -162,7 +150,7 @@
     "CLINIC_CANCELLED": "Cancelled by the hospital",
     "payment": "Fee payment",
     "paid": "Paid in full, {{amount}} by mobile money",
-    "waiting": "Waiting for the payer to approve",
+    "waiting": "{{amount}}, waiting for the payer to approve",
     "owed": "Not paid, {{amount}} owed",
     "check": "Check again",
     "checking": "Checking",
@@ -333,6 +321,7 @@
   "notBookable": "{{doctor}} does not take bookings here. Choose another clinician, or see a doctor in the queue.",
   "gone": "The clinician in that link does not take bookings here any more. Choose another clinician, or see a doctor in the queue.",
   "putRight": {
+    "title": "Put something right",
     "arrival": {
       "open": "Undo arrival",
       "title": "Undo the arrival of {{name}}",
@@ -354,5 +343,48 @@
       "go": "Record that they left",
       "said": "{{name}} is recorded as having left before being seen."
     }
+  },
+  "line": {
+    "today": "today",
+    "time": "{{day}}, {{from}} to {{to}}",
+    "queue": "Place {{place}}, {{day}} {{from}} to {{to}}"
+  },
+  "due": {
+    "label": "What is due now",
+    "came": "Did they come?",
+    "taken": "The hospital took this time away.",
+    "newTime": "Choose a new time",
+    "at": "Due at {{time}}",
+    "late_one": "{{count}} minute late",
+    "late_other": "{{count}} minutes late",
+    "payToo": "{{amount}} to pay at the desk.",
+    "pay": "To pay at the desk",
+    "notPaid": "Mobile payment not received yet.",
+    "notApproved": "The payer has not approved the mobile payment yet.",
+    "check": "Check the payment again",
+    "checked": "Checked at {{time}}.",
+    "arrive": {
+      "what": "Not here yet"
+    },
+    "start": {
+      "what": "Here and waiting",
+      "title": "Ready to be seen"
+    },
+    "complete": {
+      "what": "When you are done",
+      "title": "Is the visit over?"
+    }
+  },
+  "via": {
+    "ONLINE": "online",
+    "WEB": "online",
+    "APP": "in the app",
+    "PHONE": "by phone",
+    "WALK_IN": "at the desk",
+    "REFERRAL": "by referral"
+  },
+  "call": {
+    "do": "Call",
+    "label": "Call {{number}}"
   }
 }

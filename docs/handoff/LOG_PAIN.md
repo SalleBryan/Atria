@@ -419,3 +419,8 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - A finished card no longer says "Seen by" for somebody who did not come or left.
 - Not built: the app's side, and a count in the reports of how many leave unseen.
 - SRS, technical document and design specification are Rev B.4; UML-07a and UML-07c changed with them.
+
+## 2026-12-26 (the phone menu)
+- Same branch, a commit of its own. The bottom menu floats for every role, Account beside it in a circle; the chosen place slides. Three older versions of the menu's styles were replaced by one.
+- One look for all buttons and statuses was built and reverted the same day on the owner's word. Nothing of it remains.
+- A pop-up that asks for a reason opened with its error already showing, because the cursor was moved off the box. It now waits in the box (`AskSheet`).

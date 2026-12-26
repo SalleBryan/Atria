@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import type { Me } from "../api/client";
+import { BottomBar } from "../components/BottomBar";
 import { later } from "../components/LaterPage";
 import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
@@ -133,11 +134,16 @@ function Shell({ me }: { me: Me }) {
         <Outlet />
       </main>
 
-      <nav className="bottom-nav" aria-label={t("menu.patient")}>
-        {[...destinations, account].map(({ to, label, icon: IconComponent, count, face }) => (
+      <BottomBar
+        label={t("menu.patient")}
+        places={destinations.length}
+        at={selected}
+        account={{ to: account.to, label: account.label, face: account.face ?? "A" }}
+      >
+        {destinations.map(({ to, label, icon: IconComponent, count }) => (
           <NavLink key={to} to={to} className="bottom-item">
-            <span className="bottom-indicator">
-              {face ? <span className="nav-face">{face}</span> : <IconComponent size={22} />}
+            <span className="bottom-icon">
+              <IconComponent size={22} />
               {count ? (
                 <span key={count} className="m3-badge" aria-hidden="true">
                   {count > 99 ? "99+" : count}
@@ -147,7 +153,7 @@ function Shell({ me }: { me: Me }) {
             <span className="bottom-label">{label}</span>
           </NavLink>
         ))}
-      </nav>
+      </BottomBar>
     </div>
   );
 }

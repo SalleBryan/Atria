@@ -443,7 +443,7 @@
     padding: 0;
   }
   .care-app .patient-main:has(> .care-account) {
-    padding: 0 16px 92px;
+    padding: 0 16px calc(104px + env(safe-area-inset-bottom));
   }
   .account-side {
     position: static;

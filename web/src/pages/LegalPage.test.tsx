@@ -102,6 +102,13 @@ describe("the public terms and privacy pages (FR-PRV-01)", () => {
     await open("/terms");
     expect(screen.getByRole("heading", { level: 1, name: "Terms of use" }).closest("[lang]")).toHaveAttribute("lang", "en");
     expect(screen.getByText(/25 December 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/qu'en anglais/)).toHaveAttribute("lang", "fr");
+  });
+
+  it("open the part a link asks for", async () => {
+    await open("/privacy#rights");
+    expect(document.getElementById("rights")).toHaveAttribute("open");
+    expect(document.getElementById("children")).not.toHaveAttribute("open");
   });
 });
 
@@ -143,7 +150,7 @@ describe("reading them from the sign-up form", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toHaveValue("Douala-Clinic-2026");
     expect(agree()).not.toBeChecked();
-    expect(consentLink(link)).toHaveFocus();
+    await waitFor(() => expect(consentLink(link)).toHaveFocus());
   });
 
   it("leaves a ticked box ticked", async () => {

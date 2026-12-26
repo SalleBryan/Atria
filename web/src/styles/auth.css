@@ -7,16 +7,6 @@
   opacity: 0.6;
   pointer-events: none;
 }
-/* Orbs inside a scrolling container go in a layer that clips them: an orb
-   hanging past the edge would otherwise count as content to scroll to. */
-.orb-form-top {
-  width: 380px;
-  height: 380px;
-  right: -130px;
-  top: -120px;
-  background: var(--blue-400);
-  filter: blur(64px);
-}
 .logo-mark {
   display: grid;
   place-items: center;
@@ -28,35 +18,7 @@
   box-shadow: 0 8px 18px rgba(6, 24, 70, 0.28);
 }
 
-/* ------------------------------------------------------ switches and fields */
-
-.mode-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 5px;
-  border: 1px solid #ffffff;
-  border-radius: 20px;
-  background: var(--glass-switch);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 2px 10px rgba(16, 42, 94, 0.07);
-}
-.mode-switch a {
-  display: grid;
-  place-items: center;
-  height: 48px;
-  border-radius: 15px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink-650);
-  text-decoration: none;
-}
-.mode-switch a[aria-current="page"] {
-  border-radius: 23px;
-  color: var(--ink-inverse);
-  background: var(--gradient-primary);
-  box-shadow: 0 6px 16px rgba(36, 97, 219, 0.32);
-}
+/* ------------------------------------------------------ fields */
 
 .field {
   display: flex;

@@ -389,3 +389,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - The design specification greys out Save until every rule passes, and lists three steps beside a first sign-in. The page points at what is missing instead, as the other pages do.
 - The dev preview can be walked from sign-in to the console: `?as=visitor&at=/staff/sign-in`, with new@, admin@ and wrong@ names. No real sign-in was tried.
 - `LegalPage.test.tsx` failed about one run in three on a busy machine: it read the tab's title before the page had set it. It waits now; the page itself was right.
+
+## 2026-12-26 (terms and privacy)
+- Branch `feat/legal-pages`, web only, the wording untouched: `/terms` and `/privacy` have the new design. A laptop shows the parts, the text and the short version side by side; a tablet and a phone show each part as a card that opens. The part being read is marked, and a link to one part (`/privacy#rights`) opens it.
+- Over the sign-up forms the text opens in `components/Sheet.tsx`, like every other pop-up. Tab now goes round inside every sheet; before, it could reach the page behind.
+- A reader in French or Pidgin is told that the text is only in English for now.
+- No page is left on the old look.

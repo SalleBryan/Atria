@@ -71,6 +71,22 @@ export function Sheet({
 
   useFocusInside(sheet, focus);
   useEffect(() => {
+    // Tab goes round inside, unless a menu opened from the sheet has it.
+    const onTab = (event: KeyboardEvent) => {
+      const box = sheet.current;
+      if (event.key !== "Tab" || !box?.contains(document.activeElement)) return;
+      const stops = [...box.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, [tabindex='0']")].filter(
+        (stop) => stop.tabIndex >= 0 && !stop.matches(":disabled") && stop.getClientRects().length > 0,
+      );
+      const [from, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
+      if (document.activeElement !== from && !(event.shiftKey && document.activeElement === box)) return;
+      event.preventDefault();
+      to?.focus();
+    };
+    window.addEventListener("keydown", onTab);
+    return () => window.removeEventListener("keydown", onTab);
+  }, []);
+  useEffect(() => {
     if (held) return;
     const onKey = (event: KeyboardEvent) => {
       // A menu opened from the sheet closes first.

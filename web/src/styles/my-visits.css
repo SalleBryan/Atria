@@ -71,10 +71,10 @@
   box-shadow: 0 6px 16px -8px rgba(16, 42, 94, 0.4);
   transition: transform var(--move);
 }
-.visit-tabs-pill[data-at="past"] {
+.visit-tabs-pill:is([data-at="past"], [data-at="privacy"]) {
   transform: translateX(100%);
 }
-.visit-tabs button {
+.visit-tabs :is(button, a) {
   position: relative;
   height: 48px;
   border: 0;
@@ -87,7 +87,7 @@
   cursor: pointer;
   transition: color var(--fade);
 }
-.visit-tabs button[aria-selected="true"] {
+.visit-tabs :is([aria-selected="true"], [aria-current="page"]) {
   color: var(--blue-700);
 }
 .my-visits .top-search,

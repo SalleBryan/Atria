@@ -1,79 +1,101 @@
 /*
- * Terms and privacy (components/Legal.tsx, pages/LegalPage.tsx). The sign-in
- * screens' ground, switch and cards, set for reading: 16px text in a column
- * no wider than about 70 characters. The page grows with a large window like
- * every screen (src/layout/fit.ts), but never shrinks below its own size,
- * because this is text to read and not a layout to fit.
+ * Terms and privacy (components/Legal.tsx, pages/LegalPage.tsx), after the
+ * front page and the sign-in pages: white, navy and one blue, set for reading.
+ * The page grows with a large window like every screen (src/layout/fit.ts),
+ * but never shrinks below its own size, because this is text to read and not a
+ * layout to fit.
  */
 
 .legal-page {
-  position: relative;
+  --care-ground: #eef3fd;
+  --care-tint: #dce8fd;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow: clip;
   zoom: max(1, var(--fit, 1));
-  background: var(--gradient-page);
+  color: var(--ink-primary);
+  background: #ffffff;
 }
 .legal-bar {
-  position: relative;
-  display: flex;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 18px 24px 0;
+  height: 80px;
+  padding: 0 40px;
+  background: #ffffff;
 }
-.legal-logo {
-  min-height: 46px;
-  border-radius: 16px;
-  color: var(--ink-primary);
+.legal-bar .entry-logo {
+  justify-self: start;
+}
+.legal-bar .entry-staff {
+  justify-self: end;
+}
+.legal-switch {
+  width: 100%;
+}
+.legal-switch a {
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
   text-decoration: none;
 }
-.legal-logo .logo-mark {
-  color: #ffffff;
-  background: var(--gradient-primary);
+.legal-switch a:active {
+  border-radius: 14px;
 }
+
+/* Laptop: the parts, the text, the short version. */
 .legal-main {
-  position: relative;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 22px 24px 72px;
-}
-.legal-main > .legal-switch {
-  max-width: 420px;
-}
-.legal-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
+  grid-template-areas:
+    "contents head aside"
+    "contents text aside";
+  grid-template-columns: 232px minmax(0, 1fr) 316px;
   grid-template-rows: auto 1fr;
   column-gap: 48px;
-  margin-top: 28px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 40px 72px;
 }
-.legal-head,
+.legal-head {
+  grid-area: head;
+}
 .legal-article {
-  grid-column: 1;
-  max-width: 720px;
+  grid-area: text;
+  min-width: 0;
+}
+.legal-aside {
+  grid-area: aside;
+}
+.legal-aside,
+.legal-contents {
+  position: sticky;
+  top: 96px;
+  align-self: start;
 }
 .legal-head h1 {
   margin: 0;
   font-family: var(--font-display);
+  font-size: 44px;
   font-weight: 700;
-  font-size: 40px;
-  line-height: 1.12;
-  letter-spacing: -0.026em;
-  color: var(--ink-primary);
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 .legal-lede {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   font-size: 17px;
-  line-height: 1.55;
+  line-height: 25px;
+  text-wrap: pretty;
   color: var(--ink-700);
 }
 .legal-meta {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-size: 13px;
-  color: var(--ink-600);
+  line-height: 19px;
+  text-wrap: balance;
+  color: var(--ink-650);
 }
 
 /* The switch between the two brings the other one in from below. */
@@ -86,43 +108,53 @@
 /* ------------------------------------------------ draft notice, summary */
 
 .legal-draft {
-  display: flex;
-  gap: 12px;
-  margin-top: 20px;
-  padding: 14px 18px;
-  border: 1px solid var(--status-awaiting);
-  border-radius: 18px;
+  border-radius: 24px;
+  font-size: 14px;
+  line-height: 21px;
   color: var(--status-awaiting-ink);
   background: #fdf3e2;
 }
-.legal-draft > svg {
-  flex: none;
-  margin-top: 2px;
-}
 .legal-draft p {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
+}
+.legal-head .legal-draft {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px 20px;
+}
+.legal-draft svg {
+  flex: none;
+  margin-top: 1px;
+}
+.legal-draft summary {
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 16px 0 18px;
+  border-radius: 24px;
+}
+.legal-draft summary svg {
+  margin-top: 0;
+}
+.legal-draft details p {
+  padding: 0 18px 16px;
 }
 .legal-short {
-  margin-top: 14px;
-  padding: 22px 24px;
-  border: 1px solid #ffffff;
-  border-radius: 28px;
-  background: var(--glass-card);
-  box-shadow: var(--shadow-panel);
+  padding: 24px;
+  border-radius: 32px;
+  background: var(--care-ground);
 }
 .legal-short h2 {
   margin: 0;
   font-family: var(--font-display);
+  font-size: 22px;
   font-weight: 700;
-  font-size: 20px;
+  line-height: 26px;
   letter-spacing: -0.02em;
-  color: var(--ink-primary);
 }
 .legal-short ul {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin: 14px 0 0;
   padding: 0;
   list-style: none;
@@ -130,8 +162,8 @@
 .legal-short li {
   display: flex;
   gap: 12px;
-  font-size: 15.5px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 22px;
   color: var(--ink-900);
 }
 .legal-tick {
@@ -140,242 +172,309 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  margin-top: 1px;
-  border-radius: 8px;
+  border-radius: 11px;
   color: #ffffff;
-  background: var(--gradient-primary);
+  background: var(--blue-700);
 }
 
 /* -------------------------------------------------------- the sections */
 
 .legal-section {
-  padding-top: 32px;
-  scroll-margin-top: 4px;
+  padding-top: 36px;
+  scroll-margin-top: 64px;
 }
-.legal-section h2 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.legal-text h2 {
   margin: 0 0 12px;
   font-family: var(--font-display);
+  font-size: 24px;
   font-weight: 700;
-  font-size: 23px;
-  line-height: 1.25;
+  line-height: 30px;
   letter-spacing: -0.02em;
-  color: var(--ink-primary);
 }
-.legal-number {
-  display: grid;
-  flex: none;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  border-radius: 11px;
-  font-size: 15px;
-  letter-spacing: 0;
-  color: var(--blue-700);
-  background: #ffffff;
-}
-.dialog .legal-number {
-  background: var(--blue-100);
-}
-.legal-section p,
+.legal-text > p,
 .legal-list li,
 .legal-rows dd {
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 26px;
   color: var(--ink-800);
 }
-.legal-section p {
+.legal-text > p {
   margin: 0 0 12px;
 }
 .legal-list {
   display: grid;
   gap: 8px;
   margin: 0 0 12px;
-  padding-left: 22px;
+  padding-left: 20px;
 }
 .legal-list li::marker {
   color: var(--blue-600);
 }
 .legal-rows {
+  display: grid;
+  gap: 8px;
   margin: 0 0 14px;
-  overflow: hidden;
-  border: 1px solid #ffffff;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: var(--shadow-panel);
 }
 .legal-rows > div {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 4px 20px;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 2px 20px;
   padding: 14px 20px;
-}
-.legal-rows > div + div {
-  border-top: 1px solid var(--line-hairline);
+  border-radius: 20px;
+  background: var(--care-ground);
 }
 .legal-rows dt {
   font-size: 15px;
-  line-height: 1.6;
   font-weight: 700;
-  color: var(--ink-primary);
+  line-height: 24px;
 }
 .legal-rows dd {
   margin: 0;
   font-size: 15px;
+  line-height: 24px;
 }
 /* What nobody has settled yet: dashed and labelled, so it cannot be read as the text itself. */
-.legal-section .legal-gap {
+.legal-text > .legal-gap {
   padding: 12px 16px;
   border: 1.5px dashed var(--status-awaiting);
-  border-radius: 16px;
+  border-radius: 20px;
   font-size: 15px;
-  line-height: 1.55;
-  color: var(--ink-800);
+  line-height: 23px;
   background: #fffaf0;
 }
 .legal-gap strong {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--status-awaiting-ink);
+}
+
+/* A part that opens: a card of its own, on tablets, phones and in the sheet. */
+.legal-page summary,
+.legal-read summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.legal-page summary::-webkit-details-marker,
+.legal-read summary::-webkit-details-marker {
+  display: none;
+}
+:is(.legal-page, .legal-read) summary svg:last-child {
+  flex: none;
+  margin-left: auto;
+  transform: rotate(90deg);
+  transition: transform var(--move-fast);
+}
+:is(.legal-page, .legal-read) details[open] > summary svg:last-child {
+  transform: rotate(-90deg);
+}
+.legal-card {
+  overflow: clip;
+  border-radius: 24px;
+  background: var(--care-ground);
+  scroll-margin-top: 92px;
+  transition:
+    border-radius var(--move-fast),
+    background-color var(--fade);
+}
+.legal-card + .legal-card {
+  margin-top: 10px;
+}
+.legal-card summary {
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 18px 8px 20px;
+  border-radius: 24px;
+  transition: background-color var(--fade-fast);
+}
+.legal-card summary svg {
+  color: var(--blue-700);
+}
+.legal-card:not([open]) summary:hover {
+  background: var(--care-tint);
+}
+.legal-card:not([open]):active {
+  border-radius: 16px;
+}
+.legal-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 23px;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+}
+.legal-card .legal-text {
+  padding: 4px 20px 10px;
+}
+.legal-card .legal-rows > div {
+  background: #ffffff;
+}
+:is(.legal-page, .legal-read) summary:focus-visible {
+  outline: 3px solid var(--blue-400);
+  outline-offset: -3px;
+}
+/* Opens on a spring where the browser can measure it, and at once elsewhere. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.legal-page) {
+    scroll-behavior: smooth;
+  }
+  :is(.legal-page, .legal-read) details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height var(--move),
+      content-visibility var(--move) allow-discrete;
+  }
+  :is(.legal-page, .legal-read) details[open]::details-content {
+    height: auto;
+  }
+  /* The part a link asked for is there at once, so the page can scroll to it. */
+  .legal-page .legal-card-asked::details-content {
+    transition: none;
+  }
 }
 
 /* -------------------------------------------------------- on this page */
 
 .legal-contents {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  position: sticky;
-  top: 20px;
-  align-self: start;
-  padding: 18px 12px;
-  border: 1px solid #ffffff;
-  border-radius: 24px;
-  background: var(--glass-card);
-  box-shadow: var(--shadow-panel);
+  grid-area: contents;
+  max-height: calc(100vh / max(1, var(--fit, 1)) - 112px);
+  overflow-y: auto;
+  margin-left: -16px;
 }
 .legal-contents > p {
   margin: 0 0 6px;
-  padding: 0 12px;
-  font-size: 12.5px;
+  padding: 0 16px;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--ink-600);
+  color: var(--ink-650);
 }
 .legal-contents ol {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .legal-contents a {
-  position: relative;
   display: flex;
   align-items: center;
   min-height: 38px;
-  padding: 4px 12px;
-  border-radius: 13px;
-  font-size: 13.5px;
+  padding: 4px 16px;
+  border-radius: 20px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 19px;
   color: var(--ink-700);
   text-decoration: none;
   transition:
     border-radius var(--move-fast),
-    transform var(--move-fast),
+    background-color var(--fade-fast),
     color var(--fade);
 }
-.legal-contents a::before,
-.legal-logo::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: currentColor;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--fade-fast);
-}
 .legal-contents a:hover {
+  background: var(--care-ground);
+}
+.legal-contents a[aria-current] {
   color: var(--blue-700);
-}
-.legal-contents a:hover::before {
-  opacity: 0.08;
-}
-.legal-contents a:focus-visible::before,
-.legal-contents a:active::before {
-  opacity: 0.1;
+  background: var(--care-tint);
 }
 .legal-contents a:active {
-  border-radius: 8px;
-  transform: scale(0.98);
+  border-radius: 10px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:has(.legal-page) {
-    scroll-behavior: smooth;
-  }
-}
-
+/* Tablet: the short version stays beside the parts. */
 @media (max-width: 1199px) {
-  .legal-contents a {
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 900px) {
-  .legal-columns {
-    display: block;
-    max-width: 720px;
-    margin-inline: auto;
-  }
-  .legal-main > .legal-switch {
-    max-width: 720px;
-    margin-inline: auto;
-  }
   .legal-bar {
-    max-width: 768px;
-  }
-  .legal-contents {
-    position: static;
-    margin-top: 14px;
-  }
-  .legal-contents ol {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .legal-bar {
-    padding: 14px 16px 0;
+    grid-template-columns: auto minmax(0, 380px) auto;
+    justify-content: space-between;
+    padding: 0 32px;
   }
   .legal-main {
-    padding: 16px 16px 48px;
+    grid-template-areas:
+      "head text"
+      "aside text";
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    column-gap: 32px;
+    padding: 24px 32px 56px;
   }
-  .legal-columns {
-    margin-top: 22px;
+  .legal-aside {
+    top: 104px;
+    margin-top: 24px;
   }
-  .legal-head h1 {
-    font-size: 32px;
+  .legal-draft {
+    margin-top: 10px;
   }
-  .legal-lede {
-    font-size: 16px;
-  }
-  .legal-short {
-    padding: 20px 18px;
+  .legal-article .legal-card summary {
+    min-height: 68px;
   }
   .legal-rows > div {
     grid-template-columns: minmax(0, 1fr);
-    padding: 14px 16px;
-  }
-}
-@media (max-width: 480px) {
-  .legal-contents ol {
-    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 18px;
   }
 }
 
-/* ------------------------------------------------- the dialog over a form */
+/* Phone: one under the other, and the switch follows the reader. */
+@media (max-width: 767px) {
+  .legal-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0;
+    top: -58px;
+    height: auto;
+    padding: 0 16px 8px;
+  }
+  .legal-bar .entry-logo,
+  .legal-bar .entry-staff {
+    height: 64px;
+  }
+  .legal-bar .entry-staff {
+    height: 48px;
+    margin-right: -14px;
+  }
+  .legal-bar .legal-switch {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .legal-main {
+    display: block;
+    padding: 14px 16px 40px;
+  }
+  .legal-head h1 {
+    font-size: 36px;
+  }
+  .legal-lede {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .legal-meta {
+    margin-top: 6px;
+  }
+  .legal-aside {
+    position: static;
+    margin-top: 16px;
+  }
+  .legal-short {
+    padding: 20px;
+    border-radius: 28px;
+  }
+  .legal-article {
+    margin-top: 10px;
+  }
+  .legal-card {
+    scroll-margin-top: 76px;
+  }
+  .legal-article .legal-card summary {
+    min-height: 60px;
+  }
+}
+
+/* -------------------------------------------------- the sheet over a form */
 
 /* The words that open it. Underlined, since colour alone does not say link. */
 .legal-link {
@@ -404,64 +503,46 @@
   inset: -13px -4px;
 }
 
-.move-dialog.legal-dialog {
+.people-sheet.legal-sheet {
   max-width: 680px;
 }
-.legal-dialog-bar {
-  display: flex;
+.legal-sheet .legal-switch {
   flex: none;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 8px;
+  width: auto;
+  max-width: none;
+  margin: 0 26px 10px;
 }
-.legal-dialog-bar .legal-switch {
-  flex: 1;
-  min-width: 0;
-  background: var(--surface-field);
-}
-.legal-dialog-bar .icon-button {
-  width: 46px;
-  height: 46px;
-  border-radius: 16px;
-}
-.legal-body {
-  flex: 1;
-  padding-block: 10px;
-  overscroll-behavior: contain;
-}
-.legal-body:focus-visible {
+.legal-read {
   outline: 0;
 }
-.dialog .legal-dialog-title {
-  margin: 4px 0 0;
-  font-size: 28px;
-  line-height: 1.15;
+.legal-read .legal-draft {
+  margin: 10px 0;
 }
-.dialog .legal-meta {
-  margin-top: 6px;
-}
-.dialog .legal-short,
-.dialog .legal-rows {
-  border-color: var(--line-hairline);
-  box-shadow: none;
-}
-.dialog .legal-short h2 {
-  margin: 0;
-  font-size: 19px;
-}
-.dialog .legal-section {
-  padding-top: 26px;
-}
-.dialog .legal-section h2 {
-  margin: 0 0 10px;
-  font-size: 20px;
-}
-.dialog .legal-section p,
-.dialog .legal-list li {
+.legal-read .legal-text > p,
+.legal-read .legal-list li {
   font-size: 15px;
+  line-height: 24px;
 }
-.legal-dialog .dialog-actions .button {
-  height: 52px;
-  margin: 0;
-  border-radius: 17px;
+.legal-read .legal-rows > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+.legal-sheet .people-sheet-foot .people-pill {
+  text-decoration: none;
+}
+.legal-sheet .people-pill svg {
+  flex: none;
+}
+@media (max-width: 767px) {
+  .legal-sheet .legal-switch {
+    margin-inline: 20px;
+  }
+  .legal-sheet .people-sheet-foot:has(.people-pill svg) {
+    flex-direction: row;
+  }
+  .legal-sheet .people-sheet-foot:has(.people-pill svg) > * {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
 }

@@ -3,10 +3,11 @@
  * (FR-STF-08). For the front desk and the unit manager.
  *
  * Each doctor is a card of their own with their day drawn on it, all to the
- * same hours, so a gap in the unit shows as a gap on the page. The doctor
- * chosen opens beside the list, or from the foot of a phone, with what can be
- * done from here: book with them, or see their day. The rules are in
- * rosterView.ts and tested.
+ * same hours, so a gap in the unit shows as a gap on the page. How many work
+ * is a line under the page's name. The doctor chosen opens beside the list on
+ * a wide screen, and on a sheet of their own on the rest, with what can be done
+ * from here: book with them, or see their day. The rules are in rosterView.ts
+ * and tested.
  */
 
 import { useState } from "react";
@@ -18,16 +19,18 @@ import { useSession } from "../auth/session";
 import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { EmptyState } from "../components/EmptyState";
-import { Calendar, ChevronRight, Plus, Pulse, Search, Stethoscope } from "../components/icons";
+import { Calendar, Plus, Search, Stethoscope } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
+import { PageTop } from "../components/PageTop";
 import { rank } from "../components/SearchSuggest";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { clock, initials } from "../patient/data";
 import { dayLong, dayShort } from "../patient/homeText";
 import { can, clinicianBooks, doctor, isDate, noonOf, roleOf, shiftDate, today, useStaffData } from "./data";
-import { Days } from "./dayParts";
-import { Broken, PeopleSearch, Sheet } from "./people";
+import { Days, SAID } from "./dayParts";
+import { Broken, Sheet } from "./people";
 import {
   awayAllDay,
   hoursOn,
@@ -89,7 +92,9 @@ function useWords(date: string) {
 function UnitRoster({ me, clinicId }: { me: Me; clinicId: string }) {
   const { t, i18n } = useTranslation(["roster", "desk", "people"]);
   const lng = i18n.resolvedLanguage ?? i18n.language;
-  const phone = useTier() === "mobile";
+  const tier = useTier();
+  const phone = tier === "mobile";
+  const wide = tier === "desktop";
   const { state: directory } = useStaffData();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
@@ -118,7 +123,7 @@ function UnitRoster({ me, clinicId }: { me: Me; clinicId: string }) {
   const listed = words ? rows.filter((r) => rank(`${doctor(r)} ${r.specialty ?? ""}`, words) > 0) : sorted[show];
   const pages = usePages(listed, PAGE_ROWS, `${date}|${show}|${words}`);
   const picked = listed.find((r) => r.clinicianProfileId === params.get("who"));
-  const chosen = picked ?? (phone ? undefined : listed[0]);
+  const chosen = picked ?? (wide ? listed[0] : undefined);
   const span = spanOf(rows);
   const summary = summaryOf(rows, isToday);
   const nobody = live.status === "ready" && rows.length > 0 && summary.kind === "nobody";
@@ -129,21 +134,15 @@ function UnitRoster({ me, clinicId }: { me: Me; clinicId: string }) {
     date >= today();
 
   const pickDay = <DatePickerMenu value={date} label={t("desk:day.pick")} buttonClass="icon-button" align="end" onChange={toDay} />;
-  const backToToday = !isToday && (
-    <RippleButton className="desk-today" onClick={() => toDay(null)}>
-      {t("desk:day.back")}
-    </RippleButton>
-  );
-  const search = rows.length >= SEARCH_FROM && <PeopleSearch value={query} onChange={setQuery} label={t("search")} />;
   const line = live.status === "ready" && rows.length > 0 && !nobody && (
-    <>
+    <p className="top-line">
       {summary.kind === "next"
         ? t("sum.next", { name: doctor(summary.row), at: summary.row.startsAt })
         : t(`sum.${summary.kind === "day" && date < today() ? "past" : summary.kind}`, {
             count: "count" in summary ? summary.count : 0,
             of: "of" in summary ? summary.of : 0,
           })}
-    </>
+    </p>
   );
 
   const card = (row: RosterRow) => (
@@ -154,7 +153,7 @@ function UnitRoster({ me, clinicId }: { me: Me; clinicId: string }) {
       span={span}
       now={isToday}
       chosen={row === chosen}
-      phone={phone}
+      wide={wide}
       onPick={() => go({ who: row.clinicianProfileId })}
     />
   );
@@ -162,29 +161,36 @@ function UnitRoster({ me, clinicId }: { me: Me; clinicId: string }) {
 
   return (
     <div className="desk rs">
-      {phone ? (
-        <>
-          <header className="care-bar">
-            <span className="care-logo" aria-hidden="true">
-              <Pulse size={20} />
-            </span>
-            <span className="care-wordmark">ATRIA</span>
-          </header>
-          <div className="desk-head">
-            <h1>{t("title")}</h1>
-            {backToToday}
-            {pickDay}
-          </div>
-        </>
-      ) : (
-        <header className="desk-bar">
-          <h1>{t("title")}</h1>
-          {backToToday}
-          {pickDay}
-          {line && <p className="rs-line">{line}</p>}
-          {search}
-        </header>
-      )}
+      <PageTop
+        title={t("title")}
+        wide={!!line}
+        under={
+          phone ? (
+            (line || !isToday) && (
+              <div className="top-links">
+                {line}
+                {!isToday && (
+                  <RippleButton className="top-link" onClick={() => toDay(null)}>
+                    {t("desk:day.back")}
+                  </RippleButton>
+                )}
+              </div>
+            )
+          ) : (
+            <>
+              {line}
+              {!isToday && (
+                <RippleButton className="desk-today" onClick={() => toDay(null)}>
+                  {t("desk:day.back")}
+                </RippleButton>
+              )}
+              {pickDay}
+            </>
+          )
+        }
+        search={rows.length >= SEARCH_FROM ? { value: query, onChange: setQuery, label: t("search") } : undefined}
+        tools={phone && pickDay}
+      />
       <Days date={date} lng={lng} swipe={phone} onPick={toDay} />
 
       {live.status === "loading" ? (
@@ -209,27 +215,13 @@ function UnitRoster({ me, clinicId }: { me: Me; clinicId: string }) {
       ) : (
         <div className="desk-cols">
           <section className="desk-list" aria-label={t("list")}>
-            {phone && line && (
-              <p className="rs-now">
-                <span className={`rs-dot${summary.kind === "now" ? " rs-dot-on" : ""}`} aria-hidden="true" />
-                {line}
-              </p>
-            )}
-            {phone && search}
             {!words && (sorted.away.length > 0 || show !== "all") && (
-              <div className="desk-tabs" role="group" aria-label={t("desk:filters")}>
-                {SHOWS.map((id) => (
-                  <RippleButton
-                    key={id}
-                    className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                    aria-pressed={show === id}
-                    onClick={() => go({ show: id === "all" ? null : id, who: null })}
-                  >
-                    {t(`show.${id}`)}
-                    <span className="desk-count">{sorted[id].length}</span>
-                  </RippleButton>
-                ))}
-              </div>
+              <Tabs
+                label={t("desk:filters")}
+                options={SHOWS.map((id) => ({ id, label: t(`show.${id}`), count: sorted[id].length }))}
+                value={show}
+                onChange={(id) => go({ show: id === "all" ? null : id, who: null })}
+              />
             )}
             {listed.length ? (
               <>
@@ -251,10 +243,10 @@ function UnitRoster({ me, clinicId }: { me: Me; clinicId: string }) {
               </EmptyState>
             )}
           </section>
-          {!phone && details && <aside className="desk-open">{details}</aside>}
+          {wide && details && <aside className="desk-open">{details}</aside>}
         </div>
       )}
-      {phone && chosen && (
+      {!wide && chosen && (
         <Sheet
           title={doctor(chosen)}
           lede={chosen.specialty ?? undefined}
@@ -310,7 +302,7 @@ function DoctorCard({
   span,
   now,
   chosen,
-  phone,
+  wide,
   onPick,
 }: {
   row: RosterRow;
@@ -318,7 +310,7 @@ function DoctorCard({
   span: Span | null;
   now: boolean;
   chosen: boolean;
-  phone: boolean;
+  wide: boolean;
   onPick: () => void;
 }) {
   const { t } = useTranslation("roster");
@@ -329,8 +321,8 @@ function DoctorCard({
     <li>
       <RippleButton
         className={`rs-card${chosen ? " rs-card-on" : ""}${away ? " rs-card-away" : ""}`}
-        aria-pressed={phone ? undefined : chosen}
-        aria-haspopup={phone ? "dialog" : undefined}
+        aria-pressed={wide ? chosen : undefined}
+        aria-haspopup={wide ? undefined : "dialog"}
         onClick={onPick}
       >
         <span className="unit-face" aria-hidden="true">
@@ -339,8 +331,8 @@ function DoctorCard({
         <span className="rs-who">
           <b>{doctor(row)}</b>
           <span>{row.specialty}</span>
+          <strong className={SAID[STATUS_TONE[row.status]]}>{words.status(row)}</strong>
         </span>
-        <span className={`desk-standing desk-standing-${STATUS_TONE[row.status]}`}>{words.status(row)}</span>
         <span className="rs-day">
           <span className="rs-when">
             <b>{words.hours(row)}</b>
@@ -354,7 +346,9 @@ function DoctorCard({
           {(!away || row.visits > 0) && (
             <span className="rs-load-words">
               <b>{t("card.visits", { count: row.visits })}</b>
-              {load !== null && t("card.full", { share: Math.round(load * 100) })}
+              {load !== null && (
+                <span className={load >= NEARLY_FULL ? "said-wait" : undefined}>{t("card.full", { share: Math.round(load * 100) })}</span>
+              )}
             </span>
           )}
           {load !== null && (
@@ -369,9 +363,6 @@ function DoctorCard({
               <span className={load >= NEARLY_FULL ? "unit-load-full" : undefined} style={{ width: `${Math.round(load * 100)}%` }} />
             </span>
           )}
-        </span>
-        <span className="rs-go" aria-hidden="true">
-          <ChevronRight size={18} />
         </span>
       </RippleButton>
     </li>
@@ -435,12 +426,11 @@ function DoctorDetails({ row, date, books }: { row: RosterRow; date: string; boo
   const words = useWords(date);
   return (
     <>
-      <section className="care-next desk-next" aria-label={doctor(row)}>
-        <p className="care-eyebrow">{words.status(row).toUpperCase()}</p>
+      <section className="care-next desk-next now now-calm" aria-label={doctor(row)}>
+        <p className="now-what">{words.status(row)}</p>
         <h2>{doctor(row)}</h2>
-        <p className="care-who">{words.hours(row)}</p>
-        <p className="care-where">{row.specialty}</p>
-        <div className="care-actions">
+        <p>{[row.specialty, words.hours(row)].filter(Boolean).join(" \u00b7 ")}</p>
+        <div className="now-acts">
           <DoctorActions row={row} date={date} books={books} />
         </div>
       </section>

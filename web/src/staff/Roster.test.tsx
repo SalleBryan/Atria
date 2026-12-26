@@ -144,7 +144,7 @@ describe("the roster", () => {
     rows = [row("s-1", "Ernest", "Tabi", "Cardiology", { status: "SCHEDULED" })];
     open(`/console/roster?date=${shiftDate(today(), -1)}`);
     const panel = await screen.findByRole("region", { name: "Dr Ernest Tabi" });
-    expect(within(panel).getByText("WORKED")).toBeInTheDocument();
+    expect(within(panel).getByText("Worked")).toBeInTheDocument();
     expect(within(panel).queryByRole("link", { name: "Book a visit" })).not.toBeInTheDocument();
   });
 
@@ -192,6 +192,16 @@ describe("the roster", () => {
     expect(within(sheet).getByText("07:30 to 15:30")).toBeInTheDocument();
     await user.click(within(sheet).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("fr_stf_08: says who works in a line, and opens a doctor on a sheet on a tablet too", async () => {
+    tier.now = "tablet";
+    const user = userEvent.setup();
+    open();
+    expect(await screen.findByText("1 of 2 doctors is working now")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Dr Ernest Tabi" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Ernest Tabi/ }));
+    expect(screen.getByRole("dialog", { name: "Dr Ernest Tabi" })).toBeInTheDocument();
   });
 
   it("fr_stf_08: is not a clinician's page", async () => {

@@ -184,10 +184,8 @@
     }
   },
   "day": {
-    "label": "L'hôpital",
     "unit": "Unité",
     "every": "Toutes les unités",
-    "leave": "{{name}}. Afficher toutes les unités",
     "open_one": "{{open}} unité ouverte sur {{count}}",
     "open_other": "{{open}} unités ouvertes sur {{count}}",
     "closed": "Fermée",

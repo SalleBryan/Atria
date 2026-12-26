@@ -184,10 +184,8 @@
     }
   },
   "day": {
-    "label": "The hospital",
     "unit": "Unit",
     "every": "All units",
-    "leave": "{{name}}. Show every unit",
     "open_one": "{{open}} of {{count}} unit open",
     "open_other": "{{open}} of {{count}} units open",
     "closed": "Closed",

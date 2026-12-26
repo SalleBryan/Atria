@@ -482,3 +482,9 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - The doctor's day keeps one strong card, the patient of the moment, and it is white when there is nothing to do about the visit it shows. Visits with no arrival recorded are one line, as at the front desk.
 - A doctor's own week says how full it is without naming them, and on a phone after the visits.
 - "+3" in the week is outlined, not solid: solid blue is kept for the next thing to do.
+
+## 2026-12-26 (the roster and the hospital's day, to the same rules)
+- Branch `feat/clearer-roster`, web only. In both, the coloured card that only stated a fact is a line under the name, and the list starts under the days.
+- Roster (FR-STF-08): a doctor's status is a coloured word after their specialty. On phones and narrow lists how full the day is is said in words over the one bar, the day itself, and turns amber when nearly full. On tablets a doctor opens on a sheet, as on phones; on a laptop the panel beside the list is white with one blue button, "Book a visit".
+- Hospital's day: a unit is a short card with its hours, visits, who is here and what is not recorded. On a phone the unit is changed from a menu in the line under the name, which takes the place of the chip that only went back to every unit. Visits are the same rows as everywhere else.
+- Fixed: an administrator who opened a link to one unit or day, then pressed "All units" or "Today", was sent to the overview.

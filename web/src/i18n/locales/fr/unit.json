@@ -5,21 +5,6 @@
     "visits": "Visites"
   },
   "showAll": "{{name}}. Afficher toutes les visites",
-  "now": {
-    "label": "L'unité",
-    "none": "Personne n'a rendez-vous",
-    "booked_one": "{{count}} visite réservée",
-    "booked_other": "{{count}} visites réservées",
-    "left_one": "{{count}} patient encore à voir",
-    "left_other": "{{count}} patients encore à voir",
-    "over": "Plus personne n'est attendu",
-    "seen": "Tous les patients ont été vus",
-    "onShift_one": "{{working}} médecin sur {{count}} en service",
-    "onShift_other": "{{working}} médecins sur {{count}} en service",
-    "working_one": "{{working}} médecin sur {{count}} au travail",
-    "working_other": "{{working}} médecins sur {{count}} au travail",
-    "split": "{{here}} sur place, {{coming}} à venir"
-  },
   "sum": {
     "both": "{{visits}}, {{doctors}}",
     "left_one": "{{count}} à voir",

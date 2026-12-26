@@ -191,6 +191,11 @@
   background: var(--soft);
 }
 
+/* A menu in that line takes a finger's height, but not the room of it. */
+.desk .top-ways .top-when {
+  margin: -11px -4px -11px -10px;
+}
+
 /* ------------------------------------------------------- the one strong card */
 
 .desk .now {
@@ -262,6 +267,10 @@
 }
 .now-calm p {
   color: var(--detail);
+}
+.now-calm .care-action-main {
+  color: #ffffff;
+  background: var(--next);
 }
 .now-calm .care-action:not(.care-action-main) {
   border: 0;
@@ -741,7 +750,7 @@
   min-width: 0;
   min-height: 0;
 }
-.ub h2 {
+:is(.ub h2, .unit-now-head h2) {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-name);
@@ -821,5 +830,43 @@
 @media (min-width: 768px) and (max-width: 1100px) {
   .ub .desk-bar:has(> .desk-today) > .top-line {
     display: none;
+  }
+}
+
+/* ------------------------------------------- the hospital's day (administrator) */
+
+.unit-row {
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  height: 100%;
+}
+.unit-row > .unit-load {
+  flex: 1 0 100%;
+}
+.hospital-day .unit-main {
+  display: flex;
+  gap: 8px;
+  overflow: visible;
+}
+.hospital-day .unit-main > * + * {
+  margin-top: 0;
+}
+.hospital-day .unit-now-head {
+  flex: none;
+  min-height: 44px;
+}
+@media (max-width: 1199px) {
+  .hospital-day .desk-cols,
+  .hospital-day .desk-cols:not(:has(> .desk-open)) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .hospital-day .desk-cols,
+  .hospital-day .desk-cols:not(:has(> .desk-open)) {
+    display: block;
+  }
+  .hospital-day :is(.desk-list, .desk-cards, .unit-doctors) {
+    gap: 10px;
   }
 }

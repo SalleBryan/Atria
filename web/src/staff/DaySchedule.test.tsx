@@ -170,7 +170,7 @@ describe("the administrator's schedule", () => {
   it("fr_stf_01: reads the whole hospital's day, with every unit and patient named", async () => {
     respond();
     renderConsole(ADMIN);
-    expect(await screen.findByRole("heading", { name: "2 patients still to see" })).toBeInTheDocument();
+    expect(await screen.findByText("2 to see")).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith(`/clinics/all/day?date=${today()}`);
     expect(screen.getByText("2 of 3 units open")).toBeInTheDocument();
     const units = within(screen.getByRole("list", { name: "Units" })).getAllByRole("button");
@@ -213,6 +213,12 @@ describe("the administrator's schedule", () => {
     respond();
     renderConsole(ADMIN, "/console?clinic=c-eye");
     expect(await screen.findByRole("region", { name: "Eye Unit" })).toBeInTheDocument();
+    // And "All units" from there stays on the schedule.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Unit: Eye Unit" }));
+    await user.click(await screen.findByRole("option", { name: "All units" }));
+    expect(await screen.findByRole("list", { name: "Units" })).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/console$/);
   });
 
   it("shows every unit when the address names one that is not there", async () => {
@@ -277,9 +283,22 @@ describe("the administrator's schedule", () => {
     const user = userEvent.setup();
     expect(await screen.findByRole("list", { name: "Units" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Visits" })).not.toBeInTheDocument();
+    // The day is one line under its name, not a card over the list.
+    expect(screen.getByText("2 to see, 2 of 3 units open")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Visits/ }));
     expect(screen.getByRole("list", { name: "Visits" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Units" })).not.toBeInTheDocument();
+  });
+
+  it("names the unit in the line and changes it from there on a phone", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    respond();
+    renderConsole(ADMIN, "/console?clinic=c-med");
+    const user = userEvent.setup();
+    expect(await screen.findByText("1 to see, 1 of 1 doctor working")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Unit: Medical Unit" }));
+    await user.click(await screen.findByRole("option", { name: "All units" }));
+    expect(await screen.findByText("2 to see, 2 of 3 units open")).toBeInTheDocument();
   });
 
   it("sends a patient to their own app", async () => {

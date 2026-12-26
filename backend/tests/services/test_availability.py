@@ -32,6 +32,8 @@ from test_appointment_cancel import (
     wired,
 )
 
+from atria.data import keys
+from atria.data.people import staff_list_key
 from atria.services.booking import appointments as booking_service
 from atria.services.directory import availability as availability_service
 from atria.services.directory import clinicians as directory
@@ -47,6 +49,10 @@ def clinician_context(clinician_id: str):
         "staffId": clinician_id,
         "clinicId": DOUALA,
     }
+
+
+def manager_context(**extra):
+    return staff_context(personId="p-man", roles="CLINIC_MANAGER", staffId="s-man", **extra)
 
 
 @pytest.fixture(autouse=True)
@@ -99,13 +105,13 @@ def appointment(appointment_id: str) -> dict:
 
 
 class TestHours:
-    def test_a_clinician_sets_their_own_week(self, wired):
+    def test_the_unit_manager_sets_a_clinicians_week(self, wired):
         _repo, clinician = wired
         result = call(
             "PUT",
             "/clinicians/{id}/hours",
             clinician,
-            context=clinician_context(clinician),
+            context=manager_context(),
             body={"days": {"2": {"start": "10:00", "end": "12:00"}}},
         )
         assert result["statusCode"] == 200, result["body"]
@@ -122,7 +128,7 @@ class TestHours:
             "PUT",
             "/clinicians/{id}/hours",
             clinician,
-            context=clinician_context(clinician),
+            context=manager_context(),
             body={"days": {"2": {"start": "10:00", "end": "12:00"}}},
         )
         after = slots(clinician, "2026-03-04")
@@ -147,7 +153,7 @@ class TestHours:
             "PUT",
             "/clinicians/{id}/hours",
             clinician,
-            context=clinician_context(clinician),
+            context=manager_context(),
             body={"days": {"2": {"start": "10:05", "end": "12:00"}}},
         )
         assert result["statusCode"] == 400
@@ -170,7 +176,7 @@ class TestTimeOff:
             "POST",
             "/clinicians/{id}/time-off",
             clinician,
-            context=context or clinician_context(clinician),
+            context=context or manager_context(),
             body=body,
         )
 
@@ -238,6 +244,8 @@ class TestTimeOff:
     def test_fr_stf_10_the_desk_marks_a_clinician_unavailable(self, wired):
         _repo, clinician = wired
         booked = book(clinician)
+        # That morning: the desk may only record today's absence.
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 6, 0, tzinfo=dt.UTC)
         result = self.take(
             clinician,
             {
@@ -309,7 +317,7 @@ class TestTimeOff:
             "DELETE",
             "/clinicians/{id}/time-off/{groupId}",
             clinician,
-            context=clinician_context(clinician),
+            context=manager_context(),
             extra={"groupId": taken["groupId"]},
         )
         assert back["statusCode"] == 200, back["body"]
@@ -326,7 +334,7 @@ class TestNobodyIsForgotten:
             "POST",
             "/clinicians/{id}/time-off",
             clinician,
-            context=context or clinician_context(clinician),
+            context=context or manager_context(),
             body=body,
         )
 
@@ -459,6 +467,178 @@ class TestNobodyIsForgotten:
                 extra={"groupId": body_of(taken)["groupId"]},
             )["statusCode"]
 
+        CLOCK["now"] = dt.datetime(2026, 3, 4, 6, 0, tzinfo=dt.UTC)
         away = {"kind": "UNAVAILABLE", "date": "2026-03-04", "reason": "Wrong name picked"}
         assert undo(self.take(clinician, away, context=staff_context())) == 200
         assert undo(self.take(clinician, self.LEAVE)) == 403
+
+
+class TestWhoDecides:
+    """ADR 0032: the unit manager decides hours and leave, a doctor does not."""
+
+    TODAY = "2026-03-01"
+
+    def off(self, clinician, body, context):
+        return call("POST", "/clinicians/{id}/time-off", clinician, context=context, body=body)
+
+    def read(self, clinician, context):
+        return body_of(call("GET", "/clinicians/{id}/availability", clinician, context=context))
+
+    def test_a_clinician_cannot_change_their_own_week(self, wired):
+        _repo, clinician = wired
+        result = call(
+            "PUT",
+            "/clinicians/{id}/hours",
+            clinician,
+            context=clinician_context(clinician),
+            body={"days": {"2": {"start": "10:00", "end": "12:00"}}},
+        )
+        assert result["statusCode"] == 403
+
+    @pytest.mark.parametrize("kind", ["LEAVE", "BLOCK"])
+    def test_a_clinician_cannot_take_leave_or_block_time(self, wired, kind):
+        _repo, clinician = wired
+        body = {"kind": kind, "date": self.TODAY, "reason": "x"}
+        assert self.off(clinician, body, clinician_context(clinician))["statusCode"] == 403
+
+    def test_a_manager_of_another_unit_cannot_either(self, wired):
+        _repo, clinician = wired
+        body = {"kind": "LEAVE", "date": self.TODAY, "reason": "x"}
+        elsewhere = manager_context(clinicId="c-elsewhere")
+        assert self.off(clinician, body, elsewhere)["statusCode"] == 403
+
+    def test_a_clinician_who_falls_ill_says_so_today_and_takes_it_back(self, wired):
+        _repo, clinician = wired
+        own = clinician_context(clinician)
+        taken = self.off(
+            clinician, {"kind": "UNAVAILABLE", "date": self.TODAY, "reason": "Unwell"}, own
+        )
+        assert taken["statusCode"] == 201, taken["body"]
+        back = call(
+            "DELETE",
+            "/clinicians/{id}/time-off/{groupId}",
+            clinician,
+            context=own,
+            extra={"groupId": body_of(taken)["groupId"]},
+        )
+        assert back["statusCode"] == 200, back["body"]
+
+    @pytest.mark.parametrize("who", ["clinician", "desk"])
+    @pytest.mark.parametrize(
+        "days", [{"date": "2026-03-03"}, {"from": "2026-03-01", "to": "2026-03-20"}]
+    )
+    def test_an_absence_past_today_is_leave_by_another_name(self, wired, who, days):
+        _repo, clinician = wired
+        context = clinician_context(clinician) if who == "clinician" else staff_context()
+        body = {"kind": "UNAVAILABLE", "reason": "x", **days}
+        assert self.off(clinician, body, context)["statusCode"] == 403
+        assert self.off(clinician, body, manager_context())["statusCode"] == 201
+
+    def test_a_clinician_reports_nobody_but_themselves(self, wired):
+        _repo, clinician = wired
+        body = {"kind": "UNAVAILABLE", "date": self.TODAY, "reason": "x"}
+        colleague = clinician_context("s-somebody-else")
+        assert self.off(clinician, body, colleague)["statusCode"] == 403
+
+    def test_a_clinician_cannot_undo_what_the_manager_recorded(self, wired):
+        _repo, clinician = wired
+        taken = body_of(
+            self.off(
+                clinician,
+                {"kind": "UNAVAILABLE", "date": "2026-03-04", "reason": "Training"},
+                manager_context(),
+            )
+        )
+        back = call(
+            "DELETE",
+            "/clinicians/{id}/time-off/{groupId}",
+            clinician,
+            context=clinician_context(clinician),
+            extra={"groupId": taken["groupId"]},
+        )
+        assert back["statusCode"] == 403
+
+    def test_the_answer_says_whom_to_ask(self, wired):
+        repo, clinician = wired
+        own = self.read(clinician, clinician_context(clinician))
+        assert own["managers"] == []
+        for staff_id, person_id, status in (
+            ("s-man", "p-man", "ACTIVE"),
+            ("s-gone", "p-gone", "SUSPENDED"),
+        ):
+            repo.put(
+                keys.staff_membership(TENANT, staff_id),
+                {
+                    "type": "STAFF_MEMBERSHIP",
+                    "staffMembershipId": staff_id,
+                    "personId": person_id,
+                    "tenantId": TENANT,
+                    "clinicId": DOUALA,
+                    "roles": ["CLINIC_MANAGER"],
+                    "status": status,
+                    "directoryKey": staff_list_key(TENANT),
+                    "directorySort": staff_id,
+                },
+            )
+            repo.put(
+                keys.person(person_id),
+                {"personId": person_id, "givenName": "Chantal", "familyName": person_id},
+            )
+        assert self.read(clinician, clinician_context(clinician))["managers"] == ["Chantal p-man"]
+
+
+class TestHoursUnderBookedVisits:
+    """Decision 20: the hours are saved, and the visits they leave outside are named."""
+
+    def save(self, clinician, days):
+        return body_of(
+            call(
+                "PUT",
+                "/clinicians/{id}/hours",
+                clinician,
+                context=manager_context(),
+                body={"days": days},
+            )
+        )
+
+    def read(self, clinician, context=None):
+        return body_of(
+            call(
+                "GET",
+                "/clinicians/{id}/availability",
+                clinician,
+                context=context or manager_context(),
+            )
+        )["visitsOutside"]
+
+    def test_a_visit_the_new_hours_do_not_cover_is_named_until_it_is_dealt_with(self, wired):
+        _repo, clinician = wired
+        booked = book(clinician)
+        assert self.read(clinician) == []
+        saved = self.save(clinician, {"2": {"start": "10:00", "end": "12:00"}})
+        assert [v["reference"] for v in saved["visitsOutside"]] == [booked["reference"]]
+        # It stands, and it is still listed the next time the page opens.
+        assert appointment(booked["appointmentId"])["state"] == "BOOKED"
+        assert [v["appointmentId"] for v in self.read(clinician)] == [booked["appointmentId"]]
+        assert "patientName" not in saved["visitsOutside"][0]
+        cancel(booked["appointmentId"])
+        assert self.read(clinician) == []
+
+    def test_a_visit_that_would_run_past_the_end_is_outside_too(self, wired):
+        _repo, clinician = wired
+        book(clinician)
+        assert self.save(clinician, {"2": {"start": "08:00", "end": "09:10"}})["visitsOutside"]
+
+    def test_a_visit_still_inside_is_not_named(self, wired):
+        _repo, clinician = wired
+        book(clinician)
+        assert (
+            self.save(clinician, {"2": {"start": "08:00", "end": "12:00"}})["visitsOutside"] == []
+        )
+
+    def test_a_colleague_is_not_shown_another_doctors_visits(self, wired):
+        _repo, clinician = wired
+        book(clinician)
+        self.save(clinician, {"2": {"start": "10:00", "end": "12:00"}})
+        assert self.read(clinician, clinician_context("s-somebody-else")) == []
+        assert len(self.read(clinician, clinician_context(clinician))) == 1

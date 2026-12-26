@@ -17,10 +17,16 @@ Served by a function of its own (AvailabilityService in the API stack), the
 only one besides booking that writes schedule data, so the directory and the
 slot search stay read only.
 
-Hours, blocks and leave are availability.write: a clinician their own, a unit
-manager their unit's. Marking a clinician unavailable is session.disrupt,
-which the front desk also holds, because it is usually the desk that learns
-a clinician is not coming in.
+Hours, blocks and leave are availability.write: the unit manager's alone
+(ADR 0032). A clinician reads theirs, with who set them. Marking a clinician
+unavailable is absence.report: a clinician themselves and the desk anyone in
+the unit, for today only, because somebody who falls ill cannot wait for the
+manager. A longer or later absence is leave under another name, so it needs
+availability.write too.
+
+Hours may change under visits already booked. They stand, and `visitsOutside`
+names those the new hours no longer cover until somebody moves or cancels
+them.
 
 The time off is written before the visits inside it are read: a booking or a
 move checks it before holding any time (services/booking/free_time), and the
@@ -41,6 +47,7 @@ from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data.availability import Availability
 from atria.data.booking import Booking
+from atria.data.people import People
 from atria.data.repository import Repository
 from atria.http import requests, responses
 from atria.http.handler import api
@@ -69,6 +76,49 @@ def _clinician(
         ),
     )
     return clinician_id, clinic_id
+
+
+def _visits_outside(
+    principal: Principal,
+    data: Booking,
+    clinician_id: str,
+    unit: dict[str, Any],
+    hours: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Visits still ahead that the hours do not cover, soonest first.
+
+    Only for somebody who may open them, and without a name: opening the visit
+    is what reads the patient's data, and what the audit log records. One whose
+    patient was already asked to choose a new time is left out: they were told.
+    """
+    tenant_id = principal.tenant_id
+    subject = Subject(
+        tenant_id=tenant_id, clinician_profile_id=clinician_id, clinic_id=str(unit["clinicId"])
+    )
+    if not permissions.allows(principal, "appointment.read", subject):
+        return []
+    zone = data.zone(tenant_id)
+    outside = []
+    for visit in data.ahead_of(tenant_id, clinician_id):
+        if visit.get("state") == "DISRUPTED" or visit.get("sessionId") or not visit.get("endAt"):
+            continue
+        starts = rules.parse_instant(visit["startAt"], name="startAt")
+        ends = rules.parse_instant(visit["endAt"], name="endAt")
+        # A public holiday closes the unit; it is not a change of hours.
+        window = schedule.working_window(
+            hours, unit.get("openingHours"), starts.astimezone(zone).date(), zone=zone
+        )
+        if window and window.opens_at <= starts and ends <= window.closes_at:
+            continue
+        outside.append(
+            {
+                "appointmentId": visit["appointmentId"],
+                "reference": visit.get("reference"),
+                "startAt": visit["startAt"],
+                "endAt": visit["endAt"],
+            }
+        )
+    return outside
 
 
 def _hours_view(hours: list[dict[str, Any]]) -> dict[str, Any]:
@@ -123,6 +173,17 @@ def read(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[
         counted["patientsHere"] = len(_here(data, principal.tenant_id, clinician_id, windows))
     return {
         **counted,
+        # Who to ask. Nobody means no hours can be set until an administrator
+        # gives the unit a manager.
+        "managers": [
+            f"{p.get('givenName', '')} {p.get('familyName', '')}".strip()
+            for p in People(data.repository).unit_managers(principal.tenant_id, clinic_id)
+        ],
+        "hoursChangedAt": max((str(item.get("updatedAt") or "") for item in hours), default="")
+        or None,
+        "visitsOutside": _visits_outside(
+            principal, data, clinician_id, {**unit, "clinicId": clinic_id}, hours
+        ),
         "clinicianProfileId": clinician_id,
         "clinicId": clinic_id,
         # No hours of their own means the unit's opening hours apply.
@@ -146,10 +207,14 @@ def set_hours(principal: Principal, event: dict[str, Any], *, data: Booking) -> 
         at=rules.instant(data.now()),
     )
     logger.info("hours set", extra={"clinicianProfileId": clinician_id, "days": len(written)})
+    unit = data.clinic(principal.tenant_id, clinic_id)
     return {
         "clinicianProfileId": clinician_id,
-        "usesUnitHours": False,
+        "usesUnitHours": not written,
         "hours": _hours_view(written),
+        "visitsOutside": _visits_outside(
+            principal, data, clinician_id, {**unit, "clinicId": clinic_id}, written
+        ),
     }
 
 
@@ -230,20 +295,28 @@ def _require_not_off_already(
         raise Conflict("that time is already taken off", detail={"rule": "ALREADY_OFF"})
 
 
+def _permission(kinds: set[str], days: list[dt.date], *, today: dt.date) -> str:
+    """What taking this time away, or giving it back, needs (SAME_DAY_ABSENCE)."""
+    sudden = kinds == {"UNAVAILABLE"} and all(day == today for day in days)
+    return "absence.report" if sudden else "availability.write"
+
+
 def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[str, Any]:
     body = requests.json_body(event)
     kind = str(body.get("kind") or "").upper()
     if kind not in schedule.EXCEPTION_KINDS:
         raise Invalid("kind is required", detail={"allowed": list(schedule.EXCEPTION_KINDS)})
-    permission = "session.disrupt" if kind == "UNAVAILABLE" else "availability.write"
-    clinician_id, _clinic_id = _clinician(principal, event, data, permission)
+    today = data.now().astimezone(data.zone(principal.tenant_id)).date()
+    days = schedule.exception_days(body, today=today)
+    clinician_id, _clinic_id = _clinician(
+        principal, event, data, _permission({kind}, days, today=today)
+    )
     reason = rules.require_reason(
         str(body.get("reason") or "") or None, by_staff=True, action="take time away from"
     )
     tenant_id = principal.tenant_id
     zone = data.zone(tenant_id)
     now = data.now()
-    days = schedule.exception_days(body, today=now.astimezone(zone).date())
     start, end = schedule.exception_span(body, days=days)
     if kind == "LEAVE" and start is not None:
         raise Invalid("leave is whole days; to take part of a day, block it or mark it unavailable")
@@ -324,15 +397,23 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
 def give_back(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[str, Any]:
     """Undo time off. Disrupted visits stay disrupted: each patient was already asked.
 
-    Whoever may mark a clinician away may also take that back (session.disrupt),
-    or the desk that picked the wrong name could not put it right. A block or
-    leave is the clinician's own or their manager's to undo.
+    Whoever may report today's absence may also take it back, or the desk that
+    picked the wrong name could not put it right. A block, a leave or an
+    absence on another day is the manager's to undo.
     """
     group = requests.path_parameter(event, "groupId")
     held = availability(data).exceptions(principal.tenant_id, requests.path_parameter(event, "id"))
-    sources = {str(item.get("source")) for item in held if item.get("groupId") == group}
-    permission = "session.disrupt" if sources == {"UNAVAILABLE"} else "availability.write"
-    clinician_id, _clinic_id = _clinician(principal, event, data, permission)
+    mine = [item for item in held if item.get("groupId") == group]
+    clinician_id, _clinic_id = _clinician(
+        principal,
+        event,
+        data,
+        _permission(
+            {str(item.get("source")) for item in mine},
+            [dt.date.fromisoformat(str(item["exceptionDate"])) for item in mine],
+            today=data.now().astimezone(data.zone(principal.tenant_id)).date(),
+        ),
+    )
     removed = availability(data).remove_group(principal.tenant_id, clinician_id, group)
     return {"groupId": group, "dates": [item["exceptionDate"] for item in removed]}
 

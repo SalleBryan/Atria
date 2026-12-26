@@ -1079,10 +1079,18 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   const avail = path.match(/^\/clinicians\/([^/]+)\/(availability|hours|time-off)(?:\/([^/]+))?$/);
   if (avail) {
     const id = avail[1] as string;
-    // Its other states: ?hours=none | full | visits | broken.
+    // Its other states: ?hours=none | full | visits | outside | unmanaged | broken.
     const hoursShown = new URLSearchParams(window.location.search).get("hours");
     if (hoursShown === "broken") return json(500, { code: "internal", message: "something went wrong" }, 300);
-    const held = (availability[id] ??= hoursShown === "full" ? fullAvailability() : { hours: {}, timeOff: [] });
+    const outside = (who: string) =>
+      hoursShown === "outside"
+        ? appointments
+            .filter((a) => a.clinicianProfileId === who && a.startAt && String(a.startAt) > new Date().toISOString())
+            .sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)))
+            .slice(0, 3)
+            .map(({ appointmentId, reference, startAt, endAt }) => ({ appointmentId, reference, startAt, endAt }))
+        : [];
+    const held = (availability[id] ??= hoursShown === "full" || hoursShown === "outside" ? fullAvailability() : { hours: {}, timeOff: [] });
     if (method === "GET" && avail[2] === "availability") {
       // The unit's own opening hours, the ones free times are cut from: a
       // fixed 08:00 to 16:00 here disagreed with the 07:30 booking offered.
@@ -1096,6 +1104,9 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         hours: held.hours,
         unitHours,
         timeOff: held.timeOff,
+        managers: hoursShown === "unmanaged" ? [] : ["Nadine Fotso"],
+        hoursChangedAt: Object.keys(held.hours).length ? new Date(Date.now() - 3 * DAY_MS).toISOString() : null,
+        visitsOutside: outside(id),
         ...(url.searchParams.get("from")
           ? { visitsInside: hoursShown === "visits" ? 2 : 0, patientsHere: hoursShown === "visits" ? 1 : 0 }
           : {}),
@@ -1107,7 +1118,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         { start: string; end: string } | null
       >;
       held.hours = Object.fromEntries(Object.entries(days).filter(([, v]) => v)) as Record<string, { start: string; end: string }>;
-      return json(200, { clinicianProfileId: id, usesUnitHours: false, hours: held.hours }, 500);
+      return json(200, { clinicianProfileId: id, usesUnitHours: false, hours: held.hours, visitsOutside: outside(id) }, 500);
     }
     if (method === "POST" && avail[2] === "time-off") {
       const request = body as {
@@ -1618,6 +1629,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
             firstStartAt: `${iso(1)}T08:00:00Z`,
           },
         ],
+        unmanaged: [{ clinicId: "u-rhb-maternity", clinicName: "Maternity Unit" }],
         uncovered: [{ clinicId: "u-rhb-eye", clinicName: "Eye Unit", days: ["Fri"], dates: [iso(4)] }],
         covered: [
           { clinicId: "u-rhb-paeds", clinicName: "Paediatrics Unit", clinicians: 2, freeHours: 62 },

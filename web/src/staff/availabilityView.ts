@@ -25,7 +25,26 @@ export interface Availability {
   hours: Hours;
   unitHours: Hours;
   timeOff: TimeOff[];
+  /** The unit's managers by name: the only people who may change any of this. */
+  managers: string[];
+  hoursChangedAt: string | null;
+  visitsOutside: VisitOutside[];
 }
+
+/** A visit still booked at a time the hours no longer cover. */
+export interface VisitOutside {
+  appointmentId: string;
+  reference: string | null;
+  startAt: string;
+  endAt: string;
+}
+
+/**
+ * Whether time off is this reader's to give back: the manager's always, and
+ * today's absence for whoever may report one (guard rule SAME_DAY_ABSENCE).
+ */
+export const mayGive = (off: TimeOff, may: { writes: boolean; reports: boolean }, date: string): boolean =>
+  may.writes || (may.reports && off.kind === "UNAVAILABLE" && off.from === date && off.to === date);
 
 /** The same colours as the roster's. */
 export const KIND_TONE: Record<Kind, string> = { BLOCK: "neutral", LEAVE: "awaiting", UNAVAILABLE: "cancelled" };

@@ -143,6 +143,89 @@
   align-self: flex-start;
 }
 
+/* Who may change the week, for somebody who may not. */
+.av-setby {
+  display: grid;
+  flex: none;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 20px 14px 14px;
+  border-radius: 22px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-650);
+  background: #ffffff;
+}
+.av-setby b {
+  display: block;
+  font-size: 15.5px;
+  line-height: 21px;
+  color: var(--ink-primary);
+}
+.av-setby-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 16px;
+  color: var(--blue-700);
+  background: var(--care-ground);
+}
+.av-setby-none .av-setby-icon {
+  color: #8a4b00;
+  background: #fdeed3;
+}
+
+/* Visits booked before the hours changed. */
+.av-outside {
+  display: grid;
+  flex: none;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.av-outside > .av-say {
+  margin: -4px 4px 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-650);
+}
+.av-outside > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.av-outside a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 16px 8px 18px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  color: var(--ink-650);
+  background: #fdf3e1;
+  transition: border-radius var(--move-fast);
+}
+.av-outside a:active {
+  border-radius: 12px;
+}
+.av-outside a b {
+  display: block;
+  font-size: 15.5px;
+  line-height: 21px;
+  color: var(--ink-primary);
+}
+
 /* ------------------------------------------------------------- time off */
 
 .av-offs {

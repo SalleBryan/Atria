@@ -62,6 +62,7 @@ const BUSY: Capacity = {
   ],
   uncovered: [{ clinicId: "c-eye", clinicName: "Eye Unit", dates: ["2027-01-01"] }],
 };
+const UNMANAGED = [{ clinicId: "c-eye", clinicName: "Eye Unit" }];
 const QUIET: Capacity = { leave: [], uncovered: [] };
 const change = (id: string, actorRole: string, action: string) => ({
   auditEntryId: id,
@@ -148,6 +149,13 @@ beforeEach(() => {
 });
 
 describe("what the hospital asks of its administrator", () => {
+  it("adr_0032: names a unit whose doctors have no manager to set their hours", async () => {
+    respond({ capacity: { ...QUIET, unmanaged: UNMANAGED } });
+    show();
+    expect(await screen.findByText("Eye Unit has no unit manager")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open staff accounts" })).toHaveAttribute("href", "/console/staff");
+  });
+
   it("puts what takes away a patient's visit first, and leaves out leave with nobody booked", () => {
     const needs = hospitalNeeds({
       capacity: BUSY,

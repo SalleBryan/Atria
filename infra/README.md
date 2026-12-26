@@ -15,8 +15,11 @@ The AWS CDK application, in Python.
 The async and network stacks in the Technical Document arrive with the work
 that needs them: the reminder path and web hosting.
 
-The [Fapshi sandbox runbook](../docs/runbooks/fapshi-sandbox.md) covers credentials,
-webhook setup and synthetic checkout in the development admin console.
+In development an administrator with an authenticator can open **Settings →
+Payment sandbox → Create test checkout**, a made-up 500 XAF payment against
+Fapshi's sandbox. Its test numbers are `670000000` for success and `670000001`
+for failure. The credentials and the webhook are described in the main
+[README](../README.md#when-something-goes-wrong).
 
 ## Running it
 

@@ -183,7 +183,7 @@ class ObservabilityStack(Stack):
                 self._alarm(
                     f"{name.title()}DeadLetters",
                     f"{settings.prefix}-{name}-dead-letters",
-                    f"Messages wait in the {name} dead letter queue; redrive them (docs/runbooks/redrive.md)",
+                    f"Messages wait in the {name} dead letter queue; redrive them (tools/redrive.py)",
                     queue.metric_approximate_number_of_messages_visible(
                         period=FIVE_MINUTES, statistic="Maximum"
                     ),

@@ -11,6 +11,7 @@ import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { DonutChart } from "../components/ExpressiveCharts";
 import { Building, ChevronRight, Shield, Users } from "../components/icons";
+import { WavyShare } from "./HospitalCharts";
 import { attendanceOf, type QueueFigures, type ReportComparison } from "../utils/reportExport";
 import { type Counts, type Ending, endings, intlOf, keptWindow, queueFacts, type Rate, type Report, type Span } from "./reportView";
 
@@ -43,19 +44,41 @@ function useFigures() {
 
 /* -------------------------------------------------------------- charts */
 
-export function Endings({ report }: { report: Report }) {
+/**
+ * The page's one result, the largest thing on it and on no card: of those who
+ * were due, how many came. Before anybody was due, how many are booked.
+ */
+export function Result({ report }: { report: Report }) {
   const { t, n, percent } = useFigures();
+  const due = report.attended + report.noShow;
+  const rate = attendanceOf(report);
+  return (
+    <section className="report-result" aria-label={t("statement")}>
+      <p>
+        <strong>{due ? percent(rate) : n(report.booked)}</strong>{" "}
+        <span>{due ? t("came", { count: due, attended: report.attended }) : t("noneDue", { count: report.booked })}</span>
+      </p>
+      {due > 0 && rate !== null && <WavyShare share={rate} label={t("attendance")} />}
+    </section>
+  );
+}
+
+export function Endings({ report }: { report: Report }) {
+  const { t, n } = useFigures();
   const shown = endings(report).filter((e) => e.value > 0);
+  const open = shown.find((e) => e.id === "open")?.value ?? 0;
   return (
     <section className="chart-card" aria-label={t("ended.title")}>
       <h3>{t("ended.title")}</h3>
-      <p className="chart-said">{t("ended.note")}</p>
+      <p className="chart-said">
+        {t("booked", { count: report.booked })}
+        {open > 0 && `, ${t("ended.open", { count: open })}`}
+      </p>
       <DonutChart
         segments={shown.map((e) => ({ id: e.id, label: t(`ending.${e.id}`), value: e.value, color: COLOR[e.id] }))}
         ariaLabel={shown.map((e) => `${t(`ending.${e.id}`)}: ${n(e.value)}`).join(", ")}
-        centerValue={percent(attendanceOf(report))}
-        centerSub={t("attendance")}
-        size={190}
+        bare
+        format={n}
       />
     </section>
   );
@@ -69,7 +92,6 @@ export function Channels({ report }: { report: Report }) {
   return (
     <section className="chart-card" aria-label={t("channels.title")}>
       <h3>{t("channels.title")}</h3>
-      <p className="chart-said">{t("channels.note")}</p>
       <DonutChart
         segments={rows.map((c) => ({
           id: c.channel,
@@ -78,9 +100,8 @@ export function Channels({ report }: { report: Report }) {
           color: CHANNEL_COLOR[c.channel] ?? OTHER_COLOR,
         }))}
         ariaLabel={rows.map((c) => `${name(c.channel)}: ${n(c.booked)}`).join(", ")}
-        centerValue={n(report.booked)}
-        centerSub={t("bookings")}
-        size={190}
+        bare
+        format={n}
       />
     </section>
   );
@@ -263,11 +284,11 @@ export function Attendance({ report }: { report: Report }) {
   const filled = groups.filter((g) => g.rows.length);
   if (!filled.length) return <EmptyState icon={Users} title={t("attendanceNone.title")} body={t("attendanceNone.body")} />;
   return (
-    <>
+    <div className="report-rates">
       {filled.map((g) => (
         <RateCard key={g.id} id={g.id} rows={g.rows} />
       ))}
-    </>
+    </div>
   );
 }
 

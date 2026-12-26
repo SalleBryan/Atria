@@ -268,7 +268,8 @@ function UnitBars({ units, names }: { units: UnitFigures[]; names: Map<string, s
 
 /** Material's wavy progress: the share of patients who came, drawn as a wave on a still track. */
 export function WavyShare({ share, label }: { share: number; label: string }) {
-  const WIDTH = 480;
+  // Longer than any screen's bar; what is past its share is hidden.
+  const WIDTH = 1200;
   const WAVE = 24;
   const wave = `M0 8 ${Array.from({ length: Math.ceil(WIDTH / WAVE) + 2 }, () => `q${WAVE / 4} -8 ${WAVE / 2} 0 t${WAVE / 2} 0`).join(" ")}`;
   const percent = Math.round(share * 100);

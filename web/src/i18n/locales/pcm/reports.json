@@ -1,11 +1,6 @@
 {
   "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
-  "title": {
-    "day": "Report for di day",
-    "week": "Report for di week",
-    "month": "Report for di month",
-    "year": "Report for di year"
-  },
+  "title": "Report",
   "span": {
     "day": "Day",
     "week": "Week",
@@ -23,7 +18,8 @@
   "file": {
     "pdf": "For print or share",
     "xlsx": "Summary, unit, channel, fee",
-    "csv": "Plain row for any spreadsheet"
+    "csv": "Plain row for any spreadsheet",
+    "get": "Download"
   },
   "loading": "Dey load di report",
   "broken": {
@@ -50,12 +46,9 @@
   "came_other": "{{attended, number}} of {{count, number}} patient come",
   "booked_one": "{{count, number}} visit don book",
   "booked_other": "{{count, number}} visit don book",
-  "rate": "{{percent}}% come",
-  "notDue": "No visit time never reach",
   "notYet": "Not yet",
   "attendance": "Who come",
   "bookedLabel": "Booked",
-  "bookings": "Booking dem",
   "minutes": "{{n}} min",
   "hoursMinutes": "{{hours}} h {{minutes}} min",
   "tabs": "Part of di report",
@@ -90,18 +83,17 @@
   },
   "ended": {
     "title": "How visit end",
-    "note": "Every visit wey dem book, even di ones wey never close."
+    "open": "{{count, number}} never close"
   },
   "ending": {
     "attended": "Come",
-    "cancelled": "Cancel",
+    "cancelled": "Cancel for time",
     "lateCancelled": "Cancel late",
     "noShow": "No come",
-    "open": "Still open"
+    "open": "Never close"
   },
   "channels": {
-    "title": "How patient book",
-    "note": "How di booking reach di unit."
+    "title": "How patient book"
   },
   "channel": {
     "ONLINE": "Online",
@@ -182,5 +174,24 @@
     "FULL": "Full refund",
     "PARTIAL": "Part refund",
     "NONE": "No refund"
-  }
+  },
+  "now": {
+    "day": "Today",
+    "week": "Dis week",
+    "month": "Dis month",
+    "year": "Dis year"
+  },
+  "last": {
+    "day": "Yesterday",
+    "week": "Last week",
+    "month": "Last month",
+    "year": "Last year"
+  },
+  "cover": {
+    "title": "Wetin to show",
+    "open": "{{period}}. Change wetin dey show",
+    "done": "Show di report"
+  },
+  "noneDue_one": "visit don book, time never reach",
+  "noneDue_other": "visit don book, no time never reach"
 }

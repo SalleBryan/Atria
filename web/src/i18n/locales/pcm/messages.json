@@ -1,9 +1,7 @@
 {
   "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
   "title": "Message dem",
-  "views": "Different view for message",
   "view": {
-    "log": "Wetin go",
     "delivery": "Wetin reach",
     "usage": "Total"
   },
@@ -47,20 +45,13 @@
     "kindsNote": "Touch any bar for see e number"
   },
   "day": {
-    "failed_one": "{{count, number}} message no reach",
-    "failed_other": "{{count, number}} message no reach",
+    "failed_one": "{{failed, number}} for {{count, number}} message no reach",
+    "failed_other": "{{failed, number}} for {{count, number}} message no reach",
     "waiting": "No message don fail",
     "arrived": "All message don reach",
-    "none": "Nothing go",
-    "failedBody": "Call dat patient dem. Dem dey first for di list, with dia number.",
-    "waitingBody": "Some don go, but network never talk if dem reach.",
-    "arrivedBody": "Nobody need call.",
-    "noneBody": "We hold dis message dem because di visit don already change.",
     "share": "Message wey we sure say e reach",
     "sent_one": "{{count, number}} go",
     "sent_other": "{{count, number}} go",
-    "arrivedOf_one": "{{count, number}} reach",
-    "arrivedOf_other": "{{count, number}} reach",
     "held_one": "We hold {{count}} message",
     "held_other": "We hold {{count}} message"
   },
@@ -116,8 +107,6 @@
   "callNamed": "Call {{name}} for {{number}}",
   "noPhone": "No phone for file",
   "visit": "Visit {{day}}, {{time}}",
-  "visitNamed": "Open {{name}} visit",
-  "noVisit": "No visit",
   "kind": {
     "BOOKING_CONFIRMATION": "Booking don confirm",
     "BOOKING_CANCELLATION": "Visit don cancel",
@@ -187,7 +176,6 @@
     "byChannel": "Text or email",
     "noUnit": "No unit",
     "save": "Download di statement",
-    "saveShort": "Download",
     "file": {
       "name": "Message total",
       "unit": "Unit",
@@ -196,5 +184,12 @@
       "state": "Wetin happen",
       "count": "Message dem"
     }
+  },
+  "back": "Go back for message dem",
+  "figures": "Wetin reach, and total",
+  "moreFor": "More for di message to {{name}}",
+  "more": {
+    "delivery": "How many reach",
+    "usage": "Total for di month"
   }
 }

@@ -164,7 +164,7 @@ describe("Front desk", () => {
     expect(await names()).toEqual(["Ines Beyala", "Brice Tagne"]);
     expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?date=${today()}`);
     const panel = await open();
-    expect(panel).toHaveTextContent(/NEXT TO ARRIVE, 1[12] MIN LATE/);
+    expect(panel).toHaveTextContent(/Next to arrive, \d\d:\d\d, 1[12] min late/);
     expect(panel).toHaveTextContent("Ines Beyala");
     expect(panel).toHaveTextContent("Dr Jean-Paul Nkoulou · Follow-up consultation");
     expect(document.body).not.toHaveTextContent(/good (morning|afternoon|evening)|welcome|hello/i);
@@ -183,8 +183,10 @@ describe("Front desk", () => {
     respond();
     renderConsole(DESK);
     await names();
-    await userEvent.click(screen.getByRole("button", { name: /Did they come\?.*1 visit ended/ }));
+    await userEvent.click(screen.getByRole("button", { name: "1 arrival to settle" }));
     expect(await names()).toEqual(["Joel Essomba"]);
+    expect(screen.getByRole("button", { name: /Did they come\? 1/ })).toHaveAttribute("aria-pressed", "true");
+    expect(await open()).toHaveTextContent(/No arrival recorded, \d\d:\d\d/);
     await userEvent.click(within(await open()).getByRole("button", { name: "Did not come" }));
     expect(api).toHaveBeenCalledWith("/appointments/never/no-show", { method: "POST" });
   });
@@ -193,7 +195,7 @@ describe("Front desk", () => {
     respond({ appointments: [visit("ahead", 0.1, "pp-brice")], patients: PATIENTS });
     renderConsole(DESK);
     await names();
-    expect(screen.queryByRole("button", { name: /Did they come/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /to settle|Did they come/ })).not.toBeInTheDocument();
   });
 
   it("says what went wrong and keeps the visit where it was", async () => {
@@ -279,17 +281,79 @@ describe("Front desk", () => {
       respond();
       renderConsole(DESK);
       await names();
-      expect(screen.queryByRole("complementary", { name: "Selected visit" })).not.toBeInTheDocument();
       expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Search" }));
       expect(screen.getByRole("combobox", { name: "Patient, clinician or reference" })).toHaveFocus();
       await userEvent.click(screen.getByRole("button", { name: "Close the search" }));
-      await userEvent.click(screen.getByRole("button", { name: /Did they come/ }));
+      await userEvent.click(screen.getByRole("button", { name: "1 arrival to settle" }));
+      // Who came is asked with nothing louder on the page.
+      expect(screen.queryByRole("complementary", { name: "Selected visit" })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Did not come" }));
       expect(api).toHaveBeenCalledWith("/appointments/never/no-show", { method: "POST" });
     } finally {
       window.innerWidth = width;
       window.dispatchEvent(new Event("resize"));
     }
+  });
+
+  const onPhone = async (run: () => Promise<void>) => {
+    const width = window.innerWidth;
+    window.innerWidth = 390;
+    window.dispatchEvent(new Event("resize"));
+    try {
+      await run();
+    } finally {
+      window.innerWidth = width;
+      window.dispatchEvent(new Event("resize"));
+    }
+  };
+
+  it("puts the next arrival alone on a phone's strong card, and the others under it", () =>
+    onPhone(async () => {
+      respond();
+      renderConsole(DESK);
+      expect(await names()).toEqual(["Brice Tagne"]);
+      const card = within(await open());
+      expect(card.getByRole("heading", { name: "Ines Beyala" })).toBeInTheDocument();
+      expect(card.getByRole("link", { name: "Open visit" })).toHaveAttribute("href", expect.stringContaining("/console/visits/late"));
+      await userEvent.click(card.getByRole("button", { name: "Arrived" }));
+      expect(api).toHaveBeenCalledWith("/appointments/late/arrive", { method: "POST" });
+      // The next one takes its place, and nobody is left to list.
+      expect(await screen.findByText("Nobody else is expected after Brice Tagne.")).toBeInTheDocument();
+    }));
+
+  it("fr_stf_02: gives the day in numbers, leaving out the ones that are nought", async () => {
+    respond();
+    const { unmount } = renderConsole(DESK);
+    const counts = await screen.findByRole("list", { name: "The day in numbers" });
+    expect([...counts.children].map((c) => c.textContent)).toEqual(["4 booked", "1 arrived", "1 waiting"]);
+    unmount();
+    await onPhone(async () => {
+      renderConsole(DESK, "/console?show=all");
+      expect(await screen.findByRole("list", { name: "The day in numbers" })).toBeInTheDocument();
+    });
+  });
+
+  it("keeps the strong colour for a visit with something to record", async () => {
+    respond();
+    renderConsole(DESK, "/console?show=here");
+    const panel = await open();
+    expect(panel).toHaveTextContent(/Waiting, \d\d:\d\d/);
+    expect(panel.querySelector(".now")).toHaveClass("now-calm");
+    expect(within(panel).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("asks which, when payments and arrivals are both left to settle", async () => {
+    respond();
+    const answer = api.getMockImplementation() as (path: string) => Promise<unknown>;
+    api.mockImplementation(async (path: string) =>
+      path === "/payments" ? { payments: [{ paymentId: "p-1" }, { paymentId: "p-2" }] } : answer(path),
+    );
+    renderConsole(DESK);
+    await names();
+    await userEvent.click(await screen.findByRole("button", { name: "2 payments and 1 arrival to settle" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "1 visit ended with no arrival recorded" }));
+    expect(await names()).toEqual(["Joel Essomba"]);
+    expect(screen.getByRole("link", { name: "2 payments to settle" })).toHaveAttribute("href", "/console/payments");
   });
 });

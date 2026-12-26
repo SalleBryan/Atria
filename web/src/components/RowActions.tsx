@@ -7,7 +7,7 @@
  * on <body>, placed by useMenu, so no card on the page can paint over it.
  */
 
-import { type ComponentType, type CSSProperties, useRef, useState } from "react";
+import { type ComponentType, type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
@@ -29,11 +29,16 @@ export function RowActions({
   title,
   actions,
   disabled,
+  face,
+  look = "square-button row-actions-button",
 }: {
   label: string;
   /** Whose they are, at the head of the menu. */ title?: string;
   actions: RowAction[];
   disabled?: boolean;
+  /** What is pressed, where it says more than three dots do. */
+  face?: ReactNode;
+  look?: string;
 }) {
   const { t } = useTranslation("people");
   const button = useRef<HTMLButtonElement>(null);
@@ -55,14 +60,14 @@ export function RowActions({
       <button
         ref={button}
         type="button"
-        className="square-button row-actions-button"
-        aria-label={label}
+        className={look}
+        aria-label={face ? undefined : label}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((shown) => !shown)}
       >
-        <Dots size={18} />
+        {face ?? <Dots size={18} />}
       </button>
       {open &&
         createPortal(

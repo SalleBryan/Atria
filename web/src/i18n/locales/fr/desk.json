@@ -16,8 +16,7 @@
     "label": "Patient, clinicien ou référence",
     "clinicians": "Cliniciens",
     "theirDay": "Afficher seulement ses visites",
-    "open": "Rechercher",
-    "close": "Fermer la recherche"
+    "open": "Rechercher"
   },
   "day": {
     "today": "Aujourd'hui, {{day}}",
@@ -55,14 +54,16 @@
   "open": {
     "label": "Visite choisie",
     "next": "Prochaine arrivée",
-    "nextLate_one": "Prochaine arrivée, {{count}} min de retard",
-    "nextLate_other": "Prochaine arrivée, {{count}} min de retard",
+    "nextLate_one": "Prochaine arrivée, {{time}}, {{count}} min de retard",
+    "nextLate_other": "Prochaine arrivée, {{time}}, {{count}} min de retard",
     "when_one": "{{time}}, {{count}} minute",
     "when_other": "{{time}}, {{count}} minutes",
     "ask": "La visite est terminée et aucune arrivée n'a été notée.",
     "came": "Est venu",
     "missed": "N'est pas venu",
-    "visit": "Ouvrir la visite"
+    "visit": "Ouvrir la visite",
+    "at": "{{what}}, {{time}}",
+    "unrecorded": "Aucune arrivée notée, {{time}}"
   },
   "facts": {
     "reference": "Référence",
@@ -104,7 +105,8 @@
     "check": "Plus rien à vérifier",
     "checkBody": "Les visites terminées sans arrivée notée apparaissent ici.",
     "all": "Aucune visite",
-    "allBody": "Les visites de ce jour seront listées ici."
+    "allBody": "Les visites de ce jour seront listées ici.",
+    "rest": "Plus personne n'est attendu après {{name}}."
   },
   "noMatch": {
     "title": "Aucune visite de ce jour ne correspond à « {{words}} »",
@@ -133,5 +135,13 @@
     "waiting_other": "{{count}} en attente",
     "missed_one": "{{count}} absence",
     "missed_other": "{{count}} absences"
+  },
+  "settle": {
+    "line": "{{what}} à régler",
+    "both": "{{payments}} et {{arrivals}} à régler",
+    "payments_one": "{{count}} paiement",
+    "payments_other": "{{count}} paiements",
+    "arrivals_one": "{{count}} arrivée",
+    "arrivals_other": "{{count}} arrivées"
   }
 }

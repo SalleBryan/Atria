@@ -154,33 +154,6 @@
 
 /* -------------------------------------------------------- what to do next */
 
-.qd .qd-now {
-  justify-content: flex-start;
-  min-height: 0;
-  padding: 22px 22px 20px;
-  border-radius: 28px;
-}
-.qd-now p {
-  font-size: var(--text-body);
-  line-height: 21px;
-  font-weight: 500;
-  text-wrap: pretty;
-}
-.qd-now .qd-now-what {
-  font-size: var(--text-detail);
-  line-height: 20px;
-  font-weight: 600;
-}
-.qd .qd-now h2 {
-  max-width: none;
-  padding: 2px 0 4px;
-  font-size: var(--text-title);
-  line-height: 34px;
-  letter-spacing: -0.03em;
-}
-.qd-now p + p {
-  margin-top: 6px;
-}
 .qd-why {
   margin: -10px;
   padding: 10px;
@@ -194,37 +167,8 @@
   background: none;
   cursor: pointer;
 }
-.qd-now-acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-self: stretch;
-  gap: 8px;
-  margin-top: 16px;
-}
-.qd-now .care-action {
-  flex: 1 1 auto;
-  width: auto;
-  height: 48px;
-  min-width: max-content;
-  padding: 0 20px;
-  border-radius: 24px;
-  font-size: var(--text-body);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.qd-now .care-action:active {
-  border-radius: 14px;
-}
-.qd-now .care-action:not(.care-action-main) {
-  border-color: rgba(255, 255, 255, 0.6);
-  background: none;
-}
-.qd-now .care-action:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
 /* The number to ring takes the line; the way round it sits under. */
-.qd-now .qd-phone {
+.now .qd-phone {
   flex: 1 0 100%;
 }
 .qd-doctor-box {
@@ -234,7 +178,7 @@
 .qd-doctor-box ~ .care-action {
   flex: 0 1 auto;
 }
-.qd-now .qd-doctor {
+.now .qd-doctor {
   width: 100%;
   height: 48px;
   padding: 0 14px 0 18px;
@@ -245,13 +189,13 @@
   color: #ffffff;
   background: none;
 }
-.qd-now .qd-doctor :is(.picker-value, .picker-empty, .picker-chevron) {
+.now .qd-doctor :is(.picker-value, .picker-empty, .picker-chevron) {
   color: #ffffff;
 }
-.qd-now :is(.qd-doctor, .care-action, .qd-why):focus-visible {
+.now :is(.qd-doctor, .care-action, .qd-why):focus-visible {
   outline-color: #ffffff;
 }
-.qd-now .qd-missed {
+.now .qd-missed {
   flex: 1 0 100%;
   font-size: var(--text-detail);
   font-weight: 700;
@@ -594,10 +538,7 @@
   .qd .desk-cols:has(> .desk-open) {
     grid-template-rows: auto minmax(0, 1fr);
   }
-  .qd-now .care-action {
-    flex: 0 1 auto;
-  }
-  .qd-now .qd-phone {
+  .now .qd-phone {
     flex: 0 1 auto;
   }
   .qd-doctor-box {
@@ -616,9 +557,6 @@
   .qd .desk-open {
     order: -1;
     overflow: visible;
-  }
-  .qd .qd-now {
-    padding: 18px 20px 20px;
   }
   .qd .desk-list {
     gap: 8px;

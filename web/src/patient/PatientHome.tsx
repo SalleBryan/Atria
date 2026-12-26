@@ -10,6 +10,10 @@
  *
  * Two things keep their place at the top (assessment 2026-12-22): a visit
  * whose time no longer works, and the queue to see a doctor today.
+ *
+ * One card is strong at a time (2026-12-26). It is the next visit, in blue,
+ * unless a visit needs a new time: that one asks for something, so the next
+ * visit is white until it is settled.
  */
 
 import { type ReactNode, useState } from "react";
@@ -17,14 +21,14 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
 import { Notice, useRipples } from "../components/controls";
-import { Bell, Calendar, ChevronRight, Pin, Plus, Pulse, Repeat, Search, Stethoscope } from "../components/icons";
+import { Bell, Calendar, ChevronRight, Pin, Pulse, Repeat, Search, Stethoscope } from "../components/icons";
 import { EmptyState } from "../components/EmptyState";
 import { LoadingPane } from "../components/LoadingPane";
 import { SearchSuggest } from "../components/SearchSuggest";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { useTier } from "../layout/fit";
 import { AddToCalendar } from "./AddToCalendar";
-import { AvailableToday } from "./AvailableToday";
+import { AvailableToday, useFreeToday } from "./AvailableToday";
 import { useCareSearch } from "./careSearch";
 import {
   type Appointment,
@@ -144,14 +148,25 @@ function Content({ data, phone }: { data: Loaded; phone: boolean }) {
     .map(booked)
     .find(Boolean);
 
+  // With nothing booked, who can see you today is the next step on every screen.
+  const showFree = phone || !ahead.length;
+  const free = useFreeToday(showFree);
+  const first = free.open[0];
+
   return (
     <>
       <NewTimeNeeded visits={needTime} />
-      {next ? <NextVisit visit={next} data={data} /> : !needTime.length && <NoVisit />}
+      {next ? <NextVisit visit={next} data={data} calm={needTime.length > 0} phone={phone} /> : !needTime.length && <NoVisit />}
 
       <nav className="care-services" aria-label={t("services.label")}>
-        <SeeDoctor />
-        <Service to="/find-care" icon={<Plus size={22} />} title={t("book")} detail={t("services.bookSub")} />
+        {phone && <h2 className="care-part">{t("services.title")}</h2>}
+        <SeeDoctor short={phone} />
+        <Service
+          to="/find-care"
+          icon={<Calendar size={21} />}
+          title={t("services.choose")}
+          detail={first ? t("services.from", { time: clock.time(first.at) }) : t("services.bookSub")}
+        />
         {again && (
           <Service
             to={`/find-care?clinician=${again.clinicianProfileId}`}
@@ -180,28 +195,42 @@ function Content({ data, phone }: { data: Loaded; phone: boolean }) {
         !next && !needTime.length && <NothingComing />
       )}
 
-      {/* With nothing booked, who can see you today is the next step on every screen. */}
-      {(phone || !ahead.length) && <AvailableToday />}
+      {showFree && <AvailableToday free={free} />}
     </>
   );
 }
 
-/** The next visit as one statement: when, with whom, and the ways to act on it. */
-function NextVisit({ visit, data }: { visit: Appointment; data: Loaded }) {
+/**
+ * The next visit as one statement: when, with whom, and the ways to act on it.
+ * `calm` takes its colour away while another visit waits for a new time.
+ */
+function NextVisit({ visit, data, calm, phone }: { visit: Appointment; data: Loaded; calm: boolean; phone: boolean }) {
   const { t } = useTranslation("home");
   const { lng, name, standing: status } = useVisitWords();
   const joined = join(data, visit);
   const { clinician, clinic } = joined;
   const standing = status(visit, data);
   const reminder = ["ARRIVED", "IN_CONSULTATION"].includes(visit.state) ? undefined : reminderAt(visit, data.reminderLeadHours);
+  // On a phone the calm card stands under its own heading, as the parts below it do.
+  const plain = calm && phone;
 
-  return (
-    <section className="care-next" aria-label={t("hero.label")}>
-      <p className="care-eyebrow">{t("hero.tag", { status: standing.label.toUpperCase() })}</p>
-      <h2>{t("hero.when", { day: dayNear(t, visit.startAt, lng), time: clock.time(visit.startAt) })}</h2>
+  const card = (
+    <>
+      {!plain && <p className="care-eyebrow">{t("hero.tag", { status: standing.label.toUpperCase() })}</p>}
+      {/* The day and the hour each stay whole. */}
+      <h2 className="care-when">
+        <span>
+          {dayNear(t, visit.startAt, lng)}
+          <span className="care-comma">,</span>
+        </span>{" "}
+        <span>{clock.time(visit.startAt)}</span>
+      </h2>
       {/* A queue place reads as the other lists put it: the queue and the place. */}
       <p className="care-who">{name(visit, joined)}</p>
       <p className="care-where">{[clinician?.specialty, clinic?.name].filter(Boolean).join(" · ")}</p>
+      {plain && (standing.asks || !AS_PLANNED.includes(visit.state)) && (
+        <span className={`chip chip-${standing.tone}`}>{standing.label}</span>
+      )}
       {reminder && reminder > new Date() && (
         <p className="care-reminder">
           <Bell size={15} />
@@ -218,11 +247,26 @@ function NextVisit({ visit, data }: { visit: Appointment; data: Loaded }) {
             <span>{t("hero.directions")}</span>
           </a>
         )}
-        <AddToCalendar appointment={visit} joined={joined} className="care-action">
-          <Calendar size={18} />
-          <span>{t("hero.calendar")}</span>
-        </AddToCalendar>
+        {/* The visit's own page has it too, where there is no room here. */}
+        {!plain && (
+          <AddToCalendar appointment={visit} joined={joined} className="care-action">
+            <Calendar size={18} />
+            <span>{t("hero.calendar")}</span>
+          </AddToCalendar>
+        )}
       </div>
+    </>
+  );
+  if (plain)
+    return (
+      <section className="care-after" aria-label={t("hero.label")}>
+        <p className="care-part">{t("hero.next")}</p>
+        <div className="care-next care-calm">{card}</div>
+      </section>
+    );
+  return (
+    <section className={`care-next${calm ? " care-calm" : ""}`} aria-label={t("hero.label")}>
+      {card}
       <span className="care-ring" aria-hidden="true" />
       <span className="care-face" aria-hidden="true">
         {visit.sessionId ? (visit.position ?? "") : initials(clinician?.givenName, clinician?.familyName) || "DR"}

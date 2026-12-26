@@ -37,7 +37,8 @@ export function NewTimeNeeded({ visits }: { visits: Appointment[] }) {
     const { clinician } = join(state.data, visit);
     return clinician ? clinicianName(clinician) : t("hero.yourClinician");
   };
-  const action = (visit: Appointment) => t(askOf(visit, join(state.data, visit).type) === "call-unit" ? "newTime.see" : "newTime.choose");
+  const chooses = (visit: Appointment) => askOf(visit, join(state.data, visit).type) !== "call-unit";
+  const action = (visit: Appointment) => t(chooses(visit) ? "newTime.choose" : "newTime.see");
   const when = (visit: Appointment) => ({ day: dayShort(visit.startAt, lng), time: clock.time(visit.startAt) });
 
   return (
@@ -46,7 +47,7 @@ export function NewTimeNeeded({ visits }: { visits: Appointment[] }) {
         <Alert size={20} />
       </span>
       <div className="needs-time-text">
-        <h2 id="needs-time-title">{t("newTime.title", { count: visits.length })}</h2>
+        <h2 id="needs-time-title">{!several && chooses(only) ? t("newTime.choose") : t("newTime.title", { count: visits.length })}</h2>
         <p>{several ? t("newTime.bodySeveral") : t("newTime.body", { doctor: who(only), ...when(only) })}</p>
       </div>
       {several ? (
@@ -74,7 +75,7 @@ export function NewTimeNeeded({ visits }: { visits: Appointment[] }) {
       ) : (
         <Link className="pill-button pill-primary needs-time-action" to={`/visits/${only.appointmentId}`} onPointerDown={start}>
           {layer}
-          {action(only)}
+          {t(chooses(only) ? "newTime.free" : "newTime.see")}
         </Link>
       )}
     </section>

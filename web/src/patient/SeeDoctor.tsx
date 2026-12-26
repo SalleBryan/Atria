@@ -6,7 +6,8 @@
  * page offers: a session open today, or the next one when today is full or
  * over. If they cannot be read it says so and still opens the queue page,
  * which reads them again. A patient who already holds a place today is taken
- * to that ticket.
+ * to that ticket. `short` says the places and the hours in one line, for a
+ * phone's list.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -22,7 +23,7 @@ import { msToNextEnd, placeToday, queueOffer } from "./queueToday";
 
 const QUEUE = "/find-care/queue";
 
-export function SeeDoctor() {
+export function SeeDoctor({ short = false }: { short?: boolean }) {
   const { t, i18n } = useTranslation("home");
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const { state } = usePatientData();
@@ -69,6 +70,10 @@ export function SeeDoctor() {
       end: session.endTime,
     });
     places = session.remaining;
+    if (short) {
+      detail = t(started ? "doctor.leftUntil" : "doctor.leftFrom", { count: places, start: session.startTime, end: session.endTime });
+      places = undefined;
+    }
     if (several) {
       // The one described here is the one it opens on.
       to = `${QUEUE}?unit=${encodeURIComponent(session.clinicId)}`;

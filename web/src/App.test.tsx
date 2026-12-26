@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 import { App } from "./App";
@@ -48,5 +49,18 @@ describe("the sign-in pages", () => {
     renderAt("/", { status: "signed-out" });
     expect(screen.getByRole("heading", { name: "Care that keeps time with you." })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Staff sign-in" })).toHaveAttribute("href", "/staff/sign-in");
+  });
+
+  it("keep the front page's links in a menu on a phone", async () => {
+    const user = userEvent.setup();
+    renderAt("/", { status: "signed-out" });
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = within(screen.getByRole("dialog", { name: "Menu" }));
+    expect(menu.getByRole("link", { name: "How it works" })).toHaveAttribute("href", "#how");
+    expect(menu.getByRole("link", { name: "Find a clinician" })).toHaveAttribute("href", "/sign-in");
+    expect(menu.getByRole("link", { name: "Staff sign-in" })).toHaveAttribute("href", "/staff/sign-in");
+    await user.click(menu.getByRole("button", { name: "Help" }));
+    expect(screen.queryByRole("dialog", { name: "Menu" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Help" })).toBeInTheDocument();
   });
 });

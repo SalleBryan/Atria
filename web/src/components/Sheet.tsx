@@ -13,7 +13,8 @@ import { LoadingIndicator } from "./LoadingIndicator";
 
 /**
  * Puts the cursor inside something that has just opened, and gives it back to
- * where it was once that has really closed.
+ * where it was once that has really closed. The page stays where it is: what
+ * was pressed may have sent it somewhere.
  */
 function useFocusInside(box: RefObject<HTMLElement | null>, first: string) {
   const before = useRef<HTMLElement | null>(null);
@@ -21,7 +22,7 @@ function useFocusInside(box: RefObject<HTMLElement | null>, first: string) {
     before.current ??= document.activeElement as HTMLElement | null;
     (box.current?.querySelector<HTMLElement>(first) ?? box.current)?.focus();
     return () => {
-      requestAnimationFrame(() => !box.current && before.current?.focus?.());
+      requestAnimationFrame(() => !box.current && before.current?.focus?.({ preventScroll: true }));
     };
   }, [box, first]);
 }

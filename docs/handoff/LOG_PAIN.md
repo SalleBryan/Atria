@@ -368,3 +368,7 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 
 ## 2026-12-26 (refused forms and the cursor)
 - Branch `fix/refused-form-cursor`, web only. CI on main failed once after the pop-ups merged, on "asks a clinician's roll details": the cursor was moved to the first wrong field a frame after typing had begun elsewhere. Reproduced with a slow frame, fixed in `components/useTouched.ts`, with tests.
+
+## 2026-12-26 (the phone front page)
+- Branch `feat/landing-phone-hero`, web only: the first screen on phones, asked for by the owner. Laptops and tablets were compared picture by picture and did not change.
+- A pop-up that closes gives focus back without scrolling; before, a menu link to a section was pulled back to the top.

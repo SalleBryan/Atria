@@ -13,6 +13,10 @@
  * around a stock portrait (Unsplash License) in a morphing M3 shape; it
  * stands for no one at the hospital.
  *
+ * A phone gets one calm screen: the bar keeps the logo and a menu that holds
+ * the links, then the portrait with one card, the headline and the two ways
+ * in. `landing-wide` marks the words only wider screens have room for.
+ *
  * Someone already signed in never sees this page: they go to their dashboard.
  */
 
@@ -21,12 +25,15 @@ import { Link } from "react-router-dom";
 
 import doctorCoat from "../assets/doctor-coat.webp";
 import pulseLine from "../assets/landing-pulse.svg";
-import { ArrowUpRight, Close, Pin, Pulse, Shield } from "../components/icons";
+import { RippleButton } from "../components/controls";
+import { ArrowUpRight, Close, Help, Menu, Pin, Pulse, Search, Shield, Stethoscope } from "../components/icons";
+import { Sheet } from "../components/Sheet";
 import { TENANT } from "../tenant";
 import { LandingMore, Rise } from "./LandingMore";
 
 export function Landing() {
   const [help, setHelp] = useState(false);
+  const [menu, setMenu] = useState(false);
   return (
     // The page scrolls, zoomed as a whole: the hero is its first screen and
     // the sections below say what Atria is and how to use it.
@@ -64,6 +71,9 @@ export function Landing() {
           <Link className="landing-sign-in" to="/sign-in">
             Sign in
           </Link>
+          <RippleButton className="landing-menu" aria-label="Menu" aria-haspopup="dialog" onClick={() => setMenu(true)}>
+            <Menu size={22} />
+          </RippleButton>
           {help && (
             <div className="landing-help" role="dialog" aria-label="Help">
               <button type="button" className="icon-button" aria-label="Close help" onClick={() => setHelp(false)}>
@@ -80,13 +90,21 @@ export function Landing() {
 
         <main className="landing-main">
           <section className="landing-hero" aria-labelledby="landing-title">
-            <p className="landing-eyebrow">WELCOME TO {TENANT.name.toUpperCase()}</p>
+            <p className="landing-eyebrow">
+              <span>
+                <span className="landing-wide">WELCOME TO </span>
+                {TENANT.name.toUpperCase()}
+              </span>
+            </p>
             <h1 id="landing-title">
               <Rise text="Care that keeps time with you." />
             </h1>
             <p className="landing-lede">
-              Find a clinician, join today's queue or book ahead, and let Atria carry the calendar from there. The same account works on
-              your laptop, tablet and phone.
+              Find a clinician, join today's queue or book ahead
+              <span className="landing-wide">
+                , and let Atria carry the calendar from there. The same account works on your laptop, tablet and phone
+              </span>
+              .
             </p>
             <div className="landing-cta">
               <Link className="landing-create" to="/create-account">
@@ -157,6 +175,33 @@ export function Landing() {
         </main>
       </div>
       <LandingMore />
+      {menu && (
+        <Sheet title="Menu" icon={Menu} className="landing-menu-sheet" focus="a" onClose={() => setMenu(false)}>
+          <a className="landing-menu-item" href="#how" onClick={() => setMenu(false)}>
+            <Pulse size={20} />
+            How it works
+          </a>
+          <Link className="landing-menu-item" to="/sign-in">
+            <Search size={20} />
+            Find a clinician
+          </Link>
+          <button
+            type="button"
+            className="landing-menu-item"
+            onClick={() => {
+              setMenu(false);
+              setHelp(true);
+            }}
+          >
+            <Help size={20} />
+            Help
+          </button>
+          <Link className="landing-menu-item" to="/staff/sign-in">
+            <Stethoscope size={20} />
+            Staff sign-in
+          </Link>
+        </Sheet>
+      )}
     </div>
   );
 }

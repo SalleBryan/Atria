@@ -60,6 +60,7 @@ export const PERMISSIONS = [
   "report.read",
   "message.send",
   "message.read",
+  "payment.resolve",
   "payment_sandbox.use",
 ] as const;
 
@@ -113,6 +114,7 @@ export const MATRIX: Record<Permission, Record<Role, Scope>> = {
   "report.read": { PATIENT: "none", RECEPTIONIST: "none", CLINICIAN: "own", CLINIC_MANAGER: "clinic", TENANT_ADMIN: "tenant" },
   "message.send": { PATIENT: "none", RECEPTIONIST: "clinic", CLINICIAN: "own", CLINIC_MANAGER: "clinic", TENANT_ADMIN: "tenant" },
   "message.read": { PATIENT: "none", RECEPTIONIST: "clinic", CLINICIAN: "none", CLINIC_MANAGER: "clinic", TENANT_ADMIN: "tenant" },
+  "payment.resolve": { PATIENT: "none", RECEPTIONIST: "clinic", CLINICIAN: "none", CLINIC_MANAGER: "clinic", TENANT_ADMIN: "tenant" },
   "payment_sandbox.use": { PATIENT: "none", RECEPTIONIST: "none", CLINICIAN: "none", CLINIC_MANAGER: "none", TENANT_ADMIN: "tenant" },
 };
 

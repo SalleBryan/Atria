@@ -39,6 +39,8 @@ export function AskSheet({
   lede,
   go,
   reason: needsReason = true,
+  label,
+  missing,
   failure,
   onClose,
   onGo,
@@ -47,6 +49,10 @@ export function AskSheet({
   lede: string;
   go: string;
   reason?: boolean;
+  /** What is asked for, when it is not a reason. */
+  label?: string;
+  /** What is said when it was left empty. */
+  missing?: string;
   /** Why it did not go through, for a sheet that stays open to say so. */
   failure?: string | null;
   onClose: () => void;
@@ -57,7 +63,7 @@ export function AskSheet({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const fields = useTouched<"reason">();
-  const wrong = needsReason && !reason.trim() ? t("reason.missing") : null;
+  const wrong = needsReason && !reason.trim() ? (missing ?? t("reason.missing")) : null;
   const said = fields.said("reason", wrong);
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -92,7 +98,7 @@ export function AskSheet({
         {needsReason && (
           <div className="field" {...fields.leaving("reason")}>
             <label className="field-label" htmlFor={id}>
-              {t("reason.label")}
+              {label ?? t("reason.label")}
             </label>
             <textarea
               id={id}

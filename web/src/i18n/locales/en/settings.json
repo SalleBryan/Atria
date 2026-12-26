@@ -232,6 +232,7 @@
       "report-read": "Read reports",
       "message-send": "Send messages",
       "message-read": "Read sent messages",
+      "payment-resolve": "Follow up unanswered payments",
       "payment_sandbox-use": "Use the payment sandbox"
     }
   },

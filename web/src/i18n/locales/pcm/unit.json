@@ -47,6 +47,12 @@
     "none": "Nothing remain for check",
     "noneBody": "Visit wey finish without mark go show here."
   },
+  "payments": {
+    "title_one": "{{count}} payment to check",
+    "title_other": "{{count}} payment to check",
+    "body": "Answer never come, or dem pay for one visit two times.",
+    "do": "See payment dem"
+  },
   "messages": {
     "title_one": "{{count}} message fail today",
     "title_other": "{{count}} message fail today",

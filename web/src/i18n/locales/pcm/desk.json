@@ -119,6 +119,9 @@
   "bookShort": "Book",
   "minutes_one": "{{count}} min",
   "minutes_other": "{{count}} min",
+  "payments": "Payment",
+  "paymentsWaiting_one": "1 payment to check",
+  "paymentsWaiting_other": "{{count}} payment to check",
   "ask_one": "1 visit finish and nobody mark say dem come",
   "ask_other": "{{count}} visit finish and nobody mark say dem come",
   "sum": {

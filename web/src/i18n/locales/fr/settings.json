@@ -232,6 +232,7 @@
       "report-read": "Lire les rapports",
       "message-send": "Envoyer des messages",
       "message-read": "Lire les messages envoyés",
+      "payment-resolve": "Suivre les paiements sans réponse",
       "payment_sandbox-use": "Utiliser les paiements de test"
     }
   },

@@ -60,7 +60,7 @@ ROLE_ORDER = ("TENANT_ADMIN", "CLINIC_MANAGER", "CLINICIAN", "RECEPTIONIST")
 
 
 # Response fields that carry appointments, each naming its patient.
-LIST_FIELDS = ("appointments", "disrupted", "results", "messages")
+LIST_FIELDS = ("appointments", "disrupted", "results", "messages", "payments")
 
 _log: store.AuditLog | None = None
 _flags: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar("audit_flags", default=())

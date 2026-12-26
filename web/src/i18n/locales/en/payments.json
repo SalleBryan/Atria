@@ -1,0 +1,66 @@
+{
+  "title": "Payments",
+  "loading": "Reading the payments",
+  "broken": "The payments could not be read",
+  "unknown": "Patient",
+  "every": "Every unit",
+  "summary": "What needs you",
+  "list": "Payments to look into",
+  "count_one": "{{count}} payment to look into",
+  "count_other": "{{count}} payments to look into",
+  "countBody": "The payment service has not said whether the money was taken.",
+  "countTwice_one": "{{count}} of them was paid twice, and the patient is owed the second amount.",
+  "countTwice_other": "{{count}} of them were paid twice, and the patients are owed the second amount.",
+  "ways": {
+    "label": "What you can do",
+    "check": "Check again asks the payment service. If the money came, the visit is marked paid.",
+    "close": "If the service has no record of it either, close it. The patient can then pay again.",
+    "back": "Close a double payment once the patient has their money back."
+  },
+  "reason": {
+    "UNANSWERED": "No answer",
+    "PAID_AGAIN": "Paid twice"
+  },
+  "why": {
+    "UNANSWERED": "The patient was asked to pay by phone, and no answer came. They may have paid.",
+    "PAID_AGAIN": "This visit was already paid. This second amount is the patient's to get back."
+  },
+  "asked": "Asked {{day}}, {{time}}",
+  "from": "From {{number}}",
+  "check": "Check again",
+  "checking": "Checking",
+  "close": {
+    "UNANSWERED": "No money taken",
+    "PAID_AGAIN": "Money given back"
+  },
+  "visit": "Visit {{day}}, {{time}}",
+  "visitPlain": "Open the visit",
+  "noAnswer": "The payment service did not answer. Try again in a moment.",
+  "notClosed": "That was not saved. Try again.",
+  "ask": {
+    "label": "What you found",
+    "missing": "Say what you found, in a few words.",
+    "UNANSWERED": {
+      "title": "No money was taken?",
+      "lede": "{{name}} can then pay the {{amount}} again. The visit stays unpaid.",
+      "go": "Close it"
+    },
+    "PAID_AGAIN": {
+      "title": "Money given back?",
+      "lede": "Say how {{name}} got the {{amount}} back. The visit stays paid.",
+      "go": "Close it"
+    }
+  },
+  "said": {
+    "paid": "{{name}} paid {{amount}}. The visit is marked paid.",
+    "still": "Still no answer. It stays here.",
+    "unpaid": "The payment did not go through. {{name}} can pay again.",
+    "UNANSWERED": "Closed. {{name}} can pay again.",
+    "PAID_AGAIN": "Closed. {{name}} has the {{amount}} back."
+  },
+  "none": {
+    "title": "Every payment is settled",
+    "body": "A mobile payment with no answer after a day appears here, for you to look into.",
+    "do": "Go to the schedule"
+  }
+}

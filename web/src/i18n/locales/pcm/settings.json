@@ -233,6 +233,7 @@
       "report-read": "Read report",
       "message-send": "Send message",
       "message-read": "Read message wey go",
+      "payment-resolve": "Follow payment wey no get answer",
       "payment_sandbox-use": "Use test payment"
     }
   },

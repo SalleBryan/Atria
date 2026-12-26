@@ -344,7 +344,7 @@ class TestCalendar:
         _repository, ids, _made = booked
         found = body_of(get("/clinicians/{id}/calendar", ids["etoa"], **as_clinician(ids["etoa"])))
         for entry in found["appointments"]:
-            assert set(entry) == set(views.VIEW_FIELDS)
+            assert set(entry) == {*views.VIEW_FIELDS, *views.TERM_FIELDS}
 
     def test_a_cancelled_appointment_stays_on_the_calendar_with_its_state(self, booked):
         """A desk asking why a slot is empty wants to see the cancellation."""

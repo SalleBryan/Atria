@@ -171,7 +171,7 @@ class TestMyAppointments:
 
     def test_the_listing_carries_only_contract_fields(self, seeded):
         for entry in body_of(mine())["appointments"]:
-            assert set(entry) == set(views.VIEW_FIELDS)
+            assert set(entry) == {*views.VIEW_FIELDS, *views.TERM_FIELDS}
 
     def test_a_number_read_back_from_the_table_is_still_a_number(self, seeded):
         """DynamoDB returns Decimals, and stringifying them put "1" on the wire

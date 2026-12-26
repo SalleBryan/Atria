@@ -40,6 +40,8 @@ these updates the record in the same pull request.
 | [0031](0031-usage-metering-reads-the-message-log.md) | Usage metering reads the message log | project, business lane |
 | [0032](0032-the-unit-manager-sets-hours-and-leave.md) | The unit manager sets hours and leave (accepted) | project |
 | [0033](0033-the-desk-puts-its-own-records-right.md) | The desk puts its own records right (accepted) | project |
+| [0034](0034-a-visit-keeps-the-price-it-was-booked-at.md) | A visit keeps the price it was booked at (accepted) | project |
+| [0035](0035-one-check-per-payment.md) | One check per payment, and a list for the rest (accepted) | project |
 
 ## Constraints
 

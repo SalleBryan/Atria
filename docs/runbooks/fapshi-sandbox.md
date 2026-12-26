@@ -93,6 +93,30 @@ Use a dashboard resend or **Check status** after a delivery failure.
 3. Open the same visit at the desk. **Paid in full** appears only after Fapshi
    confirms the full amount. **Check again** refreshes the desk view.
 
+## A payment with no answer
+
+Each payment arranges its own checks, in the schedule group
+`atria-<environment>-payment-checks`: 10 minutes after it starts, then an hour
+later, then a day later (`payment_check_minutes` in `infra/atria_infra/config.py`).
+A payment already settled ends the first one with a single read.
+
+One that is still open after the last appears under **Payments** for the unit's
+receptionists and manager, and for administrators; their first page points to it.
+
+1. Choose **Check again**. Atria asks Fapshi, and an answer takes the payment off.
+2. With still no answer, find the payment in the Fapshi dashboard by the masked
+   number, the amount and the time.
+3. If Fapshi shows it as paid, **Check again** marks the visit paid once Fapshi's
+   status route says so. Nobody can mark a payment paid by hand.
+4. If Fapshi has no such payment, choose **No money taken** and say what was found.
+   The patient can then pay again.
+
+**Paid twice** means the visit was already paid by another prompt. Give the second
+amount back through Fapshi or in cash, then choose **Money given back**.
+
+To see it in development, start a payment and do not answer it: put a short
+`payment_check_minutes` such as `(1, 1, 1)` in the environment while testing.
+
 ## Production setup
 
 Enable `fapshi_live` only on a `production` environment after Fapshi confirms

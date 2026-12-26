@@ -1,7 +1,7 @@
 """Pay an appointment's fee by mobile money through Fapshi; the desk sees that it was paid.
 
 ADR 0023: the payer gives a number, Fapshi prompts that phone, and the amount is the
-fee band in force on the visit day whatever the request says. The provider's answer
+price the visit was booked at whatever the request says. The provider's answer
 is checked against it, and the booking table and fee ledger are only read.
 """
 
@@ -20,6 +20,7 @@ from atria_spec.payment_sandbox import (
     REFERENCE_PREFIX,
     SECRET_ENV,
     TABLE_ENV,
+    UNRESOLVED_INDEX,
 )
 
 from atria.data import keys
@@ -66,6 +67,18 @@ def world(table, monkeypatch):
         AttributeDefinitions=[
             {"AttributeName": "pk", "AttributeType": "S"},
             {"AttributeName": "sk", "AttributeType": "S"},
+            {"AttributeName": "unresolvedOf", "AttributeType": "S"},
+            {"AttributeName": "unresolvedAt", "AttributeType": "S"},
+        ],
+        GlobalSecondaryIndexes=[
+            {
+                "IndexName": UNRESOLVED_INDEX,
+                "KeySchema": [
+                    {"AttributeName": "unresolvedOf", "KeyType": "HASH"},
+                    {"AttributeName": "unresolvedAt", "KeyType": "RANGE"},
+                ],
+                "Projection": {"ProjectionType": "ALL"},
+            }
         ],
         BillingMode="PAY_PER_REQUEST",
     )
@@ -164,6 +177,26 @@ def call(method, caller, *, appointment_id="a-1", body=None):
 
 def start(caller=PATIENT_CALLER, phone="6 70 00 00 00", **kw):
     return call("POST", caller, body={"attemptId": ATTEMPT, "phone": phone}, **kw)
+
+
+class TestTheAmountAsked:
+    def test_it_is_the_price_the_visit_was_booked_at(self, world, provider):
+        world(
+            keys.appointment(TENANT, "a-1"),
+            {
+                "type": "APPOINTMENT",
+                "appointmentId": "a-1",
+                "tenantId": TENANT,
+                "clinicId": CLINIC,
+                "patientProfileId": PATIENT,
+                "appointmentTypeId": "at-gen",
+                "startAt": "2026-11-20T08:00:00Z",
+                "endAt": "2026-11-20T08:30:00Z",
+                "state": "CONFIRMED",
+                "terms": {"feeBandId": "fb-gp", "amountMinor": 1200, "currency": "XAF"},
+            },
+        )
+        assert call("GET", PATIENT_CALLER)[1]["amount"] == 1200
 
 
 class TestPayingAnAppointment:

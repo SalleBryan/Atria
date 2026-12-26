@@ -572,7 +572,7 @@ NEXT_DOCTOR = {"fr": "prochain médecin libre", "en": "next free doctor", "pcm":
 
 # The fee a patient will be asked at the hospital (AD-07: no money moves in
 # Atria), stated in the notices that tell them about the visit. The amount is the
-# fee band in force on the day of the visit, in whole currency units, and carries
+# price the visit was booked at (ADR 0034), in whole currency units, and carries
 # no rating or score (AD-11). A visit with no fee band says nothing about a fee,
 # rather than guessing one.
 FEE_LABEL = {"fr": "Tarif", "en": "Fee", "pcm": pidgin.FEE_LABEL}

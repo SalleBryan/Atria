@@ -21,6 +21,9 @@ class Appointment {
   DateTime get createdAt => DateTime.tryParse(raw['createdAt'] as String? ?? '') ?? startAt;
   String get state => raw['state'] as String? ?? '';
   String? get sessionId => raw['sessionId'] as String?;
+
+  /// How long ahead it may be cancelled for a full refund, as it stood when booked (ADR 0034).
+  int? get cancellationWindowMinutes => raw['cancellationWindowMinutes'] as int?;
   int? get position => raw['position'] as int?;
   String? get patientId => raw['patientProfileId'] as String?;
   String? get channel => raw['channel'] as String?;

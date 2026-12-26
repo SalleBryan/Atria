@@ -118,6 +118,9 @@
   "bookShort": "Réserver",
   "minutes_one": "{{count}} min",
   "minutes_other": "{{count}} min",
+  "payments": "Paiements",
+  "paymentsWaiting_one": "1 paiement à vérifier",
+  "paymentsWaiting_other": "{{count}} paiements à vérifier",
   "ask_one": "1 visite terminée sans arrivée notée",
   "ask_other": "{{count}} visites terminées sans arrivée notée",
   "sum": {

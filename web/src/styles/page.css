@@ -123,6 +123,13 @@
   border-radius: 14px;
   transform: scale(0.97);
 }
+/* A fact about the page, in a line rather than on a card. */
+.top-line {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 22px;
+  color: var(--detail);
+}
 /* What the page is showing, as words that open a menu. */
 .desk .top-when {
   gap: 4px;
@@ -212,7 +219,7 @@
   .tabs {
     margin-left: -10px;
   }
-  .desk .desk-bar:has(> .top-when) h1 {
+  .desk .desk-bar:has(> :is(.top-when, .top-line)) h1 {
     margin-right: 0;
   }
   .desk .desk-bar > .top-when {

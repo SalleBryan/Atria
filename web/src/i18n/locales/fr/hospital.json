@@ -60,6 +60,12 @@
     "bodyMany": "Ouvertes, mais aucun de leurs médecins ne travaille : {{units}}.",
     "do": "Voir la semaine"
   },
+  "payments": {
+    "title_one": "{{count}} paiement à vérifier",
+    "title_other": "{{count}} paiements à vérifier",
+    "body": "Une réponse n'est jamais venue, ou une visite a été payée deux fois.",
+    "do": "Voir les paiements"
+  },
   "messages": {
     "title_one": "{{count}} visite à venir avec un message échoué",
     "title_other": "{{count}} visites à venir avec un message échoué",

@@ -232,6 +232,7 @@
       "report-read": "Read reports",
       "message-send": "Send messages",
       "message-read": "Read sent messages",
+      "payment-resolve": "Follow up unanswered payments",
       "payment_sandbox-use": "Use the payment sandbox"
     }
   },
@@ -394,9 +395,9 @@
     "noReference": "No reference"
   },
   "fee": {
-    "lede": "Now {{amount}}. A new amount applies from today; visits before keep the old one.",
+    "lede": "Now {{amount}}. A new amount is for visits booked from today. Those already booked keep theirs.",
     "save": "Save amount",
-    "saved": "{{name}} is {{amount}} from today. The old amount stays on earlier visits.",
+    "saved": "{{name}} is {{amount}} for visits booked from today. Those already booked keep theirs.",
     "amount": "Amount in {{currency}}",
     "wrong": "A whole number, up to {{most}}",
     "free": "{{name}} becomes free from today.",

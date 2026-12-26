@@ -585,7 +585,7 @@ class _CancelSheetState extends State<_CancelSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final windowHours = (widget.type?.cancellationWindowMinutes ?? 1440) / 60;
+    final windowHours = (widget.a.cancellationWindowMinutes ?? widget.type?.cancellationWindowMinutes ?? 1440) / 60;
     final late = widget.a.startAt.difference(DateTime.now()).inMinutes / 60 < windowHours;
     final r = reason;
     final ready = r != null && (r.$2 ?? other) != null && (r.$2 != null || note.text.trim().isNotEmpty);

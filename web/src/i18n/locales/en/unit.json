@@ -46,6 +46,12 @@
     "none": "Nothing left to check",
     "noneBody": "Visits that end with no arrival recorded are asked about here."
   },
+  "payments": {
+    "title_one": "{{count}} payment to look into",
+    "title_other": "{{count}} payments to look into",
+    "body": "An answer never came, or a visit was paid twice.",
+    "do": "See payments"
+  },
   "messages": {
     "title_one": "{{count}} message failed today",
     "title_other": "{{count}} messages failed today",

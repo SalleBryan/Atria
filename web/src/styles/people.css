@@ -310,7 +310,7 @@ button.person:disabled {
   flex: none;
   color: var(--ink-650);
 }
-:is(.person, .qd-card) .row-actions-button {
+:is(.person, .qd-card, .pay-one) .row-actions-button {
   flex: none;
   align-self: center;
   width: 44px;
@@ -325,7 +325,7 @@ button.person:disabled {
   gap: 10px;
   padding-right: 4px;
 }
-:is(.person, .qd-card) .row-actions-button:active {
+:is(.person, .qd-card, .pay-one) .row-actions-button:active {
   border-radius: 12px;
 }
 .people-import {
@@ -1350,4 +1350,9 @@ button.person:disabled {
   .people-bars i > span {
     animation: none;
   }
+}
+/* What an action does is read whole, on a second line where one is too short. */
+.choice-item[role="menuitem"] .suggest-main {
+  overflow: visible;
+  white-space: normal;
 }

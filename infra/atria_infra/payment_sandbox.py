@@ -6,10 +6,17 @@ import pathlib
 
 from atria_spec.payment_sandbox import (
     APPOINTMENT_PAYMENT_PATH,
+    CHECK_MINUTES_ENV,
+    CHECK_ROLE_ENV,
+    CHECK_SCHEDULES_ENV,
     HOST_ENV,
+    PAYMENT_CHECK_PATH,
+    PAYMENT_CLOSE_PATH,
     PAYMENT_PATH,
+    PAYMENTS_PATH,
     SECRET_ENV,
     TABLE_ENV,
+    UNRESOLVED_INDEX,
     WEBHOOK_PATH,
 )
 from aws_cdk import CfnOutput, RemovalPolicy, Stack
@@ -18,6 +25,7 @@ from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_scheduler as scheduler
 from aws_cdk import aws_secretsmanager as secretsmanager
 from constructs import Construct
 
@@ -61,6 +69,25 @@ class PaymentSandbox(Construct):
             else RemovalPolicy.RETAIN,
             deletion_protection=not settings.payment_sandbox_enabled,
         )
+        # Only a payment no check could settle carries this key, so the desk's
+        # list is as short as its troubles and costs as little to read (ADR 0035).
+        payments.add_global_secondary_index(
+            index_name=UNRESOLVED_INDEX,
+            partition_key=dynamodb.Attribute(name="unresolvedOf", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="unresolvedAt", type=dynamodb.AttributeType.STRING),
+        )
+        # One check is scheduled as each payment starts, in place of a clock
+        # that asks about all of them: nothing runs when nobody is paying.
+        checks = scheduler.CfnScheduleGroup(self, "Checks", name=f"{settings.prefix}-payment-checks")
+        check_role = iam.Role(
+            self,
+            "CheckRole",
+            assumed_by=iam.ServicePrincipal(
+                "scheduler.amazonaws.com",
+                conditions={"StringEquals": {"aws:SourceAccount": Stack.of(self).account}},
+            ),
+            description="EventBridge Scheduler starts a due payment check",
+        )
         service = self.service = service_function(
             self,
             "FapshiSandbox",
@@ -75,6 +102,9 @@ class PaymentSandbox(Construct):
                 HOST_ENV: settings.fapshi_host,
                 # Read only: an appointment and its fee band, to price its checkout.
                 "MAIN_TABLE": main_table.table_name,
+                CHECK_MINUTES_ENV: ",".join(str(m) for m in settings.payment_check_minutes),
+                CHECK_SCHEDULES_ENV: checks.name or "",
+                CHECK_ROLE_ENV: check_role.role_arn,
             },
             memory_mb=256,
             timeout_seconds=20,
@@ -85,11 +115,37 @@ class PaymentSandbox(Construct):
                 resources=[payments.table_arn],
             )
         )
+        service.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["dynamodb:Query"],
+                resources=[f"{payments.table_arn}/index/{UNRESOLVED_INDEX}"],
+            )
+        )
+        # It may arrange its own checks and hand the scheduler the one role
+        # above, which may start this function and nothing else.
+        service.grant_invoke(check_role)
+        service.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["scheduler:CreateSchedule"],
+                resources=[
+                    Stack.of(self).format_arn(
+                        service="scheduler", resource="schedule", resource_name=f"{checks.name}/*"
+                    )
+                ],
+            )
+        )
+        service.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["iam:PassRole"],
+                resources=[check_role.role_arn],
+                conditions={"StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}},
+            )
+        )
         credentials.grant_read(service, ["AWSCURRENT"])
         # Paying an appointment reads it and its fee; nothing here writes bookings or the ledger.
         service.add_to_role_policy(
             iam.PolicyStatement(
-                actions=["dynamodb:GetItem", "dynamodb:Query"],
+                actions=["dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query"],
                 resources=[main_table.table_arn],
             )
         )
@@ -113,6 +169,17 @@ class PaymentSandbox(Construct):
         appointment_payment = api.root.resource_for_path(APPOINTMENT_PAYMENT_PATH)
         for method in ("POST", "GET"):
             appointment_payment.add_method(
+                method,
+                integration,
+                authorizer=authorizer,
+                authorization_type=apigateway.AuthorizationType.CUSTOM,
+            )
+        for path, method in (
+            (PAYMENTS_PATH, "GET"),
+            (PAYMENT_CHECK_PATH, "POST"),
+            (PAYMENT_CLOSE_PATH, "POST"),
+        ):
+            api.root.resource_for_path(path).add_method(
                 method,
                 integration,
                 authorizer=authorizer,

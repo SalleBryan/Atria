@@ -23,9 +23,11 @@ ROLE_NOTES = {
             "A staff member acting on their own appointment gets this role only.",
  "RECEPTIONIST": "The front desk. Runs the day, never sees clinical context.",
  "CLINICIAN": "A bookable health professional. Sees care context for their own "
-              "patients and nobody else's.",
- "CLINIC_MANAGER": "Runs one clinic. Adds the rota, reporting and the reschedule "
-                   "audit list on top of the receptionist's day.",
+              "patients and nobody else's. Reads their hours and leave, and "
+              "reports only a same-day absence of their own.",
+ "CLINIC_MANAGER": "Runs one clinic. Sets the working hours and leave of every "
+                   "clinician in it, and adds the rota, reporting and the "
+                   "reschedule audit list on top of the receptionist's day.",
  "TENANT_ADMIN": "Runs the institution. Deliberately cannot read care context.",
 }
 
@@ -57,7 +59,13 @@ MATRIX = {
  # ---- schedule ------------------------------------------------------------
  "availability.read":       {"PATIENT":"none","RECEPTIONIST":"clinic","CLINICIAN":"clinic",
                              "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"tenant"},
- "availability.write":      {"PATIENT":"none","RECEPTIONIST":"none","CLINICIAN":"own",
+ # Owner decision 2026-12-26 (ADR 0032): the unit manager alone sets working
+ # hours, blocked time and leave. A clinician reads theirs.
+ "availability.write":      {"PATIENT":"none","RECEPTIONIST":"none","CLINICIAN":"none",
+                             "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"none"},
+ # Somebody who falls ill cannot wait for the manager: a clinician reports
+ # themselves away, the desk anyone in the unit. Today only (SAME_DAY_ABSENCE).
+ "absence.report":          {"PATIENT":"none","RECEPTIONIST":"clinic","CLINICIAN":"own",
                              "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"none"},
  "session.publish":         {"PATIENT":"none","RECEPTIONIST":"none","CLINICIAN":"none",
                              "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"none"},
@@ -171,6 +179,10 @@ GUARD_RULES = [
   "Every staff initiated reschedule or cancellation requires a reason and writes "
   "an AUDIT_ENTRY. Where the actor holds an appointment in the affected window "
   "the entry carries POTENTIAL_SELF_BENEFIT for the clinic manager's weekly list."),
+ ("SAME_DAY_ABSENCE",
+  "absence.report covers the current day only. A longer or later absence is "
+  "leave, which needs availability.write, so the unit manager decides it. The "
+  "same line is drawn when an absence is taken back. ADR 0032."),
  ("BOUNDED_PRIORITY",
   "Staff priority exists only as a PRIORITY_ALLOWANCE granted by a tenant "
   "administrator, with a monthly quota, visible on the admin dashboard. There is "

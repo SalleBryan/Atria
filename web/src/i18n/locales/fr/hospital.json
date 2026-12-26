@@ -215,5 +215,12 @@
     "body_one": "{{count}} visite est encore réservée, le {{day}}. Demandez à l'unité de la déplacer ou de l'annuler.",
     "body_other": "{{count}} visites sont encore réservées, la première le {{day}}. Demandez à l'unité de les déplacer ou de les annuler.",
     "do": "Voir ses visites"
+  },
+  "manager": {
+    "title": "{{name}} n'a pas de responsable",
+    "titleMany_one": "{{count}} unité n'a pas de responsable",
+    "titleMany_other": "{{count}} unités n'ont pas de responsable",
+    "body": "Personne ne peut y fixer les horaires des médecins ni noter un congé. Donnez à quelqu'un le rôle de responsable d'unité.",
+    "do": "Ouvrir les comptes"
   }
 }

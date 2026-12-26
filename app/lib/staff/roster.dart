@@ -202,8 +202,9 @@ class _Row extends StatelessWidget {
 const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /// A clinician's working week and time off (web: Availability.tsx,
-/// FR-DIR-03 to FR-DIR-05, FR-STF-10): a clinician edits their own, a unit
-/// manager any in the unit, the desk reads them and marks one unavailable.
+/// FR-DIR-03 to FR-DIR-05, FR-STF-10). The unit manager alone sets hours and
+/// leave (ADR 0032). A clinician reads theirs and may report themselves away
+/// today; the desk may do so for anyone in the unit.
 class AvailabilityScreen extends StatefulWidget {
   const AvailabilityScreen({super.key, required this.store});
   final StaffStore store;
@@ -220,7 +221,13 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
   bool saving = false;
 
   StaffStore get store => widget.store;
-  bool get writes => store.role == StaffRole.clinician || store.role == StaffRole.manager;
+  bool get writes => store.role == StaffRole.manager;
+
+  /// Today's absence is whoever reported it's to take back; the rest is the manager's.
+  bool mayGive(Map t) {
+    final today = ClinicClock.isoDate(DateTime.now());
+    return writes || (t['kind'] == 'UNAVAILABLE' && t['from'] == today && t['to'] == today);
+  }
 
   List<Clinician> get colleagues {
     final all = store.directory?.clinicians ?? const <Clinician>[];
@@ -309,6 +316,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
           if (writes) ...['BLOCK', 'LEAVE'],
           'UNAVAILABLE',
         ],
+        todayOnly: !writes,
       ),
     );
     if (said != null && mounted) {
@@ -346,6 +354,8 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
   Widget build(BuildContext context) {
     final f = found;
     final off = (f?['timeOff'] as List? ?? const []).cast<Map>();
+    final managers = (f?['managers'] as List? ?? const []).cast<String>();
+    final outside = (f?['visitsOutside'] as List? ?? const []).length;
     return RefreshIndicator(
       onRefresh: load,
       child: ListView(
@@ -399,11 +409,28 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                   Text('Working week', style: AtriaType.display(size: 16, weight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(
-                    f['usesUnitHours'] == true
+                    f['usesUnitHours'] == true && !writes
+                        ? "The unit's opening hours."
+                        : f['usesUnitHours'] == true
                         ? "Following the unit's opening hours. Save to give this clinician hours of their own."
                         : 'Hours of their own. A day left off is a day off.',
                     style: AtriaType.body(size: 12, color: AtriaColors.inkSoft),
                   ),
+                  if (!writes) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      managers.isEmpty
+                          ? 'This unit has no manager. Hours cannot change until an administrator gives it one.'
+                          : 'Unit manager: ${managers.join(' or ')}. Only they change hours and leave.',
+                      style: AtriaType.body(size: 12, color: AtriaColors.inkSoft),
+                    ),
+                  ],
+                  if (outside > 0) ...[
+                    const SizedBox(height: 8),
+                    Notice(
+                      '$outside ${outside == 1 ? 'visit is' : 'visits are'} booked outside these hours. Move or cancel each one, so the patient is told.',
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   for (var d = 0; d < 7; d++)
                     Padding(
@@ -474,7 +501,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                       Expanded(
                         child: Text('Time off', style: AtriaType.display(size: 16, weight: FontWeight.w600)),
                       ),
-                      TextButton(onPressed: addTimeOff, child: const Text('Add')),
+                      TextButton(onPressed: addTimeOff, child: Text(writes ? 'Add' : 'Report absence today')),
                     ],
                   ),
                   if (off.isEmpty)
@@ -514,7 +541,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                                 ],
                               ),
                             ),
-                            if (writes) TextButton(onPressed: () => giveBack(t), child: const Text('Give back')),
+                            if (mayGive(t)) TextButton(onPressed: () => giveBack(t), child: const Text('Give back')),
                           ],
                         ),
                       ),
@@ -529,10 +556,13 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
 }
 
 class _TimeOff extends StatefulWidget {
-  const _TimeOff({required this.api, required this.clinicianId, required this.kinds});
+  const _TimeOff({required this.api, required this.clinicianId, required this.kinds, required this.todayOnly});
   final Api api;
   final String clinicianId;
   final List<String> kinds;
+
+  /// Without the manager an absence covers today and nothing else.
+  final bool todayOnly;
 
   @override
   State<_TimeOff> createState() => _TimeOffState();
@@ -635,27 +665,34 @@ class _TimeOffState extends State<_TimeOff> {
           children: [
             Text('Time off', style: AtriaType.display(size: 21)),
             const SizedBox(height: 12),
-            Segmented(
-              labels: [for (final k in widget.kinds) _labels[k]!],
-              selected: widget.kinds.indexOf(kind),
-              onChanged: (i) => setState(() => kind = widget.kinds[i]),
-            ),
+            if (!widget.todayOnly)
+              Segmented(
+                labels: [for (final k in widget.kinds) _labels[k]!],
+                selected: widget.kinds.indexOf(kind),
+                onChanged: (i) => setState(() => kind = widget.kinds[i]),
+              ),
             const SizedBox(height: 8),
-            Text(_hints[kind]!, style: AtriaType.body(size: 12, color: AtriaColors.inkSoft)),
-            const SizedBox(height: 14),
-            DateBar(
-              label: leave
-                  ? 'From ${ClinicClock.day(ClinicClock.onDate(from))}'
-                  : ClinicClock.long(ClinicClock.onDate(from)),
-              onPrevious: () => setState(() {
-                from = ClinicClock.shiftDate(from, -1);
-                if (to.compareTo(from) < 0) to = from;
-              }),
-              onNext: () => setState(() {
-                from = ClinicClock.shiftDate(from, 1);
-                if (to.compareTo(from) < 0) to = from;
-              }),
+            Text(
+              widget.todayOnly
+                  ? 'Today only. For any other day, ask the unit manager. Patients booked inside are asked to choose again.'
+                  : _hints[kind]!,
+              style: AtriaType.body(size: 12, color: AtriaColors.inkSoft),
             ),
+            const SizedBox(height: 14),
+            if (!widget.todayOnly)
+              DateBar(
+                label: leave
+                    ? 'From ${ClinicClock.day(ClinicClock.onDate(from))}'
+                    : ClinicClock.long(ClinicClock.onDate(from)),
+                onPrevious: () => setState(() {
+                  from = ClinicClock.shiftDate(from, -1);
+                  if (to.compareTo(from) < 0) to = from;
+                }),
+                onNext: () => setState(() {
+                  from = ClinicClock.shiftDate(from, 1);
+                  if (to.compareTo(from) < 0) to = from;
+                }),
+              ),
             if (leave) ...[
               const SizedBox(height: 10),
               DateBar(

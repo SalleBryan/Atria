@@ -1444,7 +1444,10 @@ paths:
         Permission availability.read. usesUnitHours is true while the
         clinician has no hours of their own, and the unit's opening hours
         apply. Time off is listed once per block or leave, with the dates it
-        covers.
+        covers. managers names who may change any of it (ADR 0032); an empty
+        list means nobody can until an administrator gives the unit a manager.
+        visitsOutside lists visits still booked that the hours do not cover,
+        soonest first and without a name, for a caller who may open them.
       parameters:
         - $ref: "#/components/parameters/ClinicianId"
       responses:
@@ -1454,7 +1457,8 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [clinicianProfileId, clinicId, usesUnitHours, hours, unitHours, timeOff]
+                required:
+                  [clinicianProfileId, clinicId, usesUnitHours, hours, unitHours, timeOff, managers, visitsOutside]
                 properties:
                   clinicianProfileId: { type: string }
                   clinicId: { type: string }
@@ -1464,6 +1468,11 @@ paths:
                   timeOff:
                     type: array
                     items: { $ref: "#/components/schemas/TimeOff" }
+                  managers: { type: array, items: { type: string } }
+                  hoursChangedAt: { type: [string, "null"], format: date-time }
+                  visitsOutside:
+                    type: array
+                    items: { $ref: "#/components/schemas/VisitOutside" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -1474,10 +1483,11 @@ paths:
       operationId: setHours
       summary: Replace a clinician's working week (FR-DIR-03)
       description: |
-        Permission availability.write: a clinician their own, a unit manager
-        their unit's. Weekday 0 is Monday. A weekday left out or null is a day
+        Permission availability.write: the unit manager, for clinicians of
+        their unit. Weekday 0 is Monday. A weekday left out or null is a day
         off. Times sit on the tenant's grid. The free search follows the new
-        hours at once; visits already booked are not moved.
+        hours at once. Visits already booked are not moved; visitsOutside names
+        those the new week does not cover.
       parameters:
         - $ref: "#/components/parameters/ClinicianId"
       requestBody:
@@ -1505,6 +1515,9 @@ paths:
                   clinicianProfileId: { type: string }
                   usesUnitHours: { type: boolean }
                   hours: { $ref: "#/components/schemas/WeekHours" }
+                  visitsOutside:
+                    type: array
+                    items: { $ref: "#/components/schemas/VisitOutside" }
         "400": { $ref: "#/components/responses/Invalid" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -1524,8 +1537,10 @@ paths:
         reminder removed, and offered the next times; accepting one books the
         visit again.
 
-        BLOCK and LEAVE need availability.write; UNAVAILABLE needs
-        session.disrupt, which the front desk holds. A reason is required and
+        BLOCK and LEAVE need availability.write, the unit manager's.
+        UNAVAILABLE for today alone needs absence.report: a clinician for
+        themselves, the front desk for the unit. For any other day it needs
+        availability.write too (403 otherwise). A reason is required and
         is shown to patients in general terms. Only today onwards.
       parameters:
         - $ref: "#/components/parameters/ClinicianId"
@@ -1573,7 +1588,8 @@ paths:
       operationId: giveBackTimeOff
       summary: Give back a block or leave
       description: |
-        Permission availability.write. Every date of the block or leave is
+        Permission availability.write, or absence.report when it is an
+        absence for today alone. Every date of the block or leave is
         given back and can be booked again. Visits it disrupted stay
         DISRUPTED: each patient has already been asked to choose.
       parameters:
@@ -3223,7 +3239,7 @@ paths:
         - { name: from, in: query, schema: { type: string, format: date } }
       responses:
         "200":
-          description: Leave, clinicians who left visits behind, and each unit's cover.
+          description: Leave, clinicians who left visits behind, units with no manager, and each unit's cover.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Capacity" }
@@ -3520,6 +3536,15 @@ components:
       type: object
       description: Weekday (0 Monday to 6) to a working span; a weekday not listed is off.
       additionalProperties: { $ref: "#/components/schemas/Span" }
+
+    VisitOutside:
+      type: object
+      required: [appointmentId, startAt, endAt]
+      properties:
+        appointmentId: { type: string }
+        reference: { type: [string, "null"] }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
 
     TimeOff:
       type: object

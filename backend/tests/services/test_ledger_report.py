@@ -35,7 +35,7 @@ from test_appointment_cancel import (
 
 from atria.data import keys
 from atria.data.catalogue import clinic_listing
-from atria.data.people import People
+from atria.data.people import People, staff_list_key
 from atria.data.settings import Settings
 from atria.services.booking import appointments as service
 from atria.services.directory import clinicians as directory
@@ -386,6 +386,28 @@ class TestCapacity:
             "2026-03-04T08:00:00Z",
             "Medical Unit",
         )
+
+    def test_a_unit_with_doctors_and_no_manager_is_named(self, listed, repository):
+        """Nobody there can set hours or record leave (ADR 0032)."""
+        week = {"from": "2026-03-02"}
+        found = body_of(report(ADMIN, resource="/capacity", query=week))["unmanaged"]
+        assert [u["clinicName"] for u in found] == ["Medical Unit"]
+        key = keys.staff_membership(TENANT, "s-man")
+        manager = {
+            "type": "STAFF_MEMBERSHIP",
+            "staffMembershipId": "s-man",
+            "personId": "p-man",
+            "tenantId": TENANT,
+            "clinicId": DOUALA,
+            "roles": ["CLINIC_MANAGER"],
+            "status": "ACTIVE",
+            "directoryKey": staff_list_key(TENANT),
+            "directorySort": "fotso",
+        }
+        repository.put(key, manager)
+        assert body_of(report(ADMIN, resource="/capacity", query=week))["unmanaged"] == []
+        repository.put(key, {**manager, "status": "SUSPENDED"})
+        assert len(body_of(report(ADMIN, resource="/capacity", query=week))["unmanaged"]) == 1
 
     def test_a_manager_does_not(self, listed):
         assert (

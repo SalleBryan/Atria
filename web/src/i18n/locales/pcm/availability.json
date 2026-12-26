@@ -57,7 +57,7 @@
   "noHours": {
     "title": "No working hours yet",
     "body": "Patient fit book when hours dey. Start with Monday to Friday, then change wetin you need.",
-    "reader": "Doctor or unit manager di set dem. Dem go show for here day by day.",
+    "reader": "Unit manager di set dem. Dem go show for here day by day.",
     "do": "Set di hours"
   },
   "follow": {
@@ -79,7 +79,8 @@
   "hint": {
     "BLOCK": "Free time only. E no go work if visit dey inside.",
     "LEAVE": "Whole day. Patient wey book inside go choose new time.",
-    "UNAVAILABLE": "Short notice. Patient wey book inside go choose new time."
+    "UNAVAILABLE": "Short notice. Patient wey book inside go choose new time.",
+    "today": "Today only. For any other day, ask unit manager. Patient wey book inside go choose new time."
   },
   "off": {
     "title": "Time off",
@@ -94,7 +95,6 @@
   },
   "take": {
     "open": "Take time off",
-    "unavailable": "Mark say e no dey",
     "lede": "Patient no fit book dis time.",
     "kind": "Kind of time off",
     "day": "Day",
@@ -118,7 +118,9 @@
     "insideNone": "No visit dey inside dis time.",
     "here_one": "{{count}} patient don already dey here di wait.",
     "here_other": "{{count}} patients don already dey here di wait.",
-    "already": "Dis time don already comot."
+    "already": "Dis time don already comot.",
+    "absence": "Report say no dey today",
+    "goToday": "Report am"
   },
   "give": {
     "open": "Give back",
@@ -147,5 +149,18 @@
     "body": "Administrator di add dem for Staff accounts. Their hours and time off go show for here.",
     "own": "No schedule for dis account",
     "ownBody": "Administrator go join your account with your unit. Your hours and time off go show for here."
+  },
+  "setBy": {
+    "title": "Unit manager: {{names}}",
+    "own": "Ask dem if you want change your hours or take leave.",
+    "body": "Na only unit manager fit change hours and leave.",
+    "changed": "Hours change last for {{day}}.",
+    "none": "Dis unit no get manager",
+    "noneBody": "Hours and leave no fit change till administrator give am one for Staff accounts."
+  },
+  "outside": {
+    "title_one": "{{count}} visit dey outside dis hours",
+    "title_other": "{{count}} visit dey outside dis hours",
+    "body": "Dem book am before di hours change, and e still dey. Move or cancel each one, so di patient go know."
   }
 }

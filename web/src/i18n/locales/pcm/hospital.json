@@ -216,5 +216,12 @@
     "body_one": "{{count}} visit still book with dem, {{day}}. Tell di unit make dem move or cancel am.",
     "body_other": "{{count}} visit still book with dem, di first one {{day}}. Tell di unit make dem move or cancel dem.",
     "do": "See dia visit"
+  },
+  "manager": {
+    "title": "{{name}} no get unit manager",
+    "titleMany_one": "{{count}} unit no get manager",
+    "titleMany_other": "{{count}} unit no get manager",
+    "body": "Nobody fit set doctor hours or record leave for there. Give somebody di unit manager role.",
+    "do": "Open staff accounts"
   }
 }

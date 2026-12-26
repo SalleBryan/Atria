@@ -400,3 +400,12 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Branch `fix/last-old-pieces`, web only: the loading screen, "We cannot reach Atria", a page that did not load, the filter menu's button and the test payments in Settings use the shared parts. The old `Button` and its styles are gone; use `Go`, `RippleButton` or `GoButton`.
 - On a laptop the test payments sat half way down Settings, because they were a second row beside the list of sections. They open at the top now.
 - Preview: `?state=unreachable` and `?state=loading`, with `as=` for staff.
+
+## 2026-12-26 (who sets a doctor's hours)
+- Branch `feat/manager-sets-hours`, server, web and app. The owner decided that a doctor does not set their own hours or leave: the unit manager does (ADR 0032). `availability.write` is the manager's alone.
+- New permission `absence.report`: a doctor for themselves, the desk for the unit, **today only**. Marking a doctor away on another day answers 403 for them.
+- A unit with doctors and no manager is named on the availability page and on the administrator's overview (`unmanaged` in `GET /capacity`).
+- Changed hours are saved and the visits they leave outside are listed with a link to each (`visitsOutside`), until each is moved or cancelled.
+- `tools/smoke_availability.py` now creates a unit manager too. It has not been run against the deployed API.
+- SRS, technical document and design specification are Rev B.3; UML-01, DFD-0 and DFD-1 changed with them.
+- Open with the owner: whether a doctor can ask for leave inside Atria. Nothing tells a doctor when their hours change, beyond the date on the page.

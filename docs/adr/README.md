@@ -38,6 +38,7 @@ these updates the record in the same pull request.
 | [0029](0029-how-a-staff-account-ends.md) | How a staff account ends, and what the audit log keeps (accepted) | project |
 | [0030](0030-commercial-scope-moves-into-phase-3.md) | Commercial scope moves into Phase 3 (proposed) | project, business lane |
 | [0031](0031-usage-metering-reads-the-message-log.md) | Usage metering reads the message log | project, business lane |
+| [0032](0032-the-unit-manager-sets-hours-and-leave.md) | The unit manager sets hours and leave (accepted) | project |
 
 ## Constraints
 

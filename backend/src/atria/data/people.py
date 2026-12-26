@@ -319,6 +319,21 @@ class People:
         found = self._repo.query_index(DIRECTORY_INDEX, "directoryKey", staff_list_key(tenant_id))
         return [m for m in found if m.get("tenantId") == tenant_id]
 
+    def unit_managers(self, tenant_id: str, clinic_id: str) -> list[Item]:
+        """The people who manage one unit, those whose account is in use or waiting."""
+        wanted = sorted(
+            {
+                str(m["personId"])
+                for m in self.memberships(tenant_id)
+                if m.get("clinicId") == clinic_id
+                and "CLINIC_MANAGER" in m.get("roles", [])
+                and m.get("status") in LISTED_STATUSES
+                and m.get("personId")
+            }
+        )
+        found = self._repo.get_many([keys.person(p) for p in wanted])
+        return sorted(found.values(), key=lambda p: str(p.get("familyName", "")).casefold())
+
     def staff_accounts(self, tenant_id: str) -> list[tuple[Item, Item]]:
         """Every staff account of a tenant with its person, by family name.
 

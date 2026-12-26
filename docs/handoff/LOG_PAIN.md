@@ -365,3 +365,6 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 
 ## 2026-12-26 (the front page's photo)
 - Branch `fix/landing-photo`, web only: the doctor's photo showed as a square for about a second before its shape began. Measured frame by frame: 41 square frames before, none after.
+
+## 2026-12-26 (refused forms and the cursor)
+- Branch `fix/refused-form-cursor`, web only. CI on main failed once after the pop-ups merged, on "asks a clinician's roll details": the cursor was moved to the first wrong field a frame after typing had begun elsewhere. Reproduced with a slow frame, fixed in `components/useTouched.ts`, with tests.

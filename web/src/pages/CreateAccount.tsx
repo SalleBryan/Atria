@@ -18,14 +18,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { configureFor } from "../auth/config";
 import { pastEarlier } from "../auth/earlier";
 import { errorName, messageFor } from "../auth/errors";
-import { allMet, passwordRules } from "../auth/passwordRules";
 import { countryName, HOME_COUNTRY, normalisePhone } from "../auth/phone";
 import { BirthDateField, birthDate } from "../components/BirthDateField";
 import { Checkbox, Divider, Field, Notice } from "../components/controls";
 import { EntryPage, GoButton, GoogleButton } from "../components/EntryPage";
 import { isEmail, isName, isPhone } from "../components/fieldRules";
 import { LegalText, useLegal } from "../components/Legal";
-import { RuleList } from "../components/NewPassword";
+import { PasswordFields, usePasswordFaults } from "../components/PasswordFields";
 import { PhoneField } from "../components/PhoneField";
 import { useTouched } from "../components/useTouched";
 import { useLanguage } from "../i18n/LanguageProvider";
@@ -67,7 +66,7 @@ export function CreateAccount() {
   useEffect(() => configureFor("patient"), []);
 
   const set = (name: keyof Details) => (value: string) => setDetails((now) => ({ ...now, [name]: value }));
-  const rules = passwordRules(password);
+  const faults = usePasswordFaults(password, confirm);
   const missing = (name: "givenName" | "familyName") =>
     !details[name].trim() ? t(`missing.${name}`) : isName(details[name]) ? null : t("missing.nameWrong");
   const wrong: Record<Name, string | null> = {
@@ -86,8 +85,7 @@ export function CreateAccount() {
       : t(details.country === HOME_COUNTRY ? "missing.phoneHome" : "missing.phone", {
           country: countryName(details.country, i18n.resolvedLanguage),
         }),
-    password: !password ? t("missing.password") : allMet(rules) ? null : t("missing.passwordWrong"),
-    confirm: !confirm ? t("missing.confirm") : confirm === password ? null : t("missing.confirmWrong"),
+    ...faults,
     terms: terms ? null : t("missing.terms"),
   };
   // A reload forgets what was typed, so nobody stands on a step whose
@@ -252,41 +250,16 @@ export function CreateAccount() {
         )}
         {at === 2 && (
           <>
-            {/* So a password manager knows whose password this is. */}
-            <input
-              className="visually-hidden"
-              type="email"
-              autoComplete="username"
-              value={details.email.trim()}
-              readOnly
-              tabIndex={-1}
-              aria-hidden="true"
+            <PasswordFields
+              username={details.email.trim()}
+              label={t("password.label")}
+              password={password}
+              confirm={confirm}
+              onPassword={setPassword}
+              onConfirm={setConfirm}
+              wrong={faults}
+              fields={{ said, leaving }}
             />
-            <div {...leaving("password")}>
-              <Field
-                label={t("password.label")}
-                type="password"
-                autoComplete="new-password"
-                placeholder=" "
-                revealable
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                error={said("password", wrong.password)}
-              />
-              <RuleList rules={rules} />
-            </div>
-            <div {...leaving("confirm")}>
-              <Field
-                label={t("confirm")}
-                type="password"
-                autoComplete="new-password"
-                placeholder=" "
-                revealable
-                value={confirm}
-                onChange={(event) => setConfirm(event.target.value)}
-                error={said("confirm", wrong.confirm)}
-              />
-            </div>
             <div className="entry-terms">
               <Checkbox checked={terms} onChange={setTerms}>
                 <LegalText onOpen={legal.open} />

@@ -21,20 +21,9 @@ import { useSession } from "../auth/session";
 import { CodeInput, isComplete } from "../components/CodeInput";
 import { Notice } from "../components/controls";
 import { EntryPage, GoButton } from "../components/EntryPage";
+import { RESEND_AFTER, useCountdown } from "../components/useCountdown";
 import { useTouched } from "../components/useTouched";
 import { draft } from "./signUpDraft";
-
-const RESEND_AFTER = 60;
-
-function useCountdown(from: number) {
-  const [left, setLeft] = useState(from);
-  useEffect(() => {
-    if (left <= 0) return;
-    const timer = window.setTimeout(() => setLeft(left - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [left]);
-  return [left, () => setLeft(RESEND_AFTER)] as const;
-}
 
 export function VerifyEmail() {
   const { t } = useTranslation("signUp");
@@ -47,7 +36,7 @@ export function VerifyEmail() {
   const [phase, setPhase] = useState<"idle" | "working" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(resent);
-  const [left, restart] = useCountdown(earlier && !resent ? 0 : RESEND_AFTER);
+  const { left, time, restart } = useCountdown(earlier && !resent ? 0 : RESEND_AFTER);
   const { form, refuse } = useTouched<"code">();
   const sending = useRef(false);
 
@@ -117,7 +106,6 @@ export function VerifyEmail() {
     }
   }
 
-  const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
   return (
     <EntryPage
       title={t("verify.title")}

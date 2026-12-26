@@ -340,9 +340,6 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   background: linear-gradient(140deg, var(--admin-light), var(--admin-base));
   box-shadow: 0 8px 16px rgba(91, 52, 196, 0.3);
 }
-.admin-app .bottom-item.active .bottom-indicator {
-  background: linear-gradient(140deg, var(--admin-light), var(--admin-base));
-}
 /* Filters and search in the administration console are purple too, and so
    are their menus, which are drawn on <body> and marked .menu-admin. */
 .admin-app .week-chip-on,

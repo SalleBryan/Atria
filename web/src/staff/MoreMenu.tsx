@@ -35,8 +35,8 @@ export function MoreMenu({ items, active }: { items: Item[]; active: boolean }) 
         aria-expanded={open}
         onClick={() => setOpen((shown) => !shown)}
       >
-        <span className="bottom-indicator">
-          <More size={20} />
+        <span className="bottom-icon">
+          <More size={21} />
         </span>
         <span className="bottom-label">More</span>
       </button>

@@ -353,3 +353,6 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - What a lost connection says (`web/src/api/failure.ts`) is translated for every page now.
 - On Home the date of the next visit no longer runs under the doctor's initials.
 - Tried in the preview only, since the deployed app's patients are real.
+
+## 2026-12-26 (headline cards)
+- Branch `fix/headline-cards`, web only. The rule that kept the date on Home clear of the doctor's circle also narrowed the headline card on every staff page, breaking its words. It applies to Home alone now (`styles/care.css`).

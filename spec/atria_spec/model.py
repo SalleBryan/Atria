@@ -23,7 +23,7 @@ MODEL = {
     ("timezone", "string", "", "Africa/Douala"),
     ("administrativeRegions", "list", "", "The ten regions"),
     ("nationalIdPattern", "string", "", "CNI format"),
-    ("publicHolidays", "list", "", "Used to suppress booking and reminders"),
+    ("publicHolidays", "list", "", "Closed days for specialist booking, unless the unit opens on them"),
     ("emergencyNumber", "string", "", "Shown on disruption notices"),
     ("smsSenderIdPolicy", "string", "", "Registration rules per network"),
     ("allowsRatingFeeLink", "bool", "", "False for CM. Enforces D-11 at the data layer"),
@@ -60,6 +60,7 @@ MODEL = {
     ("description", "string", "", "What the unit sees, as patients read it"),
     ("services", "list", "", "The services offered, for search and the unit page"),
     ("openingHours", "json", "", "Per weekday"),
+    ("opensOnHolidays", "bool", "", "Open on the region pack's public holidays; closed when absent"),
  ]),
 
  "APPOINTMENT_TYPE": ("What is being booked. Carries its own duration, which is the "

@@ -92,5 +92,10 @@
     "checking": "We di check",
     "now": "Try now",
     "back": "Connection don come back. Dis screen di refresh."
+  },
+  "notLoaded": {
+    "title": "Dis page no load",
+    "body": "Try again. If e still dey happen, wait small minutes.",
+    "offline": "Network no dey. Try again when e come back."
   }
 }

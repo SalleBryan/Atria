@@ -14,13 +14,13 @@
  * leading to an empty screen.
  */
 
-import { CompleteProfile } from "../pages/CompleteProfile";
 import { RestoreAccount } from "../pages/RestoreAccount";
 import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import type { Me } from "../api/client";
+import { later } from "../components/LaterPage";
 import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
 import { ToSignIn } from "../auth/ToSignIn";
@@ -32,6 +32,8 @@ import { Waiting } from "../components/Waiting";
 import { initials, PatientDataProvider, upcoming, usePatientData } from "./data";
 import { revealSelected } from "../layout/side";
 import { useScrollTopOnNavigate } from "../layout/scrollTop";
+
+const CompleteProfile = later<{ me: Me }>(async () => ({ default: (await import("../pages/CompleteProfile")).CompleteProfile }));
 
 interface Destination {
   to: string;

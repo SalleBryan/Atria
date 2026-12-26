@@ -29,6 +29,12 @@ security:
   - cognito: []
 
 tags:
+  - name: Directory
+    description: Clinicians, units, visit types and the starts still free.
+  - name: Booking
+    description: Visits, their moves and cancellations, and the answers given before one.
+  - name: Schedule
+    description: A clinician's or a unit's calendar.
   - name: Identity and accounts
     description: Who the caller is, profile completion, phone verification, staff accounts.
   - name: Settings
@@ -98,6 +104,49 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+    patch:
+      tags: [Identity and accounts]
+      operationId: changeMe
+      summary: Change one's own name, date of birth, language or mobile (FR-ACC-01)
+      description: |
+        Only the signed-in person's own record. `phoneE164` fills or corrects a
+        number that was never verified; a verified one is refused (409). A
+        colleague's mobile moves their sign-in name with it, and is the one
+        change here that the audit log keeps. `acceptTerms` records the consent
+        to the current terms. The email changes through POST /me/email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, minProperties: 1, properties: { givenName: { type: string }, familyName: { type: string }, dateOfBirth: { type: [string, "null"], format: date }, preferredLanguage: { type: string, enum: [en, fr, pcm] }, phoneE164: { type: string }, acceptTerms: { type: boolean, const: true } } }
+      responses:
+        "200":
+          description: The caller, as GET /me gives it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Identity and accounts]
+      operationId: deleteMe
+      summary: Delete one's own patient account (FR-PRV-04)
+      description: |
+        Permission patient.delete (own). Visits still to come are cancelled at
+        once and every session ends. The account can be taken back for 30 days,
+        then the person's details are erased. Staff are refused: an
+        administrator deletes a staff account.
+      responses:
+        "200":
+          description: When it is erased, and how many visits were cancelled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedAccount" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /admin/staff:
     get:
@@ -1755,6 +1804,25 @@ paths:
         "400": { $ref: "#/components/responses/Invalid" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Settings]
+      operationId: deleteUnit
+      summary: Remove a unit nobody uses
+      description: |
+        Permission clinic.manage. Refused (409) while anybody works in it, a
+        visit type is offered in it or a visit is booked in it.
+      parameters:
+        - { name: id, in: path, required: true, description: The unit., schema: { type: string } }
+      responses:
+        "200":
+          description: Removed.
+          content:
+            application/json:
+              schema: { type: object, properties: { deleted: { type: boolean }, clinicId: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /admin/appointment-types:
     post:
@@ -2838,6 +2906,351 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /me/email:
+    post:
+      tags: [Identity and accounts]
+      operationId: takeVerifiedEmail
+      summary: Take the email the sign-in has just verified (FR-ACC-01)
+      description: |
+        The client asks Cognito to change the address and confirms the code sent
+        to it, then calls this. The address is read from Cognito, never from the
+        body, so it takes none. Refused (409) while it is unverified.
+      responses:
+        "200":
+          description: The caller, as GET /me gives it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/restore:
+    post:
+      tags: [Identity and accounts]
+      operationId: restoreMe
+      summary: Take one's own deleted account back within 30 days
+      description: |
+        Refused (409) when the hospital deleted the account: the hospital
+        restores it. Visits that were cancelled stay cancelled.
+      responses:
+        "200":
+          description: The caller, as GET /me gives it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /me/push:
+    get:
+      tags: [Identity and accounts]
+      operationId: getPush
+      summary: The key to subscribe this browser with, and the caller's own subscriptions
+      description: |
+        `publicKey` is null where notifications are not set up.
+      responses:
+        "200":
+          description: The key and the subscriptions' ids.
+          content:
+            application/json:
+              schema: { type: object, properties: { publicKey: { type: [string, "null"] }, subscriptions: { type: array, items: { type: string } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+    post:
+      tags: [Identity and accounts]
+      operationId: subscribePush
+      summary: Send this browser the caller's notices
+      description: |
+        The subscription as the browser gives it. The endpoint must be a known
+        push service's.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [endpoint, keys], properties: { endpoint: { type: string, format: uri }, keys: { type: object, required: [p256dh, auth], properties: { p256dh: { type: string }, auth: { type: string } } }, label: { type: string, maxLength: 80 } } }
+      responses:
+        "200":
+          description: Kept.
+          content:
+            application/json:
+              schema: { type: object, properties: { subscribed: { type: boolean } } }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+    delete:
+      tags: [Identity and accounts]
+      operationId: unsubscribePush
+      summary: Stop notices in this browser, or in all of them
+      description: |
+        `endpoint` names one browser; `all` is for signing out everywhere.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { endpoint: { type: string }, all: { type: boolean } } }
+      responses:
+        "200":
+          description: Forgotten.
+          content:
+            application/json:
+              schema: { type: object, properties: { subscribed: { type: boolean } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /admin/staff/{id}:
+    delete:
+      tags: [Identity and accounts]
+      operationId: deleteStaffAccount
+      summary: Delete a staff account, with 30 days to restore it
+      description: |
+        Permission staff.suspend. The sign-in is closed at once. Refused for the
+        caller's own account and for the only administrator who can sign in.
+      parameters:
+        - $ref: "#/components/parameters/StaffId"
+      responses:
+        "200":
+          description: When it is erased.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedAccount" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/staff/{id}/restore:
+    post:
+      tags: [Identity and accounts]
+      operationId: restoreStaffAccount
+      summary: Restore a deleted staff account
+      description: |
+        Permission staff.suspend. The account goes back to the state it was
+        deleted in. Refused (409) when it is not deleted.
+      parameters:
+        - $ref: "#/components/parameters/StaffId"
+      responses:
+        "200":
+          description: Restored.
+          content:
+            application/json:
+              schema: { type: object, properties: { restored: { type: boolean } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/patients/{id}:
+    delete:
+      tags: [Identity and accounts]
+      operationId: deletePatientAccount
+      summary: Delete a patient's account for them, with 30 days to restore it
+      description: |
+        Permission patient.delete at tenant scope, so an administrator's. As
+        DELETE /me does it, and the sign-in is closed until it is restored.
+      parameters:
+        - { name: id, in: path, required: true, description: The patient profile., schema: { type: string } }
+      responses:
+        "200":
+          description: When it is erased, and how many visits were cancelled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedAccount" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/patients/{id}/restore:
+    post:
+      tags: [Identity and accounts]
+      operationId: restorePatientAccount
+      summary: Restore a patient's deleted account
+      description: |
+        Permission patient.delete at tenant scope. Visits that were cancelled
+        stay cancelled.
+      parameters:
+        - { name: id, in: path, required: true, description: The patient profile., schema: { type: string } }
+      responses:
+        "200":
+          description: Restored.
+          content:
+            application/json:
+              schema: { type: object }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/clinics:
+    post:
+      tags: [Settings]
+      operationId: createUnit
+      summary: Add a unit (FR-ADM-03)
+      description: |
+        Permission clinic.manage. Only the name is required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Unit" }
+      responses:
+        "201":
+          description: The unit.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Unit" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /admin/intake-forms:
+    get:
+      tags: [Settings]
+      operationId: listIntakeForms
+      summary: The questions a visit type can ask at booking (FR-ADM-06)
+      description: |
+        Permission appointment_type.manage. Each form in its current version.
+      responses:
+        "200":
+          description: The forms.
+          content:
+            application/json:
+              schema: { type: object, properties: { intakeForms: { type: array, items: { $ref: "#/components/schemas/IntakeForm" } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Settings]
+      operationId: createIntakeForm
+      summary: Add an intake form
+      description: |
+        Permission appointment_type.manage. Checked as a whole.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeForm" }
+      responses:
+        "201":
+          description: The form, at version 1.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeForm" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /admin/intake-forms/{id}:
+    put:
+      tags: [Settings]
+      operationId: publishIntakeForm
+      summary: Publish a new version of an intake form
+      description: |
+        Permission appointment_type.manage. Answers already given keep the
+        version they answered; the next booking asks the new one.
+      parameters:
+        - { name: id, in: path, required: true, description: The intake form., schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeForm" }
+      responses:
+        "200":
+          description: The form in its new version.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeForm" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /appointments/{id}/care-context:
+    get:
+      tags: [Booking]
+      operationId: getCareContext
+      summary: The questions a visit asks, and any answers (FR-BKG-15, FR-PRV-10)
+      description: |
+        Permission care_context.read, which only the patient and the assigned
+        clinician hold. No role overrides it.
+      parameters:
+        - $ref: "#/components/parameters/AppointmentId"
+      responses:
+        "200":
+          description: The form and the answers.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CareContext" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Booking]
+      operationId: saveCareContext
+      summary: Give or change the answers before a visit
+      description: |
+        Permission care_context.write, the patient's own. Needs `consent` true,
+        which is recorded each time. Refused (409) once the visit has started.
+        The answers are erased 90 days after the visit.
+      parameters:
+        - $ref: "#/components/parameters/AppointmentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [answers, consent], properties: { answers: { type: object }, consent: { type: boolean, const: true }, method: { type: string, enum: [APP, WEB] } } }
+      responses:
+        "200":
+          description: The form and the answers.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CareContext" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /capacity:
+    get:
+      tags: [Reports and messages]
+      operationId: getCapacity
+      summary: Where a week's cover is thin, for the whole hospital
+      description: |
+        Permission report.read at tenant scope. Seven days from `from`, the next
+        Monday by default. A public holiday counts as closed unless the unit
+        opens on them.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Leave, clinicians who left visits behind, and each unit's cover.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Capacity" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /messages:
+    get:
+      tags: [Reports and messages]
+      operationId: getMessages
+      summary: Every unit's message log for one day (FR-MSG-05)
+      description: |
+        Permission message.read at tenant scope. As GET /clinics/{id}/messages
+        gives it for one unit, each row naming its own.
+      parameters:
+        - { name: day, in: query, description: Today by default., schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The day's messages, failures first.
+          content:
+            application/json:
+              schema: { type: object, properties: { clinicId: { type: "null" }, day: { type: string, format: date }, counts: { type: object }, messages: { type: array, items: { $ref: "#/components/schemas/LoggedMessage" } } } }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
 components:
   parameters:
     AppointmentId:
@@ -2924,6 +3337,57 @@ components:
         created with.
 
   schemas:
+    DeletedAccount:
+      type: object
+      properties:
+        purgeAt: { type: string, format: date-time, description: When the details are erased. }
+        requestedAt: { type: string, format: date-time }
+        by: { type: string, enum: [SELF, ADMIN] }
+        graceDays: { type: integer }
+        cancelledVisits: { type: integer, description: For a patient's account. }
+    Unit:
+      type: object
+      properties:
+        clinicId: { type: string, readOnly: true }
+        name: { type: string, maxLength: 80 }
+        address: { type: string, maxLength: 160 }
+        phone: { type: string }
+        description: { type: string, maxLength: 300 }
+        services: { type: array, maxItems: 12, items: { type: string, maxLength: 60 } }
+        openingHours: { type: object, description: "By weekday, Monday as 0, each with a start and an end on the grid." }
+        opensOnHolidays: { type: boolean, description: "Closed on the region pack's public holidays when false, the default." }
+        location: { type: [object, "null"], properties: { building: { type: string }, floor: { type: string }, directions: { type: string }, lat: { type: number }, lng: { type: number } } }
+    IntakeForm:
+      type: object
+      required: [name, fields]
+      properties:
+        intakeFormId: { type: string, readOnly: true }
+        name: { type: string, maxLength: 80 }
+        version: { type: integer, readOnly: true }
+        publishedAt: { type: string, format: date-time, readOnly: true }
+        fields:
+          type: array
+          minItems: 1
+          items: { type: object, required: [id, kind, label], properties: { id: { type: string }, kind: { type: string }, label: { type: string }, required: { type: boolean }, hint: { type: string }, options: { type: array, items: { type: string } } } }
+    CareContext:
+      type: object
+      properties:
+        appointmentId: { type: string }
+        patientProfileId: { type: string }
+        form: { oneOf: [{ $ref: "#/components/schemas/IntakeForm" }, { type: "null" }] }
+        answers: { type: [object, "null"] }
+        submittedAt: { type: [string, "null"], format: date-time }
+        editable: { type: boolean, description: Whether the caller may still change them. }
+    Capacity:
+      type: object
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        cliniciansOnShift: { type: integer }
+        leave: { type: array, items: { type: object } }
+        left: { type: array, items: { type: object }, description: Clinicians nobody can book any more whose visits remain. }
+        uncovered: { type: array, items: { type: object } }
+        covered: { type: array, items: { type: object } }
     SandboxPayment:
       type: object
       required: [id, amount, currency, status]

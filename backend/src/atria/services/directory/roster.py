@@ -46,6 +46,7 @@ def roster(
         principal, "availability.read", Subject(tenant_id=principal.tenant_id, clinic_id=clinic_id)
     )
     zone = data.zone(principal.tenant_id)
+    holidays = data.holidays(principal.tenant_id, clinic)
     now = data.now()
     today = now.astimezone(zone).date()
     raw = requests.query_parameter(event, "date")
@@ -57,7 +58,11 @@ def roster(
     for clinician in people.clinicians(principal.tenant_id, clinic_id=clinic_id):
         cid = str(clinician["clinicianProfileId"])
         window = schedule.working_window(
-            store.hours(principal.tenant_id, cid), clinic.get("openingHours"), day, zone=zone
+            store.hours(principal.tenant_id, cid),
+            clinic.get("openingHours"),
+            day,
+            zone=zone,
+            holidays=holidays,
         )
         taken = [
             e

@@ -5,13 +5,20 @@
 
 import { Route } from "react-router-dom";
 
-import { Account } from "./Account";
+import { later } from "../components/LaterPage";
 import { Booked } from "./Booked";
 import { FindCare } from "./FindCare";
 import { JoinQueue } from "./JoinQueue";
 import { PatientHome } from "./PatientHome";
 import { PatientShell } from "./PatientShell";
 import { Visits } from "./Visits";
+
+// With the phone number rules, which nothing before it needs.
+const account = () => import("./Account").then((m) => ({ default: m.Account }));
+const Account = later(account);
+
+/** Fetch what the first screen left out, once it is up. */
+export const fetchRest = () => void account().catch(() => undefined);
 
 export const patientRoutes = (
   <Route element={<PatientShell />}>

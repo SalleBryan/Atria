@@ -77,7 +77,7 @@ export function StaffFirstSignIn() {
           <StepsBrand
             steps={[
               { title: "Account created for you", text: "Your hospital's administrator added you to the console", state: "done" },
-              { title: "Temporary password used", text: "Signed in with the one-time password from your invitation email", state: "done" },
+              { title: "Temporary password used", text: "Signed in with the one-time password your administrator gave you", state: "done" },
               {
                 title: "Choose your own password",
                 text: "Required before the console will open. The temporary one stops working immediately.",

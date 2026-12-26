@@ -2,7 +2,7 @@
  * How the audit log reads (tested in AuditLog.test.tsx): entries under the day
  * they happened on the hospital's clock, and the name of what was touched.
  *
- * Only a unit, a clinician or a visit type is ever named. A patient is counted,
+ * Only a unit, a colleague or a visit type is ever named. A patient is counted,
  * never named, because the console shows aggregates by default (FR-ADM-05).
  */
 
@@ -19,13 +19,16 @@ export interface AuditEntry {
   kind: "READ" | "WRITE";
   subjectType: string;
   subjectId: string;
+  /** Whose staff account it was, as the API names it. */
+  subjectName?: string | null;
   clinicId: string | null;
   patientCount: number;
   reason: string | null;
   /** What a role, a fee or a setting was, and what it became (FR-ACC-18). */
   changes?: Change[];
   flags: string[];
-  source: { ip: string };
+  /** `reportedIp` is the caller as the web host names them; `ip` is then the host itself. */
+  source: { ip: string; reportedIp?: string | null };
 }
 export interface Change {
   field: string;
@@ -59,9 +62,10 @@ export function byDay(entries: readonly AuditEntry[]): { day: string; entries: A
 }
 
 export function subjectName(
-  { subjectType, subjectId }: Pick<AuditEntry, "subjectType" | "subjectId">,
+  { subjectType, subjectId, subjectName: colleague }: Pick<AuditEntry, "subjectType" | "subjectId" | "subjectName">,
   places: { clinics: Clinic[]; clinicians: Clinician[]; types: AppointmentType[] } | undefined,
 ): string | null {
+  if (subjectType === "STAFF") return colleague ?? null;
   if (subjectType === "CLINIC") return places?.clinics.find((c) => c.clinicId === subjectId)?.name ?? null;
   if (subjectType === "APPOINTMENT_TYPE") return places?.types.find((c) => c.appointmentTypeId === subjectId)?.name ?? null;
   if (subjectType !== "CLINICIAN") return null;

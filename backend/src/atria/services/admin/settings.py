@@ -104,6 +104,7 @@ CLINIC_FIELDS = (
     "description",
     "services",
     "openingHours",
+    "opensOnHolidays",
     "location",
 )
 TYPE_FIELDS = (

@@ -14,7 +14,6 @@
  */
 
 import { confirmSignIn, fetchAuthSession, setUpTOTP, updateMFAPreference, verifyTOTPSetup } from "aws-amplify/auth";
-import QRCode from "qrcode";
 import { type FormEvent, useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
@@ -148,6 +147,7 @@ export function StaffAuthenticatorSetup({ me }: { me: Me }) {
     setUpTOTP()
       .then(async (details) => {
         const uri = details.getSetupUri(ISSUER, account || undefined).toString();
+        const { default: QRCode } = await import("qrcode");
         const qr = await QRCode.toDataURL(uri, { margin: 1, width: 184, errorCorrectionLevel: "M" });
         if (live) setSetup({ status: "ready", secret: details.sharedSecret, qr });
       })

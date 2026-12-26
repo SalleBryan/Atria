@@ -2385,7 +2385,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
           "",
           e.reason ?? "",
           e.flags.join(" "),
-          e.source.ip,
+          e.source.reportedIp,
         ]
           .map((v) => `"${String(v).replace(/"/g, '""')}"`)
           .join(","),
@@ -2791,7 +2791,8 @@ const auditEntries = Array.from({ length: 64 }, (_, i) => {
     reason,
     changes: action === "staff.update_roles" ? [{ field: "roles", before: ["RECEPTIONIST"], after: ["CLINIC_MANAGER"] }] : [],
     flags: i === 4 ? ["POTENTIAL_SELF_BENEFIT"] : [],
-    source: { ip: `196.202.${10 + (i % 4)}.${20 + (i % 7)}` },
+    subjectName: subjectType === "STAFF" ? "Marie Atangana" : null,
+    source: { ip: "192.0.2.10", reportedIp: `196.202.${10 + (i % 4)}.${20 + (i % 7)}` },
   };
 });
 

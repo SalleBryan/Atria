@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   return {
     plugins: [react()],
+    // Which file needs which, for tools/first-page.mjs.
+    build: { manifest: true },
     server: {
       port: 5173,
       strictPort: true, // Cognito's callback URL names this port exactly

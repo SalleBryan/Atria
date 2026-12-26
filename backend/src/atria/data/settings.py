@@ -76,6 +76,7 @@ class Settings:
             "description": fields.get("description") or "",
             "services": list(fields.get("services") or []),
             "openingHours": dict(fields.get("openingHours") or {}),
+            "opensOnHolidays": bool(fields.get("opensOnHolidays")),
             "location": fields.get("location"),
             **catalogue.clinic_listing(tenant_id, clinic_id, name),
         }

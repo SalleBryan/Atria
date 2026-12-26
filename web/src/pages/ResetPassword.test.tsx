@@ -9,11 +9,11 @@ const config = vi.hoisted(() => ({ configureFor: vi.fn() }));
 vi.mock("aws-amplify/auth", () => auth);
 vi.mock("../auth/config", () => config);
 
-async function requestCode(email = "amina@example.com") {
+async function requestCode(email = "amina@example.com", label = "Email address") {
   auth.resetPassword.mockResolvedValue({ nextStep: { resetPasswordStep: "CONFIRM_RESET_PASSWORD_WITH_CODE" } });
   const user = userEvent.setup();
-  await user.clear(screen.getByLabelText("Email address"));
-  await user.type(screen.getByLabelText("Email address"), email);
+  await user.clear(screen.getByLabelText(label));
+  await user.type(screen.getByLabelText(label), email);
   await user.click(screen.getByRole("button", { name: "Send reset code" }));
   await screen.findByRole("heading", { name: "Choose a new password." });
   return user;
@@ -83,9 +83,19 @@ describe("ResetPassword", () => {
     renderAt("/staff/reset-password", <ResetPassword audience="staff" />);
     expect(config.configureFor).toHaveBeenCalledWith("staff");
     expect(screen.queryByText(/Signed up with Google/)).not.toBeInTheDocument();
-    const user = await requestCode("ruth@clinic.example");
+    const user = await requestCode("ruth@clinic.example", "Work email or mobile");
     await enterNewPassword(user, "Douala-Clinic-2026");
     await user.click(screen.getByRole("button", { name: "Save new password" }));
     expect(await screen.findByTestId("landed")).toHaveTextContent("/staff/sign-in");
+  });
+
+  it("tells a colleague without an email who can help, instead of failing (FR-ACC-10)", async () => {
+    auth.resetPassword.mockRejectedValue(cognitoError("InvalidParameterException"));
+    renderAt("/staff/reset-password", <ResetPassword audience="staff" />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Work email or mobile"), "670 00 00 00");
+    await user.click(screen.getByRole("button", { name: "Send reset code" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ask your administrator for a new temporary password");
+    expect(auth.resetPassword).toHaveBeenCalledWith({ username: "+237670000000" });
   });
 });

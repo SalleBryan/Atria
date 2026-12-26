@@ -332,3 +332,13 @@ Branch `pain/offline-recovery`, web only. Audit F16 done for the web client; F15
 - Web: the menu, the connection banner and signing out are translated. My visits, the ticket, before your visit, password reset and account restore are still in English and get their words with their redesign.
 - Left for the owner: changing the email, Google beside a password, how many queue places a patient may hold, visits without a connection.
 - CI on main failed once after the merge: a test of the patient home gave no openings, and `AvailableToday` read the reply while React was drawing, so an odd reply took the whole page down. It is read before that now and counts as unread (branch `fix/openings-reply`).
+
+## 2026-12-26 (administration)
+- Branch `fix/administration`, fifth and last batch from the check of every built feature.
+- Audit log: days are the hospital's, not London's; any earlier period can be picked; a staff account is named; opening a clinician's profile and a colleague's new mobile are recorded. Since the web moved behind Amplify every entry held Amazon's address, so the address the web host reports is kept beside it (`source.reportedIp`) and shown as reported.
+- Public holidays close specialist booking, unless the unit has `opensOnHolidays`. Queue sessions are not held to them.
+- The web client comes in parts (`components/LaterPage.tsx`): the first page is 165 KB instead of 761 KB. `pnpm size` holds the limits, in CI too. The preview and the tests load all the words at once (`i18n/all.ts`).
+- Staff sign in and reset with an email or a mobile. Exports carry late cancellations per unit and never a formula.
+- `docs/openapi/atria.yaml` has all routes and a test keeps it so; the Roles page leaves out powers no route uses (`NOT_BUILT` in `spec/atria_spec/roles.py`). A test names them, so building one means taking it off that list.
+- `docs/runbooks/restore.md` is written but **not tried**; a trial on development needs the owner's yes, since it creates tables.
+- Not built, for the owner: sending staff invitations and resending them (FR-ADM-02).

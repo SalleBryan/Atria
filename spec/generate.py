@@ -88,6 +88,9 @@ def permissions_ts() -> str:
     out += ["export const PERMISSIONS = ["]
     out += [f"  {quote(p)}," for p in RL.MATRIX]
     out += ["] as const;", "", "export type Permission = (typeof PERMISSIONS)[number];", ""]
+    out += ["/** Granted for features still to come, so no screen says a role has them yet. */"]
+    built = ", ".join(quote(p) for p in RL.NOT_BUILT)
+    out += [f"export const NOT_BUILT: readonly string[] = [{built}];", ""]
     out += [
         "/** permission to role to scope. A permission not listed here does not exist. */",
         "export const MATRIX: Record<Permission, Record<Role, Scope>> = {",

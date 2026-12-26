@@ -2,6 +2,8 @@ import "@testing-library/jest-dom/vitest";
 
 import { configure } from "@testing-library/react";
 
+import "../i18n/all";
+
 // How long a test waits for something to appear. The default of one second is
 // too short for the larger pages when the whole suite shares a busy machine.
 configure({ asyncUtilTimeout: 5000 });

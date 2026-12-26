@@ -17,7 +17,14 @@
   "period": {
     "label": "Période",
     "days_one": "Aujourd'hui",
-    "days_other": "{{count}} derniers jours"
+    "days_other": "{{count}} derniers jours",
+    "length_one": "{{count}} jour",
+    "length_other": "{{count}} jours",
+    "until_one": "{{day}}",
+    "until_other": "{{count}} jours jusqu'au {{day}}",
+    "upTo": "Jusqu'à : {{day}}",
+    "pick": "Dernier jour à montrer : {{day}}",
+    "upToToday": "Jusqu'à aujourd'hui"
   },
   "count_one": "{{count, number}} action enregistrée",
   "count_other": "{{count, number}} actions enregistrées",
@@ -190,7 +197,21 @@
     "message_log": "a consulté le journal des messages",
     "payment_read": "a vérifié le paiement d'une visite",
     "payment_start": "a demandé le paiement d'une visite",
-    "session_doctors": "a modifié les médecins d'une session de file"
+    "session_doctors": "a modifié les médecins d'une session de file",
+    "staff_create_named": "a créé le compte de {{name}}",
+    "staff_update_roles_named": "a changé le rôle de {{name}}",
+    "staff_suspend_named": "a suspendu le compte de {{name}}",
+    "staff_reinstate_named": "a rétabli le compte de {{name}}",
+    "staff_delete_named": "a supprimé le compte de {{name}}",
+    "staff_restore_named": "a restauré le compte de {{name}}",
+    "staff_reset_authenticator_named": "a réinitialisé l'authentificateur de {{name}}",
+    "staff_priority_allowance_named": "a changé le quota de priorités de {{name}}",
+    "staff_reset_password_named": "a créé un mot de passe temporaire pour {{name}}",
+    "staff_update_profile_named": "a corrigé les informations de {{name}}",
+    "staff_read_profile": "a ouvert les informations d'un médecin",
+    "staff_read_profile_named": "a ouvert les informations de {{name}}",
+    "staff_own_mobile": "a changé son propre numéro",
+    "staff_own_mobile_named": "a changé son propre numéro"
   },
   "changed": {
     "line": "{{field}} : {{before}}, désormais {{after}}",
@@ -208,12 +229,14 @@
     "amount": "Tarif",
     "phoneE164": "Téléphone",
     "active": "Proposé",
-    "durationMinutes": "Minutes"
+    "durationMinutes": "Minutes",
+    "mobile": "Mobile"
   },
   "status": {
     "ACTIVE": "actif",
     "INVITED": "jamais connecté",
     "SUSPENDED": "suspendu",
     "DELETION_PENDING": "supprimé"
-  }
+  },
+  "fromSite": "Depuis {{ip}}, par le site"
 }

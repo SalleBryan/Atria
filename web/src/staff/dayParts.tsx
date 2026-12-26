@@ -40,6 +40,7 @@ import {
 } from "./data";
 import { type countDay, groupOf, minutesLate } from "./deskView";
 import { runsQueue } from "./Queue";
+import { RangeMenu } from "./RangeMenu";
 
 /** How often the day is read again while it is on screen: more than one person records on it. */
 export const REFRESH_MS = 60_000;
@@ -504,7 +505,7 @@ export function DayHead({
   );
   const inFull = <p className="top-line">{line || dayShort(noonOf(date), lng)}</p>;
   const pickDay = <DatePickerMenu value={date} label={t("day.pick")} buttonClass="icon-button" align="end" onChange={onPick} />;
-  const week = `/console/week?date=${date}${reading && me.clinicId ? `&clinic=${me.clinicId}` : ""}${clinician ? `&clinician=${clinician}` : ""}`;
+  const ranges = <RangeMenu range="day" date={date} clinic={reading ? me.clinicId : null} clinician={clinician} />;
 
   return (
     <>
@@ -522,9 +523,7 @@ export function DayHead({
                     {t("day.back")}
                   </RippleButton>
                 )}
-                <Link className="top-link" to={week}>
-                  {t("week")}
-                </Link>
+                {ranges}
               </span>
             </div>
           ) : (
@@ -536,9 +535,7 @@ export function DayHead({
                 </RippleButton>
               )}
               {pickDay}
-              <Link className="desk-week" to={week}>
-                {t("week")}
-              </Link>
+              {ranges}
               {children}
             </>
           )

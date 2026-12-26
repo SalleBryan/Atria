@@ -1,0 +1,52 @@
+{
+  "show": "Afficher",
+  "range": {
+    "day": "Jour",
+    "week": "Semaine",
+    "month": "Mois",
+    "year": "Année"
+  },
+  "everyDoctor": "Tous les cliniciens",
+  "full": "Rempli à {{percent}} %",
+  "closed": "Fermé",
+  "openDay": "{{day}} : {{says}}. Ouvrir la journée",
+  "openMonth": "{{month}} : {{says}}. Ouvrir le mois",
+  "basis": "Temps réservé, sur les heures d'ouverture",
+  "busiest": "Jour le plus chargé : {{day}}",
+  "noneBody": "Dès qu'il y a une visite, chaque jour est coloré ici selon son remplissage.",
+  "newBody": "Dès qu'une unité est ouverte, ses jours apparaissent ici, colorés selon leur remplissage.",
+  "legend": {
+    "title": "Signification des teintes",
+    "0": "Personne",
+    "1": "Rempli jusqu'au quart",
+    "2": "Jusqu'à la moitié",
+    "3": "Jusqu'aux trois quarts",
+    "4": "Au-delà"
+  },
+  "month": {
+    "back": "Ce mois-ci",
+    "pick": "Choisir un mois",
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "glance": "Le mois en bref",
+    "full": "Remplissage du mois",
+    "loading": "Chargement du mois",
+    "broken": "Le mois n'a pas pu être chargé",
+    "none": "Aucune visite ce mois-ci",
+    "noneOwn": "Aucune visite avec vous ce mois-ci",
+    "noneWith": "Aucune visite avec {{name}} ce mois-ci"
+  },
+  "year": {
+    "back": "Cette année",
+    "pick": "Choisir une année",
+    "previous": "Année précédente",
+    "next": "Année suivante",
+    "glance": "L'année en bref",
+    "full": "Remplissage de l'année",
+    "loading": "Chargement de l'année",
+    "broken": "L'année n'a pas pu être chargée",
+    "none": "Aucune visite cette année",
+    "noneOwn": "Aucune visite avec vous cette année",
+    "noneWith": "Aucune visite avec {{name}} cette année"
+  }
+}

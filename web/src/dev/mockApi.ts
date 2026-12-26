@@ -1184,6 +1184,46 @@ function answerChildren(method: string, path: string, body: unknown): Promise<Re
   return undefined;
 }
 
+/**
+ * The counts of each day asked for: the preview's own visits where it has any
+ * on that day, and for the other working days of the six months before and
+ * three months after, a figure made up from the date, so a month and a year
+ * have a shape.
+ */
+function dayCounts(kind: string, id: string, url: URL) {
+  const from = url.searchParams.get("from") as string;
+  const to = url.searchParams.get("to") as string;
+  const person = clinicians.find((c) => c.clinicianProfileId === id);
+  const unit = clinics.find((c) => c.clinicId === (kind === "clinics" ? id : person?.clinicId));
+  const staff = kind === "clinics" ? clinicians.filter((c) => c.clinicId === id).length : 1;
+  const minutesAt = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+  const near = (days: number) => clinicDate(new Date(Date.now() + days * DAY_MS));
+  const days = [];
+  for (let date = from; date <= to; date = clinicDate(new Date(Date.parse(`${date}T12:00:00Z`) + DAY_MS))) {
+    const weekday = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
+    const hours = unit?.openingHours[String(weekday)];
+    const openMinutes = hours ? (minutesAt(hours.end) - minutesAt(hours.start)) * staff : 0;
+    const real = [...appointments, ...todayQueue].filter(
+      (a) => clinicDate(a.startAt) === date && (kind === "clinics" ? a.clinicId === id : a.clinicianProfileId === id),
+    );
+    const off = real.filter((a) => String(a.state).endsWith("CANCELLED")).length;
+    let booked = real.length - off;
+    let minutes = real
+      .filter((a) => !String(a.state).endsWith("CANCELLED"))
+      .reduce((sum, a) => sum + (Date.parse(String(a.endAt)) - Date.parse(String(a.startAt))) / 60_000, 0);
+    let cancelled = off;
+    if (!real.length && openMinutes && dayShown !== "free" && dayShown !== "none" && date >= near(-180) && date <= near(90)) {
+      const wave = [...`${id}${date}`].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7) / 997;
+      const thinning = date > near(0) ? Math.max(0.1, 1 - (Date.parse(date) - Date.now()) / (80 * DAY_MS)) : 1;
+      booked = Math.round(((openMinutes * thinning * (weekday === 0 ? 0.95 : 0.35 + weekday * 0.08) * (0.4 + wave)) / 30) * 0.8);
+      minutes = booked * 30;
+      cancelled = Math.round(booked * 0.06);
+    }
+    days.push({ date, booked, cancelled, minutes, openMinutes });
+  }
+  return { from, to, timezone: "Africa/Douala", firstDay: near(-180), days };
+}
+
 function answer(method: string, url: URL, body: unknown): Promise<Response> {
   const path = url.pathname.replace(/^\/api/, "");
   const family = answerChildren(method, path, body);
@@ -1197,7 +1237,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   // &broken=audit (or messages): readings with that in their address fail, to show what a page then says.
   if (brokenShown && method === "GET" && path.includes(brokenShown)) return json(500, { message: "Preview: this reading fails." }, 300);
   // &day=broken: the visits cannot be read, so a page shows how it says so.
-  if (method === "GET" && dayShown === "broken" && /^\/(clinics|clinicians|appointments)\/[^/]+(\/day|\/calendar)?$/.test(path))
+  if (method === "GET" && dayShown === "broken" && /^\/(clinics|clinicians|appointments)\/[^/]+(\/days?|\/calendar)?$/.test(path))
     return json(500, { code: "internal", message: "something went wrong" }, 200);
   // The administrator's own days: a hospital with no unit yet, and one where nothing is wrong.
   if (method === "GET" && callerRole === "TENANT_ADMIN" && (dayShown === "none" || dayShown === "free")) {
@@ -1269,6 +1309,9 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       380,
     );
   }
+  // How busy each day is, for the month and the year (services/directory/days.py).
+  const counted = path.match(/^\/(clinics|clinicians)\/([^/]+)\/days$/);
+  if (method === "GET" && counted) return json(200, dayCounts(counted[1] as string, counted[2] as string, url), 380);
   const calendar = path.match(/^\/clinicians\/([^/]+)\/calendar$/);
   if (method === "GET" && calendar) {
     const from = url.searchParams.get("from") ?? clinicDate(new Date());

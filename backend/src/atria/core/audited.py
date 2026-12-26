@@ -253,6 +253,8 @@ UNRECORDED: dict[tuple[str, str], str] = {
             "/reports",
             "/clinics/{id}/report",
             "/clinics/{id}/roster",
+            "/clinics/{id}/days",
+            "/clinicians/{id}/days",
             "/capacity",
             "/messages/delivery",
             "/messages/usage",

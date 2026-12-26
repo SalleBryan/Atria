@@ -66,6 +66,15 @@
   --chart-good: #10b981;
   --chart-wait: #f59e0b;
   --chart-bad: #f43f5e;
+  /* How full a day is, from pale to strong (the month and the year). */
+  --busy-1: #dbe7fe;
+  --busy-2: #b3cdfd;
+  --busy-3: #86b1fd;
+  --busy-4: #6098ff;
+  --admin-busy-1: #e9e0fd;
+  --admin-busy-2: #d0bdfb;
+  --admin-busy-3: #b698f8;
+  --admin-busy-4: #9d78f4;
   /* What takes the blues' place for an administrator (the end of this file). */
   --admin-base: #5b34c4;
   --admin-light: #8b5cf0;
@@ -176,6 +185,14 @@
   --admin-base: #7650e2;
   --admin-ink: #d3c5ff;
   --admin-next-ink: #b9a3ff;
+  --busy-1: #1f3157;
+  --busy-2: #274180;
+  --busy-3: #2f52a6;
+  --busy-4: #3a64c8;
+  --admin-busy-1: #2c2350;
+  --admin-busy-2: #3e2f78;
+  --admin-busy-3: #533ea2;
+  --admin-busy-4: #694fc4;
   --admin-over: #6540cf;
   --admin-soft: #372a62;
   --admin-ground: #17132a;
@@ -214,6 +231,7 @@
 /* The day or the time that is chosen turns light, with dark words. */
 :root[data-theme="dark"]
   :is(
+    .mo-day[aria-current] .mo-date,
     .side-account:not(.active) .nav-face,
     .desk-date-on,
     .care-list .chip-on,

@@ -1,0 +1,52 @@
+{
+  "show": "Show",
+  "range": {
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year"
+  },
+  "everyDoctor": "All clinicians",
+  "full": "{{percent}}% full",
+  "closed": "Closed",
+  "openDay": "{{day}}: {{says}}. Open the day",
+  "openMonth": "{{month}}: {{says}}. Open the month",
+  "basis": "Time booked, out of the opening hours",
+  "busiest": "Busiest day: {{day}}",
+  "noneBody": "Each day is shaded here by how full it is, once somebody is booked.",
+  "newBody": "Once a unit is open, its days appear here, shaded by how full each one is.",
+  "legend": {
+    "title": "What the shades mean",
+    "0": "Nobody booked",
+    "1": "Up to a quarter full",
+    "2": "Up to half full",
+    "3": "Up to three quarters full",
+    "4": "Fuller than that"
+  },
+  "month": {
+    "back": "This month",
+    "pick": "Pick a month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "glance": "Month at a glance",
+    "full": "How full the month is",
+    "loading": "Loading the month",
+    "broken": "The month could not be loaded",
+    "none": "Nobody is booked this month",
+    "noneOwn": "Nobody is booked with you this month",
+    "noneWith": "Nobody is booked with {{name}} this month"
+  },
+  "year": {
+    "back": "This year",
+    "pick": "Pick a year",
+    "previous": "Previous year",
+    "next": "Next year",
+    "glance": "Year at a glance",
+    "full": "How full the year is",
+    "loading": "Loading the year",
+    "broken": "The year could not be loaded",
+    "none": "Nobody is booked this year",
+    "noneOwn": "Nobody is booked with you this year",
+    "noneWith": "Nobody is booked with {{name}} this year"
+  }
+}

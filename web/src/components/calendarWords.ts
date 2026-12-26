@@ -16,6 +16,7 @@ export function useCalendarWords() {
     months: names({ month: "long" }, 12, (m) => Date.UTC(2024, m, 1)),
     monthsShort: names({ month: "short" }, 12, (m) => Date.UTC(2024, m, 1)),
     // The first of January 2024 was a Monday, and weeks start on one here.
+    weekdays: names({ weekday: "short" }, 7, (d) => Date.UTC(2024, 0, 1 + d)),
     letters: names({ weekday: "narrow" }, 7, (d) => Date.UTC(2024, 0, 1 + d)),
     short: (date: Date) => dayShort(date, lng),
     long: (date: Date) => dayLong(date, lng),

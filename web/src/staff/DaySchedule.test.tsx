@@ -199,13 +199,19 @@ describe("the administrator's schedule", () => {
     const doctors = await screen.findByRole("list", { name: "Doctors" });
     await user.click(within(doctors).getByRole("button", { name: /Dr Esther Mbarga/ }));
     expect(screen.getByTestId("where")).toHaveTextContent("clinician=s-mbarga");
-    expect(screen.getByRole("link", { name: "Week" })).toHaveAttribute(
-      "href",
-      `/console/week?date=${today()}&clinic=c-med&clinician=s-mbarga`,
-    );
     await user.click(screen.getByRole("button", { name: "Unit: Medical Unit" }));
     await user.click(await screen.findByRole("option", { name: "All units" }));
     expect(screen.getByTestId("where")).toHaveTextContent(/^\/console$/);
+  });
+
+  it("fr_vis_09: leads to the week, the month and the year with the same unit and doctor", async () => {
+    respond();
+    renderConsole(ADMIN, "/console?clinic=c-med&clinician=s-mbarga");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Show: Day" }));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Day", "Week", "Month", "Year"]);
+    await user.click(screen.getByRole("option", { name: "Month" }));
+    expect(screen.getByTestId("where")).toHaveTextContent(`/console/month?date=${today()}&clinic=c-med&clinician=s-mbarga`);
   });
 
   it("opens a linked unit even as the first page of the session", async () => {

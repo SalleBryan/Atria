@@ -399,6 +399,288 @@
   }
 }
 
+/* ================================================= the month and the year */
+
+/*
+ * staff/MonthYear.tsx, mo-. A day's shade says how full it is, in one colour
+ * from pale to strong; the count is written on it, so the shade is never the
+ * only sign.
+ */
+.mo.hospital {
+  --busy-1: var(--admin-busy-1);
+  --busy-2: var(--admin-busy-2);
+  --busy-3: var(--admin-busy-3);
+  --busy-4: var(--admin-busy-4);
+}
+.mo-0 {
+  background: var(--card);
+}
+.mo-1 {
+  background: var(--busy-1);
+}
+.mo-2 {
+  background: var(--busy-2);
+}
+.mo-3 {
+  background: var(--busy-3);
+}
+.mo-4 {
+  background: var(--busy-4);
+}
+/* Two menus side by side stand together, whatever is after them. */
+.desk .desk-bar > .top-when:has(+ .top-when) {
+  margin-right: 0;
+}
+.mo-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 20px;
+  min-height: 0;
+}
+.mo-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.mo-grid {
+  display: grid;
+  flex: 0 1 720px;
+  grid-template-rows: auto;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(68px, 1fr);
+  gap: 6px;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.mo-weekday {
+  padding: 2px 12px 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--detail);
+}
+.mo-day {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 18px;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--title);
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast);
+}
+.mo-day:active {
+  border-radius: 10px;
+  transform: scale(0.97);
+}
+.mo-date {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mo-day b {
+  margin-top: auto;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mo-day small {
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mo-0 > small {
+  margin-top: auto;
+  color: var(--detail);
+}
+.mo-closed {
+  color: var(--detail);
+  background: none;
+}
+.mo-day[aria-current] .mo-date {
+  align-self: flex-start;
+  box-sizing: border-box;
+  min-width: 26px;
+  margin: -3px 0 -3px -7px;
+  padding: 0 6px;
+  border-radius: 13px;
+  line-height: 26px;
+  text-align: center;
+  color: var(--on-next);
+  background: var(--navy);
+}
+.mo-side {
+  min-height: 0;
+  margin: 0 -10px;
+  padding: 0 10px 20px;
+  overflow-y: auto;
+}
+.mo-side > :is(.wk-yours, .mo-busiest) {
+  margin: 14px 0 0;
+}
+.mo-busiest {
+  padding: 0;
+  list-style: none;
+}
+.mo-legend i {
+  box-shadow: inset 0 0 0 1px rgb(var(--grip) / 0.14);
+}
+
+/* The year: a card for each month, its days as small squares. */
+.mo-year {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-content: start;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 0 8px 12px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.mo-month {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  box-sizing: border-box;
+  align-content: start;
+  padding: 14px 16px 16px;
+  border-radius: 24px;
+  text-decoration: none;
+  color: var(--title);
+  background: var(--card);
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast);
+}
+.mo-month:active {
+  border-radius: 14px;
+  transform: scale(0.98);
+}
+.mo-month > b {
+  font-size: var(--text-name);
+  line-height: 22px;
+  text-transform: capitalize;
+}
+.mo-says {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+  font-size: var(--text-detail);
+  line-height: 20px;
+  color: var(--detail);
+}
+.mo-squares {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 10px;
+}
+.mo-squares i {
+  aspect-ratio: 1.5;
+  border-radius: 5px;
+}
+.mo-squares .mo-0 {
+  background: var(--ground);
+}
+.mo-squares .mo-now {
+  outline: 2px solid var(--navy);
+  outline-offset: 0;
+}
+@media (max-width: 1199px) {
+  .mo-cols {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+  .mo-main,
+  .mo-grid,
+  .mo-year {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .mo-year {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mo-side {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0 0 20px;
+    overflow: visible;
+  }
+  .mo-side > :is(.wk-yours, .mo-busiest) {
+    margin: 0;
+  }
+}
+@media (max-width: 767px) {
+  .mo-cols {
+    overflow: visible;
+  }
+  .mo-grid {
+    gap: 4px;
+    grid-auto-rows: 58px;
+    margin: 0;
+    padding: 0;
+  }
+  .mo-weekday {
+    padding: 0;
+    text-align: center;
+  }
+  .mo-day {
+    align-items: center;
+    padding: 6px 2px;
+    border-radius: 14px;
+  }
+  .mo-day small {
+    display: none;
+  }
+  .mo-day b {
+    margin-top: 2px;
+  }
+  .mo-day[aria-current] .mo-date {
+    align-self: center;
+    margin: -3px 0;
+  }
+  .mo-year {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+  }
+  .mo-month {
+    padding: 12px 12px 14px;
+    border-radius: 20px;
+  }
+}
+
 /* ============================================================ one visit */
 
 /* Booking for a patient has this page's older bar (staff/BookForPatient.tsx). */
@@ -705,5 +987,11 @@
   }
   .vp-reach {
     padding: 12px 12px 12px 16px;
+  }
+}
+/* The longest month on one line, on a folded phone. */
+@media (max-width: 359px) {
+  .desk.mo .top h1 {
+    font-size: 23px;
   }
 }

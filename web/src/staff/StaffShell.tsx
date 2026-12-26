@@ -85,7 +85,12 @@ function Shell({ me }: { me: Me }) {
       to: "/console",
       label: t("schedule"),
       icon: Calendar,
-      matches: (path) => path === "/console" || path.startsWith("/console/week") || path.startsWith("/console/visits"),
+      matches: (path) =>
+        path === "/console" ||
+        path.startsWith("/console/week") ||
+        path.startsWith("/console/month") ||
+        path.startsWith("/console/year") ||
+        path.startsWith("/console/visits"),
     },
     {
       to: "/console/patients",

@@ -235,7 +235,7 @@ ACCOUNT: dict[str, dict[str, str]] = {
         "Sign in wit dis details, then choose yu own password.",
         "username": "Username",
         "code": "Temporary password",
-        "note": "Di temporary password de work fo 3 days.",
+        "note": "Di temporary password de work fo 7 days.",
         "closing": "No forward dis email. E de open yu account until yu change di password.",
     },
 }

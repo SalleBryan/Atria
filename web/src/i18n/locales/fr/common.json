@@ -91,5 +91,10 @@
     "checking": "Vérification",
     "now": "Réessayer",
     "back": "De nouveau en ligne. La page se met à jour."
+  },
+  "notLoaded": {
+    "title": "Cette page ne s'est pas chargée",
+    "body": "Réessayez. Si cela continue, attendez quelques minutes.",
+    "offline": "Il n'y a pas de connexion. Réessayez une fois de retour en ligne."
   }
 }

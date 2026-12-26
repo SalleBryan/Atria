@@ -17,7 +17,14 @@
   "period": {
     "label": "Period",
     "days_one": "Today",
-    "days_other": "Last {{count}} days"
+    "days_other": "Last {{count}} days",
+    "length_one": "{{count}} day",
+    "length_other": "{{count}} days",
+    "until_one": "{{day}}",
+    "until_other": "{{count}} days up to {{day}}",
+    "upTo": "Up to {{day}}",
+    "pick": "Last day to show: {{day}}",
+    "upToToday": "Up to today"
   },
   "count_one": "{{count, number}} action recorded",
   "count_other": "{{count, number}} actions recorded",
@@ -190,7 +197,21 @@
     "message_log": "read the message log",
     "payment_read": "checked a visit's payment",
     "payment_start": "asked for a visit's payment",
-    "session_doctors": "changed the doctors of a queue session"
+    "session_doctors": "changed the doctors of a queue session",
+    "staff_create_named": "created the staff account of {{name}}",
+    "staff_update_roles_named": "changed the role of {{name}}",
+    "staff_suspend_named": "suspended the account of {{name}}",
+    "staff_reinstate_named": "reinstated the account of {{name}}",
+    "staff_delete_named": "deleted the account of {{name}}",
+    "staff_restore_named": "restored the account of {{name}}",
+    "staff_reset_authenticator_named": "reset the authenticator of {{name}}",
+    "staff_priority_allowance_named": "changed the priority allowance of {{name}}",
+    "staff_reset_password_named": "issued a temporary password for {{name}}",
+    "staff_update_profile_named": "corrected the details of {{name}}",
+    "staff_read_profile": "opened a clinician's details",
+    "staff_read_profile_named": "opened the details of {{name}}",
+    "staff_own_mobile": "changed their own mobile",
+    "staff_own_mobile_named": "changed their own mobile"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",
@@ -208,12 +229,14 @@
     "amount": "Fee",
     "phoneE164": "Phone",
     "active": "Offered",
-    "durationMinutes": "Minutes"
+    "durationMinutes": "Minutes",
+    "mobile": "Mobile"
   },
   "status": {
     "ACTIVE": "active",
     "INVITED": "not signed in yet",
     "SUSPENDED": "suspended",
     "DELETION_PENDING": "deleted"
-  }
+  },
+  "fromSite": "From {{ip}}, through the website"
 }

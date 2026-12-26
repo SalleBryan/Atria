@@ -7,16 +7,17 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "../api/client";
-import { PACK } from "../auth/phone";
+import { PACK } from "../auth/regionPack";
 import { SessionContext } from "../auth/session";
-import i18n, { isLanguage, type Language } from "./index";
+import { isLanguage, type Language, readIn } from "./index";
 
 const KEY = "atria.language";
 
 /** The region pack's languages that the app has strings for. */
 export const OFFERED: Language[] = ((PACK.languages ?? ["en"]) as unknown[]).filter(isLanguage);
 
-function stored(): Language {
+/** What this browser last read in. */
+export function stored(): Language {
   try {
     const saved = localStorage.getItem(KEY);
     if (isLanguage(saved)) return saved;
@@ -61,7 +62,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [unsaved, language]);
 
   useEffect(() => {
-    void i18n.changeLanguage(language);
+    void readIn(language);
     document.documentElement.lang = language;
     try {
       localStorage.setItem(KEY, language);

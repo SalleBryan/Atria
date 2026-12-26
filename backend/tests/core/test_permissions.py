@@ -7,7 +7,11 @@ administrator never reads care context) and the guard rules in spec/roles.py.
 
 from __future__ import annotations
 
+import pathlib
+
 import pytest
+from atria_spec import payment_sandbox
+from atria_spec import roles as spec_roles
 
 from atria.core import permissions
 from atria.core.errors import Forbidden
@@ -140,3 +144,12 @@ class TestRoles:
     def test_a_patient_principal_is_not_staff(self):
         assert not patient().is_staff
         assert staff("CLINICIAN").is_staff
+
+
+def test_a_power_no_route_asks_for_is_listed_as_not_built():
+    """The Roles page tells an administrator what each role may do, so it is true today."""
+    source = pathlib.Path(permissions.__file__).parents[1]
+    code = "".join(path.read_text(encoding="utf-8") for path in source.rglob("*.py"))
+    unused = {name for name in spec_roles.MATRIX if f'"{name}"' not in code}
+    # The sandbox's handler takes its name from the specification.
+    assert unused - {payment_sandbox.PERMISSION} == set(spec_roles.NOT_BUILT)

@@ -310,7 +310,9 @@
     "here": "I dey for di door",
     "locating": "Dey find where yu dey",
     "noPosition": "Dis browser no fit share position. Type di door latitude and longitude.",
-    "positionFailed": "We no fit read di position. Type di door latitude and longitude."
+    "positionFailed": "We no fit read di position. Type di door latitude and longitude.",
+    "holidays": "Open for public holidays",
+    "holidaysHint": "If not, e close dat day: nobody fit book specialist for am. You fit still open queue session for any day."
   },
   "types": {
     "none": "No visit type yet",

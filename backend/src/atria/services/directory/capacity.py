@@ -107,6 +107,7 @@ def week(
     for clinic in Catalogue(data.repository).clinics(principal.tenant_id):
         clinic_id = str(clinic["clinicId"])
         clinicians = people.clinicians(principal.tenant_id, clinic_id=clinic_id)
+        holidays = data.holidays(principal.tenant_id, clinic)
         booked = {d: data.clinic_day(principal.tenant_id, clinic_id, d.isoformat()) for d in days}
         worked: dict[dt.date, int] = dict.fromkeys(days, 0)
         free_minutes = 0
@@ -116,7 +117,9 @@ def week(
             taken = data.exceptions(principal.tenant_id, cid)
             away: list[dt.date] = []
             for day in days:
-                window = schedule.working_window(hours, clinic.get("openingHours"), day, zone=zone)
+                window = schedule.working_window(
+                    hours, clinic.get("openingHours"), day, zone=zone, holidays=holidays
+                )
                 if window is None:
                     continue
                 whole = [
@@ -169,6 +172,7 @@ def week(
             d
             for d in days
             if schedule.opening_window(clinic.get("openingHours"), d, zone=zone) is not None
+            and not schedule.on_holiday(d, holidays)
         ]
         gaps = [d for d in open_days if worked[d] == 0]
         if gaps and clinicians:

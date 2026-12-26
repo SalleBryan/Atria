@@ -46,7 +46,7 @@ describe("An administrator's authenticator (FR-ACC-11)", () => {
     auth.signIn.mockResolvedValue({ isSignedIn: false, nextStep: { signInStep: "CONFIRM_SIGN_IN_WITH_TOTP_CODE" } });
     renderAt("/staff/sign-in", <StaffSignIn />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Work email"), "admin@rhb.cm");
+    await user.type(screen.getByLabelText("Work email or mobile"), "admin@rhb.cm");
     await user.type(screen.getByLabelText("Password"), "Some-Password-1");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByTestId("landed")).toHaveTextContent('/staff/authenticator {"email":"admin@rhb.cm"}');

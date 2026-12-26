@@ -19,14 +19,16 @@ vi.mock("../auth/config", () => ({ configureFor: vi.fn() }));
 const SIGNED_OUT = { status: "signed-out" };
 const PATIENT = { status: "signed-in", audience: "patient", me: { roles: ["PATIENT"] } };
 
-function open(path: string, state: unknown = SIGNED_OUT) {
-  return render(
+async function open(path: string, state: unknown = SIGNED_OUT) {
+  render(
     <SessionContext.Provider value={{ state, refresh: vi.fn(), signOut: vi.fn() } as never}>
       <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>
     </SessionContext.Provider>,
   );
+  // The page is a part of the app fetched on opening it.
+  await screen.findByRole("heading", { level: 1 });
 }
 
 function form(element: React.ReactElement, path: string) {
@@ -67,27 +69,27 @@ describe("the public terms and privacy pages (FR-PRV-01)", () => {
     ["/terms", "Terms of use", PATIENT],
     ["/privacy", "Privacy notice", SIGNED_OUT],
     ["/privacy", "Privacy notice", PATIENT],
-  ])("open %s on their own as %s", (path, title, state) => {
-    open(path, state);
+  ])("open %s on their own as %s", async (path, title, state) => {
+    await open(path, state);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
     expect(document.title).toContain(title);
   });
 
-  it("say they are drafts, with a version and a date", () => {
-    open("/privacy");
+  it("say they are drafts, with a version and a date", async () => {
+    await open("/privacy");
     expect(screen.getByRole("note")).toHaveTextContent(/draft.*review by .* and by a lawyer/i);
     expect(screen.getByText(/Draft version 0\.2, 25 December 2026/)).toBeInTheDocument();
   });
 
-  it("mark every unsettled passage as one", () => {
-    open("/privacy");
+  it("mark every unsettled passage as one", async () => {
+    await open("/privacy");
     const gaps = legal.privacy.sections.flatMap((s) => s.blocks as object[]).filter((b) => "gap" in b);
     expect(gaps.length).toBeGreaterThan(0);
     expect(screen.getAllByText("To be completed", { selector: "strong" })).toHaveLength(gaps.length);
   });
 
   it("switch from one to the other", async () => {
-    open("/terms");
+    await open("/terms");
     await userEvent.click(
       within(screen.getByRole("navigation", { name: "Terms and privacy" })).getByRole("link", { name: "Privacy notice" }),
     );
@@ -96,7 +98,7 @@ describe("the public terms and privacy pages (FR-PRV-01)", () => {
 
   it("stay in English, and say so to a screen reader, where a translation is missing", async () => {
     await i18n.changeLanguage("fr");
-    open("/terms");
+    await open("/terms");
     expect(screen.getByRole("heading", { level: 1, name: "Terms of use" }).closest("[lang]")).toHaveAttribute("lang", "en");
     expect(screen.getByText(/25 December 2026/)).toBeInTheDocument();
   });
@@ -105,9 +107,9 @@ describe("the public terms and privacy pages (FR-PRV-01)", () => {
 describe("the text", () => {
   const text = JSON.stringify(legal);
 
-  it("uses no em or en dashes and leaves no name unfilled", () => {
+  it("uses no em or en dashes and leaves no name unfilled", async () => {
     expect(text).not.toMatch(/[\u2013\u2014]/);
-    open("/terms");
+    await open("/terms");
     expect(document.body.textContent).toContain(TENANT.name);
     expect(document.body.textContent).not.toContain("{{");
   });

@@ -76,7 +76,7 @@ export interface RegionPack {
   administrativeRegions?: string[];
   /** CNI format */
   nationalIdPattern?: string;
-  /** Used to suppress booking and reminders */
+  /** Closed days for specialist booking, unless the unit opens on them */
   publicHolidays?: string[];
   /** Shown on disruption notices */
   emergencyNumber?: string;
@@ -141,6 +141,8 @@ export interface Clinic {
   services?: string[];
   /** Per weekday */
   openingHours?: Record<string, unknown>;
+  /** Open on the region pack's public holidays; closed when absent */
+  opensOnHolidays?: boolean;
 }
 
 /** What is being booked. Carries its own duration, which is the change that removes the single tenant wide slot length. D-04. */
@@ -563,7 +565,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "timezone", kind: "string", key: "", note: "Africa/Douala" },
     { name: "administrativeRegions", kind: "list", key: "", note: "The ten regions" },
     { name: "nationalIdPattern", kind: "string", key: "", note: "CNI format" },
-    { name: "publicHolidays", kind: "list", key: "", note: "Used to suppress booking and reminders" },
+    { name: "publicHolidays", kind: "list", key: "", note: "Closed days for specialist booking, unless the unit opens on them" },
     { name: "emergencyNumber", kind: "string", key: "", note: "Shown on disruption notices" },
     { name: "smsSenderIdPolicy", kind: "string", key: "", note: "Registration rules per network" },
     { name: "allowsRatingFeeLink", kind: "bool", key: "", note: "False for CM. Enforces D-11 at the data layer" },
@@ -598,6 +600,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "description", kind: "string", key: "", note: "What the unit sees, as patients read it" },
     { name: "services", kind: "list", key: "", note: "The services offered, for search and the unit page" },
     { name: "openingHours", kind: "json", key: "", note: "Per weekday" },
+    { name: "opensOnHolidays", kind: "bool", key: "", note: "Open on the region pack's public holidays; closed when absent" },
   ],
   "APPOINTMENT_TYPE": [
     { name: "appointmentTypeId", kind: "string", key: "PK", note: "" },

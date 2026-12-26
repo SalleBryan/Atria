@@ -144,6 +144,31 @@ class AuditLog:
             raise ValueError("last is before first")
         if (last - first).days + 1 > MAX_DAYS:
             raise ValueError("wider than the log reads at once")
+        return self._read(tenant_id, first, last)
+
+    def local_entries(
+        self, tenant_id: str, first: dt.date, last: dt.date, zone: dt.tzinfo
+    ) -> list[Item]:
+        """The same by the hospital's own days, which is how the screen shows them.
+
+        A partition is a UTC day, so a local day usually reaches into two.
+        """
+        if last < first:
+            raise ValueError("last is before first")
+        if (last - first).days + 1 > MAX_DAYS:
+            raise ValueError("wider than the log reads at once")
+        opens = dt.datetime.combine(first, dt.time.min, tzinfo=zone).astimezone(dt.UTC)
+        closes = dt.datetime.combine(
+            last + dt.timedelta(days=1), dt.time.min, tzinfo=zone
+        ).astimezone(dt.UTC)
+        until = (closes - dt.timedelta(microseconds=1)).date()
+        return [
+            item
+            for item in self._read(tenant_id, opens.date(), until)
+            if opens <= _instant(str(item["occurredAt"])) < closes
+        ]
+
+    def _read(self, tenant_id: str, first: dt.date, last: dt.date) -> list[Item]:
         found: list[Item] = []
         day = last
         while day >= first:

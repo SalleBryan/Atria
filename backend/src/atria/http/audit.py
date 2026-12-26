@@ -38,6 +38,7 @@ holds the two against the API's own list, so a new route cannot be forgotten.
 from __future__ import annotations
 
 import contextvars
+import ipaddress
 import json
 from typing import Any
 
@@ -161,11 +162,29 @@ def role_of(principal: Principal) -> str | None:
     return next((role for role in ROLE_ORDER if principal.has_role(role)), None)
 
 
+def _forwarded_for(event: dict[str, Any], sender: str) -> str | None:
+    """The address the web host says it was called from, or None when nothing was in between."""
+    chain = [p.strip() for p in str(requests.header(event, "X-Forwarded-For") or "").split(",")]
+    before = chain[: chain.index(sender)] if sender in chain else chain
+    for address in reversed(before):
+        try:
+            return str(ipaddress.ip_address(address))
+        except ValueError:
+            continue
+    return None
+
+
 def source_of(event: dict[str, Any]) -> dict[str, str]:
     context = event.get("requestContext") or {}
     identity = context.get("identity") or {}
+    ip = str(identity.get("sourceIp") or "")
+    reported = _forwarded_for(event, ip)
     return {
-        "ip": str(identity.get("sourceIp") or ""),
+        "ip": ip,
+        # The web client's calls come through its host, whose address `ip` then
+        # is. What the host says of the caller is kept apart: a caller who
+        # skips the host can write anything there.
+        **({"reportedIp": reported} if reported else {}),
         "userAgent": str(requests.header(event, "User-Agent") or "")[:MAX_AGENT],
         "requestId": str(context.get("requestId") or ""),
     }
@@ -210,7 +229,11 @@ def entry_for(event: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]
         # Nobody else's data was on it: an empty day, or the actor's own visit.
         return None
 
-    if route.subject_param:
+    if route.noted_only and not _changes.get():
+        return None
+    if route.noted_only:
+        subject_id = str(principal.staff_id or "")
+    elif route.subject_param:
         subject_id = str((event.get("pathParameters") or {}).get(route.subject_param) or "")
     elif route.subject_field and isinstance(body, dict):
         subject_id = str(body.get(route.subject_field) or "")

@@ -40,11 +40,30 @@ describe("reportCsv", () => {
   });
 });
 
+describe("each unit in the export (FR-ADM-05)", () => {
+  it("gives the late cancellations beside all of them", () => {
+    const unit = {
+      clinicId: "c-1",
+      clinicName: "Medical",
+      booked: 9,
+      attended: 4,
+      noShow: 1,
+      cancelled: 3,
+      lateCancelled: 2,
+      attendance: 0.8,
+    };
+    const { head, rows } = reportCsv({ ...WEEK, units: [unit] } as unknown as ReportFigures);
+    const late = head.indexOf("Late cancelled");
+    expect(late).toBeGreaterThan(0);
+    expect(rows.find((r) => r[1] === "Medical")?.[late]).toBe(2);
+  });
+});
+
 describe("outcome shares (audit F18)", () => {
   it("names the share of booked and of closed apart, and counts open visits", () => {
     const rows = reportCsv({ ...WEEK, booked: 10, attended: 4, noShow: 2, cancelled: 1, lateCancelled: 1 }).rows;
     const ended = rows.filter((r) => r[0] === "How visits ended");
-    expect(ended.find((r) => r[1] === "Attended")?.[7]).toBe("40% of booked; 50% of closed");
+    expect(ended.find((r) => r[1] === "Attended")?.[8]).toBe("40% of booked; 50% of closed");
     expect(ended.find((r) => r[1] === "Still open")?.[2]).toBe(2);
   });
 });
@@ -68,9 +87,9 @@ describe("comparison in the export", () => {
 
   it("adds the earlier period to the CSV in the page's words", () => {
     const rows = reportCsv(compared).rows.filter((r) => r[0] === "Compared with the earlier period");
-    expect(rows.find((r) => r[1] === "Booked")?.[7]).toBe("was 8, up 2");
-    expect(rows.find((r) => r[1] === "No-show")?.[7]).toBe("was 3, down 1");
-    expect(rows.find((r) => r[1] === "Attendance")?.[7]).toBe("was 63%, up 12.5 points");
+    expect(rows.find((r) => r[1] === "Booked")?.[8]).toBe("was 8, up 2");
+    expect(rows.find((r) => r[1] === "No-show")?.[8]).toBe("was 3, down 1");
+    expect(rows.find((r) => r[1] === "Attendance")?.[8]).toBe("was 63%, up 12.5 points");
   });
 
   it("adds nothing without a comparison", () => {
@@ -109,8 +128,8 @@ describe("the queue in the CSV", () => {
       doctorIdleWhileWaitingMinutes: 55,
     };
     const rows = reportCsv({ ...WEEK, queue }).rows.filter((r) => r[0] === "The general queue");
-    expect(rows.find((r) => r[1] === "Typical wait after arriving")?.[7]).toBe("38 min");
-    expect(rows.find((r) => r[1] === "Taken online booking")?.[7]).toBe("12");
+    expect(rows.find((r) => r[1] === "Typical wait after arriving")?.[8]).toBe("38 min");
+    expect(rows.find((r) => r[1] === "Taken online booking")?.[8]).toBe("12");
     expect(reportCsv(WEEK).rows.some((r) => r[0] === "The general queue")).toBe(false);
   });
 });

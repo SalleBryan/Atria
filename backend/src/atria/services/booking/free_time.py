@@ -43,11 +43,13 @@ def require_working(
     """Refuse a time the clinician does not work, or that was taken away."""
     zone = data.zone(tenant_id)
     day = occupancy.start_at.astimezone(zone).date()
+    clinic = data.clinic(tenant_id, clinic_id)
     window = schedule.working_window(
         Availability(data.repository).hours(tenant_id, clinician_id),
-        data.clinic(tenant_id, clinic_id).get("openingHours"),
+        clinic.get("openingHours"),
         day,
         zone=zone,
+        holidays=data.holidays(tenant_id, clinic),
     )
     blocked = schedule.blocked_windows(data.exceptions(tenant_id, clinician_id), day, zone=zone)
     if schedule.holds(window, blocked, occupancy.start_at, occupancy.held_until):

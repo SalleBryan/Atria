@@ -34,5 +34,15 @@ export const MOVE_REASONS: readonly VisitReason[] = [
   OTHER,
 ];
 
+/** Why a patient cancels their own visit; they need not say. */
+export const PATIENT_REASONS = [
+  { key: "better", label: "Feeling better" },
+  { key: "clash", label: "Schedule clash" },
+  { key: "cost", label: "Cost" },
+  { key: "elsewhere", label: "Booked elsewhere" },
+  { key: "other", label: "Other" },
+] as const;
+
 /** The key of a recorded reason, or undefined for one written by hand. */
-export const reasonKey = (recorded: string) => [...CANCEL_REASONS, ...MOVE_REASONS].find((r) => r.label === recorded)?.key;
+export const reasonKey = (recorded: string) =>
+  [...CANCEL_REASONS, ...MOVE_REASONS, ...PATIENT_REASONS].find((r) => r.label === recorded)?.key;

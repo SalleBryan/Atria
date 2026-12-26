@@ -1777,31 +1777,6 @@
   margin-top: auto;
   box-shadow: 0 -8px 24px rgba(16, 42, 94, 0.08);
 }
-.queue-note {
-  display: flex;
-  gap: 10px;
-  margin: 0 0 12px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-650);
-}
-.queue-note > svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--blue-600);
-}
-.queue-note-declined > svg {
-  color: var(--status-cancelled);
-}
-.queue-invite {
-  margin: 0 0 14px;
-}
-.queue-invite-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 12px;
-}
 @media (max-width: 767px) {
   .find-general,
   .find-route {
@@ -1978,20 +1953,6 @@
   font-weight: 600;
   color: var(--ink-primary);
   white-space: pre-wrap;
-}
-.before-visit {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-.before-visit .panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.before-visit h3 {
-  margin: 0;
 }
 .before-private {
   display: flex;

@@ -166,7 +166,7 @@
     "unread": "We no fit check di payment. Try again small time."
   },
   "reason": {
-    "label": "REASON · E DEY FOR AUDIT LOG",
+    "label": "Reason, e go stay for audit log",
     "unavailable": "Doctor no dey",
     "called": "Patient call for cancel",
     "asked": "Patient ask make dem move am",
@@ -177,7 +177,11 @@
     "other": "Other",
     "note": "Note",
     "patient": "Di patient",
-    "hospital": "Di hospital"
+    "hospital": "Di hospital",
+    "better": "I dey feel better",
+    "clash": "Another thing dey dat time",
+    "cost": "Cost",
+    "elsewhere": "I book for another place"
   },
   "cancel": {
     "span": "{{from}} to {{to}}",
@@ -207,8 +211,8 @@
     "ledeStaff": "We go hold di new time and free di old one one time, and di reminder go follow. {{told}}",
     "ledePatient": "Yu reference no go change. We go hold di new time, free di old one, and move yu reminder.",
     "bookedFor": "Booked for {{time}}",
-    "day": "NEW DAY",
-    "time": "NEW TIME",
+    "day": "New day",
+    "time": "New time",
     "whose": "Who want move am?",
     "whoseLabel": "Who want move am",
     "patient": "Di patient",

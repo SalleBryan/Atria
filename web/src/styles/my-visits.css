@@ -1,0 +1,1252 @@
+/*
+ * My visits (patient/Visits.tsx), one visit (VisitDetail.tsx, QueueVisit.tsx)
+ * and the pop-ups that change it (CancelVisit.tsx, components/MoveVisit.tsx).
+ * Home's statement (care.css) in three colours, and a white card for every
+ * other thing. Loaded after people.css, whose sheet the pop-ups use.
+ */
+
+.my-visits {
+  --visit-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  --visit-page: var(--fit-height, 900px);
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 10px 14px 24px;
+}
+/* The list stays in view while the visit beside it is read. */
+.my-visits[data-step="both"] {
+  display: grid;
+  grid-template-columns: 388px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.my-visits[data-step="both"] .visit-list {
+  position: sticky;
+  top: -8px;
+  box-sizing: border-box;
+  max-height: calc(var(--visit-page) - 28px);
+  margin: -8px -14px;
+  padding: 8px 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* -------------------------------------------------------------- the list */
+
+.visit-list h1,
+.visit-bar h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink-primary);
+}
+.visit-list h1 {
+  padding: 6px 6px 16px;
+  font-size: 34px;
+  line-height: 40px;
+}
+.visit-list h2 {
+  margin: 22px 6px 12px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+.visit-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 420px;
+  padding: 4px;
+  border-radius: 28px;
+  background: var(--care-tint);
+}
+.visit-tabs-pill {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 6px 16px -8px rgba(16, 42, 94, 0.4);
+  transition: transform var(--move);
+}
+.visit-tabs-pill[data-at="past"] {
+  transform: translateX(100%);
+}
+.visit-tabs button {
+  position: relative;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-650);
+  background: none;
+  cursor: pointer;
+  transition: color var(--fade);
+}
+.visit-tabs button[aria-selected="true"] {
+  color: var(--blue-700);
+}
+.my-visits .top-search,
+.my-visits .top-search:focus-within {
+  width: 100%;
+  max-width: none;
+  margin-top: 14px;
+}
+.my-visits .top-search {
+  box-sizing: border-box;
+  height: 52px;
+  padding-right: 4px;
+  border-radius: 26px;
+}
+.my-visits .filter-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  box-shadow: none;
+}
+.visit-list ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.visit-tabs ~ ul:first-of-type {
+  margin-top: 18px;
+}
+.visit-list h2 + ul:first-of-type {
+  margin-top: 0;
+}
+.visit-list > .empty-state {
+  margin-top: 18px;
+}
+.visit-list li {
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.visit-list li:nth-child(2) {
+  animation-delay: 40ms, 40ms;
+}
+.visit-list li:nth-child(n + 3) {
+  animation-delay: 80ms, 80ms;
+}
+.visit-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 92px;
+  padding: 16px 14px 16px 16px;
+  border-radius: 28px;
+  color: var(--ink-primary);
+  text-decoration: none;
+  background: #ffffff;
+  box-shadow: var(--visit-shadow);
+  overflow: hidden;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    box-shadow var(--fade);
+}
+.visit-item:hover {
+  box-shadow: 0 20px 40px -18px rgba(16, 42, 94, 0.3);
+}
+.visit-item:active {
+  border-radius: 18px;
+  transform: scale(0.98);
+}
+.visit-item-on {
+  box-shadow:
+    inset 0 0 0 2.5px var(--blue-600),
+    var(--visit-shadow);
+}
+.visit-item > svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.visit-item-text {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+}
+.visit-item-name {
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.visit-item-when {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+.visit-item-where {
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-650);
+}
+.visit-item .chip {
+  margin-top: 5px;
+}
+.visit-item-asks {
+  background: #fff3df;
+}
+.visit-item-asks .care-date {
+  color: #7a4a0c;
+  background: #ffe2b4;
+}
+.visit-item-asks.visit-item-on {
+  box-shadow:
+    inset 0 0 0 2.5px #c47a1b,
+    var(--visit-shadow);
+}
+.visit-item-ask {
+  display: flex;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 600;
+  color: #7a4a0c;
+}
+.visit-item-ask svg {
+  flex: none;
+  margin-top: 2px;
+}
+.visit-item-do {
+  padding-top: 5px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue-800);
+}
+
+.visit-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+}
+.visit-start .account-change {
+  height: 48px;
+  margin: 0;
+  border-radius: 24px;
+}
+/* The one thing to press. */
+.visit-yes {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 24px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #ffffff;
+  background: var(--blue-700);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast),
+    background-color var(--fade-fast);
+}
+.visit-yes:hover:not(:disabled) {
+  border-radius: 18px;
+}
+.visit-yes:active:not(:disabled) {
+  border-radius: 12px;
+  transform: scale(0.97);
+}
+
+/* No visit to stand beside the list: the whole width says what will be here. */
+.my-visits[data-step="none"] .visit-list {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--visit-page) - 52px);
+}
+.visit-none {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 18px;
+}
+.visit-none .visit-says {
+  flex: 1;
+  justify-content: flex-end;
+  padding: 36px 40px 40px;
+}
+.visit-none .visit-says h2 {
+  margin: 0;
+  padding: 18px 0 14px;
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: inherit;
+}
+.visit-none .care-where {
+  font-size: 16.5px;
+}
+.visit-none .visit-start {
+  padding-top: 22px;
+}
+.visit-none .visit-says :is(.care-face, .care-ring) {
+  display: grid;
+  top: 50%;
+}
+.visit-none .visit-says .care-face {
+  right: 9%;
+  width: 200px;
+  height: 200px;
+  margin-top: -100px;
+}
+.visit-none .visit-says .care-ring {
+  right: 9%;
+  width: 264px;
+  height: 264px;
+  margin: -132px -32px 0 0;
+}
+.visit-none .visit-says-off .care-ring {
+  border-color: rgba(70, 83, 110, 0.4);
+}
+.visit-none .visit-says-off .care-face {
+  color: #46536e;
+}
+.visit-none ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.visit-point {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 28px;
+  font-size: 15.5px;
+  line-height: 21px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  background: #ffffff;
+  box-shadow: var(--visit-shadow);
+}
+.visit-point span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  color: var(--blue-700);
+  background: var(--care-tint);
+}
+
+/* ------------------------------------------------------------- one visit */
+
+.visit-open {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  /* What stands here follows the room it is given, not the window. */
+  container: visit / inline-size;
+}
+.visit-open > * {
+  min-width: 0;
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.visit-says {
+  min-height: 0;
+  justify-content: flex-start;
+  padding: 30px 34px 32px;
+}
+.visit-says h2 {
+  font-size: 46px;
+  padding: 26px 0 12px;
+}
+.visit-says:lang(fr) h2 {
+  font-size: 40px;
+}
+.visit-says > .notice {
+  align-self: stretch;
+  margin-top: 16px;
+}
+.visit-answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 22px;
+}
+.visit-answer .visit-yes {
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 26px;
+}
+.visit-says-on .visit-yes {
+  color: var(--blue-800);
+  background: #ffffff;
+}
+.visit-says-on .care-face {
+  top: 34px;
+  right: 40px;
+  width: 128px;
+  height: 128px;
+  margin-top: 0;
+  font-size: 42px;
+}
+.visit-says-on .care-ring {
+  top: 34px;
+  right: 40px;
+  width: 172px;
+  height: 172px;
+  margin: -22px -22px 0 0;
+}
+/* It waits for an answer. */
+.visit-says-ask {
+  color: #3d2505;
+  background: #fff3df;
+  box-shadow: none;
+}
+.visit-says-ask .care-eyebrow {
+  color: #7a4a0c;
+}
+.visit-says-ask .care-where {
+  max-width: 620px;
+  color: #553509;
+}
+.visit-says-ask h2 {
+  max-width: none;
+}
+/* Over, or off: nothing here reads as a time to come at. */
+.visit-says-off {
+  color: var(--ink-primary);
+  background: #dfe5f0;
+  box-shadow: none;
+}
+.visit-says-off :is(.care-eyebrow, .care-where, .care-reminder) {
+  color: #46536e;
+}
+.visit-says-off h2 {
+  font-size: 34px;
+  line-height: 40px;
+}
+.visit-says-off .visit-yes {
+  color: #ffffff;
+  background: var(--blue-700);
+}
+
+/* A place in the queue, as it stands now. */
+.visit-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  gap: 10px;
+  margin: 20px 0 0;
+}
+.visit-now > div {
+  flex: 1 1 130px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.visit-now dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: #dce8fd;
+}
+.visit-now dd {
+  margin: 3px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* The next free times, each taken in one tap. */
+.offer {
+  display: grid;
+  align-self: stretch;
+  justify-items: start;
+  gap: 12px;
+  padding-top: 20px;
+}
+.offer > .notice,
+.offer > .loading-pane {
+  justify-self: stretch;
+}
+.offer-none {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 21px;
+}
+.offer-times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-self: stretch;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.offer-time {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-primary);
+  background: #ffffff;
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast);
+}
+.offer-time:hover:not(:disabled) {
+  border-radius: 18px;
+}
+.offer-time:active:not(:disabled) {
+  border-radius: 12px;
+  transform: scale(0.97);
+}
+.offer-day {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-650);
+}
+.offer-at {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.offer-take {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue-700);
+}
+.offer-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #553509;
+  background: #ffe2b4;
+  cursor: pointer;
+  transition: border-radius var(--move-fast);
+}
+.offer-more:active {
+  border-radius: 12px;
+}
+
+/* What can be done: buttons in a line, each its own. */
+.visit-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.visit-key {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 28px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--blue-800);
+  background: #ffffff;
+  box-shadow: var(--visit-shadow);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    transform var(--move-fast);
+}
+/* Four French names stay on one line. */
+.visit-key:lang(fr) {
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+.visit-key:hover {
+  border-radius: 20px;
+}
+.visit-key:active {
+  border-radius: 14px;
+  transform: scale(0.97);
+}
+.visit-key-icon {
+  display: grid;
+}
+.visit-key-short {
+  display: none;
+}
+.visit-key-off {
+  color: var(--status-cancelled-ink);
+}
+
+.visit-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.visit-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+/* Nothing to answer or pay: the rest takes both columns. */
+.visit-stack:empty {
+  display: none;
+}
+.visit-stack:empty + .visit-stack {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+}
+.visit-card,
+.visit-open .pay-card {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 24px 26px 26px;
+  border: 0;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: var(--visit-shadow);
+}
+.visit-open .pay-card > * {
+  justify-self: stretch;
+}
+.visit-card h3,
+.visit-open .pay-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+.visit-card > .notice,
+.visit-card > dl,
+.visit-card > ol {
+  justify-self: stretch;
+}
+.visit-say,
+.visit-line-note,
+.visit-private {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 22px;
+  text-wrap: pretty;
+  color: var(--ink-650);
+}
+.visit-say {
+  color: var(--ink-primary);
+}
+.visit-line-note,
+.visit-private {
+  display: flex;
+  gap: 10px;
+}
+.visit-line-note svg,
+.visit-private svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--blue-700);
+}
+.visit-private {
+  font-size: 13px;
+  line-height: 19px;
+}
+.visit-facts,
+.visit-card .intake-answers {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.visit-facts dt,
+.visit-card .intake-answers dt {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-650);
+}
+.visit-facts dd,
+.visit-card .intake-answers dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--ink-primary);
+}
+.visit-open .timeline li {
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.visit-open .timeline li:last-child {
+  padding-bottom: 0;
+}
+.visit-open .timeline li:not(:last-child)::after {
+  left: 13px;
+  top: 32px;
+}
+.visit-open .timeline-dot {
+  width: 28px;
+  height: 28px;
+}
+.visit-open .timeline-dot svg {
+  width: 14px;
+  height: 14px;
+}
+.visit-open .timeline-title {
+  font-size: 14.5px;
+  line-height: 20px;
+}
+.visit-open .timeline-sub {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ink-650);
+}
+.visit-open .pay-what,
+.visit-open .pay-fee-note,
+.visit-open .pay-fee-waiting {
+  font-size: 14.5px;
+}
+.visit-open .pay-what strong {
+  font-size: 22px;
+}
+.visit-open .pay-fee .tonal-button {
+  height: 52px;
+  border-radius: 26px;
+  font-size: 15px;
+  font-weight: 700;
+}
+/* A doctor is free sooner: the one other thing that asks. */
+.visit-invite {
+  background: #fff3df;
+  box-shadow: none;
+}
+.visit-invite-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.visit-invite-answers .account-change {
+  gap: 8px;
+  height: 48px;
+  border-radius: 24px;
+  color: #553509;
+  background: #ffe2b4;
+}
+.my-visits :is(a, button):focus-visible {
+  outline: 3px solid var(--blue-400);
+  outline-offset: 3px;
+}
+
+/* ----------------------------------------------------------- the pop-ups */
+
+.visit-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 24px;
+  background: var(--care-ground);
+}
+.visit-line .care-date {
+  background: #ffffff;
+}
+.visit-line :is(.care-row-name, .care-row-sub) {
+  overflow: visible;
+  white-space: normal;
+}
+.visit-line .care-row-sub {
+  line-height: 19px;
+}
+.visit-terms {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border-radius: 24px;
+  background: var(--care-ground);
+}
+.visit-terms-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  color: #0a5a3a;
+  background: #d8f3e5;
+}
+.visit-terms h3,
+.visit-why h3 {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.visit-terms p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-650);
+}
+.visit-terms .visit-terms-fee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+.visit-terms-fee b {
+  color: var(--ink-primary);
+}
+.visit-terms-late {
+  background: #fff3df;
+}
+.visit-terms-late .visit-terms-icon {
+  color: #7a4a0c;
+  background: #ffe2b4;
+}
+.visit-terms-late p {
+  color: #553509;
+}
+.visit-why {
+  display: grid;
+  gap: 10px;
+  padding: 6px 4px 0;
+}
+.visit-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.visit-reasons button {
+  height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid #c3cde0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  background: #ffffff;
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    background-color var(--fade-fast),
+    transform var(--move-fast);
+}
+.visit-reasons button:active {
+  transform: scale(0.96);
+}
+.visit-reasons .visit-reason-on {
+  border-color: transparent;
+  border-radius: 14px;
+  color: #ffffff;
+  background: var(--blue-700);
+}
+.visit-whose {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.visit-note {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1.5px solid #8a94a8;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--ink-primary);
+  background: #ffffff;
+  resize: vertical;
+}
+.visit-note:focus {
+  border-color: var(--blue-600);
+  outline: 1.5px solid var(--blue-600);
+}
+.people-go-danger {
+  background: #b3261e;
+}
+.people-go-danger:hover:not(:disabled) {
+  background: #8c1d18;
+}
+.visit-move {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.visit-move .row-head {
+  margin: 4px 0 0;
+}
+.visit-move .dialog-label {
+  margin: 0;
+  padding-left: 4px;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink-primary);
+}
+.visit-move .week-nav .icon-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+.visit-move .days {
+  gap: 8px;
+}
+.visit-move .day {
+  box-sizing: border-box;
+  height: 88px;
+  min-height: 88px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--care-ground);
+}
+.visit-move .day-name {
+  font-size: 13px;
+}
+.visit-move .day-free {
+  font-size: 12px;
+}
+.visit-move .day-on,
+.visit-move .slot-on {
+  color: #ffffff;
+  background: var(--blue-700);
+  box-shadow: none;
+}
+.visit-move .day-on {
+  border-radius: 32px;
+}
+.visit-move .day-closed {
+  background: none;
+  opacity: 0.7;
+}
+.visit-move .slots {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.visit-move .slot {
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  font-size: 15px;
+  background: var(--care-ground);
+}
+.visit-move .slot-on {
+  border-radius: 14px;
+  background: var(--blue-700);
+}
+
+/* =============================================================== tablet */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .my-visits {
+    --visit-page: 100dvh;
+    zoom: calc(1 / var(--fit, 1));
+    max-width: none;
+    padding: 4px 6px 20px;
+  }
+  .my-visits[data-step="both"] {
+    grid-template-columns: clamp(272px, 36vw, 380px) minmax(0, 1fr);
+    gap: 18px;
+  }
+  .visit-item {
+    gap: 12px;
+    padding: 14px 10px 14px 12px;
+  }
+}
+/* Upright: the shape fills the upper half and the words stand under it. */
+@media (min-width: 768px) and (max-width: 1199px) and (orientation: portrait) {
+  .visit-none .visit-says .care-face {
+    top: 31%;
+    right: 50%;
+    width: 38vw;
+    height: 38vw;
+    margin: -19vw -19vw 0 0;
+  }
+  .visit-none .visit-says .care-face svg {
+    width: 15vw;
+    height: 15vw;
+  }
+  .visit-none .visit-says .care-ring {
+    top: 31%;
+    right: 50%;
+    width: 48vw;
+    height: 48vw;
+    margin: -24vw -24vw 0 0;
+  }
+  .visit-point {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ================================================================ phone */
+
+@media (max-width: 767px) {
+  .care-app .patient-main:has(> .my-visits) {
+    padding: 0 16px 100px;
+  }
+  .my-visits {
+    max-width: 560px;
+    padding: 0;
+  }
+  .visit-list h1 {
+    padding: 20px 4px 14px;
+    font-size: 32px;
+  }
+  .visit-tabs {
+    max-width: none;
+  }
+  .visit-item {
+    gap: 14px;
+    padding: 14px 10px 14px 14px;
+  }
+  .visit-list > .empty-state {
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 22px 22px;
+    text-align: center;
+  }
+  .visit-list .empty-text {
+    justify-items: stretch;
+    width: 100%;
+  }
+  .visit-start {
+    display: grid;
+  }
+
+  .visit-open {
+    gap: 14px;
+  }
+
+  .visit-terms {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 18px 18px;
+  }
+  .visit-terms-icon {
+    display: none;
+  }
+  .visit-sheet .people-sheet-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .visit-sheet .people-sheet-foot > * {
+    min-width: 0;
+    padding: 0 10px;
+    line-height: 18px;
+    white-space: normal;
+  }
+}
+
+/* ============================================== a visit in a narrow place */
+
+/* A phone, or beside the list on a tablet. */
+@container visit (max-width: 600px) {
+  .visit-says {
+    padding: 22px 22px 24px;
+  }
+  .visit-says h2 {
+    padding: 14px 0 8px;
+    font-size: clamp(31px, 9.6cqi, 42px);
+  }
+  .visit-says:lang(fr) h2 {
+    font-size: clamp(28px, 8.6cqi, 38px);
+  }
+  .visit-says-off h2 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .visit-answer {
+    align-self: stretch;
+    padding-top: 18px;
+  }
+  .visit-answer .visit-yes {
+    flex: 1;
+  }
+  .visit-now {
+    margin-top: 16px;
+  }
+  .visit-now > div {
+    padding: 12px 16px;
+  }
+  /* A row for each time: the day, the time, and taking it. */
+  .offer-times {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .offer-time {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-radius: 22px;
+  }
+  .offer-day {
+    flex: 1;
+  }
+  .offer-at {
+    font-size: 21px;
+  }
+  .offer-take {
+    min-width: 56px;
+    margin: 0;
+    text-align: right;
+  }
+  .offer-more {
+    justify-content: center;
+    justify-self: stretch;
+  }
+
+  /* Keys in a row, each named beneath. */
+  .visit-keys {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .visit-key {
+    flex-direction: column;
+    gap: 7px;
+    height: 80px;
+    padding: 0 4px;
+    border-radius: 26px;
+    font-size: 13px;
+  }
+  .visit-key-full {
+    display: none;
+  }
+  .visit-key-short {
+    display: block;
+  }
+  .visit-key-off:only-child {
+    flex-direction: row;
+    height: 54px;
+    font-size: 14.5px;
+  }
+  .visit-key-off:only-child .visit-key-full {
+    display: block;
+  }
+  .visit-key-off:only-child .visit-key-short {
+    display: none;
+  }
+
+  .visit-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .visit-stack {
+    gap: 14px;
+  }
+  .visit-card,
+  .visit-open .pay-card {
+    padding: 20px 20px 22px;
+    border-radius: 28px;
+  }
+  .visit-invite-answers {
+    display: grid;
+    justify-self: stretch;
+  }
+  :is(.care-face, .care-ring) {
+    display: none;
+  }
+}
+
+/* The way back, where a visit is a page of its own. */
+.visit-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 60px;
+}
+.visit-bar h1 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.visit-bar .icon-button {
+  width: 48px;
+  height: 48px;
+  margin-left: -10px;
+  border-radius: 24px;
+  color: var(--care-navy);
+}
+@media (prefers-reduced-motion: reduce) {
+  .visit-list li,
+  .visit-open > * {
+    animation: none;
+  }
+}
+
+/* A short laptop window: the day and the times are on screen together. */
+@media (min-width: 1200px) and (max-height: 640px) {
+  .visit-sheet:has(.visit-move) .people-sheet-lede,
+  .visit-sheet:has(.visit-move) header p {
+    display: none;
+  }
+  .visit-move .day {
+    height: 76px;
+    min-height: 76px;
+  }
+  .visit-move {
+    gap: 8px;
+  }
+  .visit-sheet .visit-line {
+    padding: 8px 14px;
+  }
+}
+
+@container visit (max-width: 330px) {
+  .visit-keys {
+    gap: 8px;
+  }
+  .visit-key {
+    font-size: 12px;
+  }
+}

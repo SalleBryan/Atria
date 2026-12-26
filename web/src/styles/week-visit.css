@@ -38,23 +38,6 @@
   padding: 0 10px 20px;
   overflow-y: auto;
 }
-.wk .wk-now {
-  min-height: 0;
-  padding: 22px 24px 24px;
-  border-radius: 28px;
-}
-.wk .wk-now h2 {
-  padding: 16px 0 6px;
-  font-size: 32px;
-}
-.wk-now .care-eyebrow {
-  line-height: 17px;
-  letter-spacing: 0.1em;
-}
-.wk-now .care-who {
-  font-size: 16px;
-}
-
 /* The calendar: the days across the top, the hours down the side, both held in place. */
 .wk-grid {
   display: grid;
@@ -229,8 +212,9 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #ffffff;
-  background: var(--blue-700);
+  border: 1.5px solid color-mix(in srgb, var(--on-soft) 40%, transparent);
+  color: var(--on-soft);
+  background: var(--card);
 }
 /* Now, behind the visits: across one it would read as a cancellation. */
 .wk-line {
@@ -287,7 +271,39 @@
   font-weight: 700;
   color: var(--ink-primary);
 }
-.wk-side .wk-people {
+/* The reader's own: a line about their week, and the bar under it. */
+.wk-yours {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  align-items: baseline;
+  padding: 16px 20px 18px;
+  border-radius: 24px;
+  background: var(--card);
+}
+.wk-yours h2 {
+  margin: 0;
+  font-size: var(--text-name);
+  line-height: 22px;
+  color: var(--title);
+}
+.wk-yours strong {
+  font-size: var(--text-name);
+  color: var(--title);
+}
+.wk-yours p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-detail);
+  line-height: 20px;
+  color: var(--detail);
+}
+.wk-yours .unit-load {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+.wk-side :is(.wk-people, .wk-yours) {
   margin-top: 18px;
 }
 .wk-side .wk-people:first-child {
@@ -314,11 +330,6 @@
 .wk .unit-doctor > :is(.unit-doctor-day, .unit-load) {
   grid-column: 1 / -1;
 }
-.wk-yours,
-.wk-yours:hover {
-  cursor: default;
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
-}
 .wk-people .desk-who {
   margin-top: 12px;
 }
@@ -338,19 +349,6 @@
   .wk-stack > .wk-main {
     flex: 1;
   }
-  .wk .wk-now {
-    display: flex;
-    flex-flow: row wrap;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 2px 20px;
-  }
-  .wk .wk-now .care-eyebrow {
-    flex-basis: 100%;
-  }
-  .wk .wk-now h2 {
-    padding: 8px 0 0;
-  }
   .wk-main > .wk-people {
     min-height: 0;
     margin: 0 -10px;
@@ -365,23 +363,6 @@
   }
 }
 @media (max-width: 767px) {
-  .wk-head {
-    display: contents;
-  }
-  .wk .wk-now {
-    padding: 18px 20px 20px;
-  }
-  .wk .wk-now h2 {
-    padding: 10px 0 6px;
-    font-size: 28px;
-  }
-  .desk.wk .hospital-pick {
-    justify-content: space-between;
-    width: 100%;
-    max-width: none;
-    height: 48px;
-    border-radius: 24px;
-  }
   .wk-days {
     display: grid;
     gap: 22px;

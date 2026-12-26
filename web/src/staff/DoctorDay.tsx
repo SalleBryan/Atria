@@ -18,15 +18,15 @@ import { Link, useNavigate } from "react-router-dom";
 
 import type { Me } from "../api/client";
 import { Notice, RippleButton } from "../components/controls";
-import { DatePickerMenu } from "../components/DatePickerMenu";
 import { EmptyState } from "../components/EmptyState";
-import { Calendar, Check, ChevronRight, Clock, ListOrdered, Lock, Plus, Pulse, Users } from "../components/icons";
+import { Alert, Calendar, Check, ChevronRight, ListOrdered, Lock, Users } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
-import type { Appointment } from "../patient/data";
-import { dayLong, dayShort } from "../patient/homeText";
-import { CameOrNot, Days, Facts, MainAction, Statement, useDay, useStanding, VisitCard } from "./dayParts";
+import { type Appointment, clock } from "../patient/data";
+import { dayLong } from "../patient/homeText";
+import { CameOrNot, DayHead, Facts, MainAction, NowCard, useDay, useStanding, VisitRow } from "./dayParts";
 import { clinicianBooks, joinDirectory, noonOf, shiftDate, today, useStaffData } from "./data";
 import { groupOf, minutesLate } from "./deskView";
 import { doctorDay } from "./doctorView";
@@ -34,8 +34,12 @@ import { runsQueue } from "./Queue";
 import { Snackbar } from "./Snackbar";
 import { PatientAnswers } from "./VisitPage";
 
+/** A doctor reads their own patients, a page of them at most, so there is nothing to search. */
+const NO_SEARCH = { query: "", onQuery: () => {}, onClinician: () => {} };
+
 type Show = "see" | "seen" | "check" | "all";
-const TABS = ["see", "seen", "all"] as const;
+const TABS: readonly Show[] = ["see", "seen", "all"];
+const SHOWS: readonly Show[] = ["see", "check", "seen", "all"];
 
 export function DoctorDay({ me }: { me: Me }) {
   const { t, i18n } = useTranslation(["doctor", "desk"]);
@@ -66,35 +70,39 @@ export function DoctorDay({ me }: { me: Me }) {
   const typeOf = (visit: Appointment) => joinDirectory(data, visit).type;
   const answer = (visit: Appointment) => (came: boolean) => void record(visit, came ? "arrive" : "no-show");
 
-  function tagOf(visit: Appointment): string {
-    if (visit === now?.visit) {
-      const late = now.stage === "next" ? minutesLate(visit) : 0;
-      return late ? t("now.nextLate", { count: late }) : t(`now.${now.stage}`);
-    }
-    return standing(visit, isToday)?.text ?? t("desk:standing.due");
+  /** Why this patient is on the card, and when they are booked. */
+  function whatOf(visit: Appointment): string {
+    const time = clock.time(visit.startAt);
+    if (groupOf(visit) === "check") return t("desk:open.unrecorded", { time });
+    const late = visit === now?.visit && now.stage === "next" ? minutesLate(visit) : 0;
+    if (late) return t("now.nextLate", { count: late, time });
+    const what = visit === now?.visit ? t(`now.${now.stage}`) : (standing(visit, isToday)?.text ?? t("desk:standing.due"));
+    return t("desk:open.at", { what, time });
   }
 
+  const step =
+    open &&
+    (open.state === "IN_CONSULTATION" ? (
+      <MainAction text={t("act.complete")} busy={busy !== null} onPress={() => void record(open, "complete")} />
+    ) : open.state === "ARRIVED" && !open.sessionId ? (
+      <MainAction text={t("act.start")} busy={busy !== null} onPress={() => void record(open, "start")} />
+    ) : groupOf(open) === "check" ? (
+      <CameOrNot busy={busy !== null} onAnswer={answer(open)} />
+    ) : isToday && groupOf(open) === "due" ? (
+      <MainAction text={t("act.here")} busy={busy !== null} onPress={() => void record(open, "arrive")} />
+    ) : null);
   const statement = open && (
-    <Statement key={open.appointmentId} visit={open} name={named(open)} tag={tagOf(open)} date={date} own>
-      {open.state === "IN_CONSULTATION" && (
-        <MainAction text={t("act.complete")} busy={busy !== null} onPress={() => void record(open, "complete")} />
-      )}
-      {open.state === "ARRIVED" && !open.sessionId && (
-        <MainAction text={t("act.start")} busy={busy !== null} onPress={() => void record(open, "start")} />
-      )}
-      {isToday && groupOf(open) === "due" && (
-        <MainAction text={t("act.here")} busy={busy !== null} onPress={() => void record(open, "arrive")} />
-      )}
-      {groupOf(open) === "check" && <CameOrNot busy={busy !== null} onAnswer={answer(open)} />}
-    </Statement>
+    <NowCard key={open.appointmentId} visit={open} name={named(open)} what={whatOf(open)} date={date} calm={!step} own>
+      {step}
+    </NowCard>
   );
   // Nobody is with the doctor and the queue decides who is next.
   const callNext = queue && isToday && !now && (
-    <section className="care-next desk-next" aria-label={t("call.title")}>
-      <p className="care-eyebrow">{t("call.tag").toUpperCase()}</p>
+    <section className="care-next desk-next now" aria-label={t("call.title")}>
+      <p className="now-what">{t("call.tag")}</p>
       <h2>{t("call.title")}</h2>
-      <p className="care-where">{t("call.body")}</p>
-      <div className="care-actions">
+      <p>{t("call.body")}</p>
+      <div className="now-acts">
         <Link className="care-action care-action-main" to="/console/queue">
           <ListOrdered size={19} />
           <b>{t("call.open")}</b>
@@ -103,52 +111,9 @@ export function DoctorDay({ me }: { me: Me }) {
     </section>
   );
 
-  const heading = <h1>{isToday ? t("desk:day.today", { day: dayShort(noonOf(date), lng) }) : dayShort(noonOf(date), lng)}</h1>;
-  const tools = (
-    <>
-      {!isToday && (
-        <RippleButton className="desk-today" onClick={() => toDay(null)}>
-          {t("desk:day.back")}
-        </RippleButton>
-      )}
-      <DatePickerMenu value={date} label={t("desk:day.pick")} buttonClass="icon-button" align="end" onChange={toDay} />
-      <Link className="desk-week" to={`/console/week?date=${date}`}>
-        {t("desk:week")}
-      </Link>
-    </>
-  );
-  const book = books && (
-    <Link className="desk-book" to="/console/book" aria-label={t("desk:book")}>
-      <Plus size={18} />
-      {phone ? t("desk:bookShort") : t("desk:book")}
-    </Link>
-  );
-
   return (
     <div className="desk doctor">
-      {phone ? (
-        <>
-          <header className="care-bar">
-            <span className="care-logo" aria-hidden="true">
-              <Pulse size={20} />
-            </span>
-            <span className="care-wordmark">ATRIA</span>
-            {book}
-          </header>
-          <div className="desk-head">
-            {heading}
-            {tools}
-          </div>
-        </>
-      ) : (
-        <header className="desk-bar">
-          {heading}
-          {tools}
-          <span className="desk-gap" />
-          {book}
-        </header>
-      )}
-      <Days date={date} lng={lng} swipe={phone} onPick={toDay} />
+      <DayHead me={me} phone={phone} date={date} onPick={toDay} clinician={null} {...NO_SEARCH} reading={!books} own />
 
       {failed && <Notice tone="error">{failed}</Notice>}
 
@@ -188,39 +153,30 @@ export function DoctorDay({ me }: { me: Me }) {
           </div>
 
           <section className="desk-list" aria-label={t("list")}>
-            {isToday && day.check.length > 0 && (
-              <RippleButton
-                className={`desk-ask${show === "check" ? " desk-ask-on" : ""}`}
-                aria-pressed={show === "check"}
-                onClick={() => go({ show: show === "check" ? null : "check", visit: null })}
-              >
-                <Clock size={20} />
-                <span>
-                  <b>{t("desk:show.check")}</b>
-                  {t("desk:ask", { count: day.check.length })}
-                </span>
+            {isToday && day.check.length > 0 && show !== "check" && (
+              <RippleButton className="settle" onClick={() => go({ show: "check", visit: null })}>
+                <Alert size={20} />
+                <span>{t("desk:settle.line", { what: t("desk:settle.arrivals", { count: day.check.length }) })}</span>
                 <ChevronRight size={18} />
               </RippleButton>
             )}
             {isToday && (
-              <div className="desk-tabs" role="group" aria-label={t("desk:filters")}>
-                {TABS.map((id) => (
-                  <RippleButton
-                    key={id}
-                    className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                    aria-pressed={show === id}
-                    onClick={() => go({ show: id, visit: null })}
-                  >
-                    {t(`show.${id}`)} <span className="desk-count">{lists[id].length}</span>
-                  </RippleButton>
-                ))}
-              </div>
+              <Tabs
+                label={t("desk:filters")}
+                options={(show === "check" ? SHOWS : TABS).map((id) => ({
+                  id,
+                  label: t(id === "check" ? "desk:show.check" : `show.${id}`),
+                  count: lists[id].length,
+                }))}
+                value={show}
+                onChange={(id) => go({ show: id, visit: null })}
+              />
             )}
             {listed.length > 0 ? (
               <>
                 <ul className="desk-cards" aria-label={t("list")}>
                   {pages.shown.map((visit) => (
-                    <VisitCard
+                    <VisitRow
                       key={visit.appointmentId}
                       visit={visit}
                       name={named(visit)}
@@ -228,7 +184,8 @@ export function DoctorDay({ me }: { me: Me }) {
                         visit.sessionId ? t("desk:place", { place: visit.position ?? "" }) : null,
                         typeOf(visit)?.name ?? t("visit"),
                       ]}
-                      standing={standing(visit, isToday)}
+                      // Where both answers stand on the card, they ask the question.
+                      standing={groupOf(visit) === "check" ? null : standing(visit, isToday)}
                       on={!phone && visit === open}
                       busy={busy}
                       onOpen={() =>

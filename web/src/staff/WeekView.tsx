@@ -8,6 +8,9 @@
  * day's heading opens that day with the same unit and clinician, and the day
  * leads back here. The rules are in weekRules.ts.
  *
+ * What the week comes to is a line, not a card (2026-12-26): nothing here is
+ * the next thing to do, so nothing is solid blue.
+ *
  * It is for reading: a visit opens on its own page, where the role's actions are.
  */
 
@@ -20,10 +23,12 @@ import { useSession } from "../auth/session";
 import { RippleButton } from "../components/controls";
 import { DatePickerMenu } from "../components/DatePickerMenu";
 import { EmptyState } from "../components/EmptyState";
-import { Building, Calendar, ChevronLeft, ChevronRight, Close, Pulse, Search, User } from "../components/icons";
+import { Building, Calendar, ChevronLeft, ChevronRight, Close, Search, User } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
+import { PageTop } from "../components/PageTop";
 import { SelectMenu } from "../components/Pickers";
 import { rank, SearchSuggest } from "../components/SearchSuggest";
+import { Tabs } from "../components/Tabs";
 import { type Tier, useTier } from "../layout/fit";
 import { ACTIVE_STATES, type Appointment, type Clinician, clock, initials } from "../patient/data";
 import { dayLong, dayShort } from "../patient/homeText";
@@ -46,7 +51,7 @@ import {
   useSchedules,
   useStaffData,
 } from "./data";
-import { Days, REFRESH_MS, useStanding, VisitCard } from "./dayParts";
+import { Days, REFRESH_MS, useStanding, VisitRow } from "./dayParts";
 import { groupOf } from "./deskView";
 import type { Tone } from "./labels";
 import { daysOf, hoursOf, type Load, loadsOf, minuteOfDay, placeDay, toneOf } from "./weekRules";
@@ -58,7 +63,7 @@ const SCALE: Record<Exclude<Tier, "mobile">, { hour: number; least: number; room
   tablet: { hour: 96, least: 44, room: 2 },
 };
 /** Visits a phone lists for one day before it leads to the day itself. */
-const DAY_CARDS = 4;
+const DAY_CARDS = 6;
 /** The week is nearly full from here: the bar changes colour, as on the manager's day. */
 const NEARLY_FULL = 0.85;
 const TONES: readonly Tone[] = ["booked", "confirmed", "awaiting", "neutral", "cancelled"];
@@ -131,7 +136,6 @@ export function WeekView() {
 
   const [query, setQuery] = useState("");
   const [show, setShow] = useState<Show>("week");
-  const [searching, setSearching] = useState(false);
   const words = query.trim();
   const theirs = chosen ? everyone.filter((v) => v.clinicianProfileId === chosen) : everyone;
   const shown = words
@@ -170,15 +174,22 @@ export function WeekView() {
   const first = noonOf(monday);
   const month = (date: Date) =>
     new Intl.DateTimeFormat(lng === "fr" ? "fr-FR" : "en-GB", { month: phone ? "short" : "long", timeZone: "Africa/Douala" }).format(date);
-  const year = sunday.slice(0, 4) === today().slice(0, 4) ? "" : ` ${sunday.slice(0, 4)}`;
-  const heading = (
-    <h1>
-      {t("title", {
-        from: `${Number(monday.slice(8))}${month(first) === month(last) ? "" : ` ${month(first)}`}`,
-        to: `${Number(sunday.slice(8))} ${month(last)}${year}`,
-      })}
-    </h1>
-  );
+  const year = thisWeek || sunday.slice(0, 4) === today().slice(0, 4) ? "" : ` ${sunday.slice(0, 4)}`;
+  const dates = t("title", {
+    from: `${Number(monday.slice(8))}${month(first) === month(last) ? "" : ` ${month(first)}`}`,
+    to: `${Number(sunday.slice(8))} ${month(last)}${year}`,
+  });
+  const figures = tally(theirs);
+  const texts = theirs.filter((v) => ACTIVE_STATES.includes(v.state) && (reminderAt(v)?.getTime() ?? 0) > Date.now()).length;
+  const said =
+    theirs.length && !words
+      ? [
+          figures.booked ? t("booked", { count: figures.booked }) : t("nobodyLeft"),
+          figures.booked && figures.cancelled ? t("cancelled", { count: figures.cancelled }) : "",
+          // A phone's line has room for what the week is, not for what is still to be sent.
+          texts && !phone ? t("reminders", { count: texts }) : "",
+        ].filter(Boolean)
+      : [];
   const search = (
     <SearchSuggest
       className="top-search"
@@ -205,20 +216,10 @@ export function WeekView() {
       ]}
     />
   );
-  const back = !thisWeek && (
-    <RippleButton className="desk-today" onClick={() => toDate(null)}>
-      {t(phone ? "desk:day.back" : "thisWeek")}
-    </RippleButton>
-  );
   const pick = <DatePickerMenu value={anchor} label={t("pick")} buttonClass="icon-button" align="end" onChange={toDate} />;
-  const toDay = (
-    <Link className="desk-week" to={dayAt(anchor)}>
-      {t("day")}
-    </Link>
-  );
   const unitPick = admin && data && data.clinics.length > 0 && (
     <SelectMenu
-      className="hospital-pick"
+      className="top-when"
       label={t("unit")}
       value={unitId ?? EVERY}
       width={300}
@@ -229,63 +230,58 @@ export function WeekView() {
       }}
     />
   );
-  const head = phone ? (
+  const head = (
     <>
-      <header className="care-bar">
-        {searching ? (
-          <>
-            {search}
-            <RippleButton
-              className="icon-button"
-              aria-label={t("desk:search.close")}
-              onClick={() => {
-                setQuery("");
-                setSearching(false);
-              }}
-            >
-              <Close size={20} />
-            </RippleButton>
-          </>
-        ) : (
-          <>
-            <span className="care-logo" aria-hidden="true">
-              <Pulse size={20} />
-            </span>
-            <span className="care-wordmark">ATRIA</span>
-            {!own && (
-              <RippleButton className="icon-button" aria-label={t("desk:search.open")} onClick={() => setSearching(true)}>
-                <Search size={21} />
-              </RippleButton>
-            )}
-          </>
-        )}
-      </header>
-      <div className="desk-head">
-        {heading}
-        {back}
-        {pick}
-        {toDay}
-      </div>
-      <Days date={anchor} lng={lng} swipe onPick={toDate} />
-      {unitPick}
+      <PageTop
+        title={thisWeek ? t("thisWeek") : dates}
+        wide
+        under={
+          phone ? (
+            <>
+              <div className="top-links">
+                {(thisWeek || said.length > 0) && <p className="top-line">{[thisWeek && dates, ...said].filter(Boolean).join(", ")}</p>}
+                <span className="top-ways">
+                  {unitPick}
+                  {!thisWeek && (
+                    <RippleButton className="top-link" onClick={() => toDate(null)}>
+                      {t("thisWeek")}
+                    </RippleButton>
+                  )}
+                  <Link className="top-link" to={dayAt(anchor)}>
+                    {t("day")}
+                  </Link>
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              {thisWeek && <p className="top-line">{dates}</p>}
+              <span className="wk-turn">
+                <RippleButton className="icon-button" aria-label={t("desk:day.previousWeek")} onClick={() => toDate(shiftDate(anchor, -7))}>
+                  <ChevronLeft size={20} />
+                </RippleButton>
+                <RippleButton className="icon-button" aria-label={t("desk:day.nextWeek")} onClick={() => toDate(shiftDate(anchor, 7))}>
+                  <ChevronRight size={20} />
+                </RippleButton>
+              </span>
+              {!thisWeek && (
+                <RippleButton className="desk-today" onClick={() => toDate(null)}>
+                  {t("thisWeek")}
+                </RippleButton>
+              )}
+              {pick}
+              <Link className="desk-week" to={dayAt(anchor)}>
+                {t("day")}
+              </Link>
+              {unitPick}
+            </>
+          )
+        }
+        search={own ? undefined : { value: query, onChange: setQuery, label: t("desk:search.open"), field: search }}
+        tools={phone && pick}
+      />
+      {phone && <Days date={anchor} lng={lng} swipe onPick={toDate} />}
     </>
-  ) : (
-    <header className="desk-bar">
-      {heading}
-      <span className="wk-turn">
-        <RippleButton className="icon-button" aria-label={t("desk:day.previousWeek")} onClick={() => toDate(shiftDate(anchor, -7))}>
-          <ChevronLeft size={20} />
-        </RippleButton>
-        <RippleButton className="icon-button" aria-label={t("desk:day.nextWeek")} onClick={() => toDate(shiftDate(anchor, 7))}>
-          <ChevronRight size={20} />
-        </RippleButton>
-      </span>
-      {back}
-      {pick}
-      {toDay}
-      {unitPick}
-      {!own && search}
-    </header>
   );
 
   /* ------------------------------------------------------------ the week */
@@ -309,11 +305,12 @@ export function WeekView() {
           const { clinician, type, clinic } = joinDirectory(data, visit);
           const who = visit.sessionId ? t("desk:place", { place: visit.position ?? "" }) : own ? null : clinician && doctor(clinician);
           return (
-            <VisitCard
+            <VisitRow
               key={visit.appointmentId}
               visit={visit}
               name={named(visit)}
-              detail={unitId === EVERY ? [clinic?.name, who] : [who, type?.name]}
+              // One clinician's week names them once, over the list.
+              detail={unitId === EVERY ? [clinic?.name, who] : chosen && !own ? [type?.name] : [who, type?.name]}
               standing={
                 admin && groupOf(visit) === "check" ? { text: t("hospital:day.unrecorded"), tone: "awaiting" } : standing(visit, isToday)
               }
@@ -364,29 +361,26 @@ export function WeekView() {
     </EmptyState>
   );
 
-  const figures = tally(theirs);
-  const texts = theirs.filter((v) => ACTIVE_STATES.includes(v.state) && (reminderAt(v)?.getTime() ?? 0) > Date.now()).length;
-  const statement = theirs.length > 0 && !words && (
-    <section className="care-next desk-next wk-now" aria-label={t("glance")}>
-      <p className="care-eyebrow">
-        {(own ? t("yourWeek") : (chosenName ?? (unitId === EVERY ? t("everyUnit") : (units[0]?.name ?? t("unit"))))).toUpperCase()}
-      </p>
-      <h2>{figures.booked ? t("booked", { count: figures.booked }) : t("nobodyLeft")}</h2>
-      <p className="care-who">{figures.cancelled ? t("cancelled", { count: figures.cancelled }) : t("noneCancelled")}</p>
-      {texts > 0 && <p className="care-where">{t("reminders", { count: texts })}</p>}
-    </section>
+  const counts = said.length > 0 && (
+    <ul className="day-counts" aria-label={t("glance")}>
+      {said.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
   );
   const people =
     directory.status === "failed" ? (
       <EmptyState icon={User} title={t("people.broken")} body={t("desk:broken.body")} />
+    ) : own ? (
+      <YourWeek load={loads[0]} />
     ) : (
-      <People loads={loads} own={own} chosen={chosen} named={calledBy} everyUnit={unitId === EVERY} onPick={pickPerson} />
+      <People loads={loads} chosen={chosen} named={calledBy} everyUnit={unitId === EVERY} tabbed={!wide && !own} onPick={pickPerson} />
     );
 
   const newHospital = data && !data.clinics.length;
   return (
     <div className={`desk unit wk${admin ? " hospital" : ""}`}>
-      {phone ? <div className="wk-head">{head}</div> : head}
+      {head}
       {newHospital ? (
         <EmptyState icon={Building} title={t("hospital:units.none")} body={t("newBody")}>
           {admin && (
@@ -410,29 +404,30 @@ export function WeekView() {
           </section>
           {everyone.length > 0 && (
             <aside className="wk-side" aria-label={t("side")}>
-              {statement}
+              {counts}
               {people}
             </aside>
           )}
         </div>
       ) : (
         <div className="wk-stack">
-          {statement}
-          {!own && everyone.length > 0 && !words && (
-            <div className="desk-tabs" role="group" aria-label={t("desk:filters")}>
-              {(["week", "people"] as const).map((id) => (
-                <RippleButton
-                  key={id}
-                  className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                  aria-pressed={show === id}
-                  onClick={() => setShow(id)}
-                >
-                  {t(id === "people" ? "people.title" : phone ? "desk:list" : "calendar")}
-                </RippleButton>
-              ))}
+          {!own && everyone.length > 0 && !words ? (
+            <div className="day-parts">
+              <Tabs
+                label={t("desk:filters")}
+                options={(["week", "people"] as const).map((id) => ({
+                  id,
+                  label: t(id === "people" ? "people.title" : phone ? "desk:list" : "calendar"),
+                }))}
+                value={show}
+                onChange={setShow}
+              />
+              {!phone && counts}
             </div>
+          ) : (
+            !phone && counts
           )}
-          {own && everyone.length > 0 && people}
+          {own && !phone && everyone.length > 0 && people}
           {chosenName && !own && show === "week" && (
             <RippleButton className="desk-who" onClick={() => pickPerson(null)} aria-label={t("desk:everyone", { name: chosenName })}>
               {chosenName}
@@ -442,6 +437,8 @@ export function WeekView() {
           <section className="wk-main" aria-label={t(show === "people" ? "people.title" : "calendar")}>
             {show === "people" ? people : calendar}
           </section>
+          {/* On a phone the visits come first, and how full the week is after them. */}
+          {own && phone && everyone.length > 0 && people}
         </div>
       )}
     </div>
@@ -644,30 +641,55 @@ function DayByDay({
 
 /* -------------------------------------------------------- the clinicians */
 
+/** How full the reader's own week is: they know their own name. */
+function YourWeek({ load }: { load: Load | undefined }) {
+  const { t } = useTranslation("week");
+  if (!load) return null;
+  const percent = load.share === null ? null : Math.round(load.share * 100);
+  return (
+    <section className="wk-yours" aria-label={t("people.yours")}>
+      <h2>{t("people.yours")}</h2>
+      <strong>{percent === null ? t("hoursBooked", { hours: (load.minutes / 60).toFixed(1).replace(".0", "") }) : `${percent}%`}</strong>
+      <p>{t("people.basis")}</p>
+      {percent !== null && <LoadBar share={load.share ?? 0} busy={load.visits > 0} name={t("people.yours")} />}
+    </section>
+  );
+}
+
+function LoadBar({ share, busy, name }: { share: number; busy: boolean; name: string }) {
+  const percent = Math.min(100, Math.round(share * 100));
+  return (
+    <span className="unit-load" role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <span className={share >= NEARLY_FULL ? "unit-load-full" : undefined} style={{ width: `${busy ? Math.max(2, percent) : 0}%` }} />
+    </span>
+  );
+}
+
 /** How full each clinician's week is. One narrows the week to them; pressed again, everyone is back. */
 function People({
   loads,
-  own,
   chosen,
   named,
   everyUnit,
+  tabbed,
   onPick,
 }: {
   loads: Load[];
-  own: boolean;
   chosen: string | null;
   named: (c: Clinician) => string;
   everyUnit: boolean;
+  /** The tab over it already says what this is. */
+  tabbed: boolean;
   onPick: (id: string | null) => void;
 }) {
   const { t } = useTranslation("week");
   const [idle, setIdle] = useState(false);
   const booked = loads.filter((l) => l.visits || l.clinician.clinicianProfileId === chosen);
   const free = loads.length - booked.length;
-  if (!loads.length) return own ? null : <EmptyState icon={User} title={t("people.none")} body={t("people.noneBody")} />;
+  if (!loads.length) return <EmptyState icon={User} title={t("people.none")} body={t("people.noneBody")} />;
   return (
-    <section className="wk-people" aria-label={t(own ? "people.yours" : "people.title")}>
-      <h2>{t(own ? "people.yours" : "people.title")}</h2>
+    <section className="wk-people" aria-label={t("people.title")}>
+      {!tabbed && <h2>{t("people.title")}</h2>}
       <p>{t("people.basis")}</p>
       <ul className="unit-doctors">
         {(idle ? loads : booked).map((load) => {
@@ -687,36 +709,18 @@ function People({
                 <span>{load.visits ? t("visits", { count: load.visits }) : t("nobody")}</span>
                 <b>{percent === null ? t("hoursBooked", { hours: (load.minutes / 60).toFixed(1).replace(".0", "") }) : `${percent}%`}</b>
               </span>
-              {percent !== null && (
-                <span
-                  className="unit-load"
-                  role="meter"
-                  aria-label={t("people.load", { name })}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.min(100, percent)}
-                >
-                  <span
-                    className={(load.share ?? 0) >= NEARLY_FULL ? "unit-load-full" : undefined}
-                    style={{ width: `${Math.min(100, load.visits ? Math.max(2, percent) : 0)}%` }}
-                  />
-                </span>
-              )}
+              {percent !== null && <LoadBar share={load.share ?? 0} busy={load.visits > 0} name={t("people.load", { name })} />}
             </>
           );
           return (
             <li key={id}>
-              {own ? (
-                <div className="unit-doctor wk-yours">{inside}</div>
-              ) : (
-                <RippleButton
-                  className={`unit-doctor${id === chosen ? " unit-doctor-on" : ""}${load.visits ? "" : " unit-doctor-off"}`}
-                  aria-pressed={id === chosen}
-                  onClick={() => onPick(id === chosen ? null : id)}
-                >
-                  {inside}
-                </RippleButton>
-              )}
+              <RippleButton
+                className={`unit-doctor${id === chosen ? " unit-doctor-on" : ""}${load.visits ? "" : " unit-doctor-off"}`}
+                aria-pressed={id === chosen}
+                onClick={() => onPick(id === chosen ? null : id)}
+              >
+                {inside}
+              </RippleButton>
             </li>
           );
         })}

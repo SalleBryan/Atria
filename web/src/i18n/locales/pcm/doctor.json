@@ -9,8 +9,8 @@
     "with": "Dey with yu now",
     "ready": "Dey wait yu",
     "next": "Next person, never come",
-    "nextLate_one": "Next person, {{count}} min late",
-    "nextLate_other": "Next person, {{count}} min late"
+    "nextLate_one": "Next person, {{time}}, {{count}} min late",
+    "nextLate_other": "Next person, {{time}}, {{count}} min late"
   },
   "act": {
     "start": "Start consultation",

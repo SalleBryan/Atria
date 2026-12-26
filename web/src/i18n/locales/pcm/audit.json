@@ -6,8 +6,6 @@
     "log": "All action",
     "changes": "Move or cancel"
   },
-  "every": "All unit",
-  "yours": "Yua unit",
   "today": "Today",
   "yesterday": "Yesterday, {{day}}",
   "summary": "For short",
@@ -27,11 +25,11 @@
     "pick": "Last day for show: {{day}}",
     "upToToday": "Reach today"
   },
-  "count_one": "{{count, number}} action dey for record",
-  "count_other": "{{count, number}} action dey for record",
+  "count_one": "{{count, number}} action",
+  "count_other": "{{count, number}} action",
   "flaggedHere_one": "{{count}} for dis page need check",
   "flaggedHere_other": "{{count}} for dis page need check",
-  "noneFlagged": "None need check",
+  "noneFlagged": "none need check",
   "said": "Any time wey staff open or change patient record or di hospital settings.",
   "rules": {
     "title": "How we dey keep di log",
@@ -41,15 +39,14 @@
   },
   "export": {
     "do": "Export di log",
-    "short": "Export",
     "busy": "Dey export",
     "done": "Export don download. Di log don record am.",
     "failed": "We no fit make di export."
   },
   "kinds": {
-    "all": "All",
-    "READ": "Open",
-    "WRITE": "Change"
+    "any": "Open and change",
+    "READ": "Only open",
+    "WRITE": "Only change"
   },
   "kind": {
     "READ": "Only read",
@@ -76,8 +73,6 @@
     "do_one": "Look di last {{count}} day",
     "do_other": "Look di last {{count}} days"
   },
-  "sentence": "{{what}} for {{time}}",
-  "sentenceDay": "{{what}} on {{day}} for {{time}}",
   "reason": "Why: {{reason}}",
   "noReason": "No reason dey for record",
   "patients_one": "{{count}} patient",
@@ -95,7 +90,6 @@
   "flag": {
     "POTENTIAL_SELF_BENEFIT": "Near dia own visit"
   },
-  "openVisit": "Open visit",
   "week": {
     "this": "Dis week",
     "range": "{{from}} reach {{to}}",
@@ -125,7 +119,8 @@
     "cancelledCount_other": "{{count}} cancel",
     "disrupted": "Need new time",
     "disruptedCount_one": "{{count}} patient need new time",
-    "disruptedCount_other": "{{count}} patient need new time"
+    "disruptedCount_other": "{{count}} patient need new time",
+    "at": "{{day}} for {{time}}"
   },
   "did": {
     "appointment_read": "open one visit",

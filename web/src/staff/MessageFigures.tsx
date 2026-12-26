@@ -4,18 +4,20 @@
  * whether the senders can reach anyone beyond approved addresses.
  */
 
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import { EmptyState } from "../components/EmptyState";
 import { Chart, Mail, Phone, Shield } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
+import { PageTop } from "../components/PageTop";
 import { SelectMenu } from "../components/Pickers";
 import { dayShort } from "../patient/homeText";
 import { noonOf } from "./data";
 import { type Channel, messageDays, tickOf } from "./hospitalView";
 import { WavyShare } from "./HospitalCharts";
-import { Broken, Legend, PageHead, Said, useAddress } from "./logParts";
+import { Broken, Legend, Pick, useAddress } from "./logParts";
 import { STATE_COLOR } from "./messageCharts";
 import { totalsOf } from "./messageView";
 import { useLive } from "./useLive";
@@ -64,7 +66,7 @@ function useWords() {
   };
 }
 
-export function DeliveryFigures({ views }: { views: ReactNode }) {
+export function DeliveryFigures() {
   const { t, rate, dollars } = useWords();
   const { params, go } = useAddress();
   const days = PERIODS.find((id) => id === params.get("days")) ?? PERIOD;
@@ -73,18 +75,22 @@ export function DeliveryFigures({ views }: { views: ReactNode }) {
   const all = found && totalsOf(found.totals);
   return (
     <>
-      <PageHead
-        title={t("title")}
-        views={views}
-        step={
-          <SelectMenu
-            className="log-pick"
+      <PageTop
+        back={{ to: "/console/messages", text: t("back") }}
+        title={t("view.delivery")}
+        under={
+          <Pick
             label={t("period")}
             value={days}
             width={220}
             options={PERIODS.map((id) => ({ id, label: t("delivery.days", { count: Number(id) }) }))}
             onChange={(id) => go({ days: id === PERIOD ? null : id })}
           />
+        }
+        tools={
+          <Link className="top-link" to="/console/messages?view=usage">
+            {t("view.usage")}
+          </Link>
         }
       />
       {live.status === "loading" ? (
@@ -96,16 +102,19 @@ export function DeliveryFigures({ views }: { views: ReactNode }) {
           <aside className="log-aside" aria-label={t("summary")}>
             {all.sent > 0 && (
               <>
-                <Said
-                  over={t("delivery.days", { count: Number(days) })}
-                  title={all.failed ? t("delivery.failed", { count: all.failed }) : t("delivery.noneFailed")}
-                >
-                  <WavyShare share={all.delivered / all.sent} label={t("day.share")} />
-                  <p className="care-who">
-                    {t("day.sent", { count: all.sent })}, {t("day.arrivedOf", { count: all.delivered })}
+                <section className="report-result log-result" aria-label={t("day.share")}>
+                  <p>
+                    <strong>{rate(all.delivered / all.sent)}</strong>{" "}
+                    <span>{t("delivery.of", { count: all.sent, delivered: all.delivered })}</span>
                   </p>
-                  <p className="care-where">{t("delivery.basis")}</p>
-                </Said>
+                  <WavyShare share={all.delivered / all.sent} label={t("day.share")} />
+                  <p className="top-line">
+                    <strong className={all.failed ? "said-bad" : "said-good"}>
+                      {all.failed ? t("delivery.failed", { count: all.failed }) : t("delivery.noneFailed")}
+                    </strong>
+                    <span>{t("delivery.basis")}</span>
+                  </p>
+                </section>
                 <dl className="desk-facts" aria-label={t("delivery.numbers")}>
                   {(
                     [

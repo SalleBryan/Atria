@@ -1,8 +1,6 @@
 {
   "title": "Messages",
-  "views": "Vues des messages",
   "view": {
-    "log": "Envois",
     "delivery": "Réception",
     "usage": "Volume"
   },
@@ -46,20 +44,13 @@
     "kindsNote": "Touchez une barre pour voir ses chiffres"
   },
   "day": {
-    "failed_one": "{{count, number}} message n'est pas arrivé",
-    "failed_other": "{{count, number}} messages ne sont pas arrivés",
+    "failed_one": "{{failed, number}} message sur {{count, number}} n'est pas arrivé",
+    "failed_other": "{{failed, number}} messages sur {{count, number}} ne sont pas arrivés",
     "waiting": "Aucun message n'a échoué",
     "arrived": "Tous les messages sont arrivés",
-    "none": "Rien n'a été envoyé",
-    "failedBody": "Appelez ces patients. Ils sont en tête de liste, avec leur numéro.",
-    "waitingBody": "Certains sont partis et le réseau n'a pas encore dit s'ils sont arrivés.",
-    "arrivedBody": "Personne n'est à appeler.",
-    "noneBody": "Ces messages ont été retenus car la visite avait déjà changé.",
     "share": "Messages dont l'arrivée est confirmée",
     "sent_one": "{{count, number}} envoyé",
     "sent_other": "{{count, number}} envoyés",
-    "arrivedOf_one": "{{count, number}} reçu",
-    "arrivedOf_other": "{{count, number}} reçus",
     "held_one": "{{count}} message retenu",
     "held_other": "{{count}} messages retenus"
   },
@@ -115,8 +106,6 @@
   "callNamed": "Appeler {{name}} au {{number}}",
   "noPhone": "Aucun téléphone enregistré",
   "visit": "Visite {{day}}, {{time}}",
-  "visitNamed": "Ouvrir la visite de {{name}}",
-  "noVisit": "Aucune visite",
   "kind": {
     "BOOKING_CONFIRMATION": "Réservation confirmée",
     "BOOKING_CANCELLATION": "Visite annulée",
@@ -179,14 +168,13 @@
     "noneBody": "Les messages sont comptés ici une fois partis.",
     "total_one": "{{count, number}} message",
     "total_other": "{{count, number}} messages",
-    "range": "Du {{from}} au {{to}}",
+    "range": "du {{from}} au {{to}}",
     "basis": "Chacun est compté une fois, selon son issue. Ceux qui attendent de partir ne sont pas encore comptés. Ce sont des quantités, pas des montants.",
     "byUnit": "Par unité",
     "byKind": "Par type de message",
     "byChannel": "SMS ou e-mail",
     "noUnit": "Sans unité",
     "save": "Télécharger le relevé",
-    "saveShort": "Télécharger",
     "file": {
       "name": "Volume de messages",
       "unit": "Unité",
@@ -195,5 +183,12 @@
       "state": "Issue",
       "count": "Messages"
     }
+  },
+  "back": "Retour aux messages",
+  "figures": "Réception et volume",
+  "moreFor": "Autres actions pour le message à {{name}}",
+  "more": {
+    "delivery": "Combien sont reçus",
+    "usage": "Le total du mois"
   }
 }

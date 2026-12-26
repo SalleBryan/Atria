@@ -921,6 +921,8 @@ def test_every_visit_action_has_its_route(synthesised: cdk.App) -> None:
         "start",
         "complete",
         "no-show",
+        "undo",
+        "left",
         "urgent",
         "invite-reply",
     ):

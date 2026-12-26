@@ -6,6 +6,8 @@
     POST /appointments/{id}/start        the clinician starts the consultation
     POST /appointments/{id}/complete     the clinician closes it
     POST /appointments/{id}/no-show      staff record that nobody came (FR-STF-05)
+    POST /appointments/{id}/undo         a wrong arrival or no-show is taken back
+    POST /appointments/{id}/left         the patient was here and left unseen
     POST /appointments/{id}/urgent       the desk marks a queue place urgent (ADR 0022)
 
 Which moves exist comes from the lifecycle spec (atria_spec.lifecycle), and
@@ -41,6 +43,7 @@ from atria.services.booking.appointments import (
     flag_self_benefit,
     near_own_visit,
     no_shows,
+    place_given_back,
     role_used,
     subject_of,
 )
@@ -48,6 +51,15 @@ from atria.services.booking.appointments import (
 logger = Logger(service="atria-booking")
 
 CONSULTING_ROLES = ("CLINICIAN", "CLINIC_MANAGER")
+
+# What can be taken back: the step it is written as, the stamp it clears, and
+# the permission that recorded it.
+UNDOABLE = {
+    "ARRIVED": ("ARRIVAL_UNDONE", "arrivedAt", "appointment.check_in"),
+    "NO_SHOW": ("NO_SHOW_UNDONE", "noShowAt", "appointment.mark_no_show"),
+}
+
+LEFT_REASON = "Left before being seen."
 
 
 def _load(
@@ -377,6 +389,100 @@ def no_show(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def undo(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
+    """Take back an arrival or a no-show recorded by mistake (ADR 0033).
+
+    On the day of the visit only, with a reason, by whoever may record it. The
+    visit goes back to the state it had; what was recorded stays in its history
+    with the undoing after it. A no-show takes its fee entry and its strike
+    with it, in the same transaction.
+    """
+    caller, appointment = _load(principal, event, "appointment.check_in")
+    data = booking()
+    was = str(appointment.get("state"))
+    if was not in UNDOABLE:
+        raise Conflict(
+            "only an arrival or a no-show can be undone", detail={"rule": "NOTHING_TO_UNDO"}
+        )
+    kind, stamp, permission = UNDOABLE[was]
+    permissions.require(caller, permission, subject_of(appointment))
+    zone = data.zone(caller.tenant_id)
+    day = rules.parse_instant(appointment["startAt"], name="startAt").astimezone(zone).date()
+    if day != data.now().astimezone(zone).date():
+        raise Conflict(
+            "that can only be undone on the day of the visit",
+            detail={"rule": "UNDO_SAME_DAY", "date": day.isoformat()},
+        )
+    if was == "NO_SHOW" and appointment.get("sessionId"):
+        session = queue_service.sessions().session(caller.tenant_id, str(appointment["sessionId"]))
+        if session.get("status") == "CLOSED":
+            # There is no line left to put them back in.
+            raise Conflict(
+                "that session has closed; give them a place in the next one",
+                detail={"rule": "SESSION_CLOSED"},
+            )
+    reason = rules.require_reason(
+        str(_body(event).get("reason") or ""), by_staff=True, action="change"
+    )
+    appointment_id = str(appointment["appointmentId"])
+    recorded = [e for e in data.events(caller.tenant_id, appointment_id) if e.get("toState") == was]
+    before = str(recorded[-1].get("fromState") or "BOOKED") if recorded else "BOOKED"
+    flag_self_benefit(caller, appointment, data)
+    moved, _event = data.move(
+        tenant_id=caller.tenant_id,
+        appointment=appointment,
+        to_state=before,
+        kind=kind,
+        actor_person_id=caller.person_id,
+        actor_role=role_used(caller, permission),
+        reason=reason,
+        fields={stamp: None},
+        without=[keys.fee_ledger_entry(caller.tenant_id, appointment_id)] if was in CLOSING else (),
+    )
+    logger.info("undone", extra={"appointmentId": appointment_id, "from": was, "to": before})
+    return appointment_view(moved)
+
+
+def left(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
+    """The patient was here and went before anyone saw them (ADR 0033).
+
+    Recorded as called off by the patient, with the whole refund: they came,
+    and it was the wait that sent them away. The desk records it while they
+    wait. Once they are called, only whoever called them knows they did not
+    come in, so it is for that clinician or the unit's manager. No day limit:
+    a visit left open for days still has to be closed truthfully.
+    """
+    caller, appointment = _load(principal, event, "appointment.check_in")
+    data = booking()
+    if appointment.get("state") == "IN_CONSULTATION":
+        _consulting(caller)
+        _own_patient(caller, appointment)
+    elif appointment.get("state") != "ARRIVED":
+        raise Conflict("only a patient who is here can have left", detail={"rule": "NOT_HERE"})
+    flag_self_benefit(caller, appointment, data)
+    decided = rules.left_unseen()
+    entry = Ledger(data.repository).entry_for(
+        tenant_id=caller.tenant_id,
+        appointment=appointment,
+        outcome=decided.outcome,
+        occurred_at=rules.instant(data.now()),
+        zone=data.zone(caller.tenant_id),
+    )
+    cancelled, _event = data.cancel(
+        tenant_id=caller.tenant_id,
+        appointment=appointment,
+        cancellation=decided,
+        actor_person_id=caller.person_id,
+        actor_role=role_used(caller, "appointment.check_in"),
+        reason=LEFT_REASON,
+        minutes=rules.grid_unit_minutes(data.tenant(caller.tenant_id)),
+        kind="LEFT_UNSEEN",
+        also=[entry],
+    )
+    place_given_back(caller.tenant_id, appointment)
+    return {**appointment_view(cancelled), "entitlement": decided.entitlement}
+
+
 def _requeued(action: Any) -> Any:
     """Run a visit step, then move the session's waiting windows to the new pace."""
 
@@ -399,6 +505,8 @@ ACTIONS = {
     "start": _requeued(start),
     "complete": _requeued(complete),
     "no-show": _requeued(no_show),
+    "undo": _requeued(undo),
+    "left": left,
     "urgent": urgent,
     "invite-reply": queue_service.reply_invite,
 }

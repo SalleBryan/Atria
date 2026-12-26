@@ -47,6 +47,8 @@ VISIT_ACTIONS = (
     "start",
     "complete",
     "no-show",
+    "undo",
+    "left",
     "urgent",
     "invite-reply",
 )

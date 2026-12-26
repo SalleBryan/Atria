@@ -60,6 +60,8 @@ export const ACTION_LABEL: Record<string, string> = {
   "appointment.start": "Started a consultation",
   "appointment.complete": "Completed a visit",
   "appointment.no_show": "Marked a no-show",
+  "appointment.undo": "Took back an arrival or a no-show",
+  "appointment.left": "Recorded a patient who left unseen",
   "schedule.day": "Viewed a unit's day",
   "schedule.calendar": "Viewed a calendar",
   "availability.hours": "Changed working hours",

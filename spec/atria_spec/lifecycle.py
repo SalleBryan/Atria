@@ -25,10 +25,11 @@ SCHEDULED_STATES = ["BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED"]
 
 # COMPLETED is not listed: where the tenant runs the quality programme it moves
 # on to AWAITING_FEEDBACK, so it is an end state only for a tenant with the
-# programme off. Use lifecycle.is_terminal for the general question.
+# programme off. NO_SHOW is not either: one recorded by mistake is taken back
+# the same day (ADR 0033). Use lifecycle.is_terminal for the general question.
 TERMINAL_APPOINTMENT_STATES = [
     "REQUESTED", "DECLINED", "AWAITING_FEEDBACK",
-    "CLINIC_CANCELLED", "PATIENT_CANCELLED", "NO_SHOW",
+    "CLINIC_CANCELLED", "PATIENT_CANCELLED",
 ]
 
 # Procedure requests are gone (ADR 0026). Nothing enters or leaves these two;
@@ -53,7 +54,14 @@ APPOINTMENT_TRANSITIONS = [
     ("CONFIRMED", "ARRIVED", "staff record arrival", "Check-in at the desk"),
     ("RESCHEDULED", "ARRIVED", "staff record arrival", "Check-in at the desk"),
     ("DISRUPTED", "ARRIVED", "staff record arrival", "The patient came anyway"),
+    ("ARRIVED", "BOOKED", "arrival undone", "The same day, with a reason; back to the state it had. ADR 0033"),
+    ("ARRIVED", "CONFIRMED", "arrival undone", "The same day, with a reason; back to the state it had. ADR 0033"),
+    ("ARRIVED", "RESCHEDULED", "arrival undone", "The same day, with a reason; back to the state it had. ADR 0033"),
+    ("ARRIVED", "DISRUPTED", "arrival undone", "The same day, with a reason; back to the state it had. ADR 0033"),
+    ("ARRIVED", "PATIENT_CANCELLED", "patient left unseen", "Entitlement FULL, because nobody saw them. ADR 0033"),
     ("ARRIVED", "IN_CONSULTATION", "clinician assigned", "Assigned at check-in by whoever is free"),
+    ("IN_CONSULTATION", "PATIENT_CANCELLED", "patient left unseen",
+     "Called, and no longer there. Entitlement FULL. ADR 0033"),
     ("IN_CONSULTATION", "COMPLETED", "consultation closed", "Writes the fee ledger entry"),
     ("COMPLETED", "AWAITING_FEEDBACK", "quality programme on",
      "Only when the tenant runs the quality programme"),
@@ -70,6 +78,10 @@ APPOINTMENT_TRANSITIONS = [
     ("BOOKED", "NO_SHOW", "scheduled end passes", "Entitlement NONE; a strike if the tenant counts them"),
     ("CONFIRMED", "NO_SHOW", "scheduled end passes", "Entitlement NONE; a strike if the tenant counts them"),
     ("RESCHEDULED", "NO_SHOW", "scheduled end passes", "Entitlement NONE; a strike if the tenant counts them"),
+    ("NO_SHOW", "BOOKED", "missed visit undone", "The same day, with a reason; its fee ledger entry goes. ADR 0033"),
+    ("NO_SHOW", "CONFIRMED", "missed visit undone", "The same day, with a reason; its fee ledger entry goes. ADR 0033"),
+    ("NO_SHOW", "RESCHEDULED", "missed visit undone",
+     "The same day, with a reason; its fee ledger entry goes. ADR 0033"),
     ("REQUESTED", None, "requests withdrawn", "Terminal; read as closed"),
     ("DECLINED", None, "resolved", "Terminal"),
     ("CLINIC_CANCELLED", None, "resolved", "Terminal"),
@@ -105,7 +117,12 @@ TICKET_TRANSITIONS = [
     ("ISSUED", "ARRIVED", "arrives early", "Accepted; the queue order still holds"),
     ("NOTIFIED", "ARRIVED", "patient checks in", "At the desk or by self check-in"),
     ("NOTIFIED", "NO_SHOW", "no arrival", "The window passed"),
+    ("ARRIVED", "ISSUED", "arrival undone", "The same day, with a reason; the position still holds. ADR 0033"),
+    ("ARRIVED", "NOTIFIED", "arrival undone", "The same day, with a reason; the position still holds. ADR 0033"),
+    ("ARRIVED", "WITHDRAWN", "patient left unseen", "The place is given back. ADR 0033"),
     ("ARRIVED", "IN_CONSULTATION", "first free clinician assigned", "Whoever is free. ADR 0002"),
+    ("IN_CONSULTATION", "WITHDRAWN", "patient left unseen", "Called, and no longer there. ADR 0033"),
+    ("NO_SHOW", "NOTIFIED", "missed visit undone", "The same day, while the session is open. ADR 0033"),
     ("IN_CONSULTATION", "COMPLETED", "consultation closed", "Writes the fee ledger entry"),
     ("COMPLETED", None, "resolved", "Terminal"),
     ("NO_SHOW", None, "resolved", "Terminal"),

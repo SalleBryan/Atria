@@ -22,6 +22,8 @@ VIEW_FIELDS = (
     "startAt",
     "endAt",
     "state",
+    # How a cancelled visit ended: in time, late, by the hospital, or left unseen.
+    "outcome",
     "channel",
     "bookedByPersonId",
     "bookedByRole",

@@ -175,6 +175,13 @@ def stream_record(*, new: dict, old: dict | None = None, event_id="e-1"):
 
 
 class TestOutbox:
+    @pytest.mark.parametrize("was", ["ARRIVED", "NO_SHOW"])
+    @pytest.mark.parametrize("to", ["BOOKED", "CONFIRMED", "RESCHEDULED", "DISRUPTED"])
+    def test_adr_0033_a_wrong_tap_taken_back_tells_the_patient_nothing(self, was, to):
+        image = {"type": "APPOINTMENT", "tenantId": "t-1", "appointmentId": "a-1"}
+        record = stream_record(old={**image, "state": was}, new={**image, "state": to})
+        assert outbox.jobs_due(record) == []
+
     def test_a_new_booking_owes_a_confirmation(self, monkeypatch):
         fake = FakeSqs()
         monkeypatch.setattr(outbox, "_sqs", fake)

@@ -36,7 +36,8 @@
     "CLINIC_CANCELLED": "Cancelled by the hospital",
     "PATIENT_CANCELLED": "Cancelled by patient",
     "NO_SHOW": "No-show",
-    "unconfirmed": "Not confirmed yet"
+    "unconfirmed": "Not confirmed yet",
+    "LEFT_UNSEEN": "Left unseen"
   },
   "unrecorded": "The visit is over and no arrival was recorded.",
   "ask": "Did {{name}} come?",
@@ -131,7 +132,10 @@
     "COMPLETED": "Visit completed",
     "NO_SHOW": "Recorded as not attended",
     "closed": "Closed as not attended",
-    "freed": "The time was freed"
+    "freed": "The time was freed",
+    "LEFT_UNSEEN": "Left before being seen",
+    "ARRIVAL_UNDONE": "Arrival taken back",
+    "NO_SHOW_UNDONE": "Missed visit taken back"
   },
   "message": {
     "SMS": "SMS reminder {{state}}",
@@ -162,7 +166,8 @@
     "owed": "Not paid, {{amount}} owed",
     "check": "Check again",
     "checking": "Checking",
-    "unread": "We could not check the payment. Try again in a few seconds."
+    "unread": "We could not check the payment. Try again in a few seconds.",
+    "LEFT_UNSEEN": "Left before being seen"
   },
   "reason": {
     "label": "Reason, kept in the audit log",
@@ -280,7 +285,10 @@
       "SESSION_CLOSED": "This session has closed. Give the patient a place in the next one.",
       "INVITATION_CLOSED": "That invitation has closed.",
       "MISSED_VISITS_one": "This patient has {{count}} missed visit in {{days}} days.",
-      "MISSED_VISITS_other": "This patient has {{count}} missed visits in {{days}} days."
+      "MISSED_VISITS_other": "This patient has {{count}} missed visits in {{days}} days.",
+      "UNDO_SAME_DAY": "This visit was on {{day}}. A record can only be undone on the day itself.",
+      "NOTHING_TO_UNDO": "There is no arrival or missed visit to undo here any more.",
+      "NOT_HERE": "This patient is not recorded as here, so they cannot have left."
     },
     "lost": "We did not hear back, so it may have gone through. Look at what is shown now before you try again."
   },
@@ -323,5 +331,28 @@
   "queueUnit": "UNIT",
   "directoryUnread": "The hospital's units and doctors could not be read.",
   "notBookable": "{{doctor}} does not take bookings here. Choose another clinician, or see a doctor in the queue.",
-  "gone": "The clinician in that link does not take bookings here any more. Choose another clinician, or see a doctor in the queue."
+  "gone": "The clinician in that link does not take bookings here any more. Choose another clinician, or see a doctor in the queue.",
+  "putRight": {
+    "arrival": {
+      "open": "Undo arrival",
+      "title": "Undo the arrival of {{name}}",
+      "lede": "The visit goes back to how it was. The reason is kept with your name and the time.",
+      "go": "Undo arrival",
+      "said": "The arrival of {{name}} is taken back."
+    },
+    "missed": {
+      "open": "Undo missed visit",
+      "title": "Undo the missed visit of {{name}}",
+      "lede": "It no longer counts as missed. If they are here, record their arrival next. The reason is kept with your name and the time.",
+      "go": "Undo missed visit",
+      "said": "{{name}} is no longer recorded as missed."
+    },
+    "left": {
+      "open": "Left unseen",
+      "title": "{{name}} left before being seen",
+      "lede": "The visit closes as cancelled by the patient, with a full refund recorded. This cannot be undone.",
+      "go": "Record that they left",
+      "said": "{{name}} is recorded as having left before being seen."
+    }
+  }
 }

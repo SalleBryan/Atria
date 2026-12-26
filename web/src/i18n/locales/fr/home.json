@@ -5,7 +5,6 @@
   },
   "tryAgain": "Réessayer",
   "search": "Chercher un médecin ou une spécialité",
-  "book": "Prendre rendez-vous",
   "seeAll": "Tout voir",
   "hero": {
     "label": "Votre prochaine visite",
@@ -19,10 +18,11 @@
     "emptyBody": "Choisissez un médecin, un jour et réservez un créneau. Un SMS vous le rappelle avant.",
     "findCare": "Trouver des soins",
     "today": "Aujourd'hui",
-    "when": "{{day}}, {{time}}",
     "reminder": "Nous vous enverrons un SMS {{day}} à {{time}}",
     "directions": "Itinéraire",
-    "confirm": "Confirmer l'heure"
+    "confirm": "Confirmer l'heure",
+    "next": "Prochaine visite",
+    "when": "{{day}}, {{time}}"
   },
   "newTime": {
     "title_one": "Votre visite a besoin d'un nouvel horaire",
@@ -32,7 +32,8 @@
     "was": "Était prévue {{day}}, {{time}}",
     "choose": "Choisir un nouvel horaire",
     "see": "Voir quoi faire",
-    "all": "Voir les {{count}}"
+    "all": "Voir les {{count}}",
+    "free": "Voir les heures libres"
   },
   "doctor": {
     "title": "Voir un médecin",
@@ -56,7 +57,11 @@
     "todayOver": "Plus de séance aujourd'hui.",
     "next": "Prochaine : {{day}}, {{start}} à {{end}}",
     "allFull": "Toutes les séances publiées sont complètes. L'accueil peut vous renseigner sur les prochaines.",
-    "none": "Aucune séance n'est encore publiée. L'accueil peut vous ajouter à votre arrivée."
+    "none": "Aucune séance n'est encore publiée. L'accueil peut vous ajouter à votre arrivée.",
+    "leftUntil_one": "{{count}} place libre, jusqu'à {{end}}",
+    "leftUntil_other": "{{count}} places libres, jusqu'à {{end}}",
+    "leftFrom_one": "{{count}} place libre, {{start}} à {{end}}",
+    "leftFrom_other": "{{count}} places libres, {{start}} à {{end}}"
   },
   "upcoming": {
     "title": "À venir",
@@ -92,8 +97,11 @@
   },
   "services": {
     "label": "Se faire soigner",
-    "bookSub": "Choisissez un spécialiste et une heure",
-    "again": "Reprendre rendez-vous"
+    "bookSub": "Choisissez un jour et une heure",
+    "again": "Reprendre rendez-vous",
+    "title": "Réserver",
+    "choose": "Choisir un spécialiste",
+    "from": "Libre aujourd'hui dès {{time}}"
   },
   "openings": {
     "title": "Libres aujourd'hui",

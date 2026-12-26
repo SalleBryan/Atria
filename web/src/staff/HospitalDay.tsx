@@ -1,6 +1,7 @@
 /**
  * One day of the whole hospital, or of one unit, for an administrator: how the
- * day stands, every unit (or the chosen unit's doctors), and the visits.
+ * day stands in a line under its name, every unit (or the chosen unit's
+ * doctors), and the visits.
  *
  * An administrator reads visits everywhere and changes none: booking, moving,
  * cancelling and recording arrivals belong to the units (spec/roles.py). So
@@ -11,7 +12,7 @@
  * a wide screen the units stay open and the visits have the column beside them.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -23,16 +24,17 @@ import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { SelectMenu } from "../components/Pickers";
 import { rank } from "../components/SearchSuggest";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import type { Appointment } from "../patient/data";
 import { dayLong } from "../patient/homeText";
-import { CANCELLED_STATES, doctor, joinDirectory, noonOf, useStaffData } from "./data";
-import { DayHead, useDay, useStanding, VisitCard } from "./dayParts";
+import { doctor, joinDirectory, noonOf, useStaffData } from "./data";
+import { DayHead, useDay, useStanding, VisitRow } from "./dayParts";
 import { groupOf, sortDay } from "./deskView";
 import { type UnitDay, unitsOfDay } from "./hospitalView";
 import type { Roster } from "./rosterView";
-import { Doctors, UnitToday } from "./UnitBoard";
-import { openFirst } from "./unitView";
+import { Doctors } from "./UnitBoard";
+import { atWork, openFirst, sumOf } from "./unitView";
 import { useLive } from "./useLive";
 
 type Show = "places" | "all" | "here" | "check";
@@ -56,6 +58,16 @@ export function HospitalDay({ me }: { me: Me }) {
   const { params, go, date, isToday, toDay, state, reload, visits, named } = useDay("TENANT_ADMIN", { ...me, clinicId: unitId ?? EVERY });
   const roster = useLive<Roster>(unitId && `/clinics/${encodeURIComponent(unitId)}/roster?date=${date}`);
   const standing = useStanding();
+
+  // Opened from a link, this is the schedule from here on: "All units" and
+  // "Today" clear the address, and must not lead to the overview (StaffShell).
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("atria.overview", "1");
+    } catch {
+      // Without storage the plain address opens the overview, as it does at sign-in.
+    }
+  }, []);
 
   const [query, setQuery] = useState("");
   const words = query.trim();
@@ -99,8 +111,22 @@ export function HospitalDay({ me }: { me: Me }) {
   };
 
   const rows = unitsOfDay(visits, data?.clinics ?? [], date);
-  const hospital = sortDay(visits);
   const doctors = roster.live.status === "ready" ? roster.live.data.clinicians : null;
+  const sum = sumOf(visits, isToday);
+  const booked = t(`unit:sum.${sum.kind}`, "count" in sum ? { count: sum.count } : {});
+  const opened = rows.filter((r) => r.hours).length;
+  const line =
+    state.status !== "ready"
+      ? ""
+      : // On a wide screen the rest stands over the units, or over the unit's doctors.
+        wide || !(unitId ? doctors?.length : rows.length)
+        ? booked
+        : t("unit:sum.both", {
+            visits: booked,
+            doctors: unitId
+              ? t("unit:sum.working", { count: doctors?.length ?? 0, working: atWork(doctors ?? [], isToday).length })
+              : t("day.open", { count: rows.length, open: opened }),
+          });
 
   const places =
     doctors && !doctors.length ? (
@@ -124,7 +150,7 @@ export function HospitalDay({ me }: { me: Me }) {
       <>
         <ul className="desk-cards" aria-label={t("desk:list")}>
           {pages.shown.map((visit) => (
-            <VisitCard
+            <VisitRow
               key={visit.appointmentId}
               visit={visit}
               name={named(visit)}
@@ -190,10 +216,11 @@ export function HospitalDay({ me }: { me: Me }) {
         onQuery={setQuery}
         onClinician={pickDoctor}
         reading
+        line={line}
       >
-        {!phone && data && data.clinics.length > 0 && (
+        {data && data.clinics.length > 0 && (
           <SelectMenu
-            className="hospital-pick"
+            className="top-when"
             label={t("day.unit")}
             value={unitId ?? EVERY}
             width={300}
@@ -219,42 +246,34 @@ export function HospitalDay({ me }: { me: Me }) {
         </EmptyState>
       ) : (
         <div className="desk-cols">
-          <div className="unit-main">
-            {!words && (
-              <UnitToday
-                label={unitId ? (unit?.name ?? t("unit:now.label")) : t("day.label")}
-                line={unitId || !rows.length ? undefined : t("day.open", { count: rows.length, open: rows.filter((r) => r.hours).length })}
-                here={hospital.here.length}
-                coming={hospital.due.filter((v) => v.state !== "DISRUPTED").length}
-                booked={hospital.all.filter((v) => !CANCELLED_STATES.includes(v.state)).length}
-                ask={hospital.check.length}
-                date={date}
-                doctors={doctors}
-              />
-            )}
-            {wide && places}
-          </div>
-          <section className="desk-list" aria-label={t("unit:tab.visits")}>
-            {phone && unitId && !words && (
-              <RippleButton className="desk-who" onClick={() => pickUnit(null)} aria-label={t("day.leave", { name: unit?.name ?? "" })}>
-                {unit?.name ?? t("day.unit")}
-                <Close size={14} />
-              </RippleButton>
-            )}
-            {!words && tabs.length > 1 && (
-              <div className="desk-tabs" role="group" aria-label={t("desk:filters")}>
-                {tabs.map((id) => (
-                  <RippleButton
-                    key={id}
-                    className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                    aria-pressed={show === id}
-                    onClick={() => go({ show: id })}
-                  >
-                    {id === "places" ? t(unitId ? "unit:tab.doctors" : "tab.units") : t(`day.show.${id}`)}
-                    {id !== "places" && <span className="desk-count">{day[id].length}</span>}
-                  </RippleButton>
-                ))}
+          {wide && (
+            <section className="unit-main" aria-label={unit?.name ?? t("tab.units")}>
+              <div className="unit-now-head">
+                <h2>{t(unitId ? "unit:tab.doctors" : "tab.units")}</h2>
+                {unitId
+                  ? doctors &&
+                    doctors.length > 0 && (
+                      <p className="top-line">
+                        {t("unit:people.working", { count: doctors.length, working: atWork(doctors, isToday).length })}
+                      </p>
+                    )
+                  : rows.length > 0 && <p className="top-line">{t("day.open", { count: rows.length, open: opened })}</p>}
               </div>
+              {places}
+            </section>
+          )}
+          <section className="desk-list" aria-label={t("unit:tab.visits")}>
+            {!words && tabs.length > 1 && (
+              <Tabs
+                label={t("desk:filters")}
+                options={tabs.map((id) =>
+                  id === "places"
+                    ? { id, label: t(unitId ? "unit:tab.doctors" : "tab.units") }
+                    : { id, label: t(`day.show.${id}`), count: day[id].length },
+                )}
+                value={show}
+                onChange={(id) => go({ show: id })}
+              />
             )}
             {chosenName && !words && show !== "places" && (
               <RippleButton className="desk-who" onClick={() => pickDoctor(null)} aria-label={t("desk:everyone", { name: chosenName })}>
@@ -277,18 +296,18 @@ function UnitCards({ rows, isToday, onPick }: { rows: UnitDay[]; isToday: boolea
     <ul className="unit-doctors" aria-label={t("tab.units")}>
       {rows.map(({ unit, hours, booked, seen, here, check, moves }) => (
         <li key={unit.clinicId}>
-          <RippleButton className={`unit-doctor${hours || booked ? "" : " unit-doctor-off"}`} onClick={() => onPick(unit.clinicId)}>
-            <span className="unit-face" aria-hidden="true">
+          <RippleButton className="open-row unit-row" onClick={() => onPick(unit.clinicId)}>
+            <span className="unit-need-icon open-row-plain" aria-hidden="true">
               <Building size={20} />
             </span>
-            <span className="unit-doctor-name">
+            <span className="day-row-who">
               <b>{unit.name}</b>
               <span>{hours ? t("unit:doctors.hours", { from: hours.start, to: hours.end }) : t("day.closed")}</span>
-            </span>
-            {here > 0 && <span className="desk-standing desk-standing-confirmed">{t("day.hereNow", { count: here })}</span>}
-            <span className="unit-doctor-day">
-              <span>{booked ? t("units.visits", { count: booked }) : t("day.nobody")}</span>
-              {isToday && booked > 0 && <b>{t("day.seen", { count: seen })}</b>}
+              {(hours || booked > 0) && <span>{booked ? t("units.visits", { count: booked }) : t("day.nobody")}</span>}
+              {isToday && booked > 0 && <span>{t("day.seen", { count: seen })}</span>}
+              {here > 0 && <strong className="said-good">{t("day.hereNow", { count: here })}</strong>}
+              {moves > 0 && <strong className="said-wait">{t("day.moves", { count: moves })}</strong>}
+              {check > 0 && <strong className="said-wait">{t("day.check", { count: check })}</strong>}
             </span>
             {isToday && booked > 0 && (
               <span
@@ -300,12 +319,6 @@ function UnitCards({ rows, isToday, onPick }: { rows: UnitDay[]; isToday: boolea
                 aria-valuenow={seen}
               >
                 <span style={{ width: `${Math.round((seen / booked) * 100)}%` }} />
-              </span>
-            )}
-            {moves + check > 0 && (
-              <span className="hospital-flags">
-                {moves > 0 && <span className="hospital-flag">{t("day.moves", { count: moves })}</span>}
-                {check > 0 && <span className="hospital-flag">{t("day.check", { count: check })}</span>}
               </span>
             )}
           </RippleButton>

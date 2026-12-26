@@ -199,43 +199,6 @@
   min-width: 0;
   min-height: 0;
 }
-.desk-ask {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 8px 16px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 20px;
-  font: inherit;
-  font-size: 14px;
-  line-height: 19px;
-  text-align: left;
-  color: #6b4100;
-  background: #ffedcf;
-  cursor: pointer;
-  transition:
-    border-radius var(--move-fast),
-    box-shadow var(--fade-fast);
-}
-.desk-ask > svg {
-  flex: none;
-}
-.desk-ask > span:not(.ripple) {
-  flex: 1;
-}
-.desk-ask b {
-  margin-right: 8px;
-}
-.desk-ask:active {
-  border-radius: 12px;
-}
-.desk-ask-on {
-  box-shadow: inset 0 0 0 2px #b26a00;
-}
 .desk-tabs {
   display: flex;
   flex: none;
@@ -611,13 +574,6 @@
   border-radius: 32px;
   scrollbar-width: none;
 }
-.doctor .desk-next {
-  min-height: calc(250px + 130px * var(--tall));
-  padding: 28px 32px 32px;
-}
-.doctor .desk-next h2 {
-  font-size: 50px;
-}
 .doctor .desk-facts {
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
 }
@@ -980,9 +936,6 @@
   .doctor-now {
     overflow: visible;
   }
-  .doctor .desk-next {
-    min-height: 220px;
-  }
 }
 
 /* ================================================================ phone */
@@ -1113,9 +1066,6 @@
     flex: 1;
     padding: 0 8px;
   }
-  .desk-ask b {
-    display: block;
-  }
 
   .desk-cards {
     gap: 14px;
@@ -1134,10 +1084,6 @@
   .desk-card-next .desk-card-name {
     font-size: 26px;
   }
-  .desk-card-next .desk-standing-next {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.18);
-  }
   .desk-card-next .desk-arrive {
     color: var(--blue-800);
     background: #ffffff;
@@ -1155,34 +1101,6 @@
   }
   .doctor-now {
     overflow: visible;
-  }
-  .doctor .desk-next {
-    min-height: 0;
-    padding: 20px 20px 20px;
-    border-radius: 28px;
-  }
-  .doctor .desk-next h2 {
-    padding: 12px 0 6px;
-    font-size: 32px;
-  }
-  .doctor .desk-next .care-who {
-    font-size: 16px;
-  }
-  /* What happens next has the width; the visit's page is beside it where it fits. */
-  .doctor .desk-next .care-actions {
-    flex-wrap: wrap;
-    gap: 8px;
-    width: 100%;
-    margin-top: 16px;
-  }
-  .doctor .desk-next .care-action {
-    flex: 1 0 auto;
-    width: auto;
-    padding: 0 14px;
-    font-size: 14px;
-  }
-  .doctor .desk-next .care-action-main {
-    flex-grow: 3;
   }
 }
 

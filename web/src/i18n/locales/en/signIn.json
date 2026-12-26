@@ -43,5 +43,38 @@
   },
   "back": "Back to the step before",
   "step": "Step {{at}} of {{of}}",
-  "ended": "Your sign-in has ended on this device. Sign in again to go back to where you were."
+  "ended": "Your sign-in has ended on this device. Sign in again to go back to where you were.",
+  "reset": {
+    "staffName": "Work email or mobile",
+    "missing": {
+      "staff": "Enter your work email or mobile",
+      "staffWrong": "Enter a full email address or mobile number"
+    },
+    "account": {
+      "title": "Reset your password",
+      "lede": "We send a code to your email address.",
+      "ledeStaff": "We send a code to the email on your account.",
+      "help": "Signed up with Google? There is no Atria password to reset. Use Continue with Google to sign in.",
+      "helpStaff": "No email on your account? Ask your administrator for a new temporary password."
+    },
+    "code": {
+      "title": "Enter the code",
+      "lede": "If <b>{{account}}</b> has an account, a six-digit code is on its way. It works for one hour.",
+      "label": "Reset code"
+    },
+    "password": {
+      "title": "Choose a new password",
+      "lede": "You sign in with it from now on.",
+      "label": "New password"
+    },
+    "changeStaff": "Change account",
+    "send": "Send the code",
+    "sending": "Sending the code",
+    "save": "Save new password",
+    "saving": "Saving the password",
+    "saved": "Password changed",
+    "changed": "Password changed. Sign in with the new one.",
+    "noEmail": "That account has no email to send a code to. Ask your administrator for a new temporary password.",
+    "unsure": "The password may have changed already, before the connection dropped. Try signing in with the new one, or ask for a new code."
+  }
 }

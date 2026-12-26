@@ -477,43 +477,6 @@ button.log-act[aria-busy="true"] {
 .pay-twice {
   color: var(--bad);
 }
-.pay-do {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 20px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 22px;
-  font: inherit;
-  font-size: var(--text-detail);
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--on-soft);
-  background: var(--soft);
-  cursor: pointer;
-  transition:
-    border-radius var(--move-fast),
-    background-color var(--fade-fast);
-}
-.pay-do-next {
-  color: #ffffff;
-  background: var(--next);
-}
-.pay-do:active {
-  border-radius: 12px;
-}
-.pay-do:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.pay-do[aria-busy="true"] {
-  opacity: 1;
-}
 /* A narrow card: who and how much first, and the button on a line of its own. */
 @container (max-width: 560px) {
   .pay-one {
@@ -528,7 +491,7 @@ button.log-act[aria-busy="true"] {
     align-self: flex-start;
     margin-top: -6px;
   }
-  .pay-do {
+  .pay-one .do {
     order: 1;
     flex: 1 0 100%;
     max-width: calc(100% - 14px);

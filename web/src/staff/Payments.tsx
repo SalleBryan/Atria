@@ -133,7 +133,7 @@ function Unresolved({ me }: { me: Me }) {
                     {unit && <span>{unit}</span>}
                   </span>
                   <RippleButton
-                    className={`pay-do${i === 0 ? " pay-do-next" : ""}`}
+                    className={`do${i === 0 ? " do-next" : ""}`}
                     disabled={busy !== null}
                     aria-busy={checking || undefined}
                     onClick={twicePaid ? settle : () => void check(p)}

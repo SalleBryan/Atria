@@ -1,12 +1,12 @@
 /**
- * The receptionist's day (redesigned 2026-12-23, and again the same day from
- * the owner's notes): who is still to come, who is here, and who never showed.
+ * The receptionist's day: who is still to come, who is here, and who never
+ * showed (rebuilt 2026-12-26 to one clear order of importance).
  *
- * Everything stands apart: a tile for each day, a tab for each group, and a
- * card for each visit with its own button, never rows packed in one box. On a
- * phone the next arrival is the blue card at the head of the list, and booking
- * is in the bar, so nothing floats over a button. On a wide screen the person
- * chosen stays open beside the list.
+ * One card is blue: the next arrival, or on a wide screen the visit chosen
+ * from the list, while there is something to record about it. What is left to
+ * settle is one line over it. The rest are short cards with one button. The
+ * day in numbers (FR-STF-02) stands beside the tabs, and on a phone with the
+ * whole day's list, without the ones that are nought.
  *
  * Moving and cancelling stay on the visit itself.
  */
@@ -18,13 +18,16 @@ import { Link, useNavigate } from "react-router-dom";
 import type { Me } from "../api/client";
 import { Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Calendar, Check, ChevronRight, Clock, Close, Search, Users, Wallet } from "../components/icons";
+import { Alert, Calendar, Check, ChevronRight, Clock, Close, Search, Users, Wallet } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
+import { RowActions } from "../components/RowActions";
 import { rank } from "../components/SearchSuggest";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
+import { clock } from "../patient/data";
 import { dayLong } from "../patient/homeText";
-import { CameOrNot, DayHead, DeskCard, Facts, MainAction, Statement, useDay, useStanding } from "./dayParts";
+import { CameOrNot, DayHead, Facts, MainAction, NowCard, useDay, useStanding, VisitRow } from "./dayParts";
 import { doctor, joinDirectory, noonOf, today, useStaffData } from "./data";
 import { countDay, groupOf, minutesLate, sortDay } from "./deskView";
 import { usePaymentsWaiting } from "./paymentsView";
@@ -33,7 +36,7 @@ import { Snackbar } from "./Snackbar";
 
 type Show = "due" | "here" | "check" | "all";
 const SHOWS: readonly Show[] = ["due", "here", "check", "all"];
-/** The tabs. "check" is a question with a card of its own, there only while it has someone to ask about. */
+/** The tabs. "check" is opened from the line of what is left to settle, and has a tab only while it is open. */
 const TABS = ["due", "here", "all"] as const;
 
 export function FrontDesk({ me }: { me: Me }) {
@@ -61,7 +64,9 @@ export function FrontDesk({ me }: { me: Me }) {
         const { clinician, type } = joinDirectory(data, a);
         return rank([named(a), a.reference, doctor(clinician, ""), type?.name ?? ""].join(" "), words) > 0;
       })
-    : day[show];
+    : phone && show === "due"
+      ? day.due.filter((a) => a !== day.next)
+      : day[show];
   const pages = usePages(listed, PAGE_ROWS, `${date}|${show}|${chosen}|${words}`);
   const selected =
     day.all.find((a) => a.appointmentId === params.get("visit")) ??
@@ -71,26 +76,31 @@ export function FrontDesk({ me }: { me: Me }) {
   const chosenName = chosen ? doctor(data?.clinicians.find((c) => c.clinicianProfileId === chosen)) : null;
   const queue = runsQueue(data?.types ?? [], me.clinicId);
   const onAnswer = (visit: (typeof theirs)[number]) => (came: boolean) => void record(visit, came ? "arrive" : "no-show");
-  const selectedGroup = selected && groupOf(selected);
-  const tag = () => {
-    if (!selected) return "";
-    if (!isToday || selected !== day.next) return standing(selected, isToday)?.text ?? t("standing.due");
-    const late = minutesLate(selected);
-    return late ? t("open.nextLate", { count: late }) : t("open.next");
+  /** The one on the strong card. A phone has only the next arrival there, and nothing while it is asked who came. */
+  const front = !phone ? selected : isToday && !words && show !== "check" ? day.next : undefined;
+  const group = front && groupOf(front);
+  const actable = (isToday && group === "due") || group === "check";
+  const what = () => {
+    if (!front) return "";
+    const time = clock.time(front.startAt);
+    const late = isToday && front === day.next ? minutesLate(front) : 0;
+    if (group === "check") return t("open.unrecorded", { time });
+    if (late) return t("open.nextLate", { count: late, time });
+    return t("open.at", {
+      what: front === day.next && isToday ? t("open.next") : (standing(front, isToday)?.text ?? t("standing.due")),
+      time,
+    });
   };
-  // Reached from here alone, and only while there is one (Payments.tsx).
-  const unsettled = payments > 0 && (
-    <Link className="desk-ask desk-ask-link" to="/console/payments">
-      <Wallet size={20} />
-      <span>
-        <b>{t("payments")}</b>
-        {t("paymentsWaiting", { count: payments })}
-      </span>
-      <ChevronRight size={18} />
-    </Link>
+  const unsettled = isToday && !words && (
+    <Unsettled
+      payments={payments}
+      arrivals={show === "check" ? 0 : day.check.length}
+      onArrivals={() => go({ show: "check", visit: null })}
+    />
   );
+  const counts = !words && (!phone || show === "all") && <DayCounts counts={countDay(theirs)} ahead={date > today()} />;
   return (
-    <div className="desk">
+    <div className="desk fd">
       <DayHead
         me={me}
         phone={phone}
@@ -125,39 +135,31 @@ export function FrontDesk({ me }: { me: Me }) {
         </>
       ) : (
         <div className="desk-cols">
-          <section className="desk-list" aria-label={t("list")}>
-            {!words && <DayCounts counts={countDay(theirs)} ahead={date > today()} queue={queue && isToday} />}
-            {isToday && !words && (unsettled || day.check.length > 0) && (
-              <div className="desk-asks">
-                {unsettled}
-                {day.check.length > 0 && (
-                  <RippleButton
-                    className={`desk-ask${show === "check" ? " desk-ask-on" : ""}`}
-                    aria-pressed={show === "check"}
-                    onClick={() => go({ show: show === "check" ? null : "check", visit: null })}
-                  >
-                    <Clock size={20} />
-                    <span>
-                      <b>{t("show.check")}</b>
-                      {t("ask", { count: day.check.length })}
-                    </span>
-                    <ChevronRight size={18} />
-                  </RippleButton>
+          {phone && unsettled}
+          {front && (
+            <aside className="desk-open" aria-label={t("open.label")}>
+              <NowCard key={front.appointmentId} visit={front} name={named(front)} what={what()} date={date} calm={!actable}>
+                {isToday && group === "due" && (
+                  <MainAction text={t("arrived")} busy={busy !== null} onPress={() => void record(front, "arrive")} />
                 )}
-              </div>
-            )}
-            {isToday && !words && (
-              <div className="desk-tabs" role="group" aria-label={t("filters")}>
-                {TABS.map((id) => (
-                  <RippleButton
-                    key={id}
-                    className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                    aria-pressed={show === id}
-                    onClick={() => go({ show: id === "due" ? null : id, visit: null })}
-                  >
-                    {t(`show.${id}`)} <span className="desk-count">{day[id].length}</span>
-                  </RippleButton>
-                ))}
+                {group === "check" && <CameOrNot busy={busy !== null} onAnswer={onAnswer(front)} />}
+              </NowCard>
+              {!phone && <Facts visit={front} lng={lng} />}
+            </aside>
+          )}
+          <section className="desk-list" aria-label={t("list")}>
+            {!phone && unsettled}
+            {!words && (
+              <div className="day-parts">
+                {isToday && (
+                  <Tabs
+                    label={t("filters")}
+                    options={(show === "check" ? SHOWS : TABS).map((id) => ({ id, label: t(`show.${id}`), count: day[id].length }))}
+                    value={show}
+                    onChange={(id) => go({ show: id === "due" ? null : id, visit: null })}
+                  />
+                )}
+                {counts}
               </div>
             )}
             {chosenName && !words && (
@@ -173,22 +175,36 @@ export function FrontDesk({ me }: { me: Me }) {
             {listed.length > 0 ? (
               <>
                 <ul className="desk-cards" aria-label={t("list")}>
-                  {pages.shown.map((visit) => (
-                    <DeskCard
-                      key={visit.appointmentId}
-                      visit={visit}
-                      name={named(visit)}
-                      on={!phone && visit === selected}
-                      next={phone && isToday && !words && visit === day.next}
-                      today={isToday}
-                      busy={busy}
-                      onOpen={() =>
-                        phone ? navigate(`/console/visits/${visit.appointmentId}?date=${date}`) : go({ visit: visit.appointmentId })
-                      }
-                      onArrive={() => void record(visit, "arrive")}
-                      onAnswer={phone ? onAnswer(visit) : undefined}
-                    />
-                  ))}
+                  {pages.shown.map((visit) => {
+                    const { clinician, type } = joinDirectory(data, visit);
+                    const withWhom = visit.sessionId ? t("place", { place: visit.position ?? "" }) : clinician && doctor(clinician);
+                    return (
+                      <VisitRow
+                        key={visit.appointmentId}
+                        visit={visit}
+                        name={named(visit)}
+                        // One doctor's day names them once, over the list.
+                        detail={chosen ? [type?.name] : [withWhom, type?.name]}
+                        // Where both answers stand on the card, they ask the question.
+                        standing={phone && groupOf(visit) === "check" ? null : standing(visit, isToday)}
+                        on={!phone && visit === selected}
+                        busy={busy}
+                        onOpen={() =>
+                          phone ? navigate(`/console/visits/${visit.appointmentId}?date=${date}`) : go({ visit: visit.appointmentId })
+                        }
+                        act={
+                          isToday && groupOf(visit) === "due"
+                            ? {
+                                text: t("arrived"),
+                                named: t("arrivedNamed", { name: named(visit) }),
+                                run: () => void record(visit, "arrive"),
+                              }
+                            : undefined
+                        }
+                        onAnswer={phone && groupOf(visit) === "check" ? onAnswer(visit) : undefined}
+                      />
+                    );
+                  })}
                 </ul>
                 {pages.pages > 1 && (
                   <Pager
@@ -208,22 +224,12 @@ export function FrontDesk({ me }: { me: Me }) {
                   {t("noMatch.register")}
                 </Link>
               </EmptyState>
+            ) : show === "due" && front ? (
+              <p className="day-rest">{t("empty.rest", { name: named(front) })}</p>
             ) : (
               <NothingIn show={show} check={day.check.length} onCheck={() => go({ show: "check", visit: null })} />
             )}
           </section>
-
-          {!phone && selected && (
-            <aside className="desk-open" aria-label={t("open.label")}>
-              <Statement key={selected.appointmentId} visit={selected} name={named(selected)} tag={tag()} date={date}>
-                {isToday && selectedGroup === "due" && (
-                  <MainAction text={t("arrived")} busy={busy !== null} onPress={() => void record(selected, "arrive")} />
-                )}
-                {selectedGroup === "check" && <CameOrNot busy={busy !== null} onAnswer={onAnswer(selected)} />}
-              </Statement>
-              <Facts visit={selected} lng={lng} />
-            </aside>
-          )}
         </div>
       )}
 
@@ -232,20 +238,63 @@ export function FrontDesk({ me }: { me: Me }) {
   );
 }
 
-/** The day in one line of four numbers; where the unit runs a queue, the way to it. */
-function DayCounts({ counts, ahead, queue }: { counts: ReturnType<typeof countDay>; ahead: boolean; queue: boolean }) {
+/**
+ * What is left to settle, in one line: payments nobody answered for
+ * (Payments.tsx) and visits that ended with no arrival recorded. With one of
+ * the two it leads there; with both it asks which.
+ */
+function Unsettled({ payments, arrivals, onArrivals }: { payments: number; arrivals: number; onArrivals: () => void }) {
+  const { t } = useTranslation("desk");
+  const navigate = useNavigate();
+  if (!payments && !arrivals) return null;
+  const said = { payments: t("settle.payments", { count: payments }), arrivals: t("settle.arrivals", { count: arrivals }) };
+  const words = !payments
+    ? t("settle.line", { what: said.arrivals })
+    : !arrivals
+      ? t("settle.line", { what: said.payments })
+      : t("settle.both", said);
+  const face = (
+    <>
+      <Alert size={20} />
+      <span>{words}</span>
+      <ChevronRight size={18} />
+    </>
+  );
+  if (payments && arrivals)
+    return (
+      <RowActions
+        label={words}
+        title={words}
+        face={face}
+        look="settle"
+        actions={[
+          { key: "arrivals", label: t("ask", { count: arrivals }), icon: Clock, pick: onArrivals },
+          { key: "payments", label: t("paymentsWaiting", { count: payments }), icon: Wallet, pick: () => navigate("/console/payments") },
+        ]}
+      />
+    );
+  return payments ? (
+    <Link className="settle" to="/console/payments">
+      {face}
+    </Link>
+  ) : (
+    <RippleButton className="settle" onClick={onArrivals}>
+      {face}
+    </RippleButton>
+  );
+}
+
+/** The day in numbers: how many are booked, and of the rest those there are any of. */
+function DayCounts({ counts, ahead }: { counts: ReturnType<typeof countDay>; ahead: boolean }) {
   const { t } = useTranslation("desk");
   // Nobody has come to, or missed, a day that is still ahead.
-  const parts = ahead ? (["booked"] as const) : (["booked", "arrived", "waiting", "missed"] as const);
+  const rest = ahead ? [] : (["arrived", "waiting", "missed"] as const).filter((id) => counts[id] > 0);
   return (
-    <div className="desk-sum">
-      <ul aria-label={t("sum.label")}>
-        {parts.map((id) => (
-          <li key={id}>{t(`sum.${id}`, { count: counts[id] })}</li>
-        ))}
-      </ul>
-      {queue && <Link to="/console/queue">{t("queue")}</Link>}
-    </div>
+    <ul className="day-counts" aria-label={t("sum.label")}>
+      {(["booked", ...rest] as const).map((id) => (
+        <li key={id}>{t(`sum.${id}`, { count: counts[id] })}</li>
+      ))}
+    </ul>
   );
 }
 

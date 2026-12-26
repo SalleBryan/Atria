@@ -16,8 +16,7 @@
     "label": "Patient, clinician or reference",
     "clinicians": "Clinicians",
     "theirDay": "Show only their visits",
-    "open": "Search",
-    "close": "Close the search"
+    "open": "Search"
   },
   "day": {
     "today": "Today, {{day}}",
@@ -55,14 +54,16 @@
   "open": {
     "label": "Selected visit",
     "next": "Next to arrive",
-    "nextLate_one": "Next to arrive, {{count}} min late",
-    "nextLate_other": "Next to arrive, {{count}} min late",
+    "nextLate_one": "Next to arrive, {{time}}, {{count}} min late",
+    "nextLate_other": "Next to arrive, {{time}}, {{count}} min late",
     "when_one": "{{time}}, {{count}} minute",
     "when_other": "{{time}}, {{count}} minutes",
     "ask": "The visit is over and no arrival was recorded.",
     "came": "They came",
     "missed": "Did not come",
-    "visit": "Open visit"
+    "visit": "Open visit",
+    "at": "{{what}}, {{time}}",
+    "unrecorded": "No arrival recorded, {{time}}"
   },
   "facts": {
     "reference": "Reference",
@@ -104,7 +105,8 @@
     "check": "Nothing left to check",
     "checkBody": "Visits that end with no arrival recorded are asked about here.",
     "all": "No visits",
-    "allBody": "Visits booked for this day will be listed here."
+    "allBody": "Visits booked for this day will be listed here.",
+    "rest": "Nobody else is expected after {{name}}."
   },
   "noMatch": {
     "title": "No visit on this day matches “{{words}}”",
@@ -133,5 +135,13 @@
     "waiting_other": "{{count}} waiting",
     "missed_one": "{{count}} did not come",
     "missed_other": "{{count}} did not come"
+  },
+  "settle": {
+    "line": "{{what}} to settle",
+    "both": "{{payments}} and {{arrivals}} to settle",
+    "payments_one": "{{count}} payment",
+    "payments_other": "{{count}} payments",
+    "arrivals_one": "{{count}} arrival",
+    "arrivals_other": "{{count}} arrivals"
   }
 }

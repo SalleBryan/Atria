@@ -85,6 +85,10 @@
   color: var(--next);
   background: var(--card);
 }
+.desk .top .icon-button svg {
+  width: 22px;
+  height: 22px;
+}
 .desk .top-button:active {
   border-radius: 14px;
   transform: scale(0.95);
@@ -112,6 +116,7 @@
   font-size: var(--text-body);
   font-weight: 700;
   white-space: nowrap;
+  text-decoration: none;
   color: var(--on-soft);
   background: var(--card);
   cursor: pointer;
@@ -154,6 +159,160 @@
   margin-top: -8px;
   margin-bottom: -6px;
   background: none;
+}
+
+/* A way out of the page, in the line under its name. */
+.top-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.top-link {
+  position: relative;
+  margin: -11px -8px;
+  padding: 11px 8px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 22px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--on-soft);
+  background: none;
+  cursor: pointer;
+}
+.top-link:active {
+  background: var(--soft);
+}
+
+/* ------------------------------------------------------- the one strong card */
+
+.desk .now {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 22px 22px 20px;
+  border-radius: 28px;
+}
+.now p {
+  font-size: var(--text-body);
+  line-height: 21px;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.now .now-what {
+  font-size: var(--text-detail);
+  line-height: 20px;
+  font-weight: 600;
+}
+.desk .now h2 {
+  max-width: none;
+  padding: 2px 0 4px;
+  font-size: var(--text-title);
+  line-height: 34px;
+  letter-spacing: -0.03em;
+}
+.now p + p {
+  margin-top: 6px;
+}
+.now-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  gap: 8px;
+  margin-top: 16px;
+}
+.now .care-action {
+  flex: 1 1 auto;
+  width: auto;
+  height: 48px;
+  min-width: max-content;
+  padding: 0 20px;
+  border-radius: 24px;
+  font-size: var(--text-body);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.now .care-action:active {
+  border-radius: 14px;
+}
+.now .care-action:not(.care-action-main) {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: none;
+}
+.now .care-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.now .care-action:focus-visible {
+  outline-color: #ffffff;
+}
+/* Somebody to read about, with nothing to do: no colour of its own. */
+.desk .now-calm {
+  color: var(--title);
+  background: var(--card);
+}
+.now-calm :is(h2, .now-what) {
+  color: var(--title);
+}
+.now-calm p {
+  color: var(--detail);
+}
+.now-calm .care-action:not(.care-action-main) {
+  border: 0;
+  color: var(--on-soft);
+  background: var(--soft);
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .now .care-action {
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 767px) {
+  .desk .now {
+    padding: 18px 20px 20px;
+  }
+}
+
+/* --------------------------------------------------- a card's own button */
+
+.do {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: var(--text-detail);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--on-soft);
+  background: var(--soft);
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    background-color var(--fade-fast);
+}
+.do-next {
+  color: #ffffff;
+  background: var(--next);
+}
+.do:active {
+  border-radius: 12px;
+}
+.do:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.do[aria-busy="true"] {
+  opacity: 1;
 }
 
 /* ---------------------------------------------------------------- tabs */
@@ -235,5 +394,228 @@
 @media (prefers-reduced-motion: reduce) {
   .tab::after {
     transition: none;
+  }
+}
+
+/* A line that opens what is left to settle: one for all of it. */
+.settle {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 20px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  color: #6b4100;
+  background: #ffedcf;
+  cursor: pointer;
+  transition: border-radius var(--move-fast);
+}
+.settle:active {
+  border-radius: 14px;
+}
+.settle > svg {
+  flex: none;
+}
+.settle > span:not(.ripple) {
+  flex: 1;
+}
+
+/* A visit in a list: when, who, with whom and how it stands, and one button. */
+.day-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 14px;
+}
+.day-row-open {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+  min-height: 72px;
+  padding: 12px 0 12px 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: inherit;
+  font: inherit;
+  text-align: left;
+  color: var(--title);
+  background: none;
+  cursor: pointer;
+}
+.day-row-at {
+  flex: none;
+  width: 50px;
+  font-family: var(--font-display);
+  font-size: var(--text-name);
+  line-height: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-soft);
+}
+.day-row-who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 1px 14px;
+  min-width: 0;
+  font-size: var(--text-detail);
+  line-height: 20px;
+  color: var(--detail);
+}
+.day-row-who b {
+  flex: 1 0 100%;
+  font-size: var(--text-name);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  color: var(--title);
+}
+.day-row-who strong {
+  font-weight: 700;
+}
+.said-wait {
+  color: var(--wait);
+}
+.said-good {
+  color: var(--good);
+}
+.said-bad {
+  color: var(--bad);
+}
+.day-row-answers {
+  display: flex;
+  gap: 8px;
+}
+@container (max-width: 570px) {
+  .day-row {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding-right: 12px;
+  }
+  .day-row-open {
+    gap: 12px;
+    padding-left: 16px;
+  }
+  .day-row-at {
+    width: 47px;
+  }
+  .day-row .do {
+    gap: 6px;
+    padding: 0 14px 0 12px;
+  }
+  /* What it is for is on the visit; a long list needs who and with whom. */
+  .day-row-for:not(:first-of-type) {
+    display: none;
+  }
+  .day-row-answers {
+    flex: 1 0 100%;
+    padding: 0 0 14px 16px;
+  }
+  .day-row-answers .do {
+    flex: 1;
+  }
+}
+
+@container (max-width: 320px) {
+  .day-row .do > svg {
+    display: none;
+  }
+  .day-row .do {
+    padding: 0 14px;
+  }
+}
+
+/* The parts of a day, and the day in numbers beside them. */
+.day-parts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-width: 0;
+}
+.day-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-detail);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+  color: var(--detail);
+}
+.day-parts > .tabs + .day-counts {
+  margin-left: auto;
+}
+.day-rest {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: var(--text-body);
+  line-height: 22px;
+  color: var(--detail);
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .desk .desk-bar > .top-line {
+    margin-right: auto;
+  }
+}
+/* The strong card is read first, and stands on the right where there is room. */
+@media (min-width: 1101px) {
+  .fd .desk-cols:has(> .desk-open) > .desk-open {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .fd .desk-cols:has(> .desk-open) > .desk-list {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+/* The visit itself has the rest; an upright tablet keeps the list high. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .fd .desk-facts {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .day-parts {
+    display: grid;
+    gap: 8px;
+  }
+  .day-parts > .tabs + .day-counts {
+    margin: 0;
+  }
+  .fd .desk-cols {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .fd .desk-open {
+    overflow: visible;
+  }
+  .fd .desk-list {
+    gap: 10px;
+  }
+  .fd .desk-cards {
+    gap: 10px;
+  }
+  .top > .top-search {
+    flex: 1 0 100%;
+    order: 9;
+    margin: 8px 0 0;
   }
 }

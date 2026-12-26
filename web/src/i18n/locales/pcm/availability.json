@@ -23,16 +23,15 @@
     "both": "{{h}} h {{m}}"
   },
   "now": {
-    "label": "In short",
-    "own": "Their own hours",
-    "unit": "Unit opening hours",
+    "own": "Dia own hours",
+    "unit": "Unit hours",
     "total_one": "{{count}} day, {{hours}} for week",
     "total_other": "{{count}} day, {{hours}} for week",
-    "none": "No working day yet",
     "works": "Today {{from}} to {{to}}",
     "off": "No di work today",
     "away": "No dey today",
-    "awayUntil": "No dey till {{to}}"
+    "awayUntil": "No dey till {{to}}",
+    "week": "{{whose}}: {{total}}"
   },
   "week": {
     "title": "Working week",
@@ -120,7 +119,9 @@
     "here_other": "{{count}} patients don already dey here di wait.",
     "already": "Dis time don already comot.",
     "absence": "Report say no dey today",
-    "goToday": "Report am"
+    "goToday": "Report am",
+    "short": "Time off",
+    "today": "No dey today"
   },
   "give": {
     "open": "Give back",

@@ -57,6 +57,9 @@ CAMEROON: dict[str, Any] = {
         "A sender ID must be registered separately with MTN, Orange and Camtel. "
         "Unverified for this project: see open issue OI-04."
     ),
+    # FR-ACC-16: under this age a guardian is needed. The civil age is another
+    # matter, and not Atria's to say; the pilot clinic's lawyer confirms this one.
+    "ageOfMajority": 18,
     # D-11: in Cameroon a rating never changes a fee, and the data layer
     # refuses a tenant setting that would link them.
     "allowsRatingFeeLink": False,

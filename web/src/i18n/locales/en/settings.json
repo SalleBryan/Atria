@@ -109,7 +109,10 @@
     "feedbackHelp": "Asks patients how a visit went, after it.",
     "ratings": "Link ratings to fees",
     "ratingsHelp": "Whether a clinician's rating may change a fee.",
-    "ratingsNever": "Not allowed by the {{code}} region pack: a rating never changes a fee."
+    "ratingsNever": "Not allowed by the {{code}} region pack: a rating never changes a fee.",
+    "family": "Children",
+    "children": "Children one guardian may look after",
+    "childrenHelp": "A higher number suits schools and homes; a lower one keeps records apart."
   },
   "queue": {
     "levels": "Defaults for every unit. A unit's manager can set its own, and the front desk can adjust one session for the day.",

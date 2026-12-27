@@ -22,7 +22,7 @@ import re
 from decimal import Decimal
 from typing import Any
 
-from atria.core import queue, schedule, sms
+from atria.core import guardians, queue, schedule, sms
 from atria.core.errors import Invalid
 
 GRID_UNITS = (5, 10, 15, 20, 30)
@@ -98,6 +98,7 @@ def tenant_changes(
         "qualityProgrammeEnabled",
         "ratingAffectsFee",
         "guardianConsent",
+        "childrenPerGuardian",
         "smsSenderId",
         "smsDailyCapXaf",
         "smsAfterPushMinutes",
@@ -210,6 +211,10 @@ def tenant_changes(
                 "unknown guardian consent rule", detail={"allowed": list(GUARDIAN_CONSENT)}
             )
         out["guardianConsent"] = body["guardianConsent"]
+    if "childrenPerGuardian" in body:
+        out["childrenPerGuardian"] = _whole(
+            body, "childrenPerGuardian", low=1, high=guardians.MOST_CHILDREN
+        )
 
     if "smsSenderId" in body:
         sender = _text(body, "smsSenderId", limit=11, required=True) or ""

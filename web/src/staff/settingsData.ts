@@ -28,6 +28,7 @@ export interface TenantSettings {
   queueEarlyCallInvites: "desk" | "auto";
   noShowStrikeThreshold: number;
   noShowStrikeWindowDays: number;
+  childrenPerGuardian: number;
   qualityProgrammeEnabled: boolean;
   ratingAffectsFee: boolean;
   guardianConsent: string;
@@ -115,6 +116,7 @@ const EDITABLE = [
   "queueEarlyCallInvites",
   "noShowStrikeThreshold",
   "noShowStrikeWindowDays",
+  "childrenPerGuardian",
   "qualityProgrammeEnabled",
   "smsSenderId",
   "smsDailyCapXaf",
@@ -138,6 +140,7 @@ export const CHOICES = {
   smsBudget: [2500, 5000, 10000, 20000, 50000],
   strikes: [2, 3, 4, 5],
   strikeDays: [90, 180, 365],
+  children: [3, 5, 10, 15, 20],
   /** In grid steps, as a visit's length is kept. */
   lengthSteps: Array.from({ length: 24 }, (_, i) => i + 1),
   turnaroundSteps: [0, 1, 2, 3, 4, 6],

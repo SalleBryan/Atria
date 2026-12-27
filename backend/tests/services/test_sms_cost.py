@@ -235,14 +235,19 @@ class TestPushFirst:
         move(repository, "2026-03-01T18:30:00Z")
         assert len(fakes["sns"].published) == 1
 
-    def test_a_guardian_is_texted_at_once(self, pushed):
+    def test_a_guardian_is_pushed_first_and_texted_if_they_do_not_look(self, pushed, monkeypatch):
         repository, fakes, _sent = pushed
+        told: list[str] = []
+        monkeypatch.setattr(sender.push, "notify", lambda who, **_k: told.append(str(who)) or 1)
         repository.update_existing(
             keys.patient_profile(TENANT, PATIENT),
             set_values={"guardianPersonId": jobs.GUARDIAN},
             what="patient",
         )
         move(repository, "2026-03-01T18:30:00Z")
+        assert told == [jobs.GUARDIAN]
+        assert fakes["sns"].published == []
+        self.fire(fakes)
         assert [p["PhoneNumber"] for p in fakes["sns"].published] == ["+237600000099"]
 
     def test_the_hospital_may_text_at_once(self, pushed):

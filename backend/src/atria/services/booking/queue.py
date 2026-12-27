@@ -42,7 +42,13 @@ from atria.data.sessions import Sessions, window_of
 from atria.data.terms import VisitTerms, fee_in
 from atria.http import audit, requests
 from atria.http.views import appointment_view
-from atria.services.booking.appointments import booking, no_shows, role_used, subject_of
+from atria.services.booking.appointments import (
+    booking,
+    no_shows,
+    require_guardian,
+    role_used,
+    subject_of,
+)
 
 logger = Logger(service="atria-queue")
 
@@ -232,7 +238,7 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     # only for themselves.
     permission = "appointment.create" if by_patient else "queue.add_walk_in"
     permissions.require(caller, permission, subject)
-    data.patient_profile(principal.tenant_id, patient_id)
+    profile = data.patient_profile(principal.tenant_id, patient_id)
 
     extra: dict[str, Any] = {}
     if by_patient:
@@ -240,6 +246,7 @@ def issue(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         me = data.repository.get(keys.person(caller.person_id)) or {}
         if me.get("deletion"):
             raise Conflict("this account is deleted; restore it to book again")
+        require_guardian(data, principal.tenant_id, profile)
         channel = "ONLINE"
     else:
         channel = str(body.get("channel") or "WALK_IN").upper()

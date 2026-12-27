@@ -11,6 +11,7 @@
  *     http://localhost:5173/__preview?as=admin              a tenant administrator
  *     http://localhost:5173/__preview?as=admin-new          one yet to set up an authenticator
  *     http://localhost:5173/__preview?as=patient-google     a Google sign-up yet to finish their record
+ *     http://localhost:5173/__preview?as=patient-young      somebody under age with no guardian yet (patient-guarded: with one)
  *     http://localhost:5173/__preview?as=patient-deleted    one who deleted their account and came back
  *     http://localhost:5173/__preview?as=visitor&at=/reset-password   someone signed out, on the way in
  *     http://localhost:5173/__preview?as=visitor&at=/staff/sign-in    the same, for staff
@@ -38,7 +39,7 @@ import { patientRoutes } from "../patient/routes";
 import { staffRoutes } from "../staff/routes";
 import { Landing } from "../pages/Landing";
 import { configureFor, settings } from "../auth/config";
-import { dropInventedTokens, holdInventedTokens, previewName, setPreviewCaller } from "./mockApi";
+import { dropInventedTokens, holdInventedTokens, previewChildren, previewName, setPreviewCaller } from "./mockApi";
 
 const BASE = {
   tenantId: "t-cm-001",
@@ -174,6 +175,13 @@ PEOPLE["patient-deleted"] = {
 };
 PEOPLE["patient-google"] = { ...PEOPLE.patient!, phoneE164: null, phoneVerified: false, missing: ["phone", "dateOfBirth", "terms"] };
 
+PEOPLE["patient-young"] = { ...PEOPLE.patient!, givenName: "Samuel", dateOfBirth: "2010-08-09", underAge: true, guardian: null };
+PEOPLE["patient-guarded"] = {
+  ...PEOPLE["patient-young"],
+  guardian: { givenName: "Amina", familyName: "Ngo", relation: "PARENT" },
+};
+PEOPLE.patient!.childrenCount = previewChildren.length;
+
 window.addEventListener("pagehide", dropInventedTokens);
 
 export default function Preview() {
@@ -224,7 +232,8 @@ export default function Preview() {
         const next: Me = visitor
           ? PEOPLE[asked === "patient" ? "patient" : previewName.startsWith("admin") ? "admin" : "receptionist"]!
           : { ...me, secondFactorRequired: false, deletion: null };
-        setMe(next);
+        // What changed while this was asked for stays, such as a child just added.
+        setMe((now) => (visitor ? next : { ...now, secondFactorRequired: false, deletion: null }));
         setVisitor(false);
         return { status: "signed-in" as const, me: next, audience: asked };
       },

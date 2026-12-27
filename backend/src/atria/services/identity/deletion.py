@@ -41,6 +41,7 @@ from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
 from atria.data.deletions import GRACE_DAYS, Deletions
+from atria.data.guardians import Guardians
 from atria.data.people import People
 from atria.data.register import Register
 from atria.services.booking import appointments
@@ -72,6 +73,10 @@ def username_of(
         users = found.get("Users") or []
         if users:
             return str(users[0]["Username"])
+    if not person.get("memberships"):
+        # A patient the desk or a guardian registered has no sign-in. Their
+        # number may well be the name somebody else signs in with.
+        return None
     # A staff account made by an administrator signs in with its email or
     # mobile, which is its username (staff.py), before it has a subject here.
     alias = person.get("email") or person.get("phoneE164")
@@ -134,6 +139,19 @@ def delete_patient(
         actor_role="PATIENT" if by == "SELF" else "TENANT_ADMIN",
         reason="Account deleted",
     )
+    # Nobody would hear about the visits of the children they look after, or be
+    # able to call them off (ADR 0039).
+    store = Guardians(repo)
+    for child, theirs in store.children(tenant_id, person):
+        if store.guardian_of(tenant_id, child, theirs):
+            cancelled += appointments.cancel_ahead(
+                tenant_id=tenant_id,
+                patient_profile_id=str(child["patientProfileId"]),
+                cancelled_by="PATIENT" if by == "SELF" else "CLINIC",
+                actor_person_id=actor.person_id,
+                actor_role="PATIENT" if by == "SELF" else "TENANT_ADMIN",
+                reason="Guardian's account deleted",
+            )
     pending = Deletions(repo).schedule(
         tenant_id=tenant_id,
         kind="PATIENT",

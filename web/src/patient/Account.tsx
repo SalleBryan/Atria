@@ -20,10 +20,11 @@ import { AccountGroup, AccountPage, ChangeButton, Fact, Setting } from "../compo
 import { Notice } from "../components/controls";
 import { DeleteAccountDialog } from "../components/DeleteAccountDialog";
 import { EmptyState } from "../components/EmptyState";
-import { Bell, Pin, User } from "../components/icons";
+import { Bell, Pin, User, Users } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { TENANT } from "../tenant";
 import { clock, initials, join, reminderAt, upcoming, usePatientData } from "./data";
+import { ChildrenSection } from "./ChildrenSection";
 import { EditDetails, type Editing, shownDateIn } from "./EditDetails";
 import { HospitalUnits } from "./HospitalUnits";
 
@@ -48,6 +49,13 @@ export function Account() {
       face={initials(me?.givenName, me?.familyName) || "A"}
       sections={[
         { id: "details", label: t("sections.details"), about: t("about.details"), icon: User, content: <Details /> },
+        {
+          id: "children",
+          label: t(me?.underAge ? "children:guardian.section" : "children:section"),
+          about: t(me?.underAge ? "children:guardian.sectionAbout" : "children:sectionAbout"),
+          icon: Users,
+          content: <ChildrenSection />,
+        },
         {
           id: "notifications",
           label: t("sections.notifications"),

@@ -410,7 +410,7 @@
   }
   .account-sections {
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(min-content, 1fr);
   }
   .account-link-sub,
   .account-link > svg {
@@ -543,5 +543,130 @@
   }
   .empty-points {
     flex-direction: column;
+  }
+}
+
+/* ------------------------------------------- children (ADR 0039) */
+
+/* Whose visits the pages are about: a quiet row, and tinted while they are a child's. */
+.whose {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 12px 14px;
+  padding: 4px 4px 4px 18px;
+  border-radius: 28px;
+  font-size: 14px;
+  color: var(--detail);
+  background: var(--card);
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.whose-child {
+  color: var(--on-soft);
+  background: var(--soft);
+}
+.whose-label {
+  flex: none;
+}
+.whose-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px 0 4px;
+  border: 0;
+  border-radius: 24px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--title);
+  background: none;
+  cursor: pointer;
+  transition:
+    border-radius var(--move-fast),
+    background-color var(--fade-fast);
+}
+.whose-button:hover {
+  background: color-mix(in srgb, var(--on-soft) 8%, transparent);
+}
+.whose-button:active {
+  border-radius: 14px;
+}
+.whose-face,
+.child-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--on-soft);
+  background: var(--soft);
+  border-radius: 58% 42% 48% 52% / 48% 56% 44% 52%;
+}
+.whose-child .whose-face {
+  background: var(--card);
+}
+.whose-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.child-list {
+  display: grid;
+  gap: 14px;
+}
+.account-group.child-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 16px 16px 20px;
+}
+.child-face {
+  width: 52px;
+  height: 52px;
+  font-size: 18px;
+}
+.child-card .account-row-text {
+  flex: 1;
+}
+.child-list + .account-change {
+  justify-self: start;
+}
+.account-group.child-code {
+  display: grid;
+  gap: 6px;
+  padding: 24px 26px;
+}
+.child-code strong {
+  font-family: var(--font-display);
+  font-size: 38px;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+  color: var(--title);
+}
+@media (max-width: 767px) {
+  .patient-main:has(> .whose) {
+    display: flow-root;
+  }
+  .whose {
+    margin: calc(10px + env(safe-area-inset-top)) 0 4px;
+  }
+  .account-group.child-card {
+    flex-wrap: wrap;
+  }
+  .child-card .account-row-text {
+    flex-basis: calc(100% - 68px);
+  }
+  .child-card .account-change {
+    flex: 1;
   }
 }

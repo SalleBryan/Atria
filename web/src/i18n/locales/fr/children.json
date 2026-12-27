@@ -1,0 +1,96 @@
+{
+  "section": "Enfants",
+  "sectionAbout": "Ceux dont vous suivez les rendez-vous",
+  "loading": "Chargement des enfants dont vous vous occupez",
+  "again": "Réessayer",
+  "whose": {
+    "label": "Rendez-vous pour",
+    "menu": "Pour qui ?",
+    "me": "Moi",
+    "for": "Pour {{name}}"
+  },
+  "relation": {
+    "PARENT": "Vous êtes son parent",
+    "GUARDIAN": "Vous êtes son tuteur légal",
+    "RELATIVE": "Vous êtes de sa famille"
+  },
+  "none": {
+    "title": "Prenez rendez-vous pour votre enfant depuis votre compte",
+    "body": "Ajoutez un enfant dont vous vous occupez. Vous prenez ses rendez-vous et recevez ses rappels, et son dossier reste séparé du vôtre."
+  },
+  "known": "L'enfant est déjà patient ici ? Demandez à l'accueil de le relier à vous, pour que personne d'autre ne puisse ouvrir ses rendez-vous.",
+  "until": "Vous suivez les rendez-vous d'un enfant jusqu'à ses {{age}} ans. Ensuite, ils ne regardent plus que lui.",
+  "card": {
+    "born": "Date de naissance : {{date}}",
+    "number": "Numéro de patient {{number}}",
+    "ofAge": "Majeur désormais. Ses rendez-vous ne regardent plus que lui.",
+    "open": "Voir les rendez-vous",
+    "openFor": "Voir les rendez-vous de {{name}}",
+    "more": "Autres actions pour {{name}}"
+  },
+  "add": {
+    "button": "Ajouter un enfant",
+    "another": "Ajouter un autre enfant",
+    "lede": "Vous prendrez ses rendez-vous et recevrez ses messages.",
+    "way": "Comment l'ajouter",
+    "ways": {
+      "new": "Nouveau à l'hôpital",
+      "code": "A déjà un compte"
+    },
+    "given": "Prénom de l'enfant",
+    "family": "Nom de l'enfant",
+    "born": "Date de naissance de l'enfant",
+    "code": "Son code",
+    "codeHint": "Il le trouve dans Compte, Votre responsable. Il sert une fois, pendant un jour.",
+    "relation": "Votre lien avec l'enfant",
+    "choose": "Choisir",
+    "consent": "Je suis responsable de cet enfant et j'accepte que l'hôpital garde ses informations pour ses soins.",
+    "save": "Ajouter l'enfant",
+    "saving": "Ajout en cours",
+    "needGiven": "Saisissez le prénom de l'enfant, sans chiffres.",
+    "needFamily": "Saisissez le nom de l'enfant, sans chiffres.",
+    "needBorn": "Saisissez sa date de naissance : jour, mois, année, par exemple 02/04/2015.",
+    "needCode": "Saisissez le code qu'il a reçu.",
+    "needRelation": "Indiquez votre lien avec l'enfant.",
+    "needConsent": "C'est nécessaire pour ajouter un enfant."
+  },
+  "added": {
+    "title": "{{name}} est ajouté à votre compte",
+    "lede": "Passez de vos rendez-vous aux siens en haut de chaque page.",
+    "book": "Prendre rendez-vous pour {{name}}",
+    "done": "Terminé"
+  },
+  "end": {
+    "button": "Ne plus m'en occuper",
+    "remove": "Retirer de ma liste",
+    "title": "Ne plus vous occuper de {{name}} ?",
+    "lede": "Vous ne verrez plus les rendez-vous de {{name}} et ne pourrez plus en prendre. Son dossier reste à l'hôpital, et l'accueil peut vous relier de nouveau.",
+    "ledeOfAge": "{{name}} est majeur : ses rendez-vous ne regardent déjà plus que lui. Ceci retire seulement le nom de votre liste.",
+    "keep": "Garder",
+    "busy": "En cours"
+  },
+  "guardian": {
+    "section": "Votre responsable",
+    "sectionAbout": "Qui prend vos rendez-vous avec vous",
+    "label": "S'occupe de vos rendez-vous",
+    "note": "Cette personne prend, déplace et annule vos rendez-vous, et reçoit les messages. Vous pouvez tout lire ici. À votre majorité, cela s'arrête tout seul et vos rendez-vous ne regardent plus que vous.",
+    "none": "Un parent ou un tuteur prend vos rendez-vous",
+    "noneBody": "Vous êtes mineur, un adulte prend donc vos rendez-vous. Donnez-lui un code : il le saisit dans son propre compte Atria, dans Compte, Enfants.",
+    "getCode": "Obtenir un code",
+    "asking": "Un instant",
+    "codeLabel": "Donnez ce code à votre parent ou tuteur",
+    "codeUntil": "Il sert une fois, jusqu'à {{time}} le {{day}}.",
+    "desk": "L'accueil peut aussi prendre rendez-vous pour vous, ou relier votre responsable si vous venez ensemble."
+  },
+  "refused": {
+    "OF_AGE": "Une personne majeure a son propre compte et n'a pas besoin de responsable.",
+    "CODE_WRONG": "Ce code ne marche pas. Il a peut-être plus d'un jour ou a déjà servi. Demandez-en un nouveau.",
+    "HAS_GUARDIAN": "Cet enfant a déjà un responsable. L'accueil peut le changer.",
+    "TOO_MANY_CHILDREN": "Un compte peut suivre {{most}} enfants. L'accueil peut vous aider au-delà.",
+    "VISITS_AHEAD_one": "Un rendez-vous est encore prévu. Annulez-le d'abord, ou attendez qu'il soit passé.",
+    "VISITS_AHEAD_other": "{{count}} rendez-vous sont encore prévus. Annulez-les d'abord, ou attendez qu'ils soient passés.",
+    "GUARDIAN_AGE_UNKNOWN": "Ajoutez d'abord votre propre date de naissance dans Informations personnelles.",
+    "GUARDIAN_UNDER_AGE": "Il faut être majeur pour s'occuper d'un enfant ici.",
+    "OWN_ACCOUNT": "C'est votre propre code. Il est pour votre parent ou tuteur."
+  }
+}

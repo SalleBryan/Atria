@@ -227,7 +227,10 @@
     "sign_in_expired": "a utilisé un mot de passe provisoire expiré",
     "sign_in_suspended": "a essayé d'ouvrir une session sur un compte suspendu",
     "sign_in_unknown": "a essayé d'ouvrir une session sans compte du personnel",
-    "sign_in_refused": "n'a pas pu ouvrir de session"
+    "sign_in_refused": "n'a pas pu ouvrir de session",
+    "patient_guardian_link": "a lié un tuteur à un patient",
+    "patient_guardian_end": "a mis fin au lien d'un tuteur",
+    "patient_join_account": "a joint un compte au dossier d'un patient"
   },
   "changed": {
     "line": "{{field}} : {{before}}, désormais {{after}}",

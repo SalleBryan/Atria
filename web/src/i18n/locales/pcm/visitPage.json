@@ -255,6 +255,7 @@
       "TURN_AFTER_CLOSING": "This session go finish before your turn reach. Choose another session.",
       "SESSION_CLOSED": "Dis session don close. Choose another session.",
       "INVITATION_CLOSED": "Dis invitation don close. Your place no change: come for your arrival time.",
+      "GUARDIAN_REQUIRED": "Big person di book for you because you never reach age. For Account, Your guardian, get code wey you go give them.",
       "MISSED_VISITS_one": "After {{count}} visit wey you miss for {{days}} days, you fit book only up to {{hours}} hours before. Di desk fit book further for you.",
       "MISSED_VISITS_other": "After {{count}} visits wey you miss for {{days}} days, you fit book only up to {{hours}} hours before. Di desk fit book further for you."
     },
@@ -273,6 +274,7 @@
       "PATIENTS_HERE_other": "{{count}} patients dey here. See dem before you close the session.",
       "SESSION_CLOSED": "Dis session don close. Give di patient place for di next one.",
       "INVITATION_CLOSED": "Dat invitation don close.",
+      "GUARDIAN_REQUIRED": "The patient never reach age. Join guardian first, or book for them yourself.",
       "MISSED_VISITS_one": "Dis patient miss {{count}} visit for {{days}} days.",
       "MISSED_VISITS_other": "Dis patient miss {{count}} visits for {{days}} days.",
       "UNDO_SAME_DAY": "This visit na for {{day}}. You fit remove record only for di same day.",

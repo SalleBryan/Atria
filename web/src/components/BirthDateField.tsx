@@ -44,12 +44,15 @@ export function BirthDateField({
   onChange,
   error,
   hint,
+  yearsBack = 30,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   error?: string;
   hint?: string;
+  /** Where the calendar opens before a date is chosen: a child's is nearer. */
+  yearsBack?: number;
 }) {
   const { t, months, monthsShort, letters } = useCalendarWords();
   const id = useId();
@@ -60,8 +63,8 @@ export function BirthDateField({
   const [view, setView] = useState<"days" | "months" | "years">("days");
   const today = new Date();
   const chosen = birthDate(value);
-  // The month shown: the chosen date's, or thirty years back as a starting point.
-  const [shown, setShown] = useState({ year: today.getUTCFullYear() - 30, month: 0 });
+  // The month shown: the chosen date's, or some years back as a starting point.
+  const [shown, setShown] = useState({ year: today.getUTCFullYear() - yearsBack, month: 0 });
   const close = useCallback(() => setOpen(false), []);
   const { place } = useMenu({ open, onClose: close, anchor: button, panel, width: 312, align: "end", roomNeeded: 440 });
 

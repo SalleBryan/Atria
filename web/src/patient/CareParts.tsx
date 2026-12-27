@@ -1,8 +1,10 @@
 /** What the two ways to book share: the bar with the way back, the closing line with its button, and what to know first. */
 
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { useActingFor } from "../api/acting";
 import { Notice } from "../components/controls";
 import { Calendar, ChevronLeft, Clipboard, Clock } from "../components/icons";
 import { Go } from "../components/Sheet";
@@ -42,6 +44,8 @@ export function CareDock({
   busy: boolean;
   form: string;
 }) {
+  const { t } = useTranslation("children");
+  const child = useActingFor();
   return (
     <div className="care-dock">
       {failure && <Notice tone="error">{failure}</Notice>}
@@ -49,6 +53,7 @@ export function CareDock({
         <span className="care-dock-text" aria-live="polite">
           <span key={line}>
             {line ? <b>{line}</b> : <span>{ask}</span>}
+            {line && child && <span>{t("whose.for", { name: child.givenName })}</span>}
             {line && sub && <span>{sub}</span>}
           </span>
         </span>

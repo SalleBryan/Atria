@@ -30,6 +30,7 @@ from aws_lambda_powertools import Logger
 from atria.data import keys
 from atria.data.booking import PATIENT_INDEX
 from atria.data.deletions import Deletions
+from atria.data.guardians import Guardians
 from atria.data.keys import Key
 from atria.data.messages import Messages
 from atria.data.people import People
@@ -97,6 +98,13 @@ def purge_patient(entry: dict[str, Any], *, at: str) -> None:
                 what="appointment",
             )
     Subscriptions(repo).remove_all(str(person["personId"]))
+    # No child is left in the care of an account that is gone, and no guardian
+    # keeps a child who is (ADR 0039).
+    store = Guardians(repo)
+    store.end_all(tenant_id=tenant_id, guardian=person)
+    held = repo.get(keys.patient_profile(tenant_id, profile_id)) or {}
+    if held.get("guardianPersonId"):
+        store.end(tenant_id=tenant_id, profile=held)
     Register(repo).remove(tenant_id, profile_id)
     profile = repo.get(keys.patient_profile(tenant_id, profile_id)) or {}
     if profile:

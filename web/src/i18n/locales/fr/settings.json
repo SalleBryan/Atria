@@ -109,7 +109,10 @@
     "feedbackHelp": "Demande aux patients comment la visite s'est passée.",
     "ratings": "Lier les notes aux tarifs",
     "ratingsHelp": "Si la note d'un médecin peut modifier un tarif.",
-    "ratingsNever": "Interdit par le pack régional {{code}} : une note ne change jamais un tarif."
+    "ratingsNever": "Interdit par le pack régional {{code}} : une note ne change jamais un tarif.",
+    "family": "Enfants",
+    "children": "Enfants qu'un tuteur peut suivre",
+    "childrenHelp": "Un nombre plus grand convient aux écoles et aux foyers ; un plus petit garde les dossiers séparés."
   },
   "queue": {
     "levels": "Valeurs par défaut pour toutes les unités. Un responsable peut fixer celles de son unité, et l'accueil peut ajuster une session du jour.",

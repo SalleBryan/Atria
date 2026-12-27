@@ -1,0 +1,65 @@
+{
+  "title": "Famille",
+  "relation": {
+    "PARENT": "Parent",
+    "GUARDIAN": "Tuteur légal",
+    "RELATIVE": "Proche"
+  },
+  "child": "Sous sa garde",
+  "ofAge": "Désormais majeur",
+  "open": "Ouvrir",
+  "openOf": "Ouvrir le dossier de {{name}}",
+  "more": "Plus d'actions pour {{name}}",
+  "another": "Choisir quelqu'un d'autre",
+  "saving": "Enregistrement",
+  "noMatch": "Vérifiez l'orthographe, ou cherchez par mobile ou numéro de patient.",
+  "none": {
+    "title": "Pas encore de tuteur",
+    "body": "Ce patient est mineur. Liez l'adulte qui réserve et reçoit les messages pour lui.",
+    "read": "Ce patient est mineur. L'accueil lie son tuteur."
+  },
+  "link": {
+    "do": "Lier un tuteur",
+    "title": "Lier un tuteur à {{name}}",
+    "lede": "Le tuteur doit être majeur et avoir un compte Atria.",
+    "find": "Nom, mobile ou numéro de patient du tuteur",
+    "relation": "Son lien avec l'enfant",
+    "choose": "Choisir",
+    "seen": "J'ai vu les papiers qui le montrent, et le tuteur est d'accord.",
+    "save": "Lier",
+    "done": "{{name}} a maintenant un tuteur.",
+    "needGuardian": "Choisissez le tuteur.",
+    "needRelation": "Dites quel est son lien avec l'enfant.",
+    "needSeen": "Voyez d'abord ses papiers."
+  },
+  "end": {
+    "do": "Mettre fin au lien",
+    "title": "Mettre fin au lien du tuteur avec {{name}} ?",
+    "lede": "Le tuteur ne pourra plus voir ni réserver les visites de ce patient. Les visites déjà réservées restent.",
+    "reason": "Pourquoi",
+    "need": "Dites pourquoi, en quelques mots.",
+    "done": "{{name}} n'a plus de tuteur."
+  },
+  "join": {
+    "do": "Joindre un compte à ce dossier",
+    "title": "Joindre un compte au dossier de {{name}}",
+    "lede": "Pour quelqu'un qui a créé un nouveau compte, comme un enfant devenu majeur. Le compte doit être nouveau, avec la même date de naissance et sans visite. Il ouvre ensuite ce dossier.",
+    "find": "Nom, mobile ou numéro du nouveau compte",
+    "save": "Joindre",
+    "need": "Choisissez le compte.",
+    "done": "{{name}} peut maintenant se connecter à ce dossier."
+  },
+  "refused": {
+    "OF_AGE": "Ce patient est majeur et n'a pas besoin de tuteur.",
+    "GUARDIAN_NO_ACCOUNT": "Le tuteur doit d'abord avoir un compte Atria.",
+    "GUARDIAN_AGE_UNKNOWN": "La date de naissance du tuteur manque à son dossier. Demandez-lui de l'ajouter.",
+    "GUARDIAN_UNDER_AGE": "Un tuteur doit être majeur.",
+    "CHILD_AGE_UNKNOWN": "Il faut d'abord la date de naissance de ce patient.",
+    "HAS_GUARDIAN": "Ce patient a déjà un tuteur. Mettez d'abord fin à ce lien.",
+    "TOO_MANY_CHILDREN": "Ce tuteur s'occupe déjà d'autant d'enfants que l'hôpital le permet.",
+    "RECORD_HAS_ACCOUNT": "Ce dossier a déjà un compte.",
+    "NO_ACCOUNT": "Ce dossier-là n'a pas de compte à joindre.",
+    "ACCOUNT_IN_USE": "Ce compte est utilisé : il a ses propres visites ou sa famille.",
+    "NOT_THE_SAME_PERSON": "Les deux dates de naissance ne sont pas les mêmes."
+  }
+}

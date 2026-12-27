@@ -26,6 +26,7 @@ MODEL = {
     ("publicHolidays", "list", "", "Closed days for specialist booking, unless the unit opens on them"),
     ("emergencyNumber", "string", "", "Shown on disruption notices"),
     ("smsSenderIdPolicy", "string", "", "Registration rules per network"),
+    ("ageOfMajority", "int", "", "Under this age a guardian is needed, 18 for CM. FR-ACC-16"),
     ("allowsRatingFeeLink", "bool", "", "False for CM. Enforces D-11 at the data layer"),
  ]),
 
@@ -43,6 +44,7 @@ MODEL = {
     ("secondReminderHours", "int", "", "0 is off, the default; 2 when switched on"),
     ("queueMoveThresholdMinutes", "int", "", "Arrival window move that texts a ticket holder, default 30"),
     ("guardianConsent", "enum", "", "DESK_OR_GUARDIAN_ACCOUNT"),
+    ("childrenPerGuardian", "int", "", "Children one account may look after, default 10. ADR 0039"),
     ("smsSenderId", "string", "", "Within the pack's sender policy. FR-ADM-03"),
     ("smsDailyCapXaf", "int", "", "Most the hospital spends on SMS in a day, default 5,000. ADR 0024"),
     ("smsAfterPushMinutes", "int", "", "Wait for a pushed notice to be opened before texting, default 3. ADR 0024"),
@@ -114,6 +116,7 @@ MODEL = {
     ("phoneVerifiedAt", "datetime", "", "Set only by one time code, whatever the source"),
     ("email", "string", "", ""),
     ("preferredLanguage", "string", "", "From the region pack's language list"),
+    ("children", "list", "", "Patient profiles this person looks after; the profile decides. ADR 0039"),
  ]),
 
  "PATIENT_PROFILE": ("A person as a patient of one tenant.", [
@@ -121,7 +124,10 @@ MODEL = {
     ("personId", "string", "FK", "PERSON"),
     ("tenantId", "string", "FK", "TENANT"),
     ("patientNumber", "string", "", "The clinic's own identifier"),
-    ("guardianPersonId", "string", "FK", "PERSON, required while under 18. D-09"),
+    ("guardianPersonId", "string", "FK", "PERSON, required while under age. D-09"),
+    ("guardianRelation", "enum", "", "PARENT, GUARDIAN, RELATIVE"),
+    ("guardianSince", "datetime", "", ""),
+    ("guardianMethod", "enum", "", "WEB by the guardian, DESK by a colleague who saw the papers"),
     ("notificationPrefs", "json", "", "Channel, lead times, proxy recipient"),
     ("noShowCount", "int", "", "Rolling count in the tenant's window"),
     ("bookingRestrictionUntil", "date", "", "Advance booking withheld until this date. D-07"),

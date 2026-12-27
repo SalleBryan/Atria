@@ -34,6 +34,7 @@ def api(func: Handler) -> Handler:
         audit.begin()
         try:
             access.hold_to_record(event, audit.audit_log().repository)
+            access.stand_in(event, audit.audit_log().repository)
             return audit.after(event, func(event, context))
         except AtriaError as exc:
             # Expected: the caller asked for something the rules refuse.

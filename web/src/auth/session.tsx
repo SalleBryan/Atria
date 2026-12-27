@@ -11,6 +11,7 @@ import { fetchAuthSession, signOut as amplifySignOut } from "aws-amplify/auth";
 import { Hub } from "aws-amplify/utils";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
+import { actFor } from "../api/acting";
 import { api, type Me } from "../api/client";
 import { isTransient } from "../api/failure";
 import { deviceOnline, onRefused } from "../api/network";
@@ -49,6 +50,8 @@ async function resolve(audience: Audience): Promise<State> {
   }
   try {
     const me = await api<Me>("/me");
+    // The console is a colleague's own work, and most people look after no child here.
+    if (audience === "staff" || !me.childrenCount) actFor(null);
     // An administrator never keeps a session past the tab (FR-ACC-10).
     if (audience === "staff" && me.roles.includes("TENANT_ADMIN") && trusted()) untrust();
     return { status: "signed-in", me, audience };
@@ -129,6 +132,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     untrust();
     forgetLandings();
+    actFor(null);
     setState({ status: "signed-out", why: "chosen" });
   }, []);
 

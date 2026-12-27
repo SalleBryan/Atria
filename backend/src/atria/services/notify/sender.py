@@ -37,6 +37,7 @@ from atria.core.errors import Conflict
 from atria.data import keys
 from atria.data.availability import Availability
 from atria.data.booking import Booking
+from atria.data.guardians import Guardians
 from atria.data.messages import SCHEDULED, Messages
 from atria.data.people import People
 from atria.data.repository import Item, Repository
@@ -203,18 +204,35 @@ def parse_time(value: object) -> dt.datetime | None:
 def recipient_for(profile: Item, channel: str) -> tuple[Item, str | None]:
     """Who a notice goes to, and at what address, read now.
 
-    An SMS for a patient with a guardian goes to the guardian (FR-REM-03). A
-    proxy recipient is a notification preference, which arrives with the
-    preferences screen; until one can be set, there is none to honour.
+    What is sent about a child goes to their guardian, by text and by email
+    (FR-REM-03, ADR 0039). From the day they come of age it goes to them, and
+    to the guardian only where the young person has left no address of their
+    own: a notice with nowhere to go reaches nobody. A proxy recipient is a
+    notification preference, which arrives with the preferences screen; until
+    one can be set, there is none to honour.
     """
+    field = "email" if channel == "EMAIL" else "phoneE164"
     person = people().person_record(str(profile["personId"]))
-    if channel == "EMAIL":
-        return person, str(person.get("email") or "") or None
     guardian_id = profile.get("guardianPersonId")
-    if guardian_id:
+    if guardian_id and (guardian_of(profile, person) or not person.get(field)):
         guardian = people().person_record(str(guardian_id))
-        return guardian, str(guardian.get("phoneE164") or "") or None
-    return person, str(person.get("phoneE164") or "") or None
+        return guardian, str(guardian.get(field) or "") or None
+    return person, str(person.get(field) or "") or None
+
+
+def guardian_of(profile: Item, person: Item) -> str | None:
+    """Who looks after this patient today, or None for somebody of age."""
+    return Guardians(people().repository, clock=booking().now).guardian_of(
+        str(profile["tenantId"]), profile, person
+    )
+
+
+def spoken_for(profile: Item, recipient: Item) -> tuple[str, str] | None:
+    """The patient's first name and profile, when the notice goes to somebody else."""
+    if str(recipient["personId"]) == str(profile["personId"]):
+        return None
+    person = people().person_record(str(profile["personId"]))
+    return str(person.get("givenName") or ""), str(profile["patientProfileId"])
 
 
 def zone_for(tenant_id: str) -> Any:
@@ -231,7 +249,13 @@ def appointment_fee(tenant_id: str, appointment: Item) -> tuple[int, str] | None
 
 
 def compose_for(
-    tenant_id: str, appointment: Item, person: Item, kind: str, channel: str
+    tenant_id: str,
+    appointment: Item,
+    person: Item,
+    kind: str,
+    channel: str,
+    *,
+    child: tuple[str, str] | None = None,
 ) -> notices.Notice:
     data = booking()
     zone = zone_for(tenant_id)
@@ -253,6 +277,7 @@ def compose_for(
         app_url=APP_URL,
         fee=appointment_fee(tenant_id, appointment),
         procedure=is_procedure(tenant_id, appointment),
+        child=child,
     )
 
 
@@ -393,9 +418,6 @@ def _push_and_wait(job: dict[str, Any], *, message_id: str, queued_at: dt.dateti
     if kind == notices.EARLY_CALL_INVITE and invite_closed(appointment, now + wait):
         return False
     profile = data.patient_profile(tenant_id, str(appointment["patientProfileId"]))
-    if profile.get("guardianPersonId"):
-        # The text goes to the guardian, whom a push to the patient never reaches.
-        return False
 
     # Marked before the push goes, so a ticket opened at once still counts.
     pushed_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -408,7 +430,14 @@ def _push_and_wait(job: dict[str, Any], *, message_id: str, queued_at: dt.dateti
     log_id = f"ml-{message_id}"
     messages().scheduled(
         tenant_id=tenant_id,
-        notice=compose_for(tenant_id, appointment, person, kind, "SMS"),
+        notice=compose_for(
+            tenant_id,
+            appointment,
+            person,
+            kind,
+            "SMS",
+            child=spoken_for(profile, person),
+        ),
         recipient_person_id=str(person["personId"]),
         recipient=recipient or "",
         appointment_id=appointment_id,
@@ -509,16 +538,18 @@ def push_notice(job: dict[str, Any]) -> int:
         data = booking()
         appointment = data.appointment(tenant_id, str(job["appointmentId"]))
         profile = data.patient_profile(tenant_id, str(appointment["patientProfileId"]))
-        person = people().person_record(str(profile["personId"]))
         kind = str(job["kind"])
         channel = "SMS" if notices.available(kind, "SMS") else "EMAIL"
-        notice = compose_for(tenant_id, appointment, person, kind, channel)
+        # In the browser of whoever is texted: a guardian, for a child.
+        person, _address = recipient_for(profile, "SMS")
+        child = spoken_for(profile, person)
+        notice = compose_for(tenant_id, appointment, person, kind, channel, child=child)
         title = notice.subject or "Atria"
         return push.notify(
             str(person["personId"]),
             title=title,
             body=notice.body[:240],
-            url=f"/visits/{appointment['appointmentId']}",
+            url=f"/visits/{appointment['appointmentId']}" + (f"?for={child[1]}" if child else ""),
         )
     except Exception:
         logger.exception(
@@ -562,7 +593,8 @@ def send_on_channel(
 
     profile = data.patient_profile(tenant_id, str(appointment["patientProfileId"]))
     person, recipient = recipient_for(profile, channel)
-    notice = compose_for(tenant_id, appointment, person, kind, channel)
+    child = spoken_for(profile, person)
+    notice = compose_for(tenant_id, appointment, person, kind, channel, child=child)
 
     if recipient is None and channel == "EMAIL" and must_reach(tenant_id, kind, appointment):
         # No email address, so the same news goes to their phone.

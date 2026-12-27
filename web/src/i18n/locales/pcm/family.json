@@ -1,0 +1,65 @@
+{
+  "title": "Family",
+  "relation": {
+    "PARENT": "Papa or mama",
+    "GUARDIAN": "Legal guardian",
+    "RELATIVE": "Family member"
+  },
+  "child": "Dem di look after am",
+  "ofAge": "Don big reach age",
+  "open": "Open",
+  "openOf": "Open the record for {{name}}",
+  "more": "More for {{name}}",
+  "another": "Choose another person",
+  "saving": "We di save am",
+  "noMatch": "Check the spelling, or find with mobile or patient number.",
+  "none": {
+    "title": "No guardian yet",
+    "body": "This patient never reach age. Link the big person wey di book and get message for am.",
+    "read": "This patient never reach age. Front desk di link the guardian."
+  },
+  "link": {
+    "do": "Link guardian",
+    "title": "Link guardian for {{name}}",
+    "lede": "The guardian must reach age and get Atria account.",
+    "find": "Guardian name, mobile or patient number",
+    "relation": "Who dem be for the pikin",
+    "choose": "Choose",
+    "seen": "I don see the papers wey show am, and the guardian agree.",
+    "save": "Link dem",
+    "done": "{{name}} don get guardian.",
+    "needGuardian": "Choose the guardian.",
+    "needRelation": "Talk who dem be for the pikin.",
+    "needSeen": "See their papers first."
+  },
+  "end": {
+    "do": "End the link",
+    "title": "End the guardian link for {{name}}?",
+    "lede": "The guardian no go fit see or book this patient visit again. Visit wey don book go stay.",
+    "reason": "Why",
+    "need": "Talk why, small words.",
+    "done": "{{name}} no get guardian again."
+  },
+  "join": {
+    "do": "Join account for this record",
+    "title": "Join account for the record of {{name}}",
+    "lede": "For somebody wey make new account, like pikin wey don reach age. The account must be new, same date of birth, no visit. E go then open this record.",
+    "find": "The new account name, mobile or number",
+    "save": "Join dem",
+    "need": "Choose the account.",
+    "done": "{{name}} fit now sign in to this record."
+  },
+  "refused": {
+    "OF_AGE": "This patient don reach age, e no need guardian.",
+    "GUARDIAN_NO_ACCOUNT": "The guardian need Atria account first.",
+    "GUARDIAN_AGE_UNKNOWN": "The guardian date of birth no dey for their record. Ask dem make dem add am.",
+    "GUARDIAN_UNDER_AGE": "Guardian must reach age.",
+    "CHILD_AGE_UNKNOWN": "We need this patient date of birth first.",
+    "HAS_GUARDIAN": "This patient get guardian already. End that link first.",
+    "TOO_MANY_CHILDREN": "This guardian di look after all the pikin wey hospital allow.",
+    "RECORD_HAS_ACCOUNT": "This record get account already.",
+    "NO_ACCOUNT": "That record no get account to join.",
+    "ACCOUNT_IN_USE": "That account dey in use: e get e own visit or family.",
+    "NOT_THE_SAME_PERSON": "The two date of birth no be the same."
+  }
+}

@@ -103,6 +103,7 @@ ACTION_LABEL = {
     "patient.guardian_link": "Linked a guardian to a patient",
     "patient.guardian_end": "Ended a guardian's link to a patient",
     "patient.join_account": "Joined an account to a patient record",
+    "patient.export": "Downloaded a copy of their data",
     "patient.search": "Searched for a patient",
     "queue.read": "Viewed the queue",
     "queue.ticket": "Gave a queue place",
@@ -272,6 +273,13 @@ def names(repository: Repository, person_ids: set[str]) -> dict[str, str]:
     return named
 
 
+def actor_name(entry: Item, named: dict[str, str]) -> str:
+    """Who acted. A patient who asked for their own data is not named here either (FR-ADM-05)."""
+    if entry.get("actorRole") == "PATIENT":
+        return "A patient"
+    return named.get(str(entry.get("actorPersonId") or ""), "Unknown account")
+
+
 def zone_of(repository: Repository, tenant_id: str) -> dt.tzinfo:
     """The hospital's clock, from its region pack."""
     tenant = repository.get(keys.tenant(tenant_id)) or {}
@@ -333,7 +341,7 @@ def entry_view(entry: Item, named: dict[str, str], staff: dict[str, str]) -> dic
         "auditEntryId": entry.get("auditEntryId"),
         "occurredAt": entry.get("occurredAt"),
         "actorPersonId": actor,
-        "actorName": named.get(actor, "Unknown account"),
+        "actorName": actor_name(entry, named),
         "actorRole": entry.get("actorRole"),
         "action": entry.get("action"),
         "kind": entry.get("kind"),
@@ -375,7 +383,7 @@ def listing(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
                 "role": e.get("actorRole"),
             }
             for e in reachable
-            if e.get("actorPersonId")
+            if e.get("actorPersonId") and e.get("actorRole") != "PATIENT"
         }.values(),
         key=lambda a: str(a["name"]),
     )
@@ -410,7 +418,7 @@ def export(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         row = [
             _when(e.get("occurredAt"), zone),
             _when(e.get("occurredAt")),
-            named.get(str(e.get("actorPersonId") or ""), "Unknown account"),
+            actor_name(e, named),
             ROLE_LABEL.get(str(e.get("actorRole") or ""), e.get("actorRole") or ""),
             ACTION_LABEL.get(action, action),
             action,

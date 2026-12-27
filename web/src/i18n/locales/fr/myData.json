@@ -1,0 +1,143 @@
+{
+  "title": "Une copie de vos données",
+  "sub": "Vos informations, visites, messages et accords",
+  "button": "Obtenir une copie",
+  "file": "Copie de mes données",
+  "sheet": {
+    "lede": "Tout ce que l'hôpital garde sur vous dans Atria, dans un fichier à conserver.",
+    "whose": "Données de",
+    "me": "Moi",
+    "as": "Format",
+    "pdf": "Un document",
+    "json": "Un fichier de données",
+    "pdfSaid": "Un PDF à lire ou à imprimer.",
+    "jsonSaid": "Lisible par un autre système (JSON).",
+    "get": "Télécharger",
+    "getting": "Préparation",
+    "private": "Ce fichier contient des informations de santé privées. Gardez-le là où vous seul pouvez l'ouvrir, et ne le laissez pas sur un téléphone ou un ordinateur partagé.",
+    "logged": "L'hôpital garde la trace qu'une copie a été demandée.",
+    "done": "La copie est dans vos téléchargements."
+  },
+  "languages": {
+    "en": "Anglais",
+    "fr": "Français",
+    "pcm": "Pidgin"
+  },
+  "source": {
+    "SELF": "En ligne",
+    "DESK": "À l'accueil",
+    "GUARDIAN": "Par un tuteur"
+  },
+  "relation": {
+    "PARENT": "parent",
+    "GUARDIAN": "tuteur légal",
+    "RELATIVE": "proche"
+  },
+  "details": {
+    "name": "Nom",
+    "number": "Numéro de patient",
+    "born": "Date de naissance",
+    "mobile": "Mobile",
+    "confirmed": "Mobile confirmé",
+    "email": "E-mail",
+    "language": "Langue des messages",
+    "since": "Patient depuis",
+    "registered": "Inscription",
+    "guardian": "Tuteur",
+    "terms": "Conditions acceptées",
+    "devices": "Appareils qui reçoivent des notifications"
+  },
+  "visit": {
+    "fee": "Tarif",
+    "outcome": "Issue",
+    "callback": "Numéro à rappeler",
+    "note": "Ce que vous avez écrit",
+    "referral": "Orienté par",
+    "outOf": "{{score}} sur 5"
+  },
+  "message": {
+    "BOOKING_CONFIRMATION": "Réservation confirmée",
+    "BOOKING_CANCELLATION": "Visite annulée",
+    "APPOINTMENT_REMINDER": "Rappel",
+    "BOOKING_RESCHEDULED": "Visite déplacée",
+    "BOOKING_DISRUPTED": "Nouvelle heure à choisir",
+    "QUEUE_MOVED": "File modifiée",
+    "EARLY_CALL_INVITE": "Venir plus tôt",
+    "BOOKING_DECLINED": "Demande refusée",
+    "TICKET_CONFIRMATION": "Place dans la file"
+  },
+  "channel": {
+    "SMS": "SMS",
+    "EMAIL": "E-mail",
+    "PUSH": "Notification",
+    "VOICE": "Appel vocal"
+  },
+  "delivery": {
+    "SENT": "Envoyé",
+    "DELIVERED": "Reçu",
+    "FAILED": "Échec",
+    "CANCELLED": "Non envoyé"
+  },
+  "consent": {
+    "TERMS": "Les conditions et la notice de confidentialité",
+    "CARE_CONTEXT": "Partager des réponses avant une visite",
+    "FEEDBACK": "Garder votre avis sur une visite",
+    "BOOKING": "Un tuteur réserve pour un enfant",
+    "REMINDERS": "Les messages sur un enfant vont au tuteur",
+    "you": "Le patient",
+    "guardian": "Un tuteur"
+  },
+  "doc": {
+    "lede": "Ce que l'hôpital garde sur vous dans Atria le jour où ce document est fait.",
+    "hospital": "Hôpital",
+    "made": "Fait le",
+    "head": {
+      "what": "Quoi",
+      "held": "Ce qui est gardé",
+      "reference": "Référence",
+      "when": "Quand",
+      "visit": "Visite",
+      "with": "Avec",
+      "state": "État",
+      "happened": "Ce qui s'est passé",
+      "reason": "Votre raison",
+      "about": "Sujet",
+      "sentTo": "Envoyé à",
+      "agreed": "Ce qui a été accepté",
+      "by": "Par",
+      "withdrawn": "Retiré"
+    },
+    "part": {
+      "details": "Vos informations",
+      "visits": "Vos visites",
+      "beside": "Gardé avec vos visites",
+      "history": "Le parcours de chaque visite",
+      "messages": "Messages sur vos visites",
+      "consents": "Ce que vous avez accepté"
+    },
+    "about": {
+      "details": "Telles qu'elles sont dans votre dossier.",
+      "visits": "Les cinq dernières années, et celles à venir.",
+      "beside": "Les tarifs, vos réponses et votre avis.",
+      "history": "Chaque étape, la plus ancienne d'abord.",
+      "messages": "La dernière année.",
+      "consents": "Et quand."
+    },
+    "none": {
+      "details": "Aucune information gardée.",
+      "visits": "Aucune visite gardée pour le moment.",
+      "beside": "Rien n'est gardé avec vos visites.",
+      "history": "Aucune visite gardée pour le moment.",
+      "messages": "Aucun message cette dernière année.",
+      "consents": "Rien n'est gardé."
+    }
+  },
+  "leftOut": {
+    "title": "Ce qui n'est pas dans cette copie",
+    "WHO_READ_THE_RECORD": "Quels collègues ont ouvert votre dossier, car leurs noms y figurent.",
+    "REFERRAL_NOTES": "Les notes d'un médecin à un autre pour vous orienter.",
+    "STAFF_REASONS": "La raison donnée par un collègue pour déplacer ou annuler une visite.",
+    "MESSAGES_OVER_A_YEAR_OLD": "Les messages sur des visites de plus d'un an.",
+    "ask": "Vous pouvez les demander à l'accueil de l'hôpital."
+  }
+}

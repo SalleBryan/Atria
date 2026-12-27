@@ -233,7 +233,8 @@
     "patient_guardian_end": "end guardian link for patient",
     "patient_join_account": "join account for patient record",
     "feedback_read": "read wetin patients talk",
-    "feedback_handled": "look one patient concern"
+    "feedback_handled": "look one patient concern",
+    "patient_export": "ask for copy of their data"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",

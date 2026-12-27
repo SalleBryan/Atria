@@ -1,0 +1,143 @@
+{
+  "title": "A copy of your data",
+  "sub": "Your details, visits, messages and what you agreed to",
+  "button": "Get a copy",
+  "file": "Copy of my data",
+  "sheet": {
+    "lede": "Everything the hospital holds about you in Atria, as a file you keep.",
+    "whose": "Whose data",
+    "me": "Mine",
+    "as": "As",
+    "pdf": "A document",
+    "json": "A data file",
+    "pdfSaid": "A PDF to read or print.",
+    "jsonSaid": "For another system to read (JSON).",
+    "get": "Download",
+    "getting": "Preparing",
+    "private": "The file holds private health details. Keep it where only you can open it, and do not leave it on a shared phone or computer.",
+    "logged": "The hospital keeps a record that a copy was asked for.",
+    "done": "The copy is in your downloads."
+  },
+  "languages": {
+    "en": "English",
+    "fr": "French",
+    "pcm": "Pidgin"
+  },
+  "source": {
+    "SELF": "Online",
+    "DESK": "At the front desk",
+    "GUARDIAN": "By a guardian"
+  },
+  "relation": {
+    "PARENT": "parent",
+    "GUARDIAN": "legal guardian",
+    "RELATIVE": "relative"
+  },
+  "details": {
+    "name": "Name",
+    "number": "Patient number",
+    "born": "Date of birth",
+    "mobile": "Mobile",
+    "confirmed": "Mobile confirmed",
+    "email": "Email",
+    "language": "Language of messages",
+    "since": "Patient since",
+    "registered": "Registered",
+    "guardian": "Guardian",
+    "terms": "Agreed to the terms",
+    "devices": "Devices that get notifications"
+  },
+  "visit": {
+    "fee": "Fee",
+    "outcome": "How it ended",
+    "callback": "Number to call back",
+    "note": "What you wrote",
+    "referral": "Referred by",
+    "outOf": "{{score}} of 5"
+  },
+  "message": {
+    "BOOKING_CONFIRMATION": "Booking confirmed",
+    "BOOKING_CANCELLATION": "Visit cancelled",
+    "APPOINTMENT_REMINDER": "Reminder",
+    "BOOKING_RESCHEDULED": "Visit moved",
+    "BOOKING_DISRUPTED": "New time needed",
+    "QUEUE_MOVED": "Queue moved",
+    "EARLY_CALL_INVITE": "Come earlier",
+    "BOOKING_DECLINED": "Request declined",
+    "TICKET_CONFIRMATION": "Queue place"
+  },
+  "channel": {
+    "SMS": "Text",
+    "EMAIL": "Email",
+    "PUSH": "Notification",
+    "VOICE": "Voice call"
+  },
+  "delivery": {
+    "SENT": "Sent",
+    "DELIVERED": "Delivered",
+    "FAILED": "Failed",
+    "CANCELLED": "Not sent"
+  },
+  "consent": {
+    "TERMS": "The terms and the privacy notice",
+    "CARE_CONTEXT": "Sharing answers before a visit",
+    "FEEDBACK": "Keeping what you said about a visit",
+    "BOOKING": "A guardian booking for a child",
+    "REMINDERS": "Messages about a child going to the guardian",
+    "you": "The patient",
+    "guardian": "A guardian"
+  },
+  "doc": {
+    "lede": "What the hospital holds about you in Atria on the day this was made.",
+    "hospital": "Hospital",
+    "made": "Made",
+    "head": {
+      "what": "What",
+      "held": "What is held",
+      "reference": "Reference",
+      "when": "When",
+      "visit": "Visit",
+      "with": "With",
+      "state": "State",
+      "happened": "What happened",
+      "reason": "Reason you gave",
+      "about": "About",
+      "sentTo": "Sent to",
+      "agreed": "What was agreed to",
+      "by": "By",
+      "withdrawn": "Taken back"
+    },
+    "part": {
+      "details": "Your details",
+      "visits": "Your visits",
+      "beside": "Kept with your visits",
+      "history": "What happened to each visit",
+      "messages": "Messages about your visits",
+      "consents": "What you agreed to"
+    },
+    "about": {
+      "details": "As they are on your record.",
+      "visits": "The last five years, and those to come.",
+      "beside": "Fees, the answers you gave and what you said afterwards.",
+      "history": "Every step, oldest first.",
+      "messages": "The last year.",
+      "consents": "And when."
+    },
+    "none": {
+      "details": "No details are held.",
+      "visits": "No visit is held yet.",
+      "beside": "Nothing is kept beside your visits.",
+      "history": "No visit is held yet.",
+      "messages": "No message in the last year.",
+      "consents": "Nothing is held."
+    }
+  },
+  "leftOut": {
+    "title": "What is not in this copy",
+    "WHO_READ_THE_RECORD": "Which colleagues opened your record, because it names them.",
+    "REFERRAL_NOTES": "Notes one doctor wrote to another when referring you.",
+    "STAFF_REASONS": "The reason a colleague gave when they moved or cancelled a visit.",
+    "MESSAGES_OVER_A_YEAR_OLD": "Messages about visits more than a year ago.",
+    "ask": "You can ask the hospital for these at the front desk."
+  }
+}

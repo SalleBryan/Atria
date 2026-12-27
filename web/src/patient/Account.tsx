@@ -28,6 +28,7 @@ import { clock, initials, join, reminderAt, upcoming, usePatientData } from "./d
 import { ChildrenSection } from "./ChildrenSection";
 import { EditDetails, type Editing, shownDateIn } from "./EditDetails";
 import { HospitalUnits } from "./HospitalUnits";
+import { MyDataRow } from "./MyData";
 
 // The SMS reminder is worded by atria.core.notices in the patient's language,
 // but its date is always dd/mm/yyyy on the clinic's clock (SMS_DATE there).
@@ -170,6 +171,7 @@ function Details() {
             </Link>
           }
         />
+        <MyDataRow onSaid={setSaid} />
         <Setting
           title={t("delete.title")}
           sub={t("delete.sub")}

@@ -323,10 +323,13 @@
           { "p": "The law gives you rights over your data. This is what Atria can do today." },
           {
             "rows": [
-              { "name": "See your data", "text": "Your details are on the Account screen, and your visits are under My visits." },
+              {
+                "name": "See your data",
+                "text": "Your details are on the Account screen, and your visits are under My visits. A parent or guardian sees those of a child they look after."
+              },
               {
                 "name": "Get a copy",
-                "text": "Atria has no download button yet. Ask the front desk."
+                "text": "Under Account, Personal details, choose Get a copy: a document to read, or a data file for another system. It names what it leaves out, and you can ask the front desk for the rest."
               },
               {
                 "name": "Correct it",

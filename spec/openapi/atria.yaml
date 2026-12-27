@@ -3520,6 +3520,30 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /me/export:
+    post:
+      tags: [Identity and accounts]
+      operationId: exportMyData
+      summary: A copy of one's own data, or of a child's (FR-PRV-03)
+      description: |
+        For a patient, about themselves; or about a child they look after, named in
+        the body and not by X-Atria-For. Asking is written in the audit log, and
+        nothing is given if it cannot be. `leftOut` names what the hospital holds
+        and this copy does not. Messages are those about visits of the last year.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { patientProfileId: { type: string, description: "A child's. Left out, one's own" } } }
+      responses:
+        "200":
+          description: The copy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyData" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /me/phone/code:
     post:
       tags: [Identity and accounts]
@@ -5197,6 +5221,21 @@ components:
                 payment.
             note: { type: string }
 
+    MyData:
+      type: object
+      required: [format, madeAt, person, patient, visits, messages, consents, leftOut]
+      properties:
+        format: { type: string, const: atria.my-data.v1 }
+        madeAt: { type: string, format: date-time }
+        hospital: { type: [string, "null"] }
+        timeZone: { type: string }
+        person: { type: object, additionalProperties: true, description: "Names, date of birth, mobile, email, language, and the terms agreed to" }
+        patient: { type: object, additionalProperties: true, description: "Patient number, and the guardian if there is one" }
+        visits: { type: array, items: { type: object, additionalProperties: true }, description: "Each visit with its unit, clinician, history, fee record, answers given before it and feedback after it" }
+        messages: { type: array, items: { type: object, additionalProperties: true } }
+        consents: { type: array, items: { type: object, additionalProperties: true } }
+        devicesNotified: { type: integer }
+        leftOut: { type: array, items: { type: string, enum: [WHO_READ_THE_RECORD, REFERRAL_NOTES, STAFF_REASONS, MESSAGES_OVER_A_YEAR_OLD] } }
     FeedbackAnswers:
       type: object
       required: [waitingScore, clarityScore, respectScore, wouldReturn]

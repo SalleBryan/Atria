@@ -206,6 +206,7 @@ ROUTES: dict[tuple[str, str], Route] = {
 }
 
 # Every other route, and why nothing is written for it.
+ITSELF = "written by the service itself, which records patients here and not only staff"
 OWN = "the caller's own account, visits or device"
 PUBLISHED = "what anybody who can book is shown: no patient, and nothing changes"
 FIGURES = "counts only, no patient named"
@@ -234,6 +235,8 @@ UNRECORDED: dict[tuple[str, str], str] = {
         ),
         OWN,
     ),
+    # services/booking/my_data.py
+    ("POST", "/me/export"): ITSELF,
     **{
         ("GET", path): PUBLISHED
         for path in (

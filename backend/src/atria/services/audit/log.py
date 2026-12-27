@@ -96,6 +96,8 @@ ACTION_LABEL = {
     "appointment.decline": "Declined a procedure request",
     "care_context.read": "Read intake answers",
     "care_context.write": "Wrote intake answers",
+    "feedback.read": "Read patients' feedback",
+    "feedback.handled": "Looked into a concern a patient raised",
     "patient.create": "Registered a patient",
     "patient.read": "Opened a patient's record",
     "patient.guardian_link": "Linked a guardian to a patient",

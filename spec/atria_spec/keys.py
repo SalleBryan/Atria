@@ -39,6 +39,7 @@ KEYS = [
     ('Referral', 'TENANT#t#APPT#id', 'REFERRAL', 'Main'),
     ('Fee ledger entry', 'TENANT#t#APPT#id', 'LEDGER', 'Main'),
     ('Feedback', 'TENANT#t#APPT#id', 'FEEDBACK', 'Main'),
+    ('Feedback listing', 'TENANT#t#FEEDBACKS#yyyy-mm', 'appointmentId', 'Main'),
     ('Reminder', 'TENANT#t#APPT#id', 'REMINDER#sendAt', 'Main'),
     ('Message log', 'TENANT#t#MSG#yyyy-mm-dd', 'sentAt#messageId', 'Main'),
     ('Provider message', 'PROVIDER#providerMessageId', 'MESSAGE', 'Main'),

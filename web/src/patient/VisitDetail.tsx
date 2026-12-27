@@ -23,6 +23,7 @@ import { BeforeVisit } from "./BeforeVisit";
 import { ACTIVE_STATES, type Appointment, clock, initials, join, reminderAt, useContact, usePatientData, whereInside } from "./data";
 import { NewTimeOffer } from "./NewTimeOffer";
 import { RequestDetail, TicketDetail } from "./QueueVisit";
+import { VisitFeedback } from "./VisitFeedback";
 import { VisitKeys, VisitStatement } from "./VisitStatement";
 import { isRequest, useVisitWords } from "./visitWords";
 
@@ -175,6 +176,7 @@ export function VisitDetail({
 
       <div className="visit-cards">
         <div className="visit-stack">
+          {appointment.state === "COMPLETED" && <VisitFeedback appointmentId={id} doctor={words.doctor(clinician)} />}
           {/* Keyed on the state and time: a cancel or a move re-reads whether the
               answers can still be changed. */}
           {type?.intakeFormId && (

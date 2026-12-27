@@ -11,6 +11,7 @@ import { Availability } from "./Availability";
 import { BookForPatient } from "./BookForPatient";
 import { PatientRecordPage, Patients } from "./Patients";
 import { QueuePage } from "./Queue";
+import { Feedback } from "./Feedback";
 import { Messages } from "./Messages";
 import { Onboarding } from "./Onboarding";
 import { Payments } from "./Payments";
@@ -41,6 +42,7 @@ export const staffRoutes = (
     <Route path="/console/roster" element={<RosterPage />} />
     <Route path="/console/queue" element={<QueuePage />} />
     <Route path="/console/reports" element={<Reports />} />
+    <Route path="/console/feedback" element={<Feedback />} />
     <Route path="/console/messages" element={<Messages />} />
     <Route path="/console/payments" element={<Payments />} />
     <Route path="/console/onboarding" element={<Onboarding />} />

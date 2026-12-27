@@ -176,6 +176,8 @@ export interface Me {
   staffId: string | null;
   clinicId: string | null;
   phoneVerified: boolean;
+  /** To staff: whether this hospital asks patients how a visit went (ADR 0041). */
+  qualityProgramme?: boolean;
   /** Whether a code can be texted to confirm the number (ADR 0043). */
   phoneCodes?: boolean;
   languages: string[];

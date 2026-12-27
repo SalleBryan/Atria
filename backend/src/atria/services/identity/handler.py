@@ -75,6 +75,14 @@ def person_details(principal: Principal) -> dict[str, str | None]:
     return {name: str(person.get(name) or "") or None for name in PERSON_FIELDS}
 
 
+def _asks_patients(principal: Principal) -> dict[str, Any]:
+    """To staff, whether patients are asked how a visit went, so that the page is offered."""
+    if principal.staff_id is None:
+        return {}
+    tenant = people().repository.get(keys.tenant(principal.tenant_id)) or {}
+    return {"qualityProgramme": bool(tenant.get("qualityProgrammeEnabled"))}
+
+
 def me(principal: Principal) -> dict[str, Any]:
     """The caller, their account's roles, and the permissions those roles grant."""
     return {
@@ -410,6 +418,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             else None,
             **children.own_guardian(people(), principal, record),
             **mobile.state(people(), principal, record),
+            **_asks_patients(principal),
         }
     except NotFound:
         pass

@@ -482,6 +482,21 @@ class ApiStack(Stack):
                 authorizer=self.request_authoriser,
                 authorization_type=apigateway.AuthorizationType.CUSTOM,
             )
+        # What the patient says of the visit, and what each role reads (feedback.py).
+        said = one_appointment.add_resource("feedback")
+        feedback = self.api.root.add_resource("feedback")
+        for resource, method in (
+            (said, "GET"),
+            (said, "POST"),
+            (feedback, "GET"),
+            (feedback.add_resource("{id}").add_resource("handled"), "POST"),
+        ):
+            resource.add_method(
+                method,
+                booking_integration,
+                authorizer=self.request_authoriser,
+                authorization_type=apigateway.AuthorizationType.CUSTOM,
+            )
         # The patient's own live place in a queue (services/booking/queue.py).
         one_appointment.add_resource("ticket").add_method(
             "GET",

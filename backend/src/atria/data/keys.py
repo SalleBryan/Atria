@@ -161,6 +161,11 @@ def fee_ledger_entry(tenant_id: str, appointment_id: str) -> Key:
     return Key(f"{TENANT}{tenant_id}#APPT#{appointment_id}", "LEDGER")
 
 
+def feedback_listing(tenant_id: str, month: str, appointment_id: str) -> Key:
+    """Which visits of a month were spoken of. It holds no answer, only where to read one."""
+    return Key(f"{TENANT}{tenant_id}#FEEDBACKS#{month}", appointment_id)
+
+
 def feedback(tenant_id: str, appointment_id: str) -> Key:
     return Key(f"{TENANT}{tenant_id}#APPT#{appointment_id}", "FEEDBACK")
 

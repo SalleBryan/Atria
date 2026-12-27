@@ -143,9 +143,14 @@ class CareContexts:
 
 
 def consent_item(
-    *, subject_person_id: str, granted_by_person_id: str, method: str, at: dt.datetime
+    *,
+    subject_person_id: str,
+    granted_by_person_id: str,
+    method: str,
+    at: dt.datetime,
+    purpose: str = "CARE_CONTEXT",
 ) -> tuple[Key, Item]:
-    """A CARE_CONTEXT consent: who agreed to share answers, when and how."""
+    """Who agreed to share answers, when and how: before a visit, or after one (FEEDBACK)."""
     granted = _stamp(at)
     consent_id = new_id("cr")
     return (
@@ -155,7 +160,7 @@ def consent_item(
             "consentRecordId": consent_id,
             "subjectPersonId": subject_person_id,
             "grantedByPersonId": granted_by_person_id,
-            "purpose": "CARE_CONTEXT",
+            "purpose": purpose,
             "basis": "CONSENT",
             "method": method,
             "grantedAt": granted,

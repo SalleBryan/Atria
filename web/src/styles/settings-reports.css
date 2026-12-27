@@ -1487,6 +1487,7 @@
 
 @media (max-width: 1199px) {
   .report-cols {
+    align-content: start;
     grid-template-columns: minmax(0, 1fr);
   }
   .report-bars button {
@@ -1529,4 +1530,111 @@
   .setup-step {
     animation: none;
   }
+}
+
+/* ---------------------------------------- what patients say (ADR 0041) */
+.feedback-head {
+  margin: 0;
+  padding: 8px 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--title);
+}
+.feedback-scores {
+  display: grid;
+  gap: 18px;
+  margin: 16px 0 4px;
+}
+.feedback-scores > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: baseline;
+}
+.feedback-scores dt {
+  color: var(--title);
+}
+.feedback-scores dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--title);
+}
+.feedback-scores .feedback-track {
+  grid-column: 1 / -1;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.feedback-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--next);
+  transform-origin: left;
+  animation: feedback-grow var(--move) calc(var(--i) * 60ms) both;
+}
+@keyframes feedback-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.feedback-card {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--card);
+}
+.feedback-card h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--title);
+  overflow-wrap: anywhere;
+}
+.feedback-card p,
+.feedback-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--detail);
+}
+.feedback-said {
+  line-height: 24px;
+  color: var(--title);
+  overflow-wrap: anywhere;
+}
+.feedback-small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.feedback-small > div {
+  display: flex;
+  gap: 6px;
+}
+.feedback-small dt {
+  color: var(--detail);
+}
+.feedback-small dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--title);
+}
+.feedback-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.feedback-note {
+  padding: 4px 4px 0;
 }

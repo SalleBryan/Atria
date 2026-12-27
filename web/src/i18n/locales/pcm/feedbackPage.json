@@ -1,0 +1,66 @@
+{
+  "title": "Wetin patients talk",
+  "statement": "For short",
+  "loading": "We di read wetin patients talk",
+  "period": {
+    "label": "Time",
+    "30": "Last 30 days",
+    "90": "Last 3 months",
+    "365": "Last 12 months"
+  },
+  "tabs": "Details",
+  "tab": {
+    "concerns": "Concerns",
+    "doctors": "Doctors",
+    "units": "Units",
+    "comments": "Comments"
+  },
+  "return_one": "of the {{count}} patient wey answer go come back",
+  "return_other": "of the {{count}} patients wey answer go come back",
+  "few_one": "patient don answer. Average go show from {{least}} answers.",
+  "few_other": "patients don answer. Average go show from {{least}} answers.",
+  "cardReturn_one": "{{percent}}% of {{count}} patient go come back",
+  "cardReturn_other": "{{percent}}% of {{count}} patients go come back",
+  "cardFew_one": "{{count}} answer for now. Average go show from {{least}}.",
+  "cardFew_other": "{{count}} answers for now. Average go show from {{least}}.",
+  "averages": "Average marks",
+  "outOf": "Out of 5, 5 mean say e good well well",
+  "score": {
+    "waitingScore": "The waiting",
+    "clarityScore": "Clear explanation",
+    "respectScore": "Respect"
+  },
+  "short": {
+    "waitingScore": "Waiting",
+    "clarityScore": "Clear",
+    "respectScore": "Respect"
+  },
+  "unknown": "No dey for list again",
+  "note": "Doctors and units follow their name. Nothing for here di change price, and patients no di ever see am.",
+  "noteOwn": "Nothing for here di change price, and patients no di ever see am.",
+  "comments": {
+    "none": "No comment yet",
+    "noneBody": "Wetin patients write after visit go show here, without their name or the day.",
+    "waiting": "Comments go show when {{least}} patients don answer, so that nobody fit know who write am.",
+    "note": "No special order, no name, no day."
+  },
+  "concerns": {
+    "none": "No concern",
+    "noneBody": "When patient mark something about safety or behaviour, e go show here with the visit, make you look am.",
+    "visit": "Open the visit",
+    "do": "I don look am",
+    "saving": "We di save am",
+    "done": "Dem don look am"
+  },
+  "none": {
+    "title": "Nobody don answer yet",
+    "body": "After visit, we di ask patients how e be. Average go show here from {{least}} answers, and concerns same time.",
+    "own": "After visit with you, we di ask patients how e be. Your average and their comments go show here from {{least}} answers, without name.",
+    "year": "Look the last 12 months"
+  },
+  "broken": {
+    "title": "We no fit read this one",
+    "body": "Check the network and try again.",
+    "again": "Try again"
+  }
+}

@@ -1467,6 +1467,17 @@
     outline-offset: 2px;
   }
 }
+/* A folded phone: four places and the account still show whole words. */
+@media (max-width: 359px) {
+  .bottom-nav {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .bottom-item {
+    padding: 0;
+    letter-spacing: -0.01em;
+  }
+}
 
 @media (max-width: 520px) {
   .hero-when dd {

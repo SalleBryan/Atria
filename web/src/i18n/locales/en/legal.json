@@ -178,6 +178,7 @@
               "Who you are: your name, date of birth, mobile number, email address, patient number and language.",
               "Your visits: the unit, the clinician, the date, your place in a queue, whether you came, and any change with its reason. The name of a unit can say something about your health.",
               "Answers before a visit: only if you choose to give them.",
+              "What you say about a visit: only if you choose to, and only where the hospital asks for it.",
               "Fees: the amount, whether it was paid, and part of the mobile number that paid.",
               "Messages: which reminders were sent, to which number or address, when, and whether they arrived.",
               "Agreement: when you agreed to the terms, and each time you agreed to share answers.",
@@ -221,9 +222,15 @@
                 "name": "Front desk",
                 "text": "Your name, date of birth, contact details and patient number, and your visits, requests and fees in their unit."
               },
-              { "name": "Your clinician", "text": "Your details, your visits with them, and the answers you gave for those visits." },
+              {
+                "name": "Your clinician",
+                "text": "Your details, your visits with them, and the answers you gave for those visits. Scores and comments about their visits reach them only together with those of other patients, without a name."
+              },
               { "name": "Unit manager", "text": "The same as the front desk, and the record of who opened what in their unit." },
-              { "name": "Administrators", "text": "Your details and all your visits, but never your answers." }
+              {
+                "name": "Administrators",
+                "text": "Your details and all your visits, but never your answers. If you mark what you said about a visit as a concern, they and the unit's manager see which visit it was, so that they can look into it."
+              }
             ]
           },
           {

@@ -101,6 +101,10 @@ export interface Tenant {
   gridUnitMinutes?: number;
   /** Master switch for feedback collection. D-11 */
   qualityProgrammeEnabled?: boolean;
+  /** Days a patient has to speak of a visit, default 14. ADR 0041 */
+  feedbackWindowDays?: number;
+  /** Answers before any average is shown, default 5. ADR 0041 */
+  feedbackLeastAnswers?: number;
   /** Refused when the region pack forbids it */
   ratingAffectsFee?: boolean;
   /** 0 disables strikes, which is the default. D-07 */
@@ -437,6 +441,8 @@ export interface Appointment {
   referralId?: string;
   /** CARE_CONTEXT, nullable */
   careContextId?: string;
+  /** When the patient spoke of the visit, once. ADR 0041 */
+  feedbackAt?: string;
   /** Fee band, amount, currency and cancellation window on the day it was booked */
   terms?: Record<string, unknown>;
   /** Optimistic concurrency for offline staff writes */
@@ -528,6 +534,8 @@ export interface Feedback {
   /** Safety or conduct concern, escalated to the clinic manager */
   flagged?: boolean;
   submittedAt?: string;
+  /** A concern somebody has looked into, and handledByPersonId. ADR 0041 */
+  handledAt?: string;
 }
 
 // Messaging and audit
@@ -601,6 +609,8 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "regionPackCode", kind: "string", key: "FK", note: "REGION_PACK" },
     { name: "gridUnitMinutes", kind: "int", key: "", note: "Calendar resolution, default 10. D-04" },
     { name: "qualityProgrammeEnabled", kind: "bool", key: "", note: "Master switch for feedback collection. D-11" },
+    { name: "feedbackWindowDays", kind: "int", key: "", note: "Days a patient has to speak of a visit, default 14. ADR 0041" },
+    { name: "feedbackLeastAnswers", kind: "int", key: "", note: "Answers before any average is shown, default 5. ADR 0041" },
     { name: "ratingAffectsFee", kind: "bool", key: "", note: "Refused when the region pack forbids it" },
     { name: "noShowStrikeThreshold", kind: "int", key: "", note: "0 disables strikes, which is the default. D-07" },
     { name: "noShowStrikeWindowDays", kind: "int", key: "", note: "Rolling window, default 180" },
@@ -792,6 +802,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "bookedByRole", kind: "enum", key: "", note: "PATIENT or the staff role used. Blank means self service" },
     { name: "referralId", kind: "string", key: "FK", note: "REFERRAL, nullable" },
     { name: "careContextId", kind: "string", key: "FK", note: "CARE_CONTEXT, nullable" },
+    { name: "feedbackAt", kind: "datetime", key: "", note: "When the patient spoke of the visit, once. ADR 0041" },
     { name: "terms", kind: "json", key: "", note: "Fee band, amount, currency and cancellation window on the day it was booked" },
     { name: "version", kind: "int", key: "", note: "Optimistic concurrency for offline staff writes" },
   ],
@@ -848,6 +859,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "comment", kind: "string", key: "", note: "" },
     { name: "flagged", kind: "bool", key: "", note: "Safety or conduct concern, escalated to the clinic manager" },
     { name: "submittedAt", kind: "datetime", key: "", note: "" },
+    { name: "handledAt", kind: "datetime", key: "", note: "A concern somebody has looked into, and handledByPersonId. ADR 0041" },
   ],
   "REMINDER": [
     { name: "reminderId", kind: "string", key: "PK", note: "" },

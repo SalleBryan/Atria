@@ -231,7 +231,9 @@
     "sign_in_refused": "no fit sign in",
     "patient_guardian_link": "link guardian for patient",
     "patient_guardian_end": "end guardian link for patient",
-    "patient_join_account": "join account for patient record"
+    "patient_join_account": "join account for patient record",
+    "feedback_read": "read wetin patients talk",
+    "feedback_handled": "look one patient concern"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",

@@ -234,6 +234,35 @@ export function RulesSection({ draft, pack, set }: SectionProps) {
         </Row>
       </Group>
       <Group title={t("rules.quality")}>
+        <Row title={t("rules.feedback")} help={t("rules.feedbackHelp")}>
+          <Switch
+            label={t("rules.feedback")}
+            checked={draft.qualityProgrammeEnabled}
+            onChange={(on) => set({ qualityProgrammeEnabled: on })}
+          />
+        </Row>
+        {draft.qualityProgrammeEnabled && (
+          <>
+            <Row title={t("rules.feedbackDays")}>
+              <SelectMenu
+                label={t("rules.feedbackDays")}
+                value={String(draft.feedbackWindowDays)}
+                options={choices(CHOICES.feedbackDays, (n) => t("span.days", { count: n }))}
+                width={180}
+                onChange={(v) => set({ feedbackWindowDays: Number(v) })}
+              />
+            </Row>
+            <Row title={t("rules.feedbackLeast")} help={t("rules.feedbackLeastHelp")}>
+              <SelectMenu
+                label={t("rules.feedbackLeast")}
+                value={String(draft.feedbackLeastAnswers)}
+                options={choices(CHOICES.feedbackAnswers, (n) => t("rules.answers", { count: n }))}
+                width={180}
+                onChange={(v) => set({ feedbackLeastAnswers: Number(v) })}
+              />
+            </Row>
+          </>
+        )}
         <Row
           title={t("rules.ratings")}
           help={pack.allowsRatingFeeLink ? t("rules.ratingsHelp") : t("rules.ratingsNever", { code: pack.code })}

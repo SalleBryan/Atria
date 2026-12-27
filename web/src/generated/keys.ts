@@ -50,6 +50,7 @@ export const KEY_PATTERNS: readonly KeyPattern[] = [
   { entity: "Referral", pk: "TENANT#t#APPT#id", sk: "REFERRAL", table: "Main" },
   { entity: "Fee ledger entry", pk: "TENANT#t#APPT#id", sk: "LEDGER", table: "Main" },
   { entity: "Feedback", pk: "TENANT#t#APPT#id", sk: "FEEDBACK", table: "Main" },
+  { entity: "Feedback listing", pk: "TENANT#t#FEEDBACKS#yyyy-mm", sk: "appointmentId", table: "Main" },
   { entity: "Reminder", pk: "TENANT#t#APPT#id", sk: "REMINDER#sendAt", table: "Main" },
   { entity: "Message log", pk: "TENANT#t#MSG#yyyy-mm-dd", sk: "sentAt#messageId", table: "Main" },
   { entity: "Provider message", pk: "PROVIDER#providerMessageId", sk: "MESSAGE", table: "Main" },

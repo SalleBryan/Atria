@@ -28,6 +28,7 @@ import {
   Pulse,
   Shield,
   Sliders,
+  Star,
   Stethoscope,
   User,
   Users,
@@ -139,6 +140,15 @@ function Shell({ me }: { me: Me }) {
       label: t("payments"),
       icon: Wallet,
       matches: (path) => path.startsWith("/console/payments"),
+    });
+  }
+  // Where the hospital asks patients how a visit went (ADR 0041).
+  if (me.qualityProgramme && role !== "RECEPTIONIST") {
+    destinations.push({
+      to: "/console/feedback",
+      label: t("feedback"),
+      icon: Star,
+      matches: (path) => path.startsWith("/console/feedback"),
     });
   }
   if (role === "TENANT_ADMIN") {

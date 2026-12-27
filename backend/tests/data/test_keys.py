@@ -48,6 +48,7 @@ BUILT = {
     "Referral": keys.referral("t1", "a1"),
     "Fee ledger entry": keys.fee_ledger_entry("t1", "a1"),
     "Feedback": keys.feedback("t1", "a1"),
+    "Feedback listing": keys.feedback_listing("t1", "2026-03", "a1"),
     "Reminder": keys.reminder("t1", "a1", "2026-03-03T08:00:00Z"),
     "Message log": keys.message_log("t1", "2026-03-04", "2026-03-04T08:00:00Z", "m1"),
     "Provider message": keys.provider_message("0100019a-ses-id"),

@@ -64,6 +64,9 @@ ROUTES: dict[tuple[str, str], Route] = {
     ("PUT", "/appointments/{id}/care-context"): Route(
         "care_context.write", WRITE, "APPOINTMENT", "id"
     ),
+    # A concern a patient raised names their visit (ADR 0041).
+    ("GET", "/feedback"): Route("feedback.read", READ, "FEEDBACK"),
+    ("POST", "/feedback/{id}/handled"): Route("feedback.handled", WRITE, "APPOINTMENT", "id"),
     ("GET", "/appointments/{id}/payment"): Route(
         "payment.read", READ, "APPOINTMENT", "id", refreshes=True
     ),
@@ -223,6 +226,8 @@ UNRECORDED: dict[tuple[str, str], str] = {
             ("POST", "/me/guardian-code"),
             ("POST", "/me/phone/code"),
             ("POST", "/me/phone/verify"),
+            ("GET", "/appointments/{id}/feedback"),
+            ("POST", "/appointments/{id}/feedback"),
             ("GET", "/patients/me/appointments"),
             ("GET", "/clinicians/{id}/changes"),
             ("POST", "/clinicians/{id}/changes/seen"),

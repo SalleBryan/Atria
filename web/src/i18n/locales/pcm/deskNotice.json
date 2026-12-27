@@ -1,0 +1,20 @@
+{
+  "version": "0.1",
+  "_review": "Draft. A native speaker has to read it.",
+  "own": [
+    "{{hospital}} di use Atria for book your visits and remind you for dem. For dat one we di keep your name, the day dem born you, your phone number, your visits and wetin you pay.",
+    "Staff di look dem only for their work, and Atria di write who look. The companies weh di keep dem and send our messages di handle dem too. We no di ever sell dem.",
+    "Dem di keep dem for United States, outside Cameroon.",
+    "We go keep dem till you ask we for delete dem. 30 days after, your name and number go comot. Your old visits go stay, without your name.",
+    "You fit ask for here any time for see, correct or delete dem, or for read the full notice."
+  ],
+  "ownAsk": "You gree?",
+  "child": [
+    "{{hospital}} di use Atria for book your pikin e visits and remind you for dem. For dat one we di keep e name, the day dem born e, one phone number, e visits and wetin dem pay.",
+    "Staff di look dem only for their work, and Atria di write who look. The companies weh di keep dem and send our messages di handle dem too. We no di ever sell dem.",
+    "Dem di keep dem for United States, outside Cameroon.",
+    "We go keep dem till you ask we for delete dem. 30 days after, the name and number go comot. Old visits go stay, without the name.",
+    "You fit ask for here any time for see, correct or delete dem, or for read the full notice."
+  ],
+  "childAsk": "You gree, as papa, mama or guardian?"
+}

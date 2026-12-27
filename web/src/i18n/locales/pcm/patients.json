@@ -91,7 +91,9 @@
     "save": "Save patient",
     "alike_one": "One patient wey get dis name born di same day. If na di same person, choose dia record make everything stay together.",
     "alike_other": "{{count}} patients wey get dis name born di same day. If na one of dem, choose dia record make everything stay together.",
-    "another": "Na another person"
+    "another": "Na another person",
+    "next": "Next",
+    "checking": "We di check register"
   },
   "record": {
     "title": "Patient record",
@@ -174,5 +176,42 @@
     "failed_one": "{{count}} patient no fit register",
     "failed_other": "{{count}} patients no fit register"
   },
-  "typeMore": "Plenty patients match. Type more of di name, or di mobile number."
+  "typeMore": "Plenty patients match. Type more of di name, or di mobile number.",
+  "notice": {
+    "readTo": "Read am loud for {{name}}",
+    "readChild": "Read am loud for who come with {{name}}",
+    "aloud": "For the language weh dem sabi pass.",
+    "change": "Change",
+    "languages": "Language for read",
+    "ask": "Wetin dem talk?",
+    "yes": "Yes",
+    "no": "No",
+    "later": "Ask later",
+    "missing": "Choose wetin dem talk.",
+    "noKept": "We no save anything about dem. Doctor fit still see dem: write the visit for paper.",
+    "laterKept": "If dem no fit answer now. Their record go talk say notice never read.",
+    "noLater": "Visits weh dem don book go stay, and administrator fit delete the record.",
+    "draft": "Draft words. The hospital never approve am.",
+    "closeUnsaved": "Close, no save",
+    "save": "Save their answer",
+    "saidYes": "E don save: {{name}} gree.",
+    "saidNo": "E don save: {{name}} no gree.",
+    "title": "Privacy notice",
+    "waiting": "Privacy notice never read",
+    "waitingBody": "Read am for dem as dem dey here.",
+    "waitingRead": "Front desk go read am for dem.",
+    "read": "Read am now",
+    "again": "Read am again",
+    "changed": "Dem change their mind",
+    "more": "More about privacy notice",
+    "agreed": "Dem gree with privacy notice",
+    "refused": "Dem no gree with privacy notice",
+    "by": "{{date}}, {{name}} read am",
+    "on": "{{date}}, for front desk",
+    "refusedDo": "Administrator fit delete this record.",
+    "online": "Dem gree online, {{date}}",
+    "guardian": "Their guardian gree, {{date}}",
+    "gone": "Dem don gree online or their guardian don gree. Open the record again.",
+    "imported": "Dem still need for hear the privacy notice. Each record go talk so till dem read am."
+  }
 }

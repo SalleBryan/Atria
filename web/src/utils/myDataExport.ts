@@ -25,6 +25,8 @@ export interface MyData {
     source?: string;
     createdAt?: string | null;
     guardian?: { givenName?: string | null; familyName?: string | null; relation?: string | null; since?: string | null } | null;
+    /** What was said to the notice read aloud at the desk. */
+    privacyNotice?: { answer: string; at: string } | null;
   };
   visits: CopiedVisit[];
   messages: {
@@ -37,6 +39,7 @@ export interface MyData {
   }[];
   consents: {
     purpose?: string | null;
+    method?: string | null;
     version?: string | null;
     grantedAt?: string | null;
     withdrawnAt?: string | null;
@@ -106,6 +109,12 @@ export function dataTables(copy: MyData, { t, lng }: Context) {
         : "",
     ],
     [t("details.terms"), at(person.termsAcceptedAt)],
+    [
+      t("details.notice"),
+      patient.privacyNotice
+        ? `${word(t, `notice.${patient.privacyNotice.answer}`, patient.privacyNotice.answer)}, ${at(patient.privacyNotice.at)}`
+        : "",
+    ],
     [t("details.devices"), copy.devicesNotified ? String(copy.devicesNotified) : ""],
   ]);
 
@@ -159,7 +168,8 @@ export function dataTables(copy: MyData, { t, lng }: Context) {
   ]);
 
   const consents = copy.consents.map((c) => [
-    word(t, `consent.${c.purpose}`, c.purpose) + (c.version ? ` ${c.version}` : ""),
+    // Read aloud at the desk, the same thing is agreed to by anybody, not only for a child.
+    word(t, `${c.method === "DESK_SPOKEN" ? "atDesk" : "consent"}.${c.purpose}`, c.purpose) + (c.version ? ` ${c.version}` : ""),
     at(c.grantedAt),
     t(c.byGuardian ? "consent.guardian" : "consent.you"),
     at(c.withdrawnAt),

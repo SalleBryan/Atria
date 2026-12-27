@@ -30,7 +30,7 @@ export type ConsentRecordPurpose = (typeof CONSENTRECORDPURPOSE)[number];
 export const CONSENTRECORDBASIS = ["CONSENT", "LEGAL_OBLIGATION", "PUBLIC_INTEREST", "VITAL_INTEREST"] as const;
 export type ConsentRecordBasis = (typeof CONSENTRECORDBASIS)[number];
 
-export const CONSENTRECORDMETHOD = ["APP", "WEB", "DESK_SIGNATURE", "SMS_REPLY"] as const;
+export const CONSENTRECORDMETHOD = ["APP", "WEB", "DESK", "DESK_SPOKEN", "DESK_SIGNATURE", "SMS_REPLY"] as const;
 export type ConsentRecordMethod = (typeof CONSENTRECORDMETHOD)[number];
 
 export const AVAILABILITYEXCEPTIONKIND = ["UNAVAILABLE", "EXTRA"] as const;
@@ -308,8 +308,16 @@ export interface ConsentRecord {
   purpose?: ConsentRecordPurpose;
   /** CONSENT, LEGAL_OBLIGATION, PUBLIC_INTEREST, VITAL_INTEREST */
   basis?: ConsentRecordBasis;
-  /** APP, WEB, DESK_SIGNATURE, SMS_REPLY */
+  /** PATIENT, or GUARDIAN for a minor at the desk */
+  answeredBy?: string;
+  /** APP, WEB, DESK, DESK_SPOKEN, DESK_SIGNATURE, SMS_REPLY */
   method?: ConsentRecordMethod;
+  /** The words that were read aloud at the desk */
+  noticeVersion?: string;
+  /** The language they were read in */
+  language?: string;
+  /** PERSON, who read them out */
+  askedByPersonId?: string;
   /** Reference for a minor's sensitive data. OI-11 */
   authorityAuthorisationRef?: string;
   grantedAt?: string;
@@ -724,7 +732,11 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "grantedByPersonId", kind: "string", key: "FK", note: "PERSON, the guardian where the subject is a minor" },
     { name: "purpose", kind: "enum", key: "", note: "BOOKING, REMINDERS, CARE_CONTEXT, FEEDBACK" },
     { name: "basis", kind: "enum", key: "", note: "CONSENT, LEGAL_OBLIGATION, PUBLIC_INTEREST, VITAL_INTEREST" },
-    { name: "method", kind: "enum", key: "", note: "APP, WEB, DESK_SIGNATURE, SMS_REPLY" },
+    { name: "answeredBy", kind: "enum", key: "", note: "PATIENT, or GUARDIAN for a minor at the desk" },
+    { name: "method", kind: "enum", key: "", note: "APP, WEB, DESK, DESK_SPOKEN, DESK_SIGNATURE, SMS_REPLY" },
+    { name: "noticeVersion", kind: "string", key: "", note: "The words that were read aloud at the desk" },
+    { name: "language", kind: "enum", key: "", note: "The language they were read in" },
+    { name: "askedByPersonId", kind: "string", key: "FK", note: "PERSON, who read them out" },
     { name: "authorityAuthorisationRef", kind: "string", key: "", note: "Reference for a minor's sensitive data. OI-11" },
     { name: "grantedAt", kind: "datetime", key: "", note: "" },
     { name: "withdrawnAt", kind: "datetime", key: "", note: "" },

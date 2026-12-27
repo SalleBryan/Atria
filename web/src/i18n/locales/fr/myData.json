@@ -45,6 +45,7 @@
     "registered": "Inscription",
     "guardian": "Tuteur",
     "terms": "Conditions acceptées",
+    "notice": "Notice de confidentialité à l'accueil",
     "devices": "Appareils qui reçoivent des notifications"
   },
   "visit": {
@@ -86,6 +87,14 @@
     "REMINDERS": "Les messages sur un enfant vont au tuteur",
     "you": "Le patient",
     "guardian": "Un tuteur"
+  },
+  "atDesk": {
+    "BOOKING": "Garder les informations pour réserver des visites",
+    "REMINDERS": "Des SMS sur les visites"
+  },
+  "notice": {
+    "AGREED": "Accepté",
+    "REFUSED": "Refusé"
   },
   "doc": {
     "lede": "Ce que l'hôpital garde sur vous dans Atria le jour où ce document est fait.",

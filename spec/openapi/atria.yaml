@@ -2371,6 +2371,12 @@ paths:
         refused with those patients named, unless sameNumberConfirmed says the
         desk has seen them: families share a phone. The patient number is the
         hospital's own, for example RHB-000123.
+
+        `privacyNotice` says the short notice was read out and they agreed
+        (FR-PRV-01, ADR 0044). Somebody who does not agree is not registered:
+        rule NOT_AGREED, and nothing is kept. Left out, the record says the
+        notice is still to be read. With `checkOnly` the same checks run and
+        nothing is written.
       requestBody:
         required: true
         content:
@@ -2385,7 +2391,15 @@ paths:
                 dateOfBirth: { type: string, format: date }
                 preferredLanguage: { type: string, enum: [fr, en] }
                 sameNumberConfirmed: { type: boolean }
+                samePersonConfirmed: { type: boolean }
+                checkOnly: { type: boolean }
+                privacyNotice: { $ref: "#/components/schemas/NoticeAnswer" }
       responses:
+        "200":
+          description: With checkOnly, that the record could be made.
+          content:
+            application/json:
+              schema: { type: object, properties: { clear: { type: boolean }, underAge: { type: boolean, description: The notice is read to their parent or guardian. } } }
         "201":
           description: The new record.
           content:
@@ -2455,6 +2469,39 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /patients/{id}/privacy-notice:
+    put:
+      tags: [Staff console]
+      operationId: answerPrivacyNotice
+      summary: What a patient said once the privacy notice was read to them (FR-PRV-01)
+      description: |
+        Permission patient.update, and never for oneself. The version, the language,
+        who read it and when are kept as consent records; a child's answer is their
+        parent's or guardian's. A no withdraws the yes given at the desk before it.
+        Refused with rule AGREED_ALREADY where they agreed in their own account, or
+        their guardian did.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoticeAnswer" }
+      responses:
+        "200":
+          description: Where it stands now.
+          content:
+            application/json:
+              schema: { type: object, properties: { patientProfileId: { type: string }, privacyNotice: { $ref: "#/components/schemas/NoticeStanding" } } }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /patients/{id}/account:
     post:
@@ -5020,6 +5067,24 @@ components:
         entitlement: { type: string, enum: [FULL, PARTIAL, NONE] }
         settledAt: { type: "null" }
 
+    NoticeAnswer:
+      type: object
+      required: [answer, version, language]
+      properties:
+        answer: { type: string, enum: [AGREED, REFUSED] }
+        version: { type: string, example: "0.1" }
+        language: { type: string, enum: [fr, en, pcm] }
+    NoticeStanding:
+      type: object
+      nullable: true
+      description: Null when nobody has read them the privacy notice yet.
+      properties:
+        answer: { type: string, enum: [AGREED, REFUSED] }
+        how: { type: string, enum: [DESK, ONLINE, GUARDIAN] }
+        at: { type: string, format: date-time }
+        language: { type: string }
+        answeredBy: { type: string, enum: [PATIENT, GUARDIAN] }
+        askedBy: { type: string, nullable: true, description: Who read it out. }
     RegisterEntry:
       type: object
       properties:
@@ -5230,7 +5295,7 @@ components:
         hospital: { type: [string, "null"] }
         timeZone: { type: string }
         person: { type: object, additionalProperties: true, description: "Names, date of birth, mobile, email, language, and the terms agreed to" }
-        patient: { type: object, additionalProperties: true, description: "Patient number, and the guardian if there is one" }
+        patient: { type: object, additionalProperties: true, description: "Patient number, the guardian if there is one, and what was said to the privacy notice at the desk" }
         visits: { type: array, items: { type: object, additionalProperties: true }, description: "Each visit with its unit, clinician, history, fee record, answers given before it and feedback after it" }
         messages: { type: array, items: { type: object, additionalProperties: true } }
         consents: { type: array, items: { type: object, additionalProperties: true } }

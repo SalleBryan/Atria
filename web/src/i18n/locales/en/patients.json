@@ -90,7 +90,9 @@
     "save": "Save patient",
     "alike_one": "A patient of this name was born the same day. If this is the same person, choose their record so their history stays together.",
     "alike_other": "{{count}} patients of this name were born the same day. If this is one of them, choose their record so their history stays together.",
-    "another": "This is another person"
+    "another": "This is another person",
+    "next": "Next",
+    "checking": "Checking the register"
   },
   "record": {
     "title": "Patient record",
@@ -173,5 +175,42 @@
     "failed_one": "{{count}} patient could not be registered",
     "failed_other": "{{count}} patients could not be registered"
   },
-  "typeMore": "More patients match. Type more of the name, or the mobile number."
+  "typeMore": "More patients match. Type more of the name, or the mobile number.",
+  "notice": {
+    "readTo": "Read aloud to {{name}}",
+    "readChild": "Read aloud to whoever came with {{name}}",
+    "aloud": "In the language they know best.",
+    "change": "Change",
+    "languages": "Language to read in",
+    "ask": "What did they say?",
+    "yes": "Yes",
+    "no": "No",
+    "later": "Ask later",
+    "missing": "Choose what they said.",
+    "noKept": "Nothing about them is saved. They can still be seen: note their visit on paper.",
+    "laterKept": "For when they cannot answer now. Their record will say the notice is still to be read.",
+    "noLater": "Bookings already made stay, and an administrator can delete the record.",
+    "draft": "Draft wording. The hospital has not approved it yet.",
+    "closeUnsaved": "Close without saving",
+    "save": "Save their answer",
+    "saidYes": "Saved: {{name}} agrees.",
+    "saidNo": "Saved: {{name}} does not agree.",
+    "title": "Privacy notice",
+    "waiting": "Privacy notice not read yet",
+    "waitingBody": "Read it to them while they are here.",
+    "waitingRead": "The front desk reads it to them.",
+    "read": "Read it now",
+    "again": "Read it again",
+    "changed": "They changed their mind",
+    "more": "More about the privacy notice",
+    "agreed": "Agreed to the privacy notice",
+    "refused": "Did not agree to the privacy notice",
+    "by": "{{date}}, read by {{name}}",
+    "on": "{{date}}, at the desk",
+    "refusedDo": "An administrator can delete this record.",
+    "online": "Agreed online, {{date}}",
+    "guardian": "Agreed by their guardian, {{date}}",
+    "gone": "They agreed online or through a guardian already. Open the record again.",
+    "imported": "The privacy notice still has to be read to them. Each record says so until it is."
+  }
 }

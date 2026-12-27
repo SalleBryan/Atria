@@ -1344,3 +1344,89 @@ button.person:disabled {
   width: 100%;
   margin: 0;
 }
+
+/* The privacy notice, read aloud at the desk: words large enough to read out while looking up. */
+.notice-read {
+  display: grid;
+  gap: 4px;
+}
+.notice-words {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--ground);
+  outline: none;
+}
+.notice-words p {
+  margin: 0;
+  font-size: var(--text-name);
+  line-height: 25px;
+  color: var(--title);
+}
+.notice-words .notice-ask {
+  font-weight: 700;
+}
+.notice-who {
+  overflow-wrap: anywhere;
+}
+.notice-who > span {
+  white-space: nowrap;
+}
+.notice-change {
+  min-height: 32px;
+  margin: -6px 0 -6px 2px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--next-ink);
+  background: none;
+  cursor: pointer;
+}
+.notice-change:hover {
+  background: var(--soft);
+}
+.visit-why.notice-answer {
+  --end: 22px;
+  position: sticky;
+  bottom: calc(-1 * var(--end));
+  z-index: 1;
+  margin-bottom: calc(-1 * var(--end));
+  padding: 10px 4px var(--end);
+  background: var(--card);
+}
+@media (max-width: 767px) {
+  .visit-why.notice-answer {
+    --end: 18px;
+  }
+}
+@media (min-width: 720px) {
+  .notice-sheet {
+    width: min(620px, 100%);
+    max-width: 620px;
+  }
+}
+.notice-means {
+  animation:
+    rise var(--move) both,
+    fade-in var(--fade) both;
+}
+.notice-draft {
+  padding: 0 4px;
+  background: none;
+}
+.family-card b svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--good);
+}
+.notice-open b {
+  color: var(--wait);
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice-means {
+    animation: none;
+  }
+}

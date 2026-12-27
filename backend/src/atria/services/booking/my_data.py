@@ -19,8 +19,8 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
+from atria.core import desk_notice, intake
 from atria.core import feedback as feedback_rules
-from atria.core import intake
 from atria.core.audited import READ
 from atria.core.errors import Invalid
 from atria.core.principal import Principal
@@ -116,6 +116,7 @@ def export(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             "source": profile.get("source") or "SELF",
             "createdAt": profile.get("createdAt"),
             "guardian": _guardian(profile),
+            "privacyNotice": _notice(person),
         },
         "visits": _visits(principal, visits, histories),
         "messages": _messages(principal.tenant_id, visits, histories, now=now),
@@ -276,15 +277,26 @@ def _messages(
     ]
 
 
+def _notice(person: Item) -> dict[str, Any] | None:
+    """What was said at the desk, a no as much as a yes; not who read it out."""
+    held = person.get("privacyNotice")
+    return held and {name: held.get(name) for name in ("answer", "version", "language", "at")}
+
+
 def _consents(person: Item) -> list[dict[str, Any]]:
     rows = booking().repository.query_partition(
         keys.person(str(person["personId"])).pk, sk_prefix="CONSENT#"
     )
     return [
-        {name: r.get(name) for name in ("basis", "method", "version", "grantedAt", "withdrawnAt")}
+        {name: r.get(name) for name in ("basis", "method", "grantedAt", "withdrawnAt")}
+        # A notice read aloud keeps its version by its own name (core/desk_notice.py).
+        | {"version": r.get("version") or r.get("noticeVersion")}
         # The agreement to the terms is kept by its kind (core/terms.py).
         | {"purpose": r.get("purpose") or r.get("kind")}
-        | {"byGuardian": r.get("grantedByPersonId") not in (None, person["personId"])}
+        | {
+            "byGuardian": r.get("grantedByPersonId") not in (None, person["personId"])
+            or r.get("answeredBy") == desk_notice.GUARDIAN
+        }
         for r in rows
     ]
 

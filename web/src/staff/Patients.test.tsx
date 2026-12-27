@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ApiError, type Me } from "../api/client";
 import { SessionContext } from "../auth/session";
 import { LanguageProvider } from "../i18n/LanguageProvider";
+import deskNotice from "../i18n/locales/en/deskNotice.json";
 import { staffRoutes } from "./routes";
 
 // The first render of the console is slow when the whole suite runs at once.
@@ -213,10 +214,16 @@ describe("A new patient", () => {
     await user.type(within(sheet).getByLabelText("Mobile number"), "+12025550177");
   };
 
+  /** On to the privacy notice, and what they said to it. */
+  const next = (user: ReturnType<typeof userEvent.setup>, sheet: HTMLElement) =>
+    user.click(within(sheet).getByRole("button", { name: "Next" }));
+  const reading = () => screen.findByRole("dialog", { name: "Read aloud to Ruth" });
+  const NEW = { givenName: "Ruth", familyName: "Abena", phoneE164: "+12025550177" };
+
   it("says what is missing, and stops as each is put right", async () => {
     const { user, sheet } = await form();
     expect(sheet).not.toHaveTextContent("Enter their given name.");
-    await user.click(within(sheet).getByRole("button", { name: "Save and book" }));
+    await user.click(within(sheet).getByRole("button", { name: "Next" }));
     expect(sheet).toHaveTextContent("Enter their given name.");
     expect(sheet).toHaveTextContent("Enter a mobile number");
     await user.type(within(sheet).getByLabelText("Given name"), "R");
@@ -227,9 +234,70 @@ describe("A new patient", () => {
   it("fr_bkg_07: is saved with a name and a mobile, and their record opens", async () => {
     const { user, sheet } = await form();
     await fill(user, sheet);
-    await user.click(within(sheet).getByRole("button", { name: "Save only" }));
+    await next(user, sheet);
+    const notice = await reading();
+    expect(sent.mock.calls).toEqual([["POST", "/patients", { checkOnly: true, ...NEW }]]);
+    await user.click(within(notice).getByRole("radio", { name: "Yes" }));
+    await user.click(within(notice).getByRole("button", { name: "Save only" }));
     expect(await screen.findByText("Ruth Abena is on the register as DEM-000301.")).toBeInTheDocument();
-    expect(sent).toHaveBeenCalledWith("POST", "/patients", { givenName: "Ruth", familyName: "Abena", phoneE164: "+12025550177" });
+    expect(sent).toHaveBeenLastCalledWith("POST", "/patients", {
+      privacyNotice: { answer: "AGREED", language: "en", version: deskNotice.version },
+      ...NEW,
+    });
+  });
+
+  it("fr_prv_01: is read the notice in the language they know, and has to be asked", async () => {
+    const { user, sheet } = await form();
+    await fill(user, sheet);
+    await next(user, sheet);
+    const notice = await reading();
+    expect(notice).toHaveTextContent("They are stored in the United States, outside Cameroon.");
+    await user.click(within(notice).getByRole("button", { name: "Français" }));
+    expect(notice).toHaveTextContent("Êtes-vous d'accord ?");
+    await user.click(within(notice).getByRole("button", { name: "Save only" }));
+    expect(notice).toHaveTextContent("Choose what they said.");
+    expect(sent).toHaveBeenCalledTimes(1);
+    await user.click(within(notice).getByRole("radio", { name: "Yes" }));
+    await user.click(within(notice).getByRole("button", { name: "Save only" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    expect(sent.mock.calls[1]![2]).toMatchObject({ privacyNotice: { language: "fr" } });
+  });
+
+  it("fr_prv_01: is not written down when they say no", async () => {
+    const { user, sheet } = await form();
+    await fill(user, sheet);
+    await next(user, sheet);
+    const notice = await reading();
+    await user.click(within(notice).getByRole("radio", { name: "No" }));
+    expect(notice).toHaveTextContent("Nothing about them is saved.");
+    expect(within(notice).queryByRole("button", { name: /Save/ })).not.toBeInTheDocument();
+    await user.click(within(notice).getByRole("button", { name: "Close without saving" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it("is saved without an answer when they cannot give one now, and can be corrected first", async () => {
+    const { user, sheet } = await form();
+    await fill(user, sheet);
+    await next(user, sheet);
+    await user.click(within(await reading()).getByRole("button", { name: "Change" }));
+    const again = screen.getByRole("dialog", { name: "New patient" });
+    expect(within(again).getByLabelText("Given name")).toHaveValue("Ruth");
+    await next(user, again);
+    const notice = await reading();
+    await user.click(within(notice).getByRole("radio", { name: "Ask later" }));
+    expect(notice).toHaveTextContent("Their record will say the notice is still to be read.");
+    await user.click(within(notice).getByRole("button", { name: "Save only" }));
+    await waitFor(() => expect(sent).toHaveBeenLastCalledWith("POST", "/patients", NEW));
+  });
+
+  it("fr_prv_02: is a child, so the notice is read to who came with them", async () => {
+    answer((_path, init) => (init?.method === "POST" ? { clear: true, underAge: true } : undefined));
+    const { user, sheet } = await form();
+    await fill(user, sheet);
+    await next(user, sheet);
+    const notice = await screen.findByRole("dialog", { name: "Read aloud to whoever came with Ruth" });
+    expect(notice).toHaveTextContent("Do you agree, as their parent or guardian?");
   });
 
   it("asks before two patients share a number", async () => {
@@ -239,11 +307,11 @@ describe("A new patient", () => {
     });
     const { user, sheet } = await form();
     await fill(user, sheet);
-    await user.click(within(sheet).getByRole("button", { name: "Save only" }));
+    await next(user, sheet);
     expect(await within(sheet).findByText(/A patient already has this number/)).toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: "Save only" })).toBeDisabled();
+    expect(within(sheet).getByRole("button", { name: "Next" })).toBeDisabled();
     await user.click(within(sheet).getByRole("checkbox"));
-    await user.click(within(sheet).getByRole("button", { name: "Save only" }));
+    await next(user, sheet);
     await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/patients", expect.objectContaining({ sameNumberConfirmed: true })));
   });
 
@@ -254,12 +322,12 @@ describe("A new patient", () => {
     });
     const { user, sheet } = await form();
     await fill(user, sheet);
-    await user.click(within(sheet).getByRole("button", { name: "Save only" }));
+    await next(user, sheet);
     expect(await within(sheet).findByText(/A patient of this name was born the same day/)).toBeInTheDocument();
     expect(within(sheet).getByRole("link", { name: /Amina Ngo/ })).toHaveAttribute("href", "/console/patients/pp-1");
-    expect(within(sheet).getByRole("button", { name: "Save only" })).toBeDisabled();
+    expect(within(sheet).getByRole("button", { name: "Next" })).toBeDisabled();
     await user.click(within(sheet).getByRole("checkbox", { name: "This is another person" }));
-    await user.click(within(sheet).getByRole("button", { name: "Save only" }));
+    await next(user, sheet);
     await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/patients", expect.objectContaining({ samePersonConfirmed: true })));
   });
 });

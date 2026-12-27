@@ -28,7 +28,7 @@ from atria.data.repository import Item, Repository
 
 # What a guardian agrees to on a child's behalf. The answers a visit asks for
 # have a consent of their own, given each time (services/booking/care.py).
-PURPOSES = ("BOOKING", "REMINDERS")
+PURPOSES = rules.PURPOSES
 
 
 def right_now() -> dt.datetime:

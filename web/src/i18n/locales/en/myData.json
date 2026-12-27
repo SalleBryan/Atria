@@ -45,6 +45,7 @@
     "registered": "Registered",
     "guardian": "Guardian",
     "terms": "Agreed to the terms",
+    "notice": "Privacy notice at the desk",
     "devices": "Devices that get notifications"
   },
   "visit": {
@@ -86,6 +87,14 @@
     "REMINDERS": "Messages about a child going to the guardian",
     "you": "The patient",
     "guardian": "A guardian"
+  },
+  "atDesk": {
+    "BOOKING": "Keeping details to book visits",
+    "REMINDERS": "Text messages about visits"
+  },
+  "notice": {
+    "AGREED": "Agreed",
+    "REFUSED": "Did not agree"
   },
   "doc": {
     "lede": "What the hospital holds about you in Atria on the day this was made.",

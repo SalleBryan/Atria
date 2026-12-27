@@ -233,7 +233,8 @@
     "patient_join_account": "joined an account to a patient's record",
     "feedback_read": "read what patients say",
     "feedback_handled": "looked into a patient's concern",
-    "patient_export": "asked for a copy of their data"
+    "patient_export": "asked for a copy of their data",
+    "patient_privacy_notice": "recorded a patient's answer to the privacy notice"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",
@@ -245,6 +246,7 @@
     "no": "off"
   },
   "field": {
+    "privacyNotice": "Privacy notice",
     "roles": "Role",
     "status": "Status",
     "name": "Name",
@@ -256,6 +258,8 @@
     "cash": "Cash"
   },
   "status": {
+    "AGREED": "agreed",
+    "REFUSED": "did not agree",
     "ACTIVE": "active",
     "INVITED": "not signed in yet",
     "SUSPENDED": "suspended",

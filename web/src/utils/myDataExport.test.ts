@@ -85,3 +85,17 @@ test("the data file is what the service gave, whole", async () => {
   });
   expect(JSON.parse(text)).toEqual(COPY);
 });
+
+test("what was said at the desk is told as it was, a no included", () => {
+  const consents = [
+    { purpose: "BOOKING", method: "DESK_SPOKEN", version: "0.1", grantedAt: "2026-12-27T09:00:00Z", byGuardian: false },
+    { purpose: "BOOKING", method: "GUARDIAN_LINK", version: null, grantedAt: "2026-12-27T09:00:00Z", byGuardian: true },
+  ];
+  const patient = { ...COPY.patient, privacyNotice: { answer: "REFUSED", at: "2026-12-27T09:00:00Z" } };
+  const read = dataTables({ ...COPY, patient, consents }, { t, lng: "en" });
+  expect(read.details).toContainEqual(["Privacy notice at the desk", "Did not agree, Sun 27 Dec 2026, 10:00"]);
+  expect(read.consents.map(([what, , by]) => [what, by])).toEqual([
+    ["Keeping details to book visits 0.1", "The patient"],
+    ["A guardian booking for a child", "A guardian"],
+  ]);
+});

@@ -1174,6 +1174,24 @@ export const previewChildren = !childrenShown
 const childrenChanged = () =>
   window.dispatchEvent(new CustomEvent("atria:me-updated", { detail: { childrenCount: previewChildren.length } }));
 
+/** Answers to the privacy notice given in the preview, by record (ADR 0044). */
+const noticed = new Map<string, Record<string, unknown>>();
+const noticeAt = (answer: string, language: string) => ({
+  answer,
+  language,
+  how: "DESK",
+  answeredBy: "PATIENT",
+  askedBy: "Nadine Fotso",
+  at: new Date().toISOString(),
+});
+/** Who signs in agreed online; ?notice=agreed | refused stands for an answer at the desk. */
+function noticeOf(found: { patientProfileId: string; hasAccount: boolean; createdAt: string }) {
+  const shown = new URLSearchParams(window.location.search).get("notice");
+  if (noticed.has(found.patientProfileId)) return noticed.get(found.patientProfileId);
+  if (shown) return noticeAt(shown.toUpperCase(), "fr");
+  if (linked.get(found.patientProfileId)) return { answer: "AGREED", how: "GUARDIAN", at: new Date().toISOString() };
+  return found.hasAccount ? { answer: "AGREED", how: "ONLINE", at: found.createdAt } : null;
+}
 /** Links made on the desk's side of the preview, by the child's record. */
 const linked = new Map<string, Record<string, unknown> | null>();
 /** The register's youngest as a child, and the adult they are linked to once the desk links them. */
@@ -1185,6 +1203,12 @@ function familyOf(found: { patientProfileId: string; dateOfBirth: string | null 
   return { underAge, guardian: linked.get(found.patientProfileId) ?? null, children };
 }
 function answerFamily(method: string, path: string, body: unknown): Promise<Response> | undefined {
+  const read = /^\/patients\/([^/]+)\/privacy-notice$/.exec(path);
+  if (read && method === "PUT") {
+    const { answer: said, language } = body as { answer: string; language: string };
+    noticed.set(read[1]!, noticeAt(said, language));
+    return json(200, { patientProfileId: read[1], privacyNotice: noticed.get(read[1]!) }, 500);
+  }
   const [, id, what] = /^\/patients\/([^/]+)\/(guardian|account)$/.exec(path) ?? [];
   if (!id || id === "me") return undefined;
   if (what === "account") {
@@ -2686,6 +2710,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       dateOfBirth?: string;
       sameNumberConfirmed?: boolean;
       samePersonConfirmed?: boolean;
+      checkOnly?: boolean;
+      privacyNotice?: { answer: string; language: string };
     };
     const shared = register.filter((p) => p.phoneE164 === made.phoneE164);
     if (shared.length && !made.sameNumberConfirmed) {
@@ -2704,6 +2730,10 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         detail: { rule: "SAME_PERSON", patients: alike },
       });
     }
+    if (made.checkOnly) {
+      const underAge = !!made.dateOfBirth && Date.now() - Date.parse(made.dateOfBirth) < 18 * 365.25 * DAY_MS;
+      return json(200, { clear: true, underAge }, 400);
+    }
     registerNext += 1;
     const entry = {
       patientProfileId: `pp-desk-${registerNext}`,
@@ -2721,6 +2751,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       createdAt: new Date().toISOString(),
     };
     register.push(entry as (typeof register)[number]);
+    if (made.privacyNotice) noticed.set(entry.patientProfileId, noticeAt(made.privacyNotice.answer, made.privacyNotice.language));
     patients[entry.patientProfileId] = { givenName: made.givenName, familyName: made.familyName };
     return json(201, entry, 500);
   }
@@ -2737,7 +2768,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         visitScope === "tenant" ? true : visitScope === "own" ? a.clinicianProfileId === caller.staffId : a.clinicId === caller.clinicId,
       )
       .sort((a, b) => String(b.startAt).localeCompare(String(a.startAt)));
-    return json(200, { ...found, visitScope, appointments: visits, ...familyOf(found) }, 300);
+    return json(200, { ...found, visitScope, appointments: visits, privacyNotice: noticeOf(found) ?? null, ...familyOf(found) }, 300);
   }
   const roster = path.match(/^\/clinics\/([^/]+)\/roster$/);
   if (method === "GET" && roster) {

@@ -90,7 +90,9 @@
     "save": "Enregistrer le patient",
     "alike_one": "Un patient de ce nom est né le même jour. Si c'est la même personne, choisissez son dossier pour garder tout son historique ensemble.",
     "alike_other": "{{count}} patients de ce nom sont nés le même jour. Si c'est l'un d'eux, choisissez son dossier pour garder tout son historique ensemble.",
-    "another": "C'est une autre personne"
+    "another": "C'est une autre personne",
+    "next": "Suivant",
+    "checking": "Vérification du registre"
   },
   "record": {
     "title": "Dossier du patient",
@@ -173,5 +175,42 @@
     "failed_one": "{{count}} patient n'a pas pu être enregistré",
     "failed_other": "{{count}} patients n'ont pas pu être enregistrés"
   },
-  "typeMore": "D'autres patients correspondent. Tapez plus de lettres du nom, ou le numéro de mobile."
+  "typeMore": "D'autres patients correspondent. Tapez plus de lettres du nom, ou le numéro de mobile.",
+  "notice": {
+    "readTo": "Lisez à voix haute à {{name}}",
+    "readChild": "Lisez à voix haute à la personne venue avec {{name}}",
+    "aloud": "Dans la langue que la personne connaît le mieux.",
+    "change": "Modifier",
+    "languages": "Langue de lecture",
+    "ask": "Qu'a répondu la personne ?",
+    "yes": "Oui",
+    "no": "Non",
+    "later": "Plus tard",
+    "missing": "Choisissez la réponse donnée.",
+    "noKept": "Rien n'est enregistré sur cette personne. Elle peut quand même être reçue : notez sa visite sur papier.",
+    "laterKept": "Si la personne ne peut pas répondre maintenant. Son dossier dira que la notice reste à lire.",
+    "noLater": "Les visites déjà réservées restent, et un administrateur peut supprimer le dossier.",
+    "draft": "Texte provisoire. L'hôpital ne l'a pas encore approuvé.",
+    "closeUnsaved": "Fermer sans enregistrer",
+    "save": "Enregistrer la réponse",
+    "saidYes": "Enregistré : {{name}} est d'accord.",
+    "saidNo": "Enregistré : {{name}} n'est pas d'accord.",
+    "title": "Notice de confidentialité",
+    "waiting": "Notice de confidentialité à lire",
+    "waitingBody": "Lisez-la au patient pendant qu'il est là.",
+    "waitingRead": "L'accueil la lit au patient.",
+    "read": "Lire maintenant",
+    "again": "Relire",
+    "changed": "Le patient a changé d'avis",
+    "more": "Plus sur la notice de confidentialité",
+    "agreed": "D'accord avec la notice de confidentialité",
+    "refused": "Pas d'accord avec la notice de confidentialité",
+    "by": "{{date}}, lue par {{name}}",
+    "on": "{{date}}, à l'accueil",
+    "refusedDo": "Un administrateur peut supprimer ce dossier.",
+    "online": "Accord donné en ligne, {{date}}",
+    "guardian": "Accord donné par le tuteur, {{date}}",
+    "gone": "L'accord a déjà été donné en ligne ou par un tuteur. Rouvrez le dossier.",
+    "imported": "La notice de confidentialité reste à leur lire. Chaque dossier le dit jusque-là."
+  }
 }

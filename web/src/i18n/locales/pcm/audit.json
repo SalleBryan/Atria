@@ -234,7 +234,8 @@
     "patient_join_account": "join account for patient record",
     "feedback_read": "read wetin patients talk",
     "feedback_handled": "look one patient concern",
-    "patient_export": "ask for copy of their data"
+    "patient_export": "ask for copy of their data",
+    "patient_privacy_notice": "write wetin patient talk for privacy notice"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",
@@ -246,6 +247,7 @@
     "no": "off"
   },
   "field": {
+    "privacyNotice": "Privacy notice",
     "roles": "Role",
     "status": "Status",
     "name": "Name",
@@ -257,6 +259,8 @@
     "cash": "Cash"
   },
   "status": {
+    "AGREED": "gree",
+    "REFUSED": "no gree",
     "ACTIVE": "active",
     "INVITED": "never sign in",
     "SUSPENDED": "suspended",

@@ -75,7 +75,7 @@ def own_profile(person: Item, tenant_id: str) -> str | None:
     return None
 
 
-def _patient(
+def patient(
     repo: Repository, principal: Principal, patient_id: str, *, what: str = "patient"
 ) -> tuple[Item, Item]:
     profile = repo.get(keys.patient_profile(principal.tenant_id, patient_id), consistent=True)
@@ -85,7 +85,7 @@ def _patient(
     return profile, person
 
 
-def _at_the_desk(principal: Principal, *about: str) -> None:
+def at_the_desk(principal: Principal, *about: str) -> None:
     if not principal.is_staff:
         raise Forbidden("only the front desk does this", detail={"permission": "patient.update"})
     permissions.require(
@@ -100,11 +100,11 @@ def _at_the_desk(principal: Principal, *about: str) -> None:
 def link(repo: Repository, principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     child_id = requests.path_parameter(event, "id")
     body = requests.json_body(event)
-    profile, person = _patient(repo, principal, child_id)
-    guardian_profile, guardian = _patient(
+    profile, person = patient(repo, principal, child_id)
+    guardian_profile, guardian = patient(
         repo, principal, str(body.get("guardianPatientProfileId") or ""), what="guardian"
     )
-    _at_the_desk(principal, str(person.get("personId")), str(guardian.get("personId")))
+    at_the_desk(principal, str(person.get("personId")), str(guardian.get("personId")))
     relation = rules.relation(body.get("relation"))
     rules.require_consent(body)
     store = Guardians(repo)
@@ -133,7 +133,7 @@ def link(repo: Repository, principal: Principal, event: dict[str, Any]) -> dict[
         by_person_id=principal.person_id,
     )
     audit.changed("guardian", None, str(guardian_profile["patientProfileId"]))
-    profile, person = _patient(repo, principal, child_id)
+    profile, person = patient(repo, principal, child_id)
     return people_near(repo, principal.tenant_id, profile, person)
 
 
@@ -142,15 +142,15 @@ def unlink(repo: Repository, principal: Principal, event: dict[str, Any]) -> dic
     reason = " ".join(str(requests.json_body(event).get("reason") or "").split())
     if not 3 <= len(reason) <= MAX_REASON:
         raise Invalid(f"say why, in 3 to {MAX_REASON} characters")
-    profile, person = _patient(repo, principal, child_id)
+    profile, person = patient(repo, principal, child_id)
     guardian_id = str(profile.get("guardianPersonId") or "")
     if not guardian_id:
         raise NotFound("nobody looks after this patient")
-    _at_the_desk(principal, str(person.get("personId")), guardian_id)
+    at_the_desk(principal, str(person.get("personId")), guardian_id)
     guardian = repo.get(keys.person(guardian_id)) or {}
     Guardians(repo).end(tenant_id=principal.tenant_id, profile=profile, reason=reason)
     audit.changed("guardian", own_profile(guardian, principal.tenant_id), None)
-    profile, person = _patient(repo, principal, child_id)
+    profile, person = patient(repo, principal, child_id)
     return people_near(repo, principal.tenant_id, profile, person)
 
 
@@ -162,12 +162,12 @@ def join_account(repo: Repository, principal: Principal, event: dict[str, Any]) 
     """
     record_id = requests.path_parameter(event, "id")
     body = requests.json_body(event)
-    profile, person = _patient(repo, principal, record_id)
+    profile, person = patient(repo, principal, record_id)
     account_id = str(body.get("accountPatientProfileId") or "")
     if account_id == record_id:
         raise Invalid("that is the same record")
-    account_profile, account = _patient(repo, principal, account_id, what="account")
-    _at_the_desk(principal, str(person.get("personId")), str(account.get("personId")))
+    account_profile, account = patient(repo, principal, account_id, what="account")
+    at_the_desk(principal, str(person.get("personId")), str(account.get("personId")))
     if person.get("cognitoSub"):
         raise Conflict("this record has an account already", detail={"rule": "RECORD_HAS_ACCOUNT"})
     subject = account.get("cognitoSub")
@@ -190,7 +190,16 @@ def join_account(repo: Repository, principal: Principal, event: dict[str, Any]) 
     at = Guardians(repo).stamp()
     moved = {
         field: account[field]
-        for field in ("cognitoSub", "email", "phoneE164", "phoneVerifiedAt", "preferredLanguage")
+        for field in (
+            "cognitoSub",
+            "email",
+            "phoneE164",
+            "phoneVerifiedAt",
+            "preferredLanguage",
+            # What they agreed to when they signed up is theirs on this record too.
+            "termsAcceptedAt",
+            "termsVersion",
+        )
         if account.get(field)
     }
     # The sign-in leaves the one before it joins the other, in one transaction:

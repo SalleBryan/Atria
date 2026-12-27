@@ -233,7 +233,8 @@
     "patient_join_account": "a joint un compte au dossier d'un patient",
     "feedback_read": "a lu les avis des patients",
     "feedback_handled": "a examiné le signalement d'un patient",
-    "patient_export": "a demandé une copie de ses données"
+    "patient_export": "a demandé une copie de ses données",
+    "patient_privacy_notice": "a noté la réponse d'un patient à la notice de confidentialité"
   },
   "changed": {
     "line": "{{field}} : {{before}}, désormais {{after}}",
@@ -245,6 +246,7 @@
     "no": "désactivé"
   },
   "field": {
+    "privacyNotice": "Notice de confidentialité",
     "roles": "Rôle",
     "status": "Statut",
     "name": "Nom",
@@ -256,6 +258,8 @@
     "cash": "Espèces"
   },
   "status": {
+    "AGREED": "d'accord",
+    "REFUSED": "pas d'accord",
     "ACTIVE": "actif",
     "INVITED": "jamais connecté",
     "SUSPENDED": "suspendu",

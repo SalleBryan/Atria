@@ -1,0 +1,19 @@
+{
+  "version": "0.1",
+  "own": [
+    "{{hospital}} utilise Atria pour réserver vos visites et vous les rappeler. Pour cela, nous gardons votre nom, votre date de naissance, votre numéro de mobile, vos visites et vos paiements.",
+    "Le personnel ne les consulte que pour son travail, et Atria note qui le fait. Les entreprises qui les stockent et envoient nos messages les traitent aussi. Nous ne les vendons jamais.",
+    "Elles sont stockées aux États-Unis, hors du Cameroun.",
+    "Nous les gardons jusqu'à ce que vous demandiez leur suppression. Votre nom et votre numéro sont effacés 30 jours plus tard. Vos visites passées restent, sans votre nom.",
+    "Vous pouvez demander ici, à tout moment, à les voir, les corriger ou les supprimer, ou à lire la notice complète."
+  ],
+  "ownAsk": "Êtes-vous d'accord ?",
+  "child": [
+    "{{hospital}} utilise Atria pour réserver les visites de votre enfant et vous les rappeler. Pour cela, nous gardons son nom, sa date de naissance, un numéro de mobile, ses visites et les paiements.",
+    "Le personnel ne les consulte que pour son travail, et Atria note qui le fait. Les entreprises qui les stockent et envoient nos messages les traitent aussi. Nous ne les vendons jamais.",
+    "Elles sont stockées aux États-Unis, hors du Cameroun.",
+    "Nous les gardons jusqu'à ce que vous demandiez leur suppression. Le nom et le numéro sont effacés 30 jours plus tard. Les visites passées restent, sans le nom.",
+    "Vous pouvez demander ici, à tout moment, à les voir, les corriger ou les supprimer, ou à lire la notice complète."
+  ],
+  "childAsk": "Êtes-vous d'accord, en tant que parent ou tuteur ?"
+}

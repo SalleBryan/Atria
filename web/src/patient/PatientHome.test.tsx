@@ -258,7 +258,11 @@ describe("PatientHome", () => {
     it("names the first free time today, and shows who is free once all have answered", async () => {
       respond([]);
       const one = api.getMockImplementation()!;
-      const slow = { answer: () => {} };
+      // Held from the start, so it can be let go whether or not the page has asked yet.
+      let answer = () => {};
+      const slow = new Promise((done) => {
+        answer = () => done({ slots: [{ startAt: `${TODAY}T14:00:00Z` }] });
+      });
       api.mockImplementation(async (path: string) => {
         if (path === "/clinicians") return { clinicians: [MBARGA, { ...MBARGA, clinicianProfileId: "s-bello", familyName: "Bello" }] };
         if (path === "/appointment-types") {
@@ -266,16 +270,13 @@ describe("PatientHome", () => {
           return { gridUnitMinutes: 10, appointmentTypes: [{ ...type, clinicIds: ["c-akwa"] }] };
         }
         if (path.includes("s-mbarga/slots")) return { slots: [{ startAt: `${TODAY}T15:00:00Z` }] };
-        if (path.includes("s-bello/slots"))
-          return new Promise((done) => {
-            slow.answer = () => done({ slots: [{ startAt: `${TODAY}T14:00:00Z` }] });
-          });
+        if (path.includes("s-bello/slots")) return slow;
         return one(path);
       });
       await renderHome();
       expect(await screen.findByRole("link", { name: /^Choose a specialist/ })).toHaveTextContent("Pick a day and a time");
       expect(screen.queryByRole("region", { name: "Free today" })).not.toBeInTheDocument();
-      slow.answer();
+      answer();
       const free = await screen.findByRole("region", { name: "Free today" });
       expect(within(free).getAllByRole("listitem")[0]).toHaveTextContent("Bello15:00");
       expect(screen.getByRole("link", { name: /^Choose a specialist/ })).toHaveTextContent("Free today from 15:00");

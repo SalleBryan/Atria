@@ -108,20 +108,29 @@ python tools/redrive.py outbox --write
 A notice for a visit that has moved on is dropped, not sent. The other queues,
 and what each one holds, are described at the top of `tools/redrive.py`.
 
-**Data is lost or damaged.** Both tables, `atria-<env>-main` and
-`atria-<env>-care-context`, keep every change of the last 35 days. DynamoDB
-restores into a new table, never into one that exists:
+**Data is lost or damaged.** Every table keeps every change of the last 35
+days: `atria-<env>-main`, `atria-<env>-care-context`, and the payments, whose
+name begins `atria-<env>-api-Payment`. DynamoDB restores into a new table, never
+into one that exists:
 
 ```bash
 aws dynamodb restore-table-to-point-in-time --source-table-name atria-<env>-main \
   --target-table-name atria-<env>-main-restored --restore-date-time <time>
 ```
 
-Stop the requests (API stage throttling at 0) and the notices (the dispatcher's
-stream trigger and the scheduled rules) before copying records back: a record
-written to the live table looks like a change, and patients would be told of it.
+On development, 2,147 records took five and a half minutes (27 December 2026).
+
+Before copying records back, stop the requests (API stage throttling at 0) and
+the notices, since a record written to the live table looks like a change and
+patients would be told of it. Disable the scheduled rules and the
+`noticesender` trigger, but **delete** the `outboxdispatcher` trigger on the
+stream: one that is only disabled goes on from where it stopped, and tells
+patients everything the day it is switched on. Make it again afterwards with
+starting position `LATEST`.
+
 A restored table comes without point in time recovery, its stream, expiry on
 `expiresAt`, deletion protection and tags; switch them on again before it serves.
+Its `ItemCount` reads 0 for some hours, which does not mean that it is empty.
 Sign-in accounts live in Cognito and are not part of a restore.
 
 **A provider refuses.** The Fapshi credentials are in Secrets Manager as

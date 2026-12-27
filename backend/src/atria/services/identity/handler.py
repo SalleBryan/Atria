@@ -41,6 +41,7 @@ from atria.data.repository import Repository
 from atria.http import audit, requests, responses
 from atria.http.handler import api
 from atria.services.identity import children, deletion
+from atria.services.identity import phone as mobile
 from atria.services.notify import push
 
 logger = logging.getLogger("atria.services.identity")
@@ -84,6 +85,7 @@ def me(principal: Principal) -> dict[str, Any]:
         "staffId": principal.staff_id,
         "clinicId": principal.clinic_id,
         "phoneVerified": principal.phone_verified,
+        "phoneCodes": False,
         "languages": list(principal.languages),
         "permissions": permissions.granted_to(principal),
         "landing": [permissions.landing_for(role) for role in principal.roles],
@@ -132,12 +134,14 @@ def languages_for(tenant_id: str) -> list[str]:
     return list(region_packs.region_pack(str(tenant.get("regionPackCode") or "CM"))["languages"])
 
 
-def edit(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
+def edit(
+    principal: Principal, body: dict[str, Any], *, confirmed: tuple[str, str] | None = None
+) -> dict[str, Any]:
     """Change what a person may change about themselves.
 
     A name, a date of birth and a language. The email changes through
-    Cognito's own verification (POST /me/email), and the mobile through a
-    one-time code, so neither is taken from a body. A patient's register
+    Cognito's own verification (POST /me/email), and a confirmed mobile through
+    a one-time code, which `confirmed` is: the number, and when it was proven. A patient's register
     entries follow the name, so the desk still finds them.
     """
     repo = people().repository
@@ -170,6 +174,8 @@ def edit(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
         if person.get("phoneE164") and person.get("phoneVerifiedAt"):
             raise Conflict("a verified mobile changes with a code sent to it")
         changes["phoneE164"] = phone
+    if confirmed:
+        changes["phoneE164"], changes["phoneVerifiedAt"] = confirmed
     if body.get("acceptTerms") is True and not person.get("termsAcceptedAt"):
         accepted = dt.datetime.now(tz=dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
         changes["termsAcceptedAt"] = accepted
@@ -364,7 +370,8 @@ def push_route(principal: Principal, method: str, event: dict[str, Any]) -> dict
 
 @api
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    """GET /me, PATCH /me, POST /me/email, DELETE /me, POST /me/restore, /me/push, /me/children"""
+    """GET /me, PATCH /me, POST /me/email, DELETE /me, POST /me/restore, /me/push, /me/children
+    and /me/phone"""
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
     resource = str(event.get("resource", ""))
@@ -373,8 +380,13 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return responses.created(answer) if method == "POST" else responses.ok(answer)
     if resource == "/me/push":
         return responses.ok(push_route(principal, method, event))
+    if resource == "/me/phone/code":
+        return responses.created(mobile.send(people(), principal, requests.json_body(event)))
     if method == "PATCH" and resource == "/me":
         edit(principal, requests.json_body(event))
+    elif resource == "/me/phone/verify":
+        body = requests.json_body(event)
+        edit(principal, {}, confirmed=mobile.confirmed(people(), principal, body))
     elif method == "POST" and resource == "/me/email":
         take_verified_email(principal)
     elif method == "DELETE" and resource == "/me":
@@ -397,6 +409,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             if record.get("deletion")
             else None,
             **children.own_guardian(people(), principal, record),
+            **mobile.state(people(), principal, record),
         }
     except NotFound:
         pass

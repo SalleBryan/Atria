@@ -25,7 +25,7 @@ from typing import Any
 from atria_spec.payment_sandbox import ENABLED_ENV, PERMISSION
 from atria_spec.region_packs import REGION_PACKS
 
-from atria.core import guardians, permissions, sms
+from atria.core import guardians, permissions, phone_codes, sms
 from atria.core import intake as intake_rules
 from atria.core import settings as rules
 from atria.core.errors import AtriaError, Invalid, NotFound
@@ -63,6 +63,7 @@ TENANT_FIELDS = (
     "smsSenderId",
     "smsDailyCapXaf",
     "smsAfterPushMinutes",
+    *phone_codes.FIELDS,
     "emailSenderName",
     "firstAppointmentAt",
 )
@@ -87,6 +88,7 @@ DEFAULTS: dict[str, Any] = {
     "childrenPerGuardian": guardians.DEFAULT_CHILDREN,
     "smsDailyCapXaf": sms.DEFAULT_DAILY_CAP_XAF,
     "smsAfterPushMinutes": sms.DEFAULT_PUSH_WAIT_MINUTES,
+    **{field: default for field, default, _low, _high in phone_codes.SETTINGS.values()},
 }
 
 # Which permission each tenant setting needs. Anything not named is clinic.manage.

@@ -35,6 +35,7 @@ export const KEY_PATTERNS: readonly KeyPattern[] = [
   { entity: "Clinician profile", pk: "TENANT#t#STAFF#s", sk: "CLINICIAN", table: "Main" },
   { entity: "Consent record", pk: "PERSON#p", sk: "CONSENT#grantedAt#id", table: "Main" },
   { entity: "Push subscription", pk: "PERSON#p", sk: "PUSH#id", table: "Main" },
+  { entity: "Phone code", pk: "PERSON#id", sk: "PHONECODE", table: "Main" },
   { entity: "Guardian code", pk: "TENANT#t#GUARDCODE#code", sk: "CODE", table: "Main" },
   { entity: "Priority allowance", pk: "TENANT#t#STAFF#s", sk: "PRIORITY", table: "Main" },
   { entity: "Availability template", pk: "TENANT#t#CLIN#c", sk: "AVAIL#weekday", table: "Main" },

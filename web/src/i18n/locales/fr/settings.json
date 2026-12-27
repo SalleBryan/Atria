@@ -94,7 +94,16 @@
     "senders": "Expéditeur des messages",
     "smsName": "Nom d'expéditeur SMS",
     "smsNameHint": "3 à 11 lettres et chiffres. Utilisé seulement par un service SMS qui accepte les noms, une fois enregistré par chaque opérateur.",
-    "emailName": "Nom d'expéditeur e-mail"
+    "emailName": "Nom d'expéditeur e-mail",
+    "codes": "Codes pour confirmer un numéro",
+    "codesHelp": "Un patient ou un collègue peut prouver qu'un numéro est le sien avec un code reçu dessus.",
+    "codesPerDay": "Codes par jour",
+    "codesPerDayHelp": "Pour tout l'hôpital. Chaque code est un SMS que l'hôpital paie.",
+    "codesNone": "Aucun",
+    "codesPerNumber": "Codes par numéro et par jour",
+    "codesPerNumberHelp": "C'est aussi le maximum pour un compte.",
+    "codeWorks": "Un code marche pendant",
+    "codeWait": "En demander un autre après"
   },
   "rules": {
     "missed": "Absences",

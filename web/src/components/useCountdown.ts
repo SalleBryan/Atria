@@ -12,5 +12,5 @@ export function useCountdown(from: number) {
     return () => window.clearTimeout(timer);
   }, [left]);
   const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-  return { left, time, restart: () => setLeft(RESEND_AFTER) };
+  return { left, time, restart: (seconds = RESEND_AFTER) => setLeft(seconds) };
 }

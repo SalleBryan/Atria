@@ -3,8 +3,8 @@
  * and the date of birth, each through PATCH /me. Words follow the chosen
  * language (NFR-L10N-01). The email is
  * what the account signs in with, so it is shown and not changed here. A
- * verified mobile changes by one-time code, which comes with SMS
- * verification; until then only an unverified number can be corrected.
+ * verified mobile changes by a code texted to the new one (ConfirmPhone.tsx);
+ * where codes are not sent, only an unverified number can be corrected.
  *
  * Built from the platform's parts: the sign-in fields, the phone and birth
  * date fields of account completion, the picker and the M3 loading indicator.
@@ -49,10 +49,13 @@ export function shownDateIn(iso: string | null | undefined, language: string): s
 export function EditDetails({
   editing,
   onDone,
+  onNewPhone,
   audience,
 }: {
   editing: Editing;
   onDone: (said: string | null) => void;
+  /** Takes the number instead of saving it: one that must be confirmed first. */
+  onNewPhone?: (number: string) => void;
   audience?: "patient" | "staff";
 }) {
   const { t } = useTranslation("account");
@@ -94,6 +97,7 @@ export function EditDetails({
         setError(country === HOME_COUNTRY ? t("edit.phoneHome") : t("edit.phoneAbroad", { country: countryName(country) }));
         return;
       }
+      if (onNewPhone) return onNewPhone(number);
       const msg = t(aud === "staff" ? "edit.savedPhoneStaff" : "edit.savedPhone");
       await run({ phoneE164: number }, msg);
     } else {

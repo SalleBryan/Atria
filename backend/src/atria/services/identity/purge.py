@@ -42,7 +42,15 @@ from atria.services.identity.deletion import USER_POOL_ID, cognito, username_of
 logger = Logger(service="atria-purge")
 
 # What an erased person keeps: who they were to the system, not who they were.
-ERASED = ("givenName", "familyName", "email", "phoneE164", "dateOfBirth", "cognitoSub")
+ERASED = (
+    "givenName",
+    "familyName",
+    "email",
+    "phoneE164",
+    "phoneVerifiedAt",
+    "dateOfBirth",
+    "cognitoSub",
+)
 
 _people: People | None = None
 

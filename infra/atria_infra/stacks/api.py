@@ -28,6 +28,7 @@ from constructs import Construct
 
 from atria_infra.config import Environment
 from atria_infra.payment_sandbox import PaymentSandbox
+from atria_infra.phone_codes import grant_phone_codes, phone_codes_environment
 from atria_infra.smspro import SmsproReports
 from atria_infra.stacks.data import DataStack
 from atria_infra.stacks.identity import IdentityStack
@@ -131,9 +132,11 @@ class ApiStack(Stack):
                 **common_environment,
                 "USER_POOL_ID": pool.user_pool_id,
                 "VAPID_PARAMETER": settings.vapid_parameter,
+                **phone_codes_environment(settings),
             },
         )
         grant_table_write(data.main_table, self.identity_service)
+        grant_phone_codes(self.identity_service, settings)
         grant_vapid(self, self.identity_service, settings)
         # POST /me/email reads the address Cognito has verified, one account
         # at a time; it changes nothing in the pool.
@@ -380,6 +383,9 @@ class ApiStack(Stack):
             (children, "POST"),
             (children.add_resource("{id}"), "DELETE"),
             (me.add_resource("guardian-code"), "POST"),
+            # Confirming a mobile number (ADR 0043).
+            ((phone := me.add_resource("phone")).add_resource("code"), "POST"),
+            (phone.add_resource("verify"), "POST"),
         ):
             resource.add_method(
                 method,

@@ -52,6 +52,10 @@ export function CodeInput({
         focus(index - 1);
       }
       emit(next);
+    } else if (/^\d$/.test(event.key) && event.key === digits[index]) {
+      // The same digit typed over itself is no change, so the box never says so.
+      event.preventDefault();
+      focus(index + 1);
     } else if (event.key === "ArrowLeft") focus(index - 1);
     else if (event.key === "ArrowRight") focus(index + 1);
   }

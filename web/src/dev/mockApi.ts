@@ -117,6 +117,10 @@ const tenant: Record<string, unknown> = {
   regionPackCode: "CM",
   ...TENANT_SETTINGS,
   childrenPerGuardian: 10,
+  phoneCodeMinutes: 10,
+  phoneCodeWaitSeconds: 60,
+  phoneCodesPerNumber: 3,
+  phoneCodesPerDay: 20,
   queueHoldMinutes: 5,
   queueLateGraceMinutes: 15,
   queueMaxBypass: 1,
@@ -954,6 +958,30 @@ function json(status: number, body: unknown, delay = 420): Promise<Response> {
   );
 }
 
+/** Codes that confirm a number (ADR 0043): 246810 is right, and anything else is not. */
+let codeTries = 0;
+let codeFor: string | undefined;
+function answerPhone(method: string, path: string, body: unknown): Promise<Response> | undefined {
+  if (method !== "POST") return undefined;
+  if (path === "/me/phone/code") {
+    codeFor = (body as { phoneE164?: string } | undefined)?.phoneE164;
+    codeTries = 0;
+    const at = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
+    return json(200, { sentTo: "", digits: 6, until: at(600), nextAt: at(60) }, 700);
+  }
+  if (path === "/me/phone/verify") {
+    if ((body as { code: string }).code !== "246810") {
+      codeTries += 1;
+      if (codeTries >= 5) return json(409, { code: "conflict", message: "ask for a new code", detail: { rule: "CODE_OVER" } }, 400);
+      return json(400, { code: "invalid", message: "that is not the code", detail: { rule: "CODE_WRONG", left: 5 - codeTries } }, 400);
+    }
+    const changed = { phoneVerified: true, ...(codeFor ? { phoneE164: codeFor } : {}) };
+    window.dispatchEvent(new CustomEvent("atria:me-updated", { detail: changed }));
+    return json(200, changed, 500);
+  }
+  return undefined;
+}
+
 /** Whose visits a request is about: the patient's own, or their child's (ADR 0039). */
 let askedFor = "pp-preview";
 
@@ -1053,6 +1081,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (family) return family;
   const desk = answerFamily(method, path, body);
   if (desk) return desk;
+  const phoneCode = answerPhone(method, path, body);
+  if (phoneCode) return phoneCode;
   // &broken=audit (or messages): readings with that in their address fail, to show what a page then says.
   if (brokenShown && method === "GET" && path.includes(brokenShown)) return json(500, { message: "Preview: this reading fails." }, 300);
   // &day=broken: the visits cannot be read, so a page shows how it says so.

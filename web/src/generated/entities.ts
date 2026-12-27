@@ -125,6 +125,14 @@ export interface Tenant {
   smsDailyCapXaf?: number;
   /** Wait for a pushed notice to be opened before texting, default 3. ADR 0024 */
   smsAfterPushMinutes?: number;
+  /** How long a code to confirm a number works, default 10. ADR 0043 */
+  phoneCodeMinutes?: number;
+  /** How soon another code may be asked for, default 60 */
+  phoneCodeWaitSeconds?: number;
+  /** Codes to one number, or for one account, in a day, default 3 */
+  phoneCodesPerNumber?: number;
+  /** Codes the whole hospital sends in a day, default 20. 0 sends none */
+  phoneCodesPerDay?: number;
   /** The name emails are sent from. FR-ADM-03 */
   emailSenderName?: string;
   /** Set by the first booking; locks the region pack. FR-TEN-07 */
@@ -605,6 +613,10 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "smsSenderId", kind: "string", key: "", note: "Within the pack's sender policy. FR-ADM-03" },
     { name: "smsDailyCapXaf", kind: "int", key: "", note: "Most the hospital spends on SMS in a day, default 5,000. ADR 0024" },
     { name: "smsAfterPushMinutes", kind: "int", key: "", note: "Wait for a pushed notice to be opened before texting, default 3. ADR 0024" },
+    { name: "phoneCodeMinutes", kind: "int", key: "", note: "How long a code to confirm a number works, default 10. ADR 0043" },
+    { name: "phoneCodeWaitSeconds", kind: "int", key: "", note: "How soon another code may be asked for, default 60" },
+    { name: "phoneCodesPerNumber", kind: "int", key: "", note: "Codes to one number, or for one account, in a day, default 3" },
+    { name: "phoneCodesPerDay", kind: "int", key: "", note: "Codes the whole hospital sends in a day, default 20. 0 sends none" },
     { name: "emailSenderName", kind: "string", key: "", note: "The name emails are sent from. FR-ADM-03" },
     { name: "firstAppointmentAt", kind: "datetime", key: "", note: "Set by the first booking; locks the region pack. FR-TEN-07" },
     { name: "status", kind: "enum", key: "", note: "ONBOARDING, ACTIVE, SUSPENDED" },

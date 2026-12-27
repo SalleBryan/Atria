@@ -176,6 +176,8 @@ export interface Me {
   staffId: string | null;
   clinicId: string | null;
   phoneVerified: boolean;
+  /** Whether a code can be texted to confirm the number (ADR 0043). */
+  phoneCodes?: boolean;
   languages: string[];
   /** The language the person chose, from the region pack's list. */
   preferredLanguage?: string | null;

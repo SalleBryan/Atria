@@ -546,6 +546,23 @@
   }
 }
 
+/* Two things to do in one row, such as confirming a number and changing it. */
+.account-change:disabled {
+  color: var(--detail);
+  background: var(--ground);
+  cursor: default;
+}
+@media (max-width: 767px) {
+  .account-row-plain:has(> :is(.account-change, .chip) + .account-change) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding-bottom: 16px;
+  }
+  .account-row-plain:has(> :is(.account-change, .chip) + .account-change) > .account-row-text {
+    flex-basis: 100%;
+  }
+}
+
 /* ------------------------------------------- children (ADR 0039) */
 
 /* Whose visits the pages are about: a quiet row, and tinted while they are a child's. */

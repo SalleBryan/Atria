@@ -1,0 +1,21 @@
+{
+  "label": "Console",
+  "admin": "Admin console",
+  "staff": "Staff console",
+  "overview": "Overview",
+  "schedule": "Schedule",
+  "patients": "Patients",
+  "queue": "Queue",
+  "roster": "Roster",
+  "availability": "Availability",
+  "messages": "Messages",
+  "payments": "Payments",
+  "accounts": "Staff accounts",
+  "settings": "Settings",
+  "reports": "Reports",
+  "audit": "Audit log",
+  "account": "Account",
+  "more": "More",
+  "close": "Close",
+  "signOut": "Sign out"
+}

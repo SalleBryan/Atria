@@ -1,0 +1,22 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "label": "Console",
+  "admin": "Admin console",
+  "staff": "Staff console",
+  "overview": "Overview",
+  "schedule": "Schedule",
+  "patients": "Patients",
+  "queue": "Line",
+  "roster": "Roster",
+  "availability": "Availability",
+  "messages": "Message dem",
+  "payments": "Payment",
+  "accounts": "Staff accounts",
+  "settings": "Settings",
+  "reports": "Report",
+  "audit": "Audit log",
+  "account": "Account",
+  "more": "More",
+  "close": "Close",
+  "signOut": "Sign out"
+}

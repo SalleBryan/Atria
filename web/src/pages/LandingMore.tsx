@@ -16,6 +16,7 @@
  */
 
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import appleCalendar from "../assets/apple.svg";
@@ -44,6 +45,8 @@ import {
   Users,
 } from "../components/icons";
 import { UNITS } from "../generated/hospital";
+import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
+import { useLanguage } from "../i18n/LanguageProvider";
 import { TENANT } from "../tenant";
 
 /** Adds `in` once the element scrolls into view, for the rise-in motion. */
@@ -109,105 +112,44 @@ export function Rise({ text, className }: { text: string; className?: string }) 
   );
 }
 
+// Each says its words in landing.json, under way, step, privacy and ask.
 const WAYS = [
-  {
-    key: "specialist",
-    chip: "Specialist",
-    icon: Stethoscope,
-    title: "Book a specialist",
-    body: "Choose a clinician by name, specialty, unit or the language they consult in, pick a day and a free time, and it is yours. A time is only held once you confirm it, so nobody else can take it from under you.",
-  },
-  {
-    key: "today",
-    chip: "Today",
-    icon: Users,
-    title: "See a doctor today",
-    body: "Join the outpatient department's queue for today or a day ahead. You get a place and a window to arrive in, and a text if the queue moves, so you are not waiting on a bench all morning.",
-  },
-  {
-    key: "procedure",
-    chip: "Procedure",
-    icon: Clipboard,
-    title: "Have a procedure arranged",
-    body: "When you need a procedure, the unit books it for you. It appears in your visits with its time, and you confirm there that you can come.",
-  },
+  { key: "specialist", icon: Stethoscope },
+  { key: "today", icon: Users },
+  { key: "procedure", icon: Clipboard },
 ];
 
 const STEPS = [
-  {
-    icon: User,
-    title: "Create your account",
-    body: "With your email or your Google account. Add your mobile number and date of birth, so reminders reach you and the right rules apply to you.",
-  },
-  {
-    icon: Search,
-    title: "Find care",
-    body: "Search as you would say it: a name, a specialty, a unit. Filter by unit and language, and see who has an opening today.",
-  },
-  {
-    icon: Calendar,
-    title: "Book, or join the queue",
-    body: "Pick a time, or take a place in today's queue. Some visits ask a few questions first, so your clinician knows why you are coming.",
-  },
-  {
-    icon: Bell,
-    title: "Be reminded",
-    body: "A text reaches you before the visit, and an email if you gave an address. Move or cancel from the app if your plans change, and the time goes to someone else.",
-  },
+  { key: "account", icon: User },
+  { key: "find", icon: Search },
+  { key: "book", icon: Calendar },
+  { key: "reminded", icon: Bell },
 ];
 
 const PRIVACY = [
-  {
-    icon: Lock,
-    title: "Your answers stay with your clinician",
-    body: "What you write before a visit is read only by you and the clinician you are seeing. The front desk and the hospital's administrators cannot open it, and it is deleted 90 days after the visit.",
-  },
-  {
-    icon: Shield,
-    title: "Only your hospital",
-    body: `Your record is shared with ${TENANT.name} and nobody else. Every time staff open it, it is written in the hospital's audit log.`,
-  },
-  {
-    icon: Undo,
-    title: "Yours to delete",
-    body: "Delete your account from its settings whenever you like. You have 30 days to change your mind before it is erased.",
-  },
+  { key: "answers", icon: Lock },
+  { key: "hospital", icon: Shield },
+  { key: "delete", icon: Undo },
 ];
 
-const QUESTIONS = [
-  {
-    q: "Does Atria cost anything?",
-    a: "No. Atria is how you book. The visit's fee is the hospital's, and you pay it at the hospital as you always have, or by mobile money in Atria where the hospital takes it.",
-  },
-  {
-    q: "What if I don't have a smartphone?",
-    a: "The front desk books for you by phone or in person, and reminders come by text to any mobile.",
-  },
-  {
-    q: "What happens if I'm late or can't come?",
-    a: "Cancel in the app as early as you can: the time goes to someone else. A queue place keeps its window, and a text tells you if it moves.",
-  },
-  {
-    q: "Which languages can I use?",
-    a: "English, French and Pidgin: choose yours on any screen. Some pages are still in English only. You can also see which clinicians consult in French or English.",
-  },
-];
+const QUESTIONS = ["cost", "phone", "late", "languages"];
 
 /* ------------------------------------------------------------ ways stage */
 
 function WayScene({ way }: { way: string }) {
+  const { t } = useTranslation("landing");
   if (way === "specialist")
     return (
       <span className="way-scene">
         <span className="way-slots">
-          {["09:30", "10:15", "11:00", "14:00"].map((t, i) => (
-            <span key={t} className={`way-slot ${i === 1 ? "on" : ""}`} style={{ "--i": i } as CSSProperties}>
-              {t}
+          {["09:30", "10:15", "11:00", "14:00"].map((time, i) => (
+            <span key={time} className={`way-slot ${i === 1 ? "on" : ""}`} style={{ "--i": i } as CSSProperties}>
+              {time}
             </span>
           ))}
         </span>
         <span className="way-foot">
-          <Check size={14} /> Held for you once you confirm
+          <Check size={14} /> {t("way.held")}
         </span>
       </span>
     );
@@ -215,21 +157,21 @@ function WayScene({ way }: { way: string }) {
     return (
       <span className="way-scene way-ticket">
         <span className="way-ticket-no">
-          <small>YOUR PLACE</small>
+          <small>{t("way.place")}</small>
           <b>A-14</b>
         </span>
         <span className="way-ticket-window">
-          <small>ARRIVE BETWEEN</small>
-          <b>10:40 and 11:10</b>
+          <small>{t("way.arrive")}</small>
+          <b>{t("way.window")}</b>
         </span>
       </span>
     );
   return (
     <span className="way-scene way-request">
-      {["Sent", "Sized by the unit", "Time offered"].map((s, i) => (
+      {["sent", "sized", "offered"].map((s, i) => (
         <span key={s} className={`way-state ${i < 2 ? "done" : ""}`} style={{ "--i": i } as CSSProperties}>
           <span className="way-state-dot">{i < 2 ? <Check size={11} /> : null}</span>
-          {s}
+          {t(`way.${s}`)}
         </span>
       ))}
     </span>
@@ -237,6 +179,7 @@ function WayScene({ way }: { way: string }) {
 }
 
 function WaysStage() {
+  const { t } = useTranslation("landing");
   const [active, setActive] = useState(0);
   const [held, setHeld] = useState(false);
   // Plays through the three ways until someone chooses one.
@@ -253,19 +196,16 @@ function WaysStage() {
         <img src={doctorPhone} alt="" width="1600" height="1067" loading="lazy" />
       </div>
       <div className="stage-copy">
-        <p className="more-eyebrow on-dark">WHAT ATRIA IS</p>
+        <p className="more-eyebrow on-dark">{t("about.eyebrow")}</p>
         <h2 id="about-title" className="stage-title">
-          <Rise text="Three ways to be seen" />
-          <span className="stage-title-small">at {TENANT.name}.</span>
+          <Rise text={t("about.title")} />
+          <span className="stage-title-small">{t("about.at", { hospital: TENANT.name })}</span>
         </h2>
-        <p className="stage-lede">
-          Atria is the hospital's own booking service. It keeps one calendar for every unit, so the time you see is the time you get, and
-          the hospital knows you are coming.
-        </p>
+        <p className="stage-lede">{t("about.lede")}</p>
       </div>
 
       <Reveal className="stage-card">
-        <div className="way-chips" role="tablist" aria-label="Ways to be seen">
+        <div className="way-chips" role="tablist" aria-label={t("about.ways")}>
           {WAYS.map((w, i) => (
             <button
               key={w.key}
@@ -278,7 +218,7 @@ function WaysStage() {
                 setActive(i);
               }}
             >
-              {w.chip}
+              {t(`way.${w.key}.chip`)}
             </button>
           ))}
         </div>
@@ -286,8 +226,8 @@ function WaysStage() {
           <span className="way-icon" aria-hidden="true">
             <Icon size={22} />
           </span>
-          <h3>{way.title}</h3>
-          <p>{way.body}</p>
+          <h3>{t(`way.${way.key}.title`)}</h3>
+          <p>{t(`way.${way.key}.body`)}</p>
           <WayScene way={way.key} />
         </div>
         {!held && (
@@ -300,17 +240,17 @@ function WaysStage() {
       <Reveal className="stage-tile" index={1}>
         <span className="stage-tile-number">{UNITS.length}</span>
         <span className="stage-tile-text">
-          units,
+          {t("about.units")}
           <br />
-          one calendar
+          {t("about.calendar")}
         </span>
         <Building size={64} className="stage-tile-art" />
       </Reveal>
 
       <Reveal className="stage-statement" index={2}>
-        <p>The time you see is the time you get.</p>
+        <p>{t("about.statement")}</p>
         <a href="#how" className="stage-more">
-          See how it works <ArrowUpRight size={16} />
+          {t("about.how")} <ArrowUpRight size={16} />
         </a>
       </Reveal>
     </section>
@@ -320,16 +260,17 @@ function WaysStage() {
 /* ------------------------------------------------------------ phone story */
 
 function Screen({ step }: { step: number }) {
+  const { t } = useTranslation("landing");
   const esther = "Dr Esther Mbarga";
   switch (step) {
     case 0:
       return (
         <div className="scr">
-          <p className="scr-title">Create your account</p>
+          <p className="scr-title">{t("step.account.title")}</p>
           <span className="scr-google">
-            <b>G</b> Continue with Google
+            <b>G</b> {t("phone.google")}
           </span>
-          <span className="scr-or">or</span>
+          <span className="scr-or">{t("phone.or")}</span>
           <span className="scr-field">
             <Mail size={13} /> you@example.com
           </span>
@@ -339,19 +280,19 @@ function Screen({ step }: { step: number }) {
           <span className="scr-field">
             <Calendar size={13} /> 14 / 03 / 1994
           </span>
-          <span className="scr-button">Create account</span>
+          <span className="scr-button">{t("phone.create")}</span>
         </div>
       );
     case 1:
       return (
         <div className="scr">
           <span className="scr-search">
-            <Search size={13} /> Paediatrics
+            <Search size={13} /> {t("phone.search")}
           </span>
           <span className="scr-chips">
-            <span className="on">All units</span>
-            <span>English</span>
-            <span>French</span>
+            <span className="on">{t("phone.allUnits")}</span>
+            <span>{t("phone.english")}</span>
+            <span>{t("phone.french")}</span>
           </span>
           {[esther, "Dr Jean-Paul Nkoulou", "Dr Aicha Bello"].map((n, i) => (
             <span key={n} className="scr-row" style={{ "--i": i } as CSSProperties}>
@@ -361,9 +302,9 @@ function Screen({ step }: { step: number }) {
               </span>
               <span className="scr-row-text">
                 <b>{n}</b>
-                <small>{["Paediatrics", "Cardiology", "Dermatology"][i]}</small>
+                <small>{t(`phone.${["paediatrics", "cardiology", "dermatology"][i]}`)}</small>
               </span>
-              {i === 0 && <span className="scr-badge">Today</span>}
+              {i === 0 && <span className="scr-badge">{t("phone.today")}</span>}
             </span>
           ))}
         </div>
@@ -373,44 +314,46 @@ function Screen({ step }: { step: number }) {
         <div className="scr">
           <p className="scr-title">{esther}</p>
           <span className="scr-week">
-            {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
-              <span key={d} className={i === 2 ? "on" : ""}>
-                {d}
-                <b>{7 + i}</b>
-              </span>
-            ))}
+            {t("phone.days")
+              .split(" ")
+              .map((d, i) => (
+                <span key={d} className={i === 2 ? "on" : ""}>
+                  {d}
+                  <b>{7 + i}</b>
+                </span>
+              ))}
           </span>
           <span className="scr-slots">
-            {["09:30", "10:00", "10:15", "11:30", "14:00", "15:10"].map((t) => (
-              <span key={t} className={t === "10:00" ? "on" : ""}>
-                {t}
+            {["09:30", "10:00", "10:15", "11:30", "14:00", "15:10"].map((time) => (
+              <span key={time} className={time === "10:00" ? "on" : ""}>
+                {time}
               </span>
             ))}
           </span>
           <span className="scr-note">
-            <Clipboard size={12} /> 2 short questions first
+            <Clipboard size={12} /> {t("phone.questions")}
           </span>
-          <span className="scr-button">Book Wednesday, 10:00</span>
+          <span className="scr-button">{t("phone.book")}</span>
         </div>
       );
     default:
       return (
         <div className="scr scr-lock">
           <span className="scr-clock">09:58</span>
-          <span className="scr-date">Tuesday</span>
+          <span className="scr-date">{t("phone.tuesday")}</span>
           <span className="scr-note-card" style={{ "--i": 0 } as CSSProperties}>
             <span className="scr-note-app">
-              <Phone size={11} /> SMS · now
+              <Phone size={11} /> {t("phone.sms")}
             </span>
-            <b>Reminder: {esther}</b>
-            <small>Tomorrow, 10:00 · Paediatrics Unit</small>
+            <b>{t("phone.reminder", { doctor: esther })}</b>
+            <small>{t("phone.tomorrow")}</small>
           </span>
           <span className="scr-note-card" style={{ "--i": 1 } as CSSProperties}>
             <span className="scr-note-app">
-              <Mail size={11} /> Email · now
+              <Mail size={11} /> {t("phone.email")}
             </span>
-            <b>Your visit tomorrow</b>
-            <small>Move or cancel in Atria</small>
+            <b>{t("phone.visit")}</b>
+            <small>{t("phone.move")}</small>
           </span>
         </div>
       );
@@ -418,6 +361,7 @@ function Screen({ step }: { step: number }) {
 }
 
 function Story() {
+  const { t } = useTranslation("landing");
   const [step, setStep] = useState(0);
   const items = useRef<(HTMLLIElement | null)[]>([]);
   // The step nearest the middle of the window is the one the phone plays.
@@ -463,9 +407,9 @@ function Story() {
   return (
     <section className="story" id="how" aria-labelledby="how-title">
       <div className="story-head">
-        <p className="more-eyebrow">HOW IT WORKS</p>
+        <p className="more-eyebrow">{t("how.eyebrow")}</p>
         <h2 id="how-title" className="big-title">
-          <Rise text="From your phone to the right room, in four steps." />
+          <Rise text={t("how.title")} />
         </h2>
       </div>
       <div className="story-body">
@@ -488,9 +432,9 @@ function Story() {
           </span>
         </div>
         <ol className="story-steps">
-          {STEPS.map(({ icon: Icon, title, body }, i) => (
+          {STEPS.map(({ key, icon: Icon }, i) => (
             <li
-              key={title}
+              key={key}
               data-step={i}
               ref={(el) => {
                 items.current[i] = el;
@@ -512,8 +456,8 @@ function Story() {
               <span className="story-icon" aria-hidden="true">
                 <Icon size={20} />
               </span>
-              <h3>{title}</h3>
-              <p>{body}</p>
+              <h3>{t(`step.${key}.title`)}</h3>
+              <p>{t(`step.${key}.body`)}</p>
             </li>
           ))}
         </ol>
@@ -525,6 +469,7 @@ function Story() {
 /* ------------------------------------------------------------ units band */
 
 function Marquee() {
+  const { t } = useTranslation("landing");
   const names = UNITS.map((u) => u.name);
   const row = (reverse: boolean) => (
     <div className={`marquee-row ${reverse ? "reverse" : ""}`}>
@@ -541,7 +486,7 @@ function Marquee() {
     </div>
   );
   return (
-    <section className="marquee" aria-label={`The units of ${TENANT.name}`}>
+    <section className="marquee" aria-label={t("units", { hospital: TENANT.name })}>
       {row(false)}
       {row(true)}
     </section>
@@ -551,12 +496,13 @@ function Marquee() {
 /* ------------------------------------------------------------ bento */
 
 function Bento() {
+  const { t } = useTranslation("landing");
   return (
     <section className="more-section" aria-labelledby="around-title">
       <div className="section-head">
-        <p className="more-eyebrow">BEFORE AND AFTER YOUR VISIT</p>
+        <p className="more-eyebrow">{t("around.eyebrow")}</p>
         <h2 id="around-title" className="big-title">
-          <Rise text="The small things that make a visit go well." />
+          <Rise text={t("around.title")} />
         </h2>
       </div>
       <div className="bento">
@@ -586,7 +532,7 @@ function Bento() {
             <g className="map-gate" transform="translate(40 336)">
               <rect width="56" height="26" rx="10" />
               <text x="28" y="17.5" textAnchor="middle">
-                Gate
+                {t("around.gate")}
               </text>
             </g>
             <g transform="translate(432 118)">
@@ -597,8 +543,8 @@ function Bento() {
             </g>
           </svg>
           <div className="tile-text">
-            <h3>The way to the right door</h3>
-            <p>Find your unit of {TENANT.name} on the hospital map, with the building, the floor and walking directions from the gate.</p>
+            <h3>{t("around.map.title")}</h3>
+            <p>{t("around.map.body", { hospital: TENANT.name })}</p>
           </div>
         </Reveal>
 
@@ -609,22 +555,22 @@ function Bento() {
             <img src={appleCalendar} alt="" width="54" height="54" />
           </span>
           <div className="tile-text">
-            <h3>In your own calendar</h3>
-            <p>Add a visit to Google Calendar, Outlook or your phone's calendar in one tap.</p>
+            <h3>{t("around.calendar.title")}</h3>
+            <p>{t("around.calendar.body")}</p>
           </div>
         </Reveal>
 
         <Reveal className="tile tile-move" index={2}>
           <span className="move-art" aria-hidden="true">
-            <span className="move-slot from">Thu · 10:15</span>
+            <span className="move-slot from">{t("around.move.from")}</span>
             <span className="move-turn">
               <Repeat size={18} />
             </span>
-            <span className="move-slot to">Fri · 14:00</span>
+            <span className="move-slot to">{t("around.move.to")}</span>
           </span>
           <div className="tile-text">
-            <h3>Move, cancel or book again</h3>
-            <p>Move or cancel a visit without calling the hospital, and book the same clinician again from your history.</p>
+            <h3>{t("around.move.title")}</h3>
+            <p>{t("around.move.body")}</p>
           </div>
         </Reveal>
 
@@ -635,23 +581,21 @@ function Bento() {
                 <Clock size={16} />
               </span>
               <span>
-                <b>Your clinician is unavailable on Thursday</b>
-                <small>Choose one of the nearest new times</small>
+                <b>{t("around.change.told")}</b>
+                <small>{t("around.change.choose")}</small>
               </span>
             </span>
             <span className="change-times">
-              {["Thu · 15:30", "Fri · 09:00", "Fri · 11:20"].map((t, i) => (
-                <span key={t} style={{ "--i": i } as CSSProperties}>
-                  {t}
+              {["first", "second", "third"].map((at, i) => (
+                <span key={at} style={{ "--i": i } as CSSProperties}>
+                  {t(`around.change.${at}`)}
                 </span>
               ))}
             </span>
           </span>
           <div className="tile-text">
-            <h3>When plans change on our side</h3>
-            <p>
-              If your clinician becomes unavailable you are told at once and offered the nearest new times; nothing is moved without you.
-            </p>
+            <h3>{t("around.change.title")}</h3>
+            <p>{t("around.change.body")}</p>
           </div>
         </Reveal>
       </div>
@@ -662,6 +606,7 @@ function Bento() {
 /* ------------------------------------------------------------ privacy */
 
 function Privacy() {
+  const { t } = useTranslation("landing");
   return (
     <section className="privacy" aria-labelledby="privacy-title">
       <div className="privacy-art">
@@ -671,26 +616,26 @@ function Privacy() {
           <Lock size={96} />
         </span>
         <Reveal className="privacy-chip chip-a">
-          <Lock size={15} /> Only you and your clinician
+          <Lock size={15} /> {t("privacy.only")}
         </Reveal>
         <Reveal className="privacy-chip chip-b" index={2}>
-          <Clock size={15} /> Deleted 90 days after the visit
+          <Clock size={15} /> {t("privacy.deleted")}
         </Reveal>
       </div>
       <div className="privacy-copy">
-        <p className="more-eyebrow on-dark">YOUR DATA</p>
+        <p className="more-eyebrow on-dark">{t("privacy.eyebrow")}</p>
         <h2 id="privacy-title" className="big-title on-dark">
-          <Rise text="Who sees what, in plain words." />
+          <Rise text={t("privacy.title")} />
         </h2>
         <ul className="privacy-list">
-          {PRIVACY.map(({ icon: Icon, title, body }, i) => (
-            <Reveal as="li" key={title} index={i} className="privacy-item">
+          {PRIVACY.map(({ key, icon: Icon }, i) => (
+            <Reveal as="li" key={key} index={i} className="privacy-item">
               <span className="privacy-icon" aria-hidden="true">
                 <Icon size={18} />
               </span>
               <span>
-                <h3>{title}</h3>
-                <p>{body}</p>
+                <h3>{t(`privacy.${key}.title`)}</h3>
+                <p>{t(`privacy.${key}.body`, { hospital: TENANT.name })}</p>
               </span>
             </Reveal>
           ))}
@@ -703,19 +648,20 @@ function Privacy() {
 /* ------------------------------------------------------------ questions */
 
 function Questions() {
+  const { t } = useTranslation("landing");
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section className="more-section faq" aria-labelledby="faq-title">
       <div className="faq-head">
-        <p className="more-eyebrow">QUESTIONS</p>
+        <p className="more-eyebrow">{t("ask.eyebrow")}</p>
         <h2 id="faq-title" className="big-title">
-          <Rise text="What people ask first." />
+          <Rise text={t("ask.title")} />
         </h2>
-        <p className="more-lede">Anything else, the front desk at {TENANT.name} can help with.</p>
+        <p className="more-lede">{t("ask.lede", { hospital: TENANT.name })}</p>
       </div>
       <div className="faq-list">
-        {QUESTIONS.map(({ q, a }, i) => (
-          <Reveal key={q} index={i} className={`faq-item ${open === i ? "open" : ""}`}>
+        {QUESTIONS.map((question, i) => (
+          <Reveal key={question} index={i} className={`faq-item ${open === i ? "open" : ""}`}>
             <button
               type="button"
               className="faq-q"
@@ -723,11 +669,11 @@ function Questions() {
               aria-controls={`faq-${i}`}
               onClick={() => setOpen(open === i ? null : i)}
             >
-              {q}
+              {t(`ask.${question}.q`)}
               <span className="faq-toggle" aria-hidden="true" />
             </button>
             <div className="faq-a" id={`faq-${i}`} role="region">
-              <p>{a}</p>
+              <p>{t(`ask.${question}.a`)}</p>
             </div>
           </Reveal>
         ))}
@@ -737,6 +683,9 @@ function Questions() {
 }
 
 export function LandingMore() {
+  const { t } = useTranslation("landing");
+  const { t: say } = useTranslation("common");
+  const { language } = useLanguage();
   return (
     <div className="landing-more">
       <WaysStage />
@@ -756,14 +705,11 @@ export function LandingMore() {
             <Building size={24} />
           </span>
           <span className="staff-text">
-            <h2 id="staff-title">Working at {TENANT.name}?</h2>
-            <p>
-              The front desk, clinicians and unit managers use the same calendar: today's list, the week, the queue, the patient register,
-              hours and leave, and the unit's messages.
-            </p>
+            <h2 id="staff-title">{t("staff.title", { hospital: TENANT.name })}</h2>
+            <p>{t("staff.body")}</p>
           </span>
           <Link className="staff-link" to="/staff/sign-in">
-            Go to the staff console <ArrowUpRight size={16} />
+            {t("staff.go")} <ArrowUpRight size={16} />
           </Link>
         </Reveal>
       </section>
@@ -774,15 +720,15 @@ export function LandingMore() {
         <span className="end-blob end-blob-a" aria-hidden="true" />
         <span className="end-blob end-blob-b" aria-hidden="true" />
         <h2 id="end-title" className="end-title">
-          <Rise text="Ready when you are." />
+          <Rise text={t("end.title")} />
         </h2>
-        <p>One account works on your laptop, tablet and phone.</p>
+        <p>{t("end.body")}</p>
         <div className="end-cta">
           <Link className="end-create" to="/create-account">
-            Create an account
+            {t("end.create")}
           </Link>
           <Link className="end-have" to="/sign-in">
-            Sign in <ArrowUpRight size={16} />
+            {t("end.signIn")} <ArrowUpRight size={16} />
           </Link>
         </div>
       </section>
@@ -796,9 +742,11 @@ export function LandingMore() {
         </span>
         <span>{TENANT.name}</span>
         <span className="more-footer-links">
-          <Link to="/terms">Terms</Link>
-          <Link to="/privacy">Privacy</Link>
-          <Globe size={14} /> English
+          <Link to="/terms">{t("foot.terms")}</Link>
+          <Link to="/privacy">{t("foot.privacy")}</Link>
+          <LanguageSwitcher className="more-footer-language">
+            <Globe size={14} /> {say(`languages.${language}`)}
+          </LanguageSwitcher>
         </span>
       </footer>
     </div>

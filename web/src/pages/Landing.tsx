@@ -21,6 +21,7 @@
  */
 
 import { type CSSProperties, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import doctorCoat from "../assets/doctor-coat.webp";
@@ -32,6 +33,7 @@ import { TENANT } from "../tenant";
 import { LandingMore, Rise } from "./LandingMore";
 
 export function Landing() {
+  const { t } = useTranslation("landing");
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
   return (
@@ -50,40 +52,37 @@ export function Landing() {
             </span>
             <span className="landing-wordmark">ATRIA</span>
           </span>
-          <nav className="landing-links" aria-label="Atria">
+          <nav className="landing-links" aria-label={t("nav.label")}>
             <span className="landing-link landing-link-on" aria-current="page">
-              For patients
+              {t("nav.patients")}
             </span>
             <a className="landing-link" href="#how">
-              How it works
+              {t("nav.how")}
             </a>
             <Link className="landing-link" to="/sign-in">
-              Find a clinician
+              {t("nav.find")}
             </Link>
             <button type="button" className="landing-link" aria-expanded={help} onClick={() => setHelp((open) => !open)}>
-              Help
+              {t("nav.help")}
             </button>
           </nav>
           <span className="landing-push" />
           <Link className="landing-staff" to="/staff/sign-in">
-            Staff sign-in
+            {t("nav.staff")}
           </Link>
           <Link className="landing-sign-in" to="/sign-in">
-            Sign in
+            {t("nav.signIn")}
           </Link>
-          <RippleButton className="landing-menu" aria-label="Menu" aria-haspopup="dialog" onClick={() => setMenu(true)}>
+          <RippleButton className="landing-menu" aria-label={t("nav.menu")} aria-haspopup="dialog" onClick={() => setMenu(true)}>
             <Menu size={22} />
           </RippleButton>
           {help && (
-            <div className="landing-help" role="dialog" aria-label="Help">
-              <button type="button" className="icon-button" aria-label="Close help" onClick={() => setHelp(false)}>
+            <div className="landing-help" role="dialog" aria-label={t("nav.help")}>
+              <button type="button" className="icon-button" aria-label={t("help.close")} onClick={() => setHelp(false)}>
                 <Close size={15} />
               </button>
-              <p className="landing-help-title">Need a hand?</p>
-              <p>
-                The front desk at {TENANT.name} can help with your account, your record and your visits. Forgotten your password? Choose
-                "Forgot password?" when you sign in.
-              </p>
+              <p className="landing-help-title">{t("help.title")}</p>
+              <p>{t("help.body", { hospital: TENANT.name })}</p>
             </div>
           )}
         </header>
@@ -92,26 +91,24 @@ export function Landing() {
           <section className="landing-hero" aria-labelledby="landing-title">
             <p className="landing-eyebrow">
               <span>
-                <span className="landing-wide">WELCOME TO </span>
+                <span className="landing-wide">{t("hero.welcome")}</span>
                 {TENANT.name.toUpperCase()}
               </span>
             </p>
             <h1 id="landing-title">
-              <Rise text="Care that keeps time with you." />
+              <Rise text={t("hero.title")} />
             </h1>
             <p className="landing-lede">
-              Find a clinician, join today's queue or book ahead
-              <span className="landing-wide">
-                , and let Atria carry the calendar from there. The same account works on your laptop, tablet and phone
-              </span>
-              .
+              {t("hero.lede")}
+              <span className="landing-wide">{t("hero.ledeWide")}</span>.
             </p>
             <div className="landing-cta">
               <Link className="landing-create" to="/create-account">
-                Create an account
+                {t("hero.create")}
               </Link>
               <Link className="landing-have" to="/sign-in">
-                <ArrowUpRight size={19} />I already have an account
+                <ArrowUpRight size={19} />
+                {t("hero.have")}
               </Link>
             </div>
             <ul className="landing-trust">
@@ -119,7 +116,7 @@ export function Landing() {
                 <span className="landing-trust-icon" aria-hidden="true">
                   <Shield size={13} />
                 </span>
-                Records shared only with your healthcare institution
+                {t("hero.records")}
               </li>
               <li>
                 <span className="landing-trust-icon" aria-hidden="true">
@@ -139,25 +136,25 @@ export function Landing() {
                 <span className="landing-avatar">EM</span>
                 <span>
                   <span className="landing-card-name">Dr Esther Mbarga</span>
-                  <span className="landing-card-sub">Paediatrics · Paediatrics Unit</span>
+                  <span className="landing-card-sub">{t("card.unit")}</span>
                 </span>
               </span>
-              <span className="landing-card-label">NEXT VISIT</span>
+              <span className="landing-card-label">{t("card.next")}</span>
               <span className="landing-time">10:00</span>
-              <span className="landing-card-sub landing-card-when">Wednesday · Paediatrics Unit</span>
+              <span className="landing-card-sub landing-card-when">{t("card.when")}</span>
               <span className="landing-chips">
-                <span className="landing-chip landing-chip-on">Confirmed</span>
-                <span className="landing-chip">Reminder 24h ahead</span>
+                <span className="landing-chip landing-chip-on">{t("card.confirmed")}</span>
+                <span className="landing-chip">{t("card.ahead")}</span>
               </span>
             </div>
             <div className="landing-card landing-card-reminder" style={{ "--i": 1 } as CSSProperties}>
-              <span className="landing-card-label">REMINDER</span>
-              <span className="landing-big">24h ahead</span>
-              <span className="landing-card-sub landing-card-when">SMS and email on Tuesday, 10:00</span>
+              <span className="landing-card-label">{t("card.reminder")}</span>
+              <span className="landing-big">{t("card.big")}</span>
+              <span className="landing-card-sub landing-card-when">{t("card.sent")}</span>
             </div>
             <div className="landing-card landing-card-week" style={{ "--i": 2 } as CSSProperties}>
-              <span className="landing-card-label">THIS WEEK</span>
-              <span className="landing-big">4 openings</span>
+              <span className="landing-card-label">{t("card.week")}</span>
+              <span className="landing-big">{t("card.openings")}</span>
               <span className="landing-chips">
                 <span className="landing-chip">09:30</span>
                 <span className="landing-chip landing-chip-on">10:15</span>
@@ -170,20 +167,20 @@ export function Landing() {
             <span className="landing-scroll-pill" aria-hidden="true">
               <span />
             </span>
-            What Atria is
+            {t("hero.more")}
           </a>
         </main>
       </div>
       <LandingMore />
       {menu && (
-        <Sheet title="Menu" icon={Menu} className="landing-menu-sheet" focus="a" onClose={() => setMenu(false)}>
+        <Sheet title={t("nav.menu")} icon={Menu} className="landing-menu-sheet" focus="a" onClose={() => setMenu(false)}>
           <a className="landing-menu-item" href="#how" onClick={() => setMenu(false)}>
             <Pulse size={20} />
-            How it works
+            {t("nav.how")}
           </a>
           <Link className="landing-menu-item" to="/sign-in">
             <Search size={20} />
-            Find a clinician
+            {t("nav.find")}
           </Link>
           <button
             type="button"
@@ -194,11 +191,11 @@ export function Landing() {
             }}
           >
             <Help size={20} />
-            Help
+            {t("nav.help")}
           </button>
           <Link className="landing-menu-item" to="/staff/sign-in">
             <Stethoscope size={20} />
-            Staff sign-in
+            {t("nav.staff")}
           </Link>
         </Sheet>
       )}

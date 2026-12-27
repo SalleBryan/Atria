@@ -20,6 +20,7 @@ from atria_spec.payment_sandbox import (
     REFERENCE_PREFIX,
     SECRET_ENV,
     TABLE_ENV,
+    TAKEN_INDEX,
     UNRESOLVED_INDEX,
 )
 
@@ -69,6 +70,8 @@ def world(table, monkeypatch):
             {"AttributeName": "sk", "AttributeType": "S"},
             {"AttributeName": "unresolvedOf", "AttributeType": "S"},
             {"AttributeName": "unresolvedAt", "AttributeType": "S"},
+            {"AttributeName": "takenOf", "AttributeType": "S"},
+            {"AttributeName": "takenAt", "AttributeType": "S"},
         ],
         GlobalSecondaryIndexes=[
             {
@@ -78,7 +81,15 @@ def world(table, monkeypatch):
                     {"AttributeName": "unresolvedAt", "KeyType": "RANGE"},
                 ],
                 "Projection": {"ProjectionType": "ALL"},
-            }
+            },
+            {
+                "IndexName": TAKEN_INDEX,
+                "KeySchema": [
+                    {"AttributeName": "takenOf", "KeyType": "HASH"},
+                    {"AttributeName": "takenAt", "KeyType": "RANGE"},
+                ],
+                "Projection": {"ProjectionType": "ALL"},
+            },
         ],
         BillingMode="PAY_PER_REQUEST",
     )

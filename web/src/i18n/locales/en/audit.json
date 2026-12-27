@@ -194,6 +194,9 @@
     "message_log": "read the message log",
     "payment_read": "checked a visit's payment",
     "payment_start": "asked for a visit's payment",
+    "payment_cash": "took a visit's fee in cash",
+    "payment_cash_undo": "took back a cash payment recorded by mistake",
+    "payment_taken": "read the payments taken",
     "payment_list": "read the unresolved payments",
     "payment_check": "checked an unresolved payment",
     "payment_close": "closed an unresolved payment",
@@ -230,7 +233,8 @@
     "phoneE164": "Phone",
     "active": "Offered",
     "durationMinutes": "Minutes",
-    "mobile": "Mobile"
+    "mobile": "Mobile",
+    "cash": "Cash"
   },
   "status": {
     "ACTIVE": "active",

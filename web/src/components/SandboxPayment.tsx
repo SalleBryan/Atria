@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api, ApiError } from "../api/client";
 import { startPolling } from "../api/network";
+import { clock } from "../patient/data";
 import { Notice, RippleButton } from "./controls";
 import { CheckMark, Phone } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
@@ -14,6 +15,11 @@ interface AppointmentPayment {
   amount: number | null;
   currency: string | null;
   payerPhone?: string;
+  /** How it was paid; a mobile payment carries none. */
+  method?: "CASH";
+  takenAt?: string;
+  /** Who took the cash, for staff only. */
+  takenBy?: string | null;
 }
 
 const money = (amount: number, currency: string | null, lng: string) =>
@@ -96,7 +102,40 @@ function usePayment(appointmentId: string, poll = false) {
     }
   }
 
-  return { payment, read: asked === appointmentId, open, busy, failure, check, start };
+  // One press is one payment, however often it has to be sent.
+  const attempt = useRef<string | null>(null);
+  /** The desk took the fee in cash (ADR 0036). Says why not, or null when it is recorded. */
+  async function takeCash(): Promise<string | null> {
+    attempt.current ??= crypto.randomUUID();
+    try {
+      setLoaded(await api<AppointmentPayment>(`${path}/cash`, { method: "POST", json: { attemptId: attempt.current } }));
+      attempt.current = null;
+      return null;
+    } catch (caught) {
+      const found = await read().catch(() => null);
+      if (found) setLoaded(found);
+      if (found?.method === "CASH" && found.paid) {
+        attempt.current = null;
+        return null;
+      }
+      if (!(caught instanceof ApiError)) return t("cash.lost");
+      attempt.current = null;
+      return t(found?.paid ? "cash.alreadyPaid" : found && OPEN.includes(found.status) ? "cash.waiting" : "cash.notTaken");
+    }
+  }
+
+  async function undoCash(reason: string): Promise<string | null> {
+    try {
+      setLoaded(await api<AppointmentPayment>(`${path}/cash/undo`, { method: "POST", json: { reason } }));
+      return null;
+    } catch {
+      const found = await read().catch(() => null);
+      if (found) setLoaded(found);
+      return found && found.method === "CASH" && !found.paid ? null : t("cash.notUndone");
+    }
+  }
+
+  return { payment, read: asked === appointmentId, open, busy, failure, check, start, takeCash, undoCash };
 }
 
 /**
@@ -139,7 +178,7 @@ export function PayFee({ appointmentId, service, asks }: { appointmentId: string
       {payment.paid ? (
         <p className="pay-fee-paid" role="status">
           <CheckMark size={15} />
-          {t("pay.paidLine", { amount: owed })}
+          {t(payment.method === "CASH" ? "pay.paidCash" : "pay.paidLine", { amount: owed })}
         </p>
       ) : open ? (
         <p className="pay-fee-waiting" role="status">
@@ -211,22 +250,32 @@ export function PayFee({ appointmentId, service, asks }: { appointmentId: string
  */
 export function useDeskFee(appointmentId: string, state: string | undefined) {
   const { i18n } = useTranslation("visitPage");
-  const { payment, read, open, busy, failure, check } = usePayment(appointmentId);
+  const { payment, read, open, busy, failure, check, takeCash, undoCash } = usePayment(appointmentId);
   const shown = !!payment && !!payment.amount && payment.amount > 0 && (payment.paid || open || !NOTHING_OWED.includes(state ?? ""));
   if (!shown) return { read, fee: null };
   const amount = money(payment.amount ?? 0, payment.currency, i18n.resolvedLanguage ?? i18n.language);
-  return { read, fee: { amount, paid: payment.paid, open, payerPhone: payment.payerPhone, busy, failure, check } };
+  const cash = payment.paid && payment.method === "CASH" ? { at: payment.takenAt ?? null, by: payment.takenBy ?? null } : null;
+  return {
+    read,
+    fee: { amount, paid: payment.paid, cash, open, payerPhone: payment.payerPhone, busy, failure, check, takeCash, undoCash },
+  };
 }
 export type DeskFee = NonNullable<ReturnType<typeof useDeskFee>["fee"]>;
 
-/** The fee as a row of the visit's facts. */
-export function FeePayment({ fee }: { fee: DeskFee }) {
+/** The fee as a row of the visit's facts. `onCash` is for who may take it in cash. */
+export function FeePayment({ fee, onCash }: { fee: DeskFee; onCash?: () => void }) {
   const { t } = useTranslation("visitPage");
-  const said = fee.paid
-    ? `${t("fee.paid", { amount: fee.amount })}${fee.payerPhone ? ` (${fee.payerPhone})` : ""}`
-    : fee.open
-      ? t("fee.waiting", { amount: fee.amount })
-      : t("fee.owed", { amount: fee.amount });
+  const said = fee.cash
+    ? t(fee.cash.by ? "cash.takenBy" : "cash.taken", {
+        amount: fee.amount,
+        name: fee.cash.by,
+        time: fee.cash.at ? clock.time(fee.cash.at) : "",
+      })
+    : fee.paid
+      ? `${t("fee.paid", { amount: fee.amount })}${fee.payerPhone ? ` (${fee.payerPhone})` : ""}`
+      : fee.open
+        ? t("fee.waiting", { amount: fee.amount })
+        : t("fee.owed", { amount: fee.amount });
   return (
     <div>
       <dt>{t("fee.payment")}</dt>
@@ -235,6 +284,11 @@ export function FeePayment({ fee }: { fee: DeskFee }) {
         {!fee.paid && (
           <button type="button" className="link-button" disabled={fee.busy} onClick={() => void fee.check()}>
             {fee.busy ? t("fee.checking") : t("fee.check")}
+          </button>
+        )}
+        {!fee.paid && !fee.open && onCash && (
+          <button type="button" className="link-button" disabled={fee.busy} onClick={onCash}>
+            {t("cash.do")}
           </button>
         )}
         {fee.failure && <span role="alert">{fee.failure}</span>}

@@ -14,6 +14,8 @@ from uuid import UUID
 
 from atria_spec.payment_sandbox import (
     APPOINTMENT_PAYMENT_PATH,
+    CASH_PATH,
+    CASH_UNDO_PATH,
     CURRENCY,
     PAYMENT_CHECK_PATH,
     PAYMENT_CLOSE_PATH,
@@ -22,6 +24,7 @@ from atria_spec.payment_sandbox import (
     PERMISSION,
     REFERENCE_PREFIX,
     TABLE_ENV,
+    TAKEN_PATH,
     TEST_AMOUNT,
     WEBHOOK_HEADER,
     WEBHOOK_PATH,
@@ -43,7 +46,8 @@ from atria.services.payment_sandbox.fapshi import (
 
 LOG = logging.getLogger(__name__)
 PROVIDER_TERMINAL = {"SUCCESSFUL", "EXPIRED"}
-TERMINAL = {*PROVIDER_TERMINAL, "INITIATION_REJECTED"}
+# Cash recorded by mistake and undone never had a provider to ask (ADR 0036).
+TERMINAL = {*PROVIDER_TERMINAL, "INITIATION_REJECTED", "UNDONE"}
 WEBHOOK_REFERENCE = re.compile(rf"{REFERENCE_PREFIX}[a-f0-9]{{64}}")
 
 
@@ -269,7 +273,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             ("POST", PAYMENT_CHECK_PATH),
             ("POST", PAYMENT_CLOSE_PATH),
         }
-        if not (appointment_route or follow_up_route) and route not in {
+        cash_route = route in {("POST", CASH_PATH), ("POST", CASH_UNDO_PATH), ("GET", TAKEN_PATH)}
+        if not (appointment_route or follow_up_route or cash_route) and route not in {
             ("POST", WEBHOOK_PATH),
             ("POST", PAYMENT_PATH),
             ("GET", PAYMENT_PATH),
@@ -295,6 +300,11 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
             audit.begin()
             return audit.after(event, unresolved.route(event, repo, principal))
+        if cash_route:
+            from atria.services.payment_sandbox import cash
+
+            audit.begin()
+            return audit.after(event, cash.route(event, repo, principal))
         permissions.require(principal, PERMISSION)
         attempt_id = _attempt_id(event)
         key = _payment_key(principal.tenant_id, attempt_id)

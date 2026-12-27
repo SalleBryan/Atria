@@ -55,6 +55,81 @@
   "none": {
     "title": "Tous les paiements sont réglés",
     "body": "Un paiement mobile sans réponse après un jour apparaît ici, pour que vous le vérifiiez.",
-    "do": "Aller au planning"
+    "do": "Voir ce qui a été encaissé"
+  },
+  "views": "Paiements affichés",
+  "view": {
+    "taken": "Encaissés",
+    "open": "À vérifier"
+  },
+  "way": {
+    "CASH": "Espèces",
+    "MOBILE_MONEY": "Mobile money"
+  },
+  "standing": {
+    "TAKEN": "Encaissé",
+    "PAID_AGAIN": "Payé deux fois",
+    "UNDONE": "Noté par erreur",
+    "GIVEN_BACK": "Rendu"
+  },
+  "taken": {
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "day": "Quel jour",
+    "week": "7 jours jusqu'à : {{day}}",
+    "span": {
+      "label": "Durée",
+      "1": "Un jour",
+      "7": "7 jours"
+    },
+    "unit": "Unité",
+    "everyUnit": "Toutes les unités",
+    "back": {
+      "1": "Le jour précédent",
+      "7": "Les 7 jours précédents"
+    },
+    "next": {
+      "1": "Le jour suivant",
+      "7": "Les 7 jours suivants"
+    },
+    "list": "Paiements encaissés",
+    "totals": "Argent encaissé",
+    "together": "Ensemble",
+    "payments_one": "{{count}} paiement",
+    "payments_other": "{{count}} paiements",
+    "by": "Reçu par {{name}}, {{when}}",
+    "undoneBy": "Annulé par {{name}} à {{time}} : {{reason}}",
+    "undone": "Annulé à {{time}} : {{reason}}",
+    "none": {
+      "title": "Aucun paiement encaissé",
+      "body": "Les tarifs payés en espèces à l'accueil et par mobile money apparaissent ici, avec leurs totaux. Les espèces se notent sur la visite du patient.",
+      "do": "Revenir à aujourd'hui"
+    }
+  },
+  "file": {
+    "title": "Paiements encaissés",
+    "pdf": "À imprimer ou à signer",
+    "xlsx": "Pour compter et vérifier",
+    "csv": "Pour un autre logiciel",
+    "failed": "Le fichier n'a pas pu être créé. Réessayez.",
+    "hospital": "Hôpital",
+    "period": "Période",
+    "made": "Créé le",
+    "lede": "Tarifs des visites encaissés à l'accueil en espèces et par mobile money. Les visites sont désignées par leur référence, jamais par le patient.",
+    "totalsNote": "Les espèces notées par erreur et l'argent rendu ne sont pas comptés.",
+    "listNote": "Tous les paiements notés sur la période, du plus récent au plus ancien.",
+    "payments": "Paiements",
+    "head": {
+      "day": "Jour",
+      "time": "Heure",
+      "reference": "Visite",
+      "unit": "Unité",
+      "way": "Payé par",
+      "amount": "Montant",
+      "currency": "Devise",
+      "by": "Reçu par",
+      "standing": "État",
+      "reason": "Raison de l'annulation"
+    }
   }
 }

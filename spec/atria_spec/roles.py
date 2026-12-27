@@ -156,6 +156,13 @@ MATRIX = {
  # of it (ADR 0035). Nobody can mark one paid.
  "payment.resolve":         {"PATIENT":"none","RECEPTIONIST":"clinic","CLINICIAN":"none",
                              "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"tenant"},
+ # Owner decision 2026-12-26 (ADR 0036): the receptionist records a fee paid in
+ # cash, and takes back one recorded by mistake.
+ "payment.take_cash":       {"PATIENT":"none","RECEPTIONIST":"clinic","CLINICIAN":"none",
+                             "CLINIC_MANAGER":"none","TENANT_ADMIN":"none"},
+ # What was taken, in cash and by mobile money, with its totals.
+ "payment.read":            {"PATIENT":"none","RECEPTIONIST":"clinic","CLINICIAN":"none",
+                             "CLINIC_MANAGER":"clinic","TENANT_ADMIN":"tenant"},
  "payment_sandbox.use":     {"PATIENT":"none","RECEPTIONIST":"none","CLINICIAN":"none",
                              "CLINIC_MANAGER":"none","TENANT_ADMIN":"tenant"},
 }

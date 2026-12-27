@@ -10,6 +10,7 @@
  */
 
 import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { type Me } from "../api/client";
@@ -30,6 +31,7 @@ import {
   Stethoscope,
   User,
   Users,
+  Wallet,
 } from "../components/icons";
 import { runsQueue } from "./Queue";
 import { BottomBar } from "../components/BottomBar";
@@ -70,6 +72,7 @@ function Shell({ me }: { me: Me }) {
   useScrollTopOnNavigate(pathname);
   useEffect(() => returnTo.clear(), []);
   const { state } = useStaffData();
+  const { t } = useTranslation("payments");
   const role = roleOf(me);
 
   const destinations: Destination[] = [
@@ -81,11 +84,7 @@ function Shell({ me }: { me: Me }) {
       to: "/console",
       label: "Schedule",
       icon: Calendar,
-      matches: (path) =>
-        path === "/console" ||
-        path.startsWith("/console/week") ||
-        path.startsWith("/console/visits") ||
-        path.startsWith("/console/payments"),
+      matches: (path) => path === "/console" || path.startsWith("/console/week") || path.startsWith("/console/visits"),
     },
     {
       to: "/console/patients",
@@ -131,6 +130,15 @@ function Shell({ me }: { me: Me }) {
       label: "Messages",
       icon: Mail,
       matches: (path) => path.startsWith("/console/messages"),
+    });
+  }
+  // What was taken, in cash and by mobile money, and the payments to look into (ADR 0036).
+  if (role !== "CLINICIAN") {
+    destinations.push({
+      to: "/console/payments",
+      label: t("title"),
+      icon: Wallet,
+      matches: (path) => path.startsWith("/console/payments"),
     });
   }
   if (role === "TENANT_ADMIN") {

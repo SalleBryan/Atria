@@ -714,6 +714,8 @@ describe("What the queue lets each person do (2026-12-25)", () => {
     await user.type(screen.getByLabelText("Name, mobile or patient number"), "Rose Nana");
     await user.click(await screen.findByRole("button", { name: "Register a patient" }));
     await user.type(screen.getByLabelText("Mobile number"), "677000009");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(await screen.findByRole("radio", { name: "Yes" }));
     await user.click(screen.getByRole("button", { name: "Save patient" }));
     await user.click(await screen.findByRole("button", { name: "Give a place" }));
     expect(sent.find((s) => s.path.endsWith("/tickets"))?.init?.json).toEqual({ patientProfileId: "pp-new", channel: "WALK_IN" });

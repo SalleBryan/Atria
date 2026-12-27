@@ -46,6 +46,7 @@
     "registered": "Register",
     "guardian": "Guardian",
     "terms": "Agree the terms",
+    "notice": "Privacy notice for the desk",
     "devices": "Phone or computer wey di get notification"
   },
   "visit": {
@@ -87,6 +88,14 @@
     "REMINDERS": "Message about pikin di go guardian",
     "you": "The patient",
     "guardian": "Guardian"
+  },
+  "atDesk": {
+    "BOOKING": "Keep details to book visits",
+    "REMINDERS": "Text message about visits"
+  },
+  "notice": {
+    "AGREED": "Agree",
+    "REFUSED": "No agree"
   },
   "doc": {
     "lede": "Wetin hospital get about you for Atria the day wey we make this one.",

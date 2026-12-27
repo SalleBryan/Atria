@@ -19,6 +19,8 @@ from typing import Any
 
 from atria.core.errors import Conflict, Forbidden, Invalid
 
+# What somebody agrees to when their details are kept (Law 2024/017, section 9).
+PURPOSES = ("BOOKING", "REMINDERS")
 RELATIONS = ("PARENT", "GUARDIAN", "RELATIVE")
 """Mother or father, a guardian named by a court or by the family, another relative."""
 

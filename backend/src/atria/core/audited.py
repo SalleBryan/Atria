@@ -110,6 +110,9 @@ ROUTES: dict[tuple[str, str], Route] = {
     ),
     ("PUT", "/patients/{id}/guardian"): Route("patient.guardian_link", WRITE, "PATIENT", "id"),
     ("DELETE", "/patients/{id}/guardian"): Route("patient.guardian_end", WRITE, "PATIENT", "id"),
+    ("PUT", "/patients/{id}/privacy-notice"): Route(
+        "patient.privacy_notice", WRITE, "PATIENT", "id"
+    ),
     ("POST", "/patients/{id}/account"): Route("patient.join_account", WRITE, "PATIENT", "id"),
     ("GET", "/clinicians/{id}/calendar"): Route("schedule.calendar", READ, "CLINICIAN", "id"),
     ("GET", "/clinics/{id}/day"): Route("schedule.day", READ, "CLINIC", "id"),

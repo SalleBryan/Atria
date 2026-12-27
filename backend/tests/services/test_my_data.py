@@ -11,6 +11,7 @@ from test_appointment_cancel import NOW, START, TENANT, staff_context, wired
 from test_feedback import give, hospital, set_tenant, z
 from test_guardians import CHILD, account, add, book, call, rule, world
 
+from atria.core import desk_notice
 from atria.data import audit as trail
 from atria.data import keys
 from atria.data.intake import CareContexts
@@ -182,3 +183,24 @@ def test_it_says_what_is_left_out_and_shows_no_colleagues_reason(desk):
     for hidden in ("swap", "Suspected", "p-desk"):
         assert hidden not in str(copy)
     assert copy["visits"][0]["referral"]["referringFacility"] == "A clinic"
+
+
+def test_what_was_said_to_the_notice_at_the_desk_is_in_it(desk):
+    repository, _clinician, mother, _visit = desk
+    given = {"answer": "AGREED", "version": "0.1", "language": "fr"}
+    kept = desk_notice.standing(
+        given, answered_by=desk_notice.GUARDIAN, asked_by="p-desk", at=z(NOW)
+    )
+    person = keys.person(mother["personId"])
+    repository.put(person, {**repository.get(person), "privacyNotice": kept})
+    for row in desk_notice.consents(kept, mother["personId"]):
+        repository.put(keys.Key(person.pk, f"CONSENT#{row['purpose']}"), row)
+    copy = export(mother)[1]
+    assert copy["patient"]["privacyNotice"] == {**given, "at": z(NOW)}
+    said = [c for c in copy["consents"] if c["method"] == desk_notice.METHOD]
+    assert {(c["purpose"], c["version"], c["byGuardian"]) for c in said} == {
+        ("BOOKING", "0.1", True),
+        ("REMINDERS", "0.1", True),
+    }
+    # Who read it out is a colleague's name, and is not in it.
+    assert "p-desk" not in str(copy)

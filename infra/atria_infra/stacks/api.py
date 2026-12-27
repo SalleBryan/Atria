@@ -531,6 +531,8 @@ class ApiStack(Stack):
             (guardian := one_patient.add_resource("guardian"), "PUT"),
             (guardian, "DELETE"),
             (one_patient.add_resource("account"), "POST"),
+            # What a patient said once the privacy notice was read to them.
+            (one_patient.add_resource("privacy-notice"), "PUT"),
         ):
             resource.add_method(
                 method,

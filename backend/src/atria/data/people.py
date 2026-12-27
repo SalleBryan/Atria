@@ -20,8 +20,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from atria.core import desk_notice, terms
 from atria.core import staff as rules
-from atria.core import terms
 from atria.core.errors import Conflict, Invalid, NotFound
 from atria.data import keys, register
 from atria.data.repository import Item, Repository
@@ -544,6 +544,7 @@ class People:
         date_of_birth: str | None,
         preferred_language: str | None,
         created_by_person_id: str,
+        notice: dict[str, str] | None = None,
     ) -> tuple[Item, Item]:
         """A minimal patient record made at the desk, with no account (FR-BKG-07).
 
@@ -567,11 +568,20 @@ class People:
         )
         number = self.number_patient(tenant_id)
         profile.update(patientNumber=number, createdByPersonId=created_by_person_id, source="DESK")
+        consents: list[tuple[keys.Key, Item]] = []
+        if notice:
+            # What they said once the privacy notice was read to them (FR-PRV-01).
+            person["privacyNotice"] = notice
+            consents = [
+                (keys.consent_record(person_id, notice["at"], consent["consentRecordId"]), consent)
+                for consent in desk_notice.consents(notice, person_id)
+            ]
         person["patientProfiles"] = [patient_profile_summary(profile)]
         self._repo.write_together(
             [
                 (keys.person(person_id), person),
                 (keys.patient_profile(tenant_id, profile_id), profile),
+                *consents,
                 *register.entries(
                     tenant_id=tenant_id,
                     patient_profile_id=profile_id,

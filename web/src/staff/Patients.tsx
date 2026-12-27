@@ -39,6 +39,7 @@ import { dayShort } from "../patient/homeText";
 import { BatchPatientImport } from "./BatchPatientImport";
 import { clinicianBooks, doctor, roleOf, useStaffData } from "./data";
 import { sentence, staffState } from "./labels";
+import { answered, NoticePart, type NoticeStanding, NoticeToRead, type Said, useReading } from "./DeskNotice";
 import { type Family, FamilyPart, JoinAccount } from "./Family";
 import { Broken, Face, Go, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
 import { visitsOf, yearsOld } from "./peopleView";
@@ -65,6 +66,8 @@ interface PatientRecord extends RegisterEntry, Family {
   createdAt: string | null;
   visitScope: "own" | "clinic" | "tenant";
   appointments: Appointment[];
+  /** Null until somebody has read them the privacy notice (FR-PRV-01). */
+  privacyNotice?: NoticeStanding | null;
 }
 
 export const fullName = (p: Pick<RegisterEntry, "givenName" | "familyName">) =>
@@ -462,7 +465,11 @@ function PatientCard({ patient: p, chosen, onChoose }: { patient: RegisterEntry;
   );
 }
 
-/** A minimal record: a name, a mobile number, the date of birth if known (FR-BKG-07). */
+/**
+ * A minimal record: a name, a mobile number, the date of birth if known (FR-BKG-07).
+ * Then the privacy notice, read aloud, and what they say to it (FR-PRV-01). The
+ * register is asked first, so nobody is read to who turns out to be on it.
+ */
 export function NewPatient({
   start = "",
   books = true,
@@ -491,9 +498,15 @@ export function NewPatient({
   /** Of the same name and born the same day: most likely already here under another number. */
   const [alike, setAlike] = useState<RegisterEntry[] | null>(null);
   const [another, setAnother] = useState(false);
-  const [busy, setBusy] = useState<"save" | "book" | null>(null);
+  const [busy, setBusy] = useState<"check" | "save" | "book" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const fields = useTouched<"given" | "family" | "phone" | "born">();
+  const [step, setStep] = useState<"who" | "notice">("who");
+  const [language, setLanguage] = useReading();
+  const [said, setSaid] = useState<Said | null>(null);
+  /** Under age, as the service counts it: the notice is read to their parent or guardian. */
+  const [child, setChild] = useState(false);
+  const answer = useTouched<"said">();
 
   const wrong = {
     given: given.trim() ? null : t("new.wrongGiven"),
@@ -502,15 +515,18 @@ export function NewPatient({
     born: bornText.trim() && !born ? t("new.wrongBorn") : null,
   };
 
-  async function save(book: boolean) {
+  /** Asks the service: first whether they are new, then to keep them. */
+  async function send(what: "check" | "save" | "book") {
     if (busy) return;
     if (Object.values(wrong).some(Boolean)) return fields.refuse(["given", "family", "phone", "born"]);
-    setBusy(book ? "book" : "save");
+    if (what !== "check" && !said) return answer.refuse(["said"]);
+    setBusy(what);
     setFailure(null);
     try {
-      const made = await api<RegisterEntry>("/patients", {
+      const made = await api<RegisterEntry & { underAge?: boolean }>("/patients", {
         method: "POST",
         json: {
+          ...(what === "check" ? { checkOnly: true } : said === "AGREED" ? { privacyNotice: answered("AGREED", language) } : {}),
           givenName: given.trim(),
           familyName: family.trim(),
           phoneE164: normalisePhone(phone, country),
@@ -519,11 +535,15 @@ export function NewPatient({
           ...(another ? { samePersonConfirmed: true } : {}),
         },
       });
-      onDone(made, book);
+      if (what !== "check") return onDone(made, what === "book");
+      setChild(Boolean(made.underAge));
+      setStep("notice");
+      setBusy(null);
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
         const detail = caught.detail as { rule?: string; patients?: RegisterEntry[] } | undefined;
         (detail?.rule === "SAME_PERSON" ? setAlike : setShared)(detail?.patients ?? []);
+        setStep("who");
       } else setFailure(t("people:nothingSaved", { reason: reasonOf(caught, t("people:unknown")) }));
       setBusy(null);
     }
@@ -558,6 +578,72 @@ export function NewPatient({
       </Link>
     );
   };
+  if (step === "notice") {
+    const no = said === "REFUSED";
+    return (
+      <Sheet
+        key="notice"
+        className="notice-sheet"
+        title={t(child ? "notice.readChild" : "notice.readTo", { name: given.trim() })}
+        lede={
+          <span className="notice-who">
+            {`${given.trim()} ${family.trim()}, `}
+            <span>{phoneShown(normalisePhone(phone, country))}</span>
+            <RippleButton className="notice-change" disabled={busy !== null} onClick={() => setStep("who")}>
+              {t("notice.change")}
+            </RippleButton>
+          </span>
+        }
+        icon={Shield}
+        held={busy !== null}
+        focus=".notice-words"
+        onClose={onClose}
+        foot={
+          no ? (
+            <Go text={t("notice.closeUnsaved")} onClick={onClose} />
+          ) : (
+            <>
+              {books && (
+                <RippleButton className="people-pill" disabled={busy !== null} onClick={() => void send("save")}>
+                  {t("new.saveOnly")}
+                </RippleButton>
+              )}
+              <Go
+                form="new-patient-notice"
+                text={books ? t("new.saveBook") : t("new.save")}
+                busyText={t("people:saving")}
+                busy={busy !== null}
+              />
+            </>
+          )
+        }
+      >
+        <form
+          id="new-patient-notice"
+          ref={answer.form}
+          className="people-form"
+          noValidate
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            if (!no) void send(books ? "book" : "save");
+          }}
+        >
+          <NoticeToRead
+            child={child}
+            language={language}
+            onLanguage={setLanguage}
+            options={["AGREED", "REFUSED", "LATER"]}
+            said={said}
+            onSaid={setSaid}
+            wrong={answer.said("said", said ? null : t("notice.missing"))}
+          >
+            {said && said !== "AGREED" && <Notice tone="info">{t(no ? "notice.noKept" : "notice.laterKept")}</Notice>}
+          </NoticeToRead>
+          {failure && <Notice tone="error">{failure}</Notice>}
+        </form>
+      </Sheet>
+    );
+  }
   return (
     <Sheet
       title={t("add")}
@@ -565,22 +651,7 @@ export function NewPatient({
       icon={User}
       held={busy !== null}
       onClose={onClose}
-      foot={
-        <>
-          {books && (
-            <RippleButton className="people-pill" disabled={busy !== null || waiting} onClick={() => void save(false)}>
-              {t("new.saveOnly")}
-            </RippleButton>
-          )}
-          <Go
-            form="new-patient-form"
-            text={books ? t("new.saveBook") : t("new.save")}
-            busyText={t("people:saving")}
-            busy={busy !== null}
-            disabled={waiting}
-          />
-        </>
-      }
+      foot={<Go form="new-patient-form" text={t("new.next")} busyText={t("new.checking")} busy={busy !== null} disabled={waiting} />}
     >
       <form
         id="new-patient-form"
@@ -589,7 +660,7 @@ export function NewPatient({
         noValidate
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
-          void save(books);
+          void send("check");
         }}
       >
         <div className="people-pair">
@@ -741,8 +812,21 @@ export function PatientRecordPage() {
     setSaid(text);
     setAgain((n) => n + 1);
   };
+  const notice = record && !record.deletionPurgeAt && record.privacyNotice !== undefined && (
+    <NoticePart
+      id={record.patientProfileId}
+      name={record.givenName ?? fullName(record)}
+      child={Boolean(record.underAge)}
+      standing={record.privacyNotice}
+      keeps={keeps}
+      onChanged={changed}
+    />
+  );
+  // Still to be read, or refused: said before anything else about them.
+  const open = record?.privacyNotice?.answer !== "AGREED";
   const details = record && (
     <>
+      {!open && notice}
       <FamilyPart patient={record} family={record} keeps={keeps} onChanged={changed} />
       <RecordFacts record={record} />
       {keeps && !record.hasAccount && <JoinAccount patient={record} onChanged={changed} />}
@@ -777,6 +861,7 @@ export function PatientRecordPage() {
         <div className="desk-cols">
           <aside className="desk-open">
             {aside}
+            {open && notice}
             {!phone && details}
           </aside>
           <section className="desk-list" aria-label={t("visits.label")}>

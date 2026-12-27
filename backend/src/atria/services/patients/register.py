@@ -1,7 +1,8 @@
 """The patient register, for staff (FR-STF-06, FR-STF-07, FR-BKG-07).
 
     GET  /patients?q=          find a patient by name, phone or patient number
-    POST /patients             a minimal record made at the desk, no account
+    POST /patients             a minimal record made at the desk, no account; with
+                               checkOnly, whether it could be made, and nothing kept
     GET  /patients/{id}        the record: contact, verification, visits in scope
 
 A regional hospital keeps one register, so the desk of any unit can find any
@@ -23,6 +24,7 @@ from typing import Any
 from atria_spec import region_packs
 
 from atria.core import booking as rules
+from atria.core import desk_notice as notice_rules
 from atria.core import permissions
 from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid, NotFound
 from atria.core.permissions import Subject
@@ -36,7 +38,7 @@ from atria.http import requests, responses
 from atria.http.handler import api
 from atria.http.paging import page
 from atria.http.views import appointment_view
-from atria.services.patients import family
+from atria.services.patients import desk_notice, family
 
 _repo: Repository | None = None
 
@@ -203,6 +205,13 @@ def create(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             detail={"allowed": pack["languages"]},
         )
 
+    notice = None
+    if body.get("privacyNotice") is not None:
+        notice = desk_notice.read_out(repository(), principal, body["privacyNotice"], born)
+        if notice["answer"] != notice_rules.AGREED:
+            # Somebody who says no is not written down at all, not even as a no.
+            raise Conflict("they did not agree, so nothing is kept", detail={"rule": "NOT_AGREED"})
+
     register = Register(repository())
     already = register.by_phone(principal.tenant_id, phone)
     if already and not body.get("sameNumberConfirmed"):
@@ -224,6 +233,13 @@ def create(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
                 "a patient with that name was born the same day",
                 detail={"rule": "SAME_PERSON", "patients": [view(e) for e in same]},
             )
+    if body.get("checkOnly") is True:
+        # Asked before the privacy notice is read out, so that nobody listens
+        # to it only to hear that they are on the register already.
+        return {
+            "clear": True,
+            "underAge": desk_notice.answers_for_a_child(repository(), principal.tenant_id, born),
+        }
     _person, profile = People(repository()).create_desk_patient(
         tenant_id=principal.tenant_id,
         given_name=given,
@@ -232,6 +248,7 @@ def create(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         date_of_birth=born,
         preferred_language=language,
         created_by_person_id=principal.person_id,
+        notice=notice,
     )
     return {
         "patientProfileId": profile["patientProfileId"],
@@ -291,6 +308,8 @@ def record(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         "createdAt": profile.get("createdAt"),
         "visitScope": scope,
         "deletionPurgeAt": profile.get("deletionPurgeAt"),
+        # Whether they were told how their details are used, and what they said.
+        "privacyNotice": desk_notice.view(repo, profile, person),
         **family.people_near(repo, principal.tenant_id, profile, person),
         "appointments": [appointment_view(v) for v in visits[:50]],
     }
@@ -306,6 +325,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return responses.ok(family.link(repository(), principal, event))
     if resource.endswith("/patients/{id}/guardian") and method == "DELETE":
         return responses.ok(family.unlink(repository(), principal, event))
+    if resource.endswith("/patients/{id}/privacy-notice") and method == "PUT":
+        return responses.ok(desk_notice.answer(repository(), principal, event))
     if resource.endswith("/patients/{id}/account") and method == "POST":
         return responses.ok(family.join_account(repository(), principal, event))
     if resource.endswith("/patients/{id}") and method == "GET":
@@ -314,5 +335,6 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if method == "GET":
             return responses.ok(search(principal, event))
         if method == "POST":
-            return responses.created(create(principal, event))
+            made = create(principal, event)
+            return responses.ok(made) if made.get("clear") else responses.created(made)
     raise AtriaError(f"no handler for {method} {resource}")

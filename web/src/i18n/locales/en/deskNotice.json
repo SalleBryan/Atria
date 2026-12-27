@@ -1,0 +1,20 @@
+{
+  "version": "0.1",
+  "_review": "Draft for the hospital and a lawyer. It says out loud what legal.json says in writing, and was checked against it on 2026-12-27. Raise the version here, in every language and in core/desk_notice.py on every change of meaning.",
+  "own": [
+    "{{hospital}} uses Atria to book your visits and remind you of them. For that we keep your name, date of birth, mobile number, visits and payments.",
+    "Staff see them only for their work, and Atria records who does. The companies that store them and send our messages handle them too. We never sell them.",
+    "They are stored in the United States, outside Cameroon.",
+    "We keep them until you ask us to delete them. Your name and number are erased 30 days later. Your past visits stay, without your name.",
+    "You can ask here at any time to see, correct or delete them, or to read the full notice."
+  ],
+  "ownAsk": "Do you agree?",
+  "child": [
+    "{{hospital}} uses Atria to book your child's visits and remind you of them. For that we keep their name, date of birth, a mobile number, their visits and payments.",
+    "Staff see them only for their work, and Atria records who does. The companies that store them and send our messages handle them too. We never sell them.",
+    "They are stored in the United States, outside Cameroon.",
+    "We keep them until you ask us to delete them. The name and number are erased 30 days later. Past visits stay, without the name.",
+    "You can ask here at any time to see, correct or delete them, or to read the full notice."
+  ],
+  "childAsk": "Do you agree, as their parent or guardian?"
+}

@@ -290,6 +290,7 @@
     "isFailed": "E no go through",
     "isUnpaid": "Never pay",
     "paidLine": "Fee don pay, {{amount}}.",
+    "paidCash": "You don pay di fee cash for hospital, {{amount}}.",
     "waitingFor": "We dey wait di payment",
     "approve": "Approve di payment for yu phone.",
     "prompt": "We don send am go {{phone}}.",
@@ -321,6 +322,29 @@
   "directoryUnread": "We no fit read di hospital yi units and doctors.",
   "notBookable": "{{doctor}} no di take booking for here. Choose another doctor, or see doctor for di queue.",
   "gone": "Di doctor for dat link no di take booking for here again. Choose another doctor, or see doctor for di queue.",
+  "cash": {
+    "do": "Dem pay cash",
+    "taken": "Dem pay {{amount}} cash, for {{time}}",
+    "takenBy": "Dem pay {{amount}} cash, {{name}} collect am for {{time}}",
+    "take": {
+      "title": "{{amount}} cash?",
+      "lede": "Count di money first. Atria go record say {{name}} don pay, with your name and di time.",
+      "go": "Dem pay cash",
+      "said": "{{name}} don pay {{amount}} cash."
+    },
+    "undo": {
+      "open": "Take back cash payment",
+      "title": "Take back di cash payment for {{name}}",
+      "lede": "We no go count di {{amount}} again, and di visit never pay. Wetin you record go stay for audit log, with your reason.",
+      "go": "Take am back",
+      "said": "Di cash payment for {{name}} don go back."
+    },
+    "lost": "Answer no come, so e fit be say e no record. Try again; e no go record two times.",
+    "alreadyPaid": "Dis visit don pay already. No collect di money.",
+    "waiting": "Mobile payment dey wait for di patient phone. Check dat payment first.",
+    "notTaken": "Di cash no record. Read di visit again, then try one more time.",
+    "notUndone": "E no go back. You fit do am only for di day wey you collect di cash."
+  },
   "putRight": {
     "title": "Correct something",
     "arrival": {

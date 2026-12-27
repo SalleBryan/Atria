@@ -155,11 +155,36 @@ def settled(repo: Repository, key: Key, row: Item) -> Item:
     """
     if not payments._terminal(row) or not row.get("tenantId"):
         return row
-    if row["status"] == PAID and _paid_twice(repo, key, row):
-        return put_on_the_list(repo, key, PAID_AGAIN)
+    if row["status"] == PAID:
+        row = _taken(repo, key, row)
+        if _paid_twice(repo, key, row):
+            return put_on_the_list(repo, key, PAID_AGAIN)
     if row.get("unresolvedReason") == UNANSWERED:
         return _off_the_list(repo, key, {})
     return row
+
+
+def _taken(repo: Repository, key: Key, row: Item) -> Item:
+    """Money that came is on the list of what was taken, under the moment it was confirmed."""
+    if row.get("takenOf"):
+        return row
+    return repo.update_existing(
+        key,
+        set_values={"takenOf": row["tenantId"], "takenAt": instant(now())},
+        what="payment",
+    )
+
+
+def adopt(repo: Repository, tenant_id: str, appointment_id: str) -> Item | None:
+    """Let a visit whose cash was undone be paid by the mobile payment that came second."""
+    for row in repo.query_index(UNRESOLVED_INDEX, "unresolvedOf", tenant_id):
+        second = row.get("unresolvedReason") == PAID_AGAIN
+        if not second or row.get("appointmentId") != appointment_id:
+            continue
+        key = Key(str(row["pk"]), "PAYMENT")
+        if not _paid_twice(repo, key, row):
+            return _off_the_list(repo, key, {})
+    return None
 
 
 def _paid_twice(repo: Repository, key: Key, row: Item) -> bool:
@@ -292,6 +317,8 @@ def route(event: dict[str, Any], repo: Repository, principal: Principal) -> dict
             "closedAt": instant(now()),
             "closedBy": principal.staff_id or principal.person_id,
             "closedNote": note,
+            # A second payment is closed once it was returned, so it is not income.
+            **({"givenBack": True} if row.get("unresolvedReason") == PAID_AGAIN else {}),
         },
     )
     return responses.ok(_answer(key, row))

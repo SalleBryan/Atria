@@ -6,6 +6,8 @@ import pathlib
 
 from atria_spec.payment_sandbox import (
     APPOINTMENT_PAYMENT_PATH,
+    CASH_PATH,
+    CASH_UNDO_PATH,
     CHECK_MINUTES_ENV,
     CHECK_ROLE_ENV,
     CHECK_SCHEDULES_ENV,
@@ -16,6 +18,8 @@ from atria_spec.payment_sandbox import (
     PAYMENTS_PATH,
     SECRET_ENV,
     TABLE_ENV,
+    TAKEN_INDEX,
+    TAKEN_PATH,
     UNRESOLVED_INDEX,
     WEBHOOK_PATH,
 )
@@ -76,6 +80,12 @@ class PaymentSandbox(Construct):
             partition_key=dynamodb.Attribute(name="unresolvedOf", type=dynamodb.AttributeType.STRING),
             sort_key=dynamodb.Attribute(name="unresolvedAt", type=dynamodb.AttributeType.STRING),
         )
+        # What was taken, by the moment it was: a day's money is one short read (ADR 0036).
+        payments.add_global_secondary_index(
+            index_name=TAKEN_INDEX,
+            partition_key=dynamodb.Attribute(name="takenOf", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="takenAt", type=dynamodb.AttributeType.STRING),
+        )
         # One check is scheduled as each payment starts, in place of a clock
         # that asks about all of them: nothing runs when nobody is paying.
         checks = scheduler.CfnScheduleGroup(self, "Checks", name=f"{settings.prefix}-payment-checks")
@@ -118,7 +128,7 @@ class PaymentSandbox(Construct):
         service.add_to_role_policy(
             iam.PolicyStatement(
                 actions=["dynamodb:Query"],
-                resources=[f"{payments.table_arn}/index/{UNRESOLVED_INDEX}"],
+                resources=[f"{payments.table_arn}/index/{name}" for name in (UNRESOLVED_INDEX, TAKEN_INDEX)],
             )
         )
         # It may arrange its own checks and hand the scheduler the one role
@@ -178,6 +188,9 @@ class PaymentSandbox(Construct):
             (PAYMENTS_PATH, "GET"),
             (PAYMENT_CHECK_PATH, "POST"),
             (PAYMENT_CLOSE_PATH, "POST"),
+            (CASH_PATH, "POST"),
+            (CASH_UNDO_PATH, "POST"),
+            (TAKEN_PATH, "GET"),
         ):
             api.root.resource_for_path(path).add_method(
                 method,

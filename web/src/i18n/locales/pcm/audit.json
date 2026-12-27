@@ -195,6 +195,9 @@
     "message_log": "read di message log",
     "payment_read": "check visit payment",
     "payment_start": "ask for visit payment",
+    "payment_cash": "collect visit fee with cash",
+    "payment_cash_undo": "take back cash payment wey na mistake",
+    "payment_taken": "read di payment wey dem collect",
     "payment_list": "read payment wey no get answer",
     "payment_check": "check payment wey no get answer",
     "payment_close": "close payment wey no get answer",
@@ -231,7 +234,8 @@
     "phoneE164": "Phone",
     "active": "Dey offer",
     "durationMinutes": "Minutes",
-    "mobile": "Mobile"
+    "mobile": "Mobile",
+    "cash": "Cash"
   },
   "status": {
     "ACTIVE": "active",

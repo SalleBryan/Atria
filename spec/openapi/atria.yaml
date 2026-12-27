@@ -1805,6 +1805,112 @@ paths:
         "502": { description: Fapshi status could not be verified. }
         "503": { description: Payment credentials are unavailable. }
 
+  /appointments/{id}/payment/cash:
+    parameters:
+      - $ref: "#/components/parameters/AppointmentId"
+    post:
+      tags: [Settings]
+      operationId: takeCash
+      summary: Record this visit's fee as paid in cash at the desk
+      description: |
+        Requires payment.take_cash in the unit of the visit, and never for the
+        caller's own. The amount is the price the visit was booked at; who took
+        it and when are written by Atria (ADR 0036). Refused with rule
+        ALREADY_PAID once the visit is paid either way, and PROMPT_WAITING while
+        a mobile money prompt may still be paid. Recorded on the audit log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attemptId]
+              properties:
+                attemptId: { type: string, format: uuid, description: A new random UUIDv4 for each payment. The same one again is the same payment. }
+      responses:
+        "201": { $ref: "#/components/responses/AppointmentPayment" }
+        "200": { $ref: "#/components/responses/AppointmentPayment" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "No fee to pay, already paid, or a prompt is still waiting." }
+
+  /appointments/{id}/payment/cash/undo:
+    parameters:
+      - $ref: "#/components/parameters/AppointmentId"
+    post:
+      tags: [Settings]
+      operationId: undoCash
+      summary: Take back cash recorded by mistake
+      description: |
+        Requires payment.take_cash in the unit of the visit, on the hospital day
+        the cash was taken, with a reason. The record stays, marked undone, with
+        who undid it and why. A mobile payment that came after the cash then
+        pays the visit. Recorded on the audit log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, description: Why it is undone. }
+      responses:
+        "200": { $ref: "#/components/responses/AppointmentPayment" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "No cash is recorded, or it was taken on another day." }
+
+  /payments/taken:
+    get:
+      tags: [Settings]
+      operationId: listPaymentsTaken
+      summary: The fees taken over some days, in cash and by mobile money
+      description: |
+        Requires payment.read; a unit's own, or the whole hospital's for an
+        administrator, the newest first. A payment undone or given back stays on
+        the list and out of the totals. Recorded on the audit log.
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+          description: The first hospital day. Today when left out.
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+          description: The last day, itself included; at most 31 days in all. The first day when left out.
+        - name: clinic
+          in: query
+          schema: { type: string }
+          description: One unit. An administrator may leave it out for every unit.
+      responses:
+        "200":
+          description: The payments and their totals.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  clinicId: { type: [string, "null"] }
+                  payments:
+                    type: array
+                    items: { $ref: "#/components/schemas/TakenPayment" }
+                  totals:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        method: { type: string, enum: [CASH, MOBILE_MONEY] }
+                        currency: { type: string }
+                        count: { type: integer }
+                        amountMinor: { type: integer, description: In whole currency units. }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /payments:
     get:
       tags: [Settings]
@@ -4025,6 +4131,36 @@ components:
           type: string
           description: Recorded on the appointment's first event.
 
+    TakenPayment:
+      type: object
+      properties:
+        paymentId: { type: string }
+        method: { type: string, enum: [CASH, MOBILE_MONEY] }
+        standing:
+          type: string
+          enum: [TAKEN, PAID_AGAIN, UNDONE, GIVEN_BACK]
+          description: PAID_AGAIN is a second payment nobody has given back yet, so the hospital still holds it.
+        amountMinor: { type: integer, description: In whole currency units. }
+        currency: { type: string }
+        takenAt: { type: string, format: date-time }
+        takenBy: { type: [string, "null"], description: Who took the cash. }
+        payerPhone: { type: [string, "null"], description: Masked mobile money number. }
+        undoneAt: { type: [string, "null"], format: date-time }
+        undoneBy: { type: [string, "null"] }
+        undoneReason: { type: [string, "null"] }
+        visit:
+          type: object
+          properties:
+            appointmentId: { type: string }
+            reference: { type: [string, "null"] }
+            startAt: { type: [string, "null"], format: date-time }
+            clinicId: { type: [string, "null"] }
+            patientProfileId: { type: string }
+        patient:
+          type: object
+          properties:
+            givenName: { type: [string, "null"] }
+            familyName: { type: [string, "null"] }
     UnresolvedPayment:
       type: object
       properties:
@@ -4458,7 +4594,7 @@ components:
 
   responses:
     AppointmentPayment:
-      description: The visit's mobile money payment.
+      description: The visit's payment, by mobile money or in cash.
       content:
         application/json:
           schema:
@@ -4466,8 +4602,11 @@ components:
             properties:
               appointmentId: { type: string }
               attemptId: { type: string, format: uuid }
-              status: { type: string, enum: [NONE, INITIATING, CREATED, PENDING, SUCCESSFUL, FAILED, EXPIRED, INITIATION_REJECTED, INITIATION_UNKNOWN] }
+              status: { type: string, enum: [NONE, INITIATING, CREATED, PENDING, SUCCESSFUL, FAILED, EXPIRED, INITIATION_REJECTED, INITIATION_UNKNOWN, UNDONE] }
               paid: { type: boolean }
+              method: { type: string, enum: [CASH], description: Left out for mobile money. }
+              takenAt: { type: string, format: date-time }
+              takenBy: { type: [string, "null"], description: Who took the cash. Staff only. }
               amount: { type: integer, nullable: true, description: Whole XAF. }
               currency: { type: string, nullable: true }
               payerPhone: { type: string, description: Masked mobile money number. }

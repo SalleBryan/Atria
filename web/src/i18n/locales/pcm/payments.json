@@ -56,6 +56,81 @@
   "none": {
     "title": "All payment don settle",
     "body": "Phone payment wey no get answer after one day go show here, make you check am.",
-    "do": "Go to di schedule"
+    "do": "See wetin dem collect"
+  },
+  "views": "Payment wey dey show",
+  "view": {
+    "taken": "Don collect",
+    "open": "To check"
+  },
+  "way": {
+    "CASH": "Cash",
+    "MOBILE_MONEY": "Mobile money"
+  },
+  "standing": {
+    "TAKEN": "Don collect",
+    "PAID_AGAIN": "Pay two times",
+    "UNDONE": "Na mistake",
+    "GIVEN_BACK": "Money don go back"
+  },
+  "taken": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "day": "Which day",
+    "week": "7 days reach {{day}}",
+    "span": {
+      "label": "How long",
+      "1": "One day",
+      "7": "7 days"
+    },
+    "unit": "Unit",
+    "everyUnit": "Every unit",
+    "back": {
+      "1": "Di day before",
+      "7": "Di 7 days before"
+    },
+    "next": {
+      "1": "Di next day",
+      "7": "Di next 7 days"
+    },
+    "list": "Payment wey dem collect",
+    "totals": "Money wey dem collect",
+    "together": "All together",
+    "payments_one": "{{count}} payment",
+    "payments_other": "{{count}} payment",
+    "by": "{{name}} collect am, {{when}}",
+    "undoneBy": "{{name}} take am back for {{time}}: {{reason}}",
+    "undone": "Dem take am back for {{time}}: {{reason}}",
+    "none": {
+      "title": "No payment don enter",
+      "body": "Fee wey patient pay for desk with cash and with mobile money go show here, with di total. You go record cash for di patient visit.",
+      "do": "Go back to today"
+    }
+  },
+  "file": {
+    "title": "Payment wey dem collect",
+    "pdf": "For print or sign",
+    "xlsx": "For count and check",
+    "csv": "For another program",
+    "failed": "We no fit make di file. Try again.",
+    "hospital": "Hospital",
+    "period": "Period",
+    "made": "Dem make am",
+    "lede": "Visit fee wey dem collect for desk with cash and with mobile money. Na visit reference dey here, no be patient name.",
+    "totalsNote": "Cash wey na mistake and money wey don go back no dey inside.",
+    "listNote": "All payment for dis period, di new one first.",
+    "payments": "Payment",
+    "head": {
+      "day": "Day",
+      "time": "Time",
+      "reference": "Visit",
+      "unit": "Unit",
+      "way": "Pay with",
+      "amount": "Amount",
+      "currency": "Currency",
+      "by": "Who collect am",
+      "standing": "How e dey",
+      "reason": "Why dem take am back"
+    }
   }
 }

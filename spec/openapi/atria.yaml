@@ -554,8 +554,10 @@ paths:
       operationId: listClinicians
       summary: The clinicians a patient can book
       description: |
-        Readable by any signed-in account of the tenant. Ordered by the year on
-        the Order's roll, most senior first, and carrying a seniority band. No
+        Readable by any signed-in account of the tenant. A receptionist, a
+        clinician and a unit manager are given the clinicians of their own unit
+        only; a patient and an administrator, the whole hospital's. Ordered by
+        the year on the Order's roll, most senior first, and carrying a seniority band. No
         response here contains a score or rating of any kind: a patient chooses
         on specialty, qualifications and languages (ADR 0011).
 
@@ -687,6 +689,9 @@ paths:
         The locks read here are the same items a booking writes, so a start
         offered by this route and taken by somebody else in between is refused
         at booking with a 409 rather than double booked.
+
+        A GENERAL type is refused with a 400: a general consultation is a place
+        in the unit's queue, never a time with a named clinician.
 
         Give date for one date, answered as slots. Give from and to instead
         for up to seven dates in one call, answered as days: each date with
@@ -914,7 +919,9 @@ paths:
 
         The appointment holds its time by locking one item per grid unit it
         covers, including the appointment type's buffer, all in one transaction
-        with the appointment and its first event. If any unit is already held
+        with the appointment and its first event. A GENERAL type is refused with
+        a 400, whoever asks: that line gives a place in a session, by POST
+        /sessions/{id}/tickets. If any unit is already held
         the whole request fails with 409 and nothing is written, so two
         patients asking for one minute produce one booking.
 

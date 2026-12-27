@@ -179,5 +179,6 @@
     "by": "{{names}} change am, {{when}}",
     "look": "See ma work time",
     "read": "A don see am"
-  }
+  },
+  "unit": "Your unit: {{unit}}"
 }

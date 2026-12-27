@@ -44,6 +44,7 @@ export function SelectMenu({
   className = "",
   placeholder = "Choose",
   searchable = false,
+  heading,
 }: {
   label: string;
   value: string | null;
@@ -57,6 +58,8 @@ export function SelectMenu({
   placeholder?: string;
   /** A search box over the list, for long lists such as every clinician. */
   searchable?: boolean;
+  /** A line over the choices, saying whose they are. */
+  heading?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -133,6 +136,7 @@ export function SelectMenu({
                   />
                 </div>
               )}
+              {heading && <p className="picker-heading">{heading}</p>}
               {searchable && !shown.length && <p className="picker-none">Nothing matches "{query.trim()}".</p>}
               {shown.map((option, i) => {
                 const on = option.id === value;

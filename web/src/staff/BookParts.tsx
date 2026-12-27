@@ -6,26 +6,31 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import { type CountryCode, E164 } from "../auth/phone";
 import { Field, Notice, RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Calendar, Check, Clock, Plus, Search, Stethoscope } from "../components/icons";
+import { Calendar, Check, Clock, ListOrdered, Plus, Search, Stethoscope } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { Pager, usePages } from "../components/Pager";
 import { PhoneField } from "../components/PhoneField";
 import { SelectMenu } from "../components/Pickers";
 import { type Slot, WeekSlots } from "../components/WeekSlots";
 import { type AppointmentType, type Clinician, feeText, initials } from "../patient/data";
+import type { Session } from "../patient/queueSessions";
+import { SessionPicker, type useSessionChoice } from "../patient/SessionPicker";
 import { doctor } from "./data";
 import { age, fullName, phoneShown, type RegisterEntry, useRegisterSearch } from "./Patients";
 import { Broken, Face, PeopleSearch, useTouched } from "./people";
 
 export type Channel = "WALK_IN" | "PHONE" | "REFERRAL";
 const CHANNELS: Channel[] = ["PHONE", "WALK_IN", "REFERRAL"];
+/** A visit is with a doctor at a time, or a place in the general queue, where nobody chooses the doctor (FR-BKG-11). */
+export type Line = "queue" | "doctor";
 
 /** What a booking still needs, in the order it is asked. */
-export type Part = "patient" | "callback" | "facility" | "doctor" | "type" | "time";
+export type Part = "patient" | "callback" | "facility" | "doctor" | "type" | "time" | "place";
 
 /** Matches shown under the search; more typing narrows them. */
 const MATCHES = 4;
@@ -43,11 +48,15 @@ export function missingOf(has: {
   clinician: boolean;
   type: boolean;
   slot: boolean;
+  /** A place in the queue is asked for, not a doctor and a time. */
+  queue?: boolean;
+  place?: boolean;
 }): Part[] {
   const missing: Part[] = [];
   if (!has.patient) missing.push("patient");
   if (has.channel === "PHONE" && !E164.test(has.callback)) missing.push("callback");
   if (has.channel === "REFERRAL" && has.facility.trim().length < 2) missing.push("facility");
+  if (has.queue) return has.place ? missing : [...missing, "place"];
   if (!has.clinician) missing.push("doctor");
   else if (!has.type) missing.push("type");
   if (!has.slot) missing.push("time");
@@ -196,6 +205,8 @@ export function WhoCard({
 
 export function HowCard({
   phone,
+  line,
+  refers,
   channel,
   onChannel,
   callback,
@@ -212,6 +223,9 @@ export function HowCard({
   refused,
 }: {
   phone: boolean;
+  line: Line;
+  /** The unit gives visits a referral can be for. */
+  refers: boolean;
   channel: Channel;
   onChannel: (channel: Channel) => void;
   callback: string;
@@ -231,20 +245,15 @@ export function HowCard({
   const fields = useTouched<"callback" | "facility">();
   const said = (name: "callback" | "facility") =>
     fields.said(name, wrong[name] ? t(`how.wrong.${name}`) : null) ?? (refused && wrong[name] ? t(`how.wrong.${name}`) : undefined);
+  const hint = (c: Channel) => t(c === "WALK_IN" && line === "queue" ? "how.WALK_IN.queueHint" : `how.${c}.hint`);
   return (
     <Card name="how" title={t("step.how")} parts="callback facility" hideTitle={phone}>
       <div className="bk-choices" role="radiogroup" aria-label={t("step.how")}>
-        {CHANNELS.map((c) => (
-          <Choice
-            key={c}
-            on={channel === c}
-            title={t(`how.${c}.name`)}
-            about={phone ? t(`how.${c}.hint`) : null}
-            onPick={() => onChannel(c)}
-          />
+        {CHANNELS.filter((c) => refers || c !== "REFERRAL").map((c) => (
+          <Choice key={c} on={channel === c} title={t(`how.${c}.name`)} about={phone ? hint(c) : null} onPick={() => onChannel(c)} />
         ))}
       </div>
-      {!phone && <p className="bk-hint">{t(`how.${channel}.hint`)}</p>}
+      {!phone && <p className="bk-hint">{hint(channel)}</p>}
       {channel === "PHONE" && (
         <div className="people-form" key="phone">
           <div className="people-field" {...fields.leaving("callback")}>
@@ -286,6 +295,9 @@ export function HowCard({
 export function WithCard({
   phone,
   selfOnly,
+  line,
+  onLine,
+  unit,
   clinicians,
   clinician,
   onClinician,
@@ -298,6 +310,11 @@ export function WithCard({
   phone: boolean;
   /** A clinician books only themselves. */
   selfOnly: boolean;
+  line: Line;
+  /** Given where the unit has both a queue and doctors to book. */
+  onLine?: (line: Line) => void;
+  /** The unit whose doctors these are, by name. */
+  unit: string | undefined;
   clinicians: Clinician[];
   clinician: Clinician | undefined;
   onClinician: (id: string | null) => void;
@@ -316,7 +333,14 @@ export function WithCard({
 
   return (
     <Card name="with" title={t("step.with")} parts="doctor type" wrong={wrong} hideTitle={phone}>
-      {clinician && (phone || selfOnly) ? (
+      {onLine && (
+        <div className="bk-types" role="radiogroup" aria-label={t("line.label")}>
+          {(["queue", "doctor"] as const).map((one) => (
+            <Choice key={one} on={line === one} title={t(`line.${one}.name`)} about={t(`line.${one}.hint`)} onPick={() => onLine(one)} />
+          ))}
+        </div>
+      )}
+      {line === "queue" ? null : clinician && (phone || selfOnly) ? (
         <div className="person person-on">
           <Person
             face={initials(clinician.givenName, clinician.familyName)}
@@ -332,6 +356,7 @@ export function WithCard({
         </div>
       ) : phone ? (
         <>
+          {unit && <p className="bk-unit">{t("with.unit", { unit })}</p>}
           {clinicians.length > DOCTORS_SEARCH && <PeopleSearch value={find} onChange={setFind} label={t("with.find")} />}
           {matching.length ? (
             <ul className="bk-list" aria-label={t("with.list")}>
@@ -359,6 +384,7 @@ export function WithCard({
           width={360}
           className="people-select"
           placeholder={t("with.choose")}
+          heading={unit && t("with.unit", { unit })}
           searchable
           icon={<Stethoscope size={17} />}
           onChange={onClinician}
@@ -374,7 +400,8 @@ export function WithCard({
           }))}
         />
       )}
-      {clinician &&
+      {line === "doctor" &&
+        clinician &&
         (types.length ? (
           <>
             <h3>{t("with.type")}</h3>
@@ -459,6 +486,57 @@ export function WhenCard({
             </EmptyState>
           )}
         />
+      )}
+    </Card>
+  );
+}
+
+/** The day and the part of it, for a place in the general queue. */
+export function QueueCard({
+  sessions,
+  failed,
+  again,
+  choice,
+  today,
+  publishes,
+  wrong,
+  onPick,
+}: {
+  sessions: readonly Session[] | null;
+  failed: boolean;
+  again: () => void;
+  choice: ReturnType<typeof useSessionChoice>;
+  /** A walk-in: today's queue only. */
+  today: boolean;
+  /** Whoever reads this opens the unit's sessions. */
+  publishes: boolean;
+  wrong: boolean;
+  onPick: () => void;
+}) {
+  const { t } = useTranslation("deskBooking");
+  return (
+    <Card name="when" title={t("step.place")} parts="place" wrong={wrong}>
+      {!sessions ? (
+        failed ? (
+          <Broken icon={ListOrdered} title={t("queue.broken")} again={again} />
+        ) : (
+          <LoadingPane className="compact" label={t("queue.loading")} />
+        )
+      ) : choice.next ? (
+        <div className="bk-queue">
+          <SessionPicker sessions={sessions} choice={choice} oneDay={today} onPick={onPick} />
+          <p className="people-note">{t("queue.who")}</p>
+        </div>
+      ) : (
+        <EmptyState
+          icon={ListOrdered}
+          title={t(sessions.length ? "queue.full" : today ? "queue.noneToday" : "queue.none")}
+          body={t(today ? "queue.byPhone" : publishes ? "queue.publish" : "queue.wait")}
+        >
+          <Link className="account-change" to="/console/queue">
+            {t("queueOnly.do")}
+          </Link>
+        </EmptyState>
       )}
     </Card>
   );

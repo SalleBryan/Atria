@@ -170,6 +170,23 @@ class TestDirectory:
         found = body_of(service.handler(event("/clinicians", query={"clinicId": YAOUNDE}), None))
         assert [c["familyName"] for c in found["clinicians"]] == ["Manga"]
 
+    @pytest.mark.parametrize("role", ["RECEPTIONIST", "CLINIC_MANAGER", "CLINICIAN"])
+    def test_staff_of_one_unit_see_its_clinicians_only(self, clinicians, role):
+        who = {"roles": role, "staffId": "s-1", "clinicId": DOUALA, "patientProfileId": ""}
+        listed = body_of(service.handler(event("/clinicians", **who), None))["clinicians"]
+        assert [c["familyName"] for c in listed] == ["Abena", "Etoa"]
+        for query in ({"clinicId": YAOUNDE}, {"name": "manga"}):
+            asked = body_of(service.handler(event("/clinicians", query=query, **who), None))
+            assert asked["count"] == 0
+
+    def test_staff_with_no_unit_see_nobody(self, clinicians):
+        who = {"roles": "RECEPTIONIST", "staffId": "s-1", "patientProfileId": ""}
+        assert body_of(service.handler(event("/clinicians", **who), None))["count"] == 0
+
+    def test_an_administrator_sees_every_unit(self, clinicians):
+        who = {"roles": "TENANT_ADMIN", "staffId": "s-1", "patientProfileId": ""}
+        assert body_of(service.handler(event("/clinicians", **who), None))["count"] == 3
+
     def test_searched_by_name(self, clinicians):
         found = body_of(service.handler(event("/clinicians", query={"name": "aben"}), None))
         assert [c["familyName"] for c in found["clinicians"]] == ["Abena"]
@@ -284,6 +301,11 @@ class TestSlots:
     def test_a_missing_type_is_refused(self, clinicians):
         result = self.slots(clinicians, query={"typeId": None})
         assert result["statusCode"] == 400
+
+    def test_fr_bkg_11_a_general_consultation_has_no_times_with_a_doctor(self, clinicians, wired):
+        key = keys.appointment_type(TENANT, TYPE_ID)
+        wired.put(key, {**wired.require(key, what="type"), "serviceLine": "GENERAL"})
+        assert self.slots(clinicians)["statusCode"] == 400
 
     def test_a_malformed_date_is_refused(self, clinicians):
         assert self.slots(clinicians, query={"date": "next tuesday"})["statusCode"] == 400

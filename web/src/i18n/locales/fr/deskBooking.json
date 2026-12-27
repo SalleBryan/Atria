@@ -9,7 +9,8 @@
     "who": "Patient",
     "how": "Comment il vous a joint",
     "with": "Médecin et visite",
-    "when": "Jour et heure"
+    "when": "Jour et heure",
+    "place": "Place dans la file d'attente"
   },
   "who": {
     "loading": "Recherche du patient",
@@ -26,7 +27,8 @@
     },
     "WALK_IN": {
       "name": "Sur place",
-      "hint": "Il est à l'accueil. Réservé pour aujourd'hui."
+      "hint": "Il est à l'accueil. Réservé pour aujourd'hui.",
+      "queueHint": "Le patient est à l'accueil. Il rejoint la file d'attente du jour."
     },
     "REFERRAL": {
       "name": "Référé",
@@ -52,10 +54,11 @@
     "type": "Type de visite",
     "noMatch": "Aucun médecin pour « {{words}} »",
     "noMatchBody": "Vérifiez l'orthographe ou cherchez par spécialité.",
-    "all": "Voir tous les médecins",
+    "all": "Afficher les médecins de votre unité",
     "noTypes": "Rien à réserver ainsi",
     "noTypesReferral": "Une référence est pour une visite de spécialiste ou un acte, et ce service n'en propose pas.",
-    "noTypesBody": "Un administrateur choisit les visites d'un service dans les Paramètres."
+    "noTypesBody": "Un administrateur choisit les visites d'un service dans les Paramètres.",
+    "unit": "Votre unité : {{unit}}"
   },
   "when": {
     "day": "Jour",
@@ -76,7 +79,8 @@
     "facility": "Ajoutez l'établissement d'origine.",
     "doctor": "Choisissez un médecin.",
     "type": "Choisissez un type de visite.",
-    "time": "Choisissez un jour et une heure."
+    "time": "Choisissez un jour et une heure.",
+    "place": "Choisissez un jour et un moment de la journée."
   },
   "dock": {
     "label": "Cette réservation",
@@ -98,5 +102,34 @@
     "body": "Les médecins de votre service apparaissent ici une fois ajoutés par un administrateur.",
     "do": "Retour au planning"
   },
-  "unsure": "La connexion a été coupée : la visite est peut-être réservée. Appuyez encore sur Réserver, elle ne sera pas réservée deux fois."
+  "unsure": "La connexion a été coupée : la visite est peut-être réservée. Appuyez encore sur Réserver, elle ne sera pas réservée deux fois.",
+  "line": {
+    "label": "Ce qu'il lui faut",
+    "queue": {
+      "name": "Consultation générale",
+      "hint": "Une place dans la file d'attente. Le premier médecin libre reçoit le patient."
+    },
+    "doctor": {
+      "name": "Visite avec un médecin",
+      "hint": "Un jour et une heure avec un médecin que vous choisissez."
+    }
+  },
+  "queue": {
+    "loading": "Recherche des sessions",
+    "broken": "Les sessions n'ont pas pu être chargées",
+    "who": "Le premier médecin libre reçoit le patient, il n'y a donc pas de médecin à choisir.",
+    "full": "Toutes les sessions sont complètes",
+    "none": "Aucune session n'est encore ouverte",
+    "noneToday": "Aucune session n'est ouverte aujourd'hui",
+    "publish": "Ouvrez une session dans la file d'attente, puis donnez-lui une place ici.",
+    "wait": "Votre responsable d'unité ouvre les sessions. Elles s'affichent ici dès qu'il y en a une.",
+    "byPhone": "Choisissez Téléphone ci-dessus pour lui donner une place un autre jour.",
+    "book": "Donner une place",
+    "booking": "Attribution de la place",
+    "booked": "Place donnée",
+    "said": "{{name}} a la place {{place}}.",
+    "failed": "La place n'a pas pu être donnée.",
+    "nothing": "Aucune place n'a été donnée.",
+    "unsure": "La connexion a été coupée, la place a peut-être été donnée. Appuyez de nouveau sur Donner une place : personne ne peut avoir deux places dans une même session."
+  }
 }

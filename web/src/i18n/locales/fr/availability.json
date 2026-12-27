@@ -179,5 +179,6 @@
     "by": "Modifié par {{names}}, {{when}}",
     "look": "Voir mes horaires",
     "read": "Compris"
-  }
+  },
+  "unit": "Votre unité : {{unit}}"
 }

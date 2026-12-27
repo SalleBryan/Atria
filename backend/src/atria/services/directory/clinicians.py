@@ -8,7 +8,8 @@
     GET /clinics                                    where the tenant's clinics are
     GET /appointment-types                          what can be booked, and for how long
 
-All are readable by any signed-in account of the tenant. The directory is
+All are readable by any signed-in account of the tenant, though staff who work
+in one unit are given that unit's clinicians only. The directory is
 ordered by seniority band and carries no score of any kind: a patient chooses
 on specialty, qualifications and languages, never on a rating (ADR 0011).
 
@@ -135,13 +136,23 @@ def listed(clinician: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_clinicians(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
-    """Who this tenant's patients can book (FR-DIR-01)."""
+    """Who this tenant's patients can book (FR-DIR-01).
+
+    A patient and an administrator see the whole hospital. Everybody else on
+    the staff works in one unit, and sees that unit's clinicians only.
+    """
     permissions.require(principal, "patient.read")
-    found = people().clinicians(
-        principal.tenant_id,
-        specialty=requests.query_parameter(event, "specialty"),
-        clinic_id=requests.query_parameter(event, "clinicId"),
-        name=requests.query_parameter(event, "name"),
+    unit = requests.query_parameter(event, "clinicId")
+    bounded = principal.is_staff and not principal.has_role("TENANT_ADMIN")
+    found = (
+        []
+        if bounded and (not principal.clinic_id or unit not in (None, "", principal.clinic_id))
+        else people().clinicians(
+            principal.tenant_id,
+            specialty=requests.query_parameter(event, "specialty"),
+            clinic_id=principal.clinic_id if bounded else unit,
+            name=requests.query_parameter(event, "name"),
+        )
     )
     shown, more = paging.page(found, event)
     return {"clinicians": [listed(c) for c in shown], **more}

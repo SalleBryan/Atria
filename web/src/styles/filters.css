@@ -807,6 +807,13 @@
   color: var(--title);
   background: none;
 }
+.picker-heading {
+  margin: 0;
+  padding: 8px 12px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--detail);
+}
 .picker-none {
   margin: 0;
   padding: 14px;

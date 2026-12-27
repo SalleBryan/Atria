@@ -151,12 +151,13 @@ export const readsOwnCalendar = (role: StaffRole) => role === "CLINICIAN";
 
 /**
  * Whether a clinician has visits staff can book with them. A clinician books
- * only themselves, so one whose unit offers nothing on the grid (the
+ * only themselves, and a general consultation is a place in the queue with
+ * nobody named (FR-BKG-11), so one whose unit offers nothing on the grid (the
  * outpatient department's general practitioners, who see the queue) does not
  * book at all: the screen offered them nothing to choose (audit 2026-10-05).
  */
 export function clinicianBooks(types: readonly AppointmentType[], clinicId: string | null | undefined): boolean {
-  return types.some((t) => t.durationUnits && t.bookableBy !== "PATIENT" && offeredAt(t, clinicId));
+  return types.some((t) => t.serviceLine !== "GENERAL" && t.durationUnits && t.bookableBy !== "PATIENT" && offeredAt(t, clinicId));
 }
 
 /* -------------------------------------------------------------- the day */

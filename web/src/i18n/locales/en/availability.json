@@ -178,5 +178,6 @@
     "by": "Changed by {{names}}, {{when}}",
     "look": "See my hours",
     "read": "Got it"
-  }
+  },
+  "unit": "Your unit: {{unit}}"
 }

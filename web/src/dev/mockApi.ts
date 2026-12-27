@@ -1264,7 +1264,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       return json(200, { ...settingsOverview(), clinics: [], appointmentTypes: [], feeBands: [], intakeForms: [] });
   }
   if (method === "GET" && path === "/clinicians") {
-    const shown = bookShown === "nodoctors" ? [] : clinicians;
+    // Staff of one unit are given its doctors only, as the service does.
+    const shown = bookShown === "nodoctors" ? [] : clinicians.filter((c) => !caller.clinicId || c.clinicId === caller.clinicId);
     return json(200, { clinicians: shown, count: shown.length });
   }
   if (method === "GET" && path === "/clinics") return json(200, { clinics, count: clinics.length });

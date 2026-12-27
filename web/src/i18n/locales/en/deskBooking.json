@@ -9,7 +9,8 @@
     "who": "Patient",
     "how": "How they reached you",
     "with": "Doctor and visit",
-    "when": "Day and time"
+    "when": "Day and time",
+    "place": "Place in the queue"
   },
   "who": {
     "loading": "Finding the patient",
@@ -26,7 +27,8 @@
     },
     "WALK_IN": {
       "name": "Walk-in",
-      "hint": "They are at the desk. Booked for today."
+      "hint": "They are at the desk. Booked for today.",
+      "queueHint": "They are at the desk. They join today's queue."
     },
     "REFERRAL": {
       "name": "Referral",
@@ -52,10 +54,11 @@
     "type": "Visit type",
     "noMatch": "No doctor matches \"{{words}}\"",
     "noMatchBody": "Check the spelling, or search by specialty.",
-    "all": "Show every doctor",
+    "all": "Show your unit's doctors",
     "noTypes": "Nothing to book this way",
     "noTypesReferral": "A referral is for a specialist visit or a procedure, and this unit offers neither.",
-    "noTypesBody": "An administrator chooses the visits a unit offers in Settings."
+    "noTypesBody": "An administrator chooses the visits a unit offers in Settings.",
+    "unit": "Your unit: {{unit}}"
   },
   "when": {
     "day": "Day",
@@ -76,7 +79,8 @@
     "facility": "Add the facility that referred them.",
     "doctor": "Choose a doctor.",
     "type": "Choose a visit type.",
-    "time": "Choose a day and time."
+    "time": "Choose a day and time.",
+    "place": "Choose a day and a part of it."
   },
   "dock": {
     "label": "This booking",
@@ -98,5 +102,34 @@
     "body": "Doctors of your unit appear here once an administrator adds them.",
     "do": "Back to the schedule"
   },
-  "unsure": "The connection dropped, so the visit may or may not be booked. Press Book visit again: it cannot be booked twice."
+  "unsure": "The connection dropped, so the visit may or may not be booked. Press Book visit again: it cannot be booked twice.",
+  "line": {
+    "label": "What they need",
+    "queue": {
+      "name": "General consultation",
+      "hint": "A place in the queue. The first free doctor sees them."
+    },
+    "doctor": {
+      "name": "Visit with a doctor",
+      "hint": "A day and a time with a doctor you choose."
+    }
+  },
+  "queue": {
+    "loading": "Finding the sessions",
+    "broken": "The sessions could not be loaded",
+    "who": "They are seen by the first doctor who is free, so there is no doctor to choose.",
+    "full": "Every session is full",
+    "none": "No sessions are open yet",
+    "noneToday": "No session is open today",
+    "publish": "Open a session in the queue, then give them a place here.",
+    "wait": "Your unit manager opens the sessions. They show here as soon as one is open.",
+    "byPhone": "Choose Phone above to give them a place on another day.",
+    "book": "Give a place",
+    "booking": "Giving the place",
+    "booked": "Place given",
+    "said": "{{name}} has place {{place}}.",
+    "failed": "The place could not be given.",
+    "nothing": "No place was given.",
+    "unsure": "The connection dropped, so the place may or may not be given. Press Give a place again: nobody can hold two places in one session."
+  }
 }

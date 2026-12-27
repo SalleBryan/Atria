@@ -39,6 +39,7 @@ import { dayShort } from "../patient/homeText";
 import { BatchPatientImport } from "./BatchPatientImport";
 import { clinicianBooks, doctor, roleOf, useStaffData } from "./data";
 import { sentence, staffState } from "./labels";
+import { type Family, FamilyPart, JoinAccount } from "./Family";
 import { Broken, Face, Go, PeopleSearch, reasonOf, Sheet, useTouched } from "./people";
 import { visitsOf, yearsOld } from "./peopleView";
 import { Snackbar } from "./Snackbar";
@@ -54,7 +55,7 @@ export interface RegisterEntry {
   deletionPurgeAt?: string | null;
 }
 
-interface PatientRecord extends RegisterEntry {
+interface PatientRecord extends RegisterEntry, Family {
   email: string | null;
   preferredLanguage: string | null;
   hasAccount: boolean;
@@ -735,9 +736,16 @@ export function PatientRecordPage() {
       )}
     </section>
   );
+  const keeps = can(role, "patient.update") && !record?.deletionPurgeAt;
+  const changed = (text: string) => {
+    setSaid(text);
+    setAgain((n) => n + 1);
+  };
   const details = record && (
     <>
+      <FamilyPart patient={record} family={record} keeps={keeps} onChanged={changed} />
       <RecordFacts record={record} />
+      {keeps && !record.hasAccount && <JoinAccount patient={record} onChanged={changed} />}
       <p className="people-note">
         <Shield size={18} />
         {t("record.privacy")}

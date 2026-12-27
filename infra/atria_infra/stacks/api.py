@@ -292,9 +292,17 @@ class ApiStack(Stack):
             "PatientService",
             handler="atria.services.patients.register.handler",
             description="The patient register: search, minimal records and the record",
-            environment=common_environment,
+            environment={**common_environment, "USER_POOL_ID": pool.user_pool_id},
         )
         grant_table_write(data.main_table, self.patient_service)
+        # An account that joins a record is signed out, so that its next token
+        # names that record (services/patients/family.py).
+        self.patient_service.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["cognito-idp:ListUsers", "cognito-idp:AdminUserGlobalSignOut"],
+                resources=[pool.user_pool_arn],
+            )
+        )
 
         self.settings_service = self._service(
             "SettingsService",
@@ -367,6 +375,11 @@ class ApiStack(Stack):
             (me.add_resource("email"), "POST"),
             (me.add_resource("restore"), "POST"),
             *((push, verb) for push in [me.add_resource("push")] for verb in ("GET", "POST", "DELETE")),
+            # A guardian's children, and a young person's code (ADR 0039).
+            (children := me.add_resource("children"), "GET"),
+            (children, "POST"),
+            (children.add_resource("{id}"), "DELETE"),
+            (me.add_resource("guardian-code"), "POST"),
         ):
             resource.add_method(
                 method,
@@ -485,7 +498,11 @@ class ApiStack(Stack):
         for resource, method in (
             (patients, "GET"),
             (patients, "POST"),
-            (patients.add_resource("{id}"), "GET"),
+            (one_patient := patients.add_resource("{id}"), "GET"),
+            # The desk links a guardian, and joins an account to its record.
+            (guardian := one_patient.add_resource("guardian"), "PUT"),
+            (guardian, "DELETE"),
+            (one_patient.add_resource("account"), "POST"),
         ):
             resource.add_method(
                 method,

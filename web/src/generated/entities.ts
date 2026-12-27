@@ -18,6 +18,9 @@ export type AppointmentTypeServiceline = (typeof APPOINTMENTTYPESERVICELINE)[num
 export const APPOINTMENTTYPEBOOKABLEBY = ["PATIENT", "STAFF", "BOTH"] as const;
 export type AppointmentTypeBookableby = (typeof APPOINTMENTTYPEBOOKABLEBY)[number];
 
+export const PATIENTPROFILEGUARDIANRELATION = ["PARENT", "GUARDIAN", "RELATIVE"] as const;
+export type PatientProfileGuardianrelation = (typeof PATIENTPROFILEGUARDIANRELATION)[number];
+
 export const STAFFMEMBERSHIPSTATUS = ["INVITED", "ACTIVE", "SUSPENDED", "ENDED"] as const;
 export type StaffMembershipStatus = (typeof STAFFMEMBERSHIPSTATUS)[number];
 
@@ -82,6 +85,8 @@ export interface RegionPack {
   emergencyNumber?: string;
   /** Registration rules per network */
   smsSenderIdPolicy?: string;
+  /** Under this age a guardian is needed, 18 for CM. FR-ACC-16 */
+  ageOfMajority?: number;
   /** False for CM. Enforces D-11 at the data layer */
   allowsRatingFeeLink?: boolean;
 }
@@ -112,6 +117,8 @@ export interface Tenant {
   queueMoveThresholdMinutes?: number;
   /** DESK_OR_GUARDIAN_ACCOUNT */
   guardianConsent?: string;
+  /** Children one account may look after, default 10. ADR 0039 */
+  childrenPerGuardian?: number;
   /** Within the pack's sender policy. FR-ADM-03 */
   smsSenderId?: string;
   /** Most the hospital spends on SMS in a day, default 5,000. ADR 0024 */
@@ -217,6 +224,8 @@ export interface Person {
   email?: string;
   /** From the region pack's language list */
   preferredLanguage?: string;
+  /** Patient profiles this person looks after; the profile decides. ADR 0039 */
+  children?: string[];
 }
 
 /** A person as a patient of one tenant. */
@@ -228,8 +237,13 @@ export interface PatientProfile {
   tenantId?: string;
   /** The clinic's own identifier */
   patientNumber?: string;
-  /** PERSON, required while under 18. D-09 */
+  /** PERSON, required while under age. D-09 */
   guardianPersonId?: string;
+  /** PARENT, GUARDIAN, RELATIVE */
+  guardianRelation?: PatientProfileGuardianrelation;
+  guardianSince?: string;
+  /** WEB by the guardian, DESK by a colleague who saw the papers */
+  guardianMethod?: string;
   /** Channel, lead times, proxy recipient */
   notificationPrefs?: Record<string, unknown>;
   /** Rolling count in the tenant's window */
@@ -570,6 +584,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "publicHolidays", kind: "list", key: "", note: "Closed days for specialist booking, unless the unit opens on them" },
     { name: "emergencyNumber", kind: "string", key: "", note: "Shown on disruption notices" },
     { name: "smsSenderIdPolicy", kind: "string", key: "", note: "Registration rules per network" },
+    { name: "ageOfMajority", kind: "int", key: "", note: "Under this age a guardian is needed, 18 for CM. FR-ACC-16" },
     { name: "allowsRatingFeeLink", kind: "bool", key: "", note: "False for CM. Enforces D-11 at the data layer" },
   ],
   "TENANT": [
@@ -586,6 +601,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "secondReminderHours", kind: "int", key: "", note: "0 is off, the default; 2 when switched on" },
     { name: "queueMoveThresholdMinutes", kind: "int", key: "", note: "Arrival window move that texts a ticket holder, default 30" },
     { name: "guardianConsent", kind: "enum", key: "", note: "DESK_OR_GUARDIAN_ACCOUNT" },
+    { name: "childrenPerGuardian", kind: "int", key: "", note: "Children one account may look after, default 10. ADR 0039" },
     { name: "smsSenderId", kind: "string", key: "", note: "Within the pack's sender policy. FR-ADM-03" },
     { name: "smsDailyCapXaf", kind: "int", key: "", note: "Most the hospital spends on SMS in a day, default 5,000. ADR 0024" },
     { name: "smsAfterPushMinutes", kind: "int", key: "", note: "Wait for a pushed notice to be opened before texting, default 3. ADR 0024" },
@@ -646,13 +662,17 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "phoneVerifiedAt", kind: "datetime", key: "", note: "Set only by one time code, whatever the source" },
     { name: "email", kind: "string", key: "", note: "" },
     { name: "preferredLanguage", kind: "string", key: "", note: "From the region pack's language list" },
+    { name: "children", kind: "list", key: "", note: "Patient profiles this person looks after; the profile decides. ADR 0039" },
   ],
   "PATIENT_PROFILE": [
     { name: "patientProfileId", kind: "string", key: "PK", note: "" },
     { name: "personId", kind: "string", key: "FK", note: "PERSON" },
     { name: "tenantId", kind: "string", key: "FK", note: "TENANT" },
     { name: "patientNumber", kind: "string", key: "", note: "The clinic's own identifier" },
-    { name: "guardianPersonId", kind: "string", key: "FK", note: "PERSON, required while under 18. D-09" },
+    { name: "guardianPersonId", kind: "string", key: "FK", note: "PERSON, required while under age. D-09" },
+    { name: "guardianRelation", kind: "enum", key: "", note: "PARENT, GUARDIAN, RELATIVE" },
+    { name: "guardianSince", kind: "datetime", key: "", note: "" },
+    { name: "guardianMethod", kind: "enum", key: "", note: "WEB by the guardian, DESK by a colleague who saw the papers" },
     { name: "notificationPrefs", kind: "json", key: "", note: "Channel, lead times, proxy recipient" },
     { name: "noShowCount", kind: "int", key: "", note: "Rolling count in the tenant's window" },
     { name: "bookingRestrictionUntil", kind: "date", key: "", note: "Advance booking withheld until this date. D-07" },

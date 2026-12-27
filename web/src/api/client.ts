@@ -8,6 +8,7 @@
 
 import { fetchAuthSession } from "aws-amplify/auth";
 
+import { sayWhoFor } from "./acting";
 import { deviceOnline, reportReachable, reportRefused } from "./network";
 
 /**
@@ -69,6 +70,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   const token = session?.tokens?.accessToken?.toString();
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  sayWhoFor(headers, path);
   let body = init.body;
   if (init.json !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -118,6 +120,7 @@ export async function apiFile(path: string): Promise<{ blob: Blob; name: string 
   const token = session?.tokens?.accessToken?.toString();
   const headers = new Headers();
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  sayWhoFor(headers, path);
   let response: Response;
   try {
     response = await fetch(`/api${path}`, { headers });
@@ -182,6 +185,11 @@ export interface Me {
   secondFactorRequired?: boolean;
   /** What a patient's record still lacks: "phone", "dateOfBirth", "terms" (2026-09-29). */
   missing?: string[];
+  /** A patient below the age of majority, whose guardian books for them (ADR 0039). */
+  underAge?: boolean;
+  guardian?: { givenName: string | null; familyName: string | null; relation: string } | null;
+  /** How many children this person looks after. */
+  childrenCount?: number;
   /** A deletion waiting out its 30 days (services/identity/deletion.py). */
   deletion?: { purgeAt: string; requestedAt: string; by: "SELF" | "ADMIN"; graceDays: number } | null;
 }

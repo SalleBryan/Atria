@@ -227,7 +227,10 @@
     "sign_in_expired": "used a temporary password that had expired",
     "sign_in_suspended": "tried to sign in to a suspended account",
     "sign_in_unknown": "tried to sign in without a staff account",
-    "sign_in_refused": "could not sign in"
+    "sign_in_refused": "could not sign in",
+    "patient_guardian_link": "linked a guardian to a patient",
+    "patient_guardian_end": "ended a guardian's link to a patient",
+    "patient_join_account": "joined an account to a patient's record"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",

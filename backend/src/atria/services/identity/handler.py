@@ -40,7 +40,7 @@ from atria.data.people import People
 from atria.data.repository import Repository
 from atria.http import audit, requests, responses
 from atria.http.handler import api
-from atria.services.identity import deletion
+from atria.services.identity import children, deletion
 from atria.services.notify import push
 
 logger = logging.getLogger("atria.services.identity")
@@ -191,6 +191,17 @@ def edit(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
             "nothing to change: givenName, familyName, dateOfBirth, preferredLanguage,"
             " phoneE164 or acceptTerms"
         )
+
+    if principal.patient_profile_id and changes.get("dateOfBirth", person.get("dateOfBirth")) != (
+        person.get("dateOfBirth")
+    ):
+        held = repo.get(keys.patient_profile(principal.tenant_id, principal.patient_profile_id))
+        if (held or {}).get("guardianPersonId"):
+            # It is what ends their guardian's care: the desk's to correct.
+            raise Conflict(
+                "a date of birth is corrected at the desk while a guardian is linked",
+                detail={"rule": "HAS_GUARDIAN"},
+            )
 
     if principal.staff_id and changes.get("phoneE164", person.get("phoneE164")) != person.get(
         "phoneE164"
@@ -353,10 +364,13 @@ def push_route(principal: Principal, method: str, event: dict[str, Any]) -> dict
 
 @api
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    """GET /me, PATCH /me, POST /me/email, DELETE /me, POST /me/restore, /me/push"""
+    """GET /me, PATCH /me, POST /me/email, DELETE /me, POST /me/restore, /me/push, /me/children"""
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
     resource = str(event.get("resource", ""))
+    if resource.startswith(("/me/children", "/me/guardian-code")):
+        answer = children.route(people(), principal, event)
+        return responses.created(answer) if method == "POST" else responses.ok(answer)
     if resource == "/me/push":
         return responses.ok(push_route(principal, method, event))
     if method == "PATCH" and resource == "/me":
@@ -382,6 +396,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             "deletion": deletion.pending_view(record["deletion"])
             if record.get("deletion")
             else None,
+            **children.own_guardian(people(), principal, record),
         }
     except NotFound:
         pass

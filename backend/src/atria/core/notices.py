@@ -576,6 +576,10 @@ NEXT_DOCTOR = {"fr": "prochain médecin libre", "en": "next free doctor", "pcm":
 # no rating or score (AD-11). A visit with no fee band says nothing about a fee,
 # rather than guessing one.
 FEE_LABEL = {"fr": "Tarif", "en": "Fee", "pcm": pidgin.FEE_LABEL}
+# The same word in all three languages, for a notice a guardian receives. A text
+# gives the first name alone, and no more of it than leaves room for the rest.
+PATIENT_LABEL = "Patient"
+SMS_NAME = 20
 FREE = {"fr": "gratuit", "en": "free", "pcm": pidgin.FREE}
 FEE_GROUP = {"fr": " ", "en": ",", "pcm": ","}
 # The notices that carry a fee line: the ones that tell a patient about a visit.
@@ -607,6 +611,8 @@ def rows_of(kind: str, language: str, values: dict[str, str]) -> tuple[tuple[str
     rows: list[tuple[str, str]] = [
         (str(name), str(row)) for name, row in TEXT[kind][language]["rows"]
     ]
+    if values.get("patient"):
+        rows.insert(0, (PATIENT_LABEL, "{patient}"))
     if kind in FEE_KINDS and values.get("fee_value"):
         rows.append((FEE_LABEL[language], "{fee_value}"))
     return tuple(rows)
@@ -667,6 +673,7 @@ def compose(
     app_url: str = "",
     fee: tuple[int, str] | None = None,
     procedure: bool = False,
+    child: tuple[str, str] | None = None,
 ) -> Notice:
     """Turn an appointment into the notice a patient receives.
 
@@ -680,6 +687,9 @@ def compose(
     has no fee band. A confirmation and a reminder state it; the other notices do not.
 
     `procedure` is true for a visit staff placed, which the patient has yet to accept.
+
+    `child` is the patient's given name and profile when the notice goes to
+    their guardian, who may have several children and visits of their own.
     """
     if kind not in KINDS:
         raise Invalid("unknown notice kind", detail={"allowed": list(KINDS)})
@@ -713,6 +723,7 @@ def compose(
         "fee_value": fee_text(fee, chosen) if fee is not None else "",
         "fee": f" {FEE_LABEL[chosen]}: {fee_text(fee, chosen)}." if fee is not None else "",
         "minutes": invite_minutes(appointment) if kind == EARLY_CALL_INVITE else "",
+        "patient": child[0] if child else "",
     }
     if channel == "SMS":
         return Notice(
@@ -721,7 +732,10 @@ def compose(
             language=chosen,
             template=f"{wording.lower()}.sms.{chosen}",
             subject="",
-            body=sms.plain_letters(SMS_TEXT[wording][chosen].format(**values)),
+            body=sms.plain_letters(
+                SMS_TEXT[wording][chosen].format(**values)
+                + (f" {PATIENT_LABEL} {child[0][:SMS_NAME]}." if child else "")
+            ),
         )
 
     parts = TEXT[wording][chosen]
@@ -734,7 +748,13 @@ def compose(
         subject=subject,
         body=plain(wording, chosen, values),
         html=rendered(
-            wording, chosen, values, subject=subject, appointment=appointment, app_url=app_url
+            wording,
+            chosen,
+            values,
+            subject=subject,
+            appointment=appointment,
+            app_url=app_url,
+            on_behalf_of=child[1] if child else None,
         ),
     )
 
@@ -761,12 +781,15 @@ def rendered(
     subject: str,
     appointment: dict[str, object],
     app_url: str,
+    on_behalf_of: str | None = None,
 ) -> str:
     """The HTML part, in the platform's look (atria.core.mail)."""
     parts = TEXT[kind][language]
     blocks = [mail.paragraph(GREETING[language]), mail.paragraph(str(parts["closing"]))]
     if app_url:
         link = EMAIL_LINK[kind].format(appointmentId=appointment.get("appointmentId", ""))
+        if on_behalf_of:
+            link += f"?for={on_behalf_of}"
         blocks.append(mail.button(str(parts["action"]), app_url.rstrip("/") + link))
     return mail.page(
         language=language,

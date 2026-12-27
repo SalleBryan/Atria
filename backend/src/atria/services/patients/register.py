@@ -36,6 +36,7 @@ from atria.http import requests, responses
 from atria.http.handler import api
 from atria.http.paging import page
 from atria.http.views import appointment_view
+from atria.services.patients import family
 
 _repo: Repository | None = None
 
@@ -290,16 +291,23 @@ def record(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         "createdAt": profile.get("createdAt"),
         "visitScope": scope,
         "deletionPurgeAt": profile.get("deletionPurgeAt"),
+        **family.people_near(repo, principal.tenant_id, profile, person),
         "appointments": [appointment_view(v) for v in visits[:50]],
     }
 
 
 @api
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    """GET /patients, POST /patients and GET /patients/{id}."""
+    """GET /patients, POST /patients, GET /patients/{id}, and a patient's family (family.py)."""
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
     resource = str(event.get("resource", ""))
+    if resource.endswith("/patients/{id}/guardian") and method == "PUT":
+        return responses.ok(family.link(repository(), principal, event))
+    if resource.endswith("/patients/{id}/guardian") and method == "DELETE":
+        return responses.ok(family.unlink(repository(), principal, event))
+    if resource.endswith("/patients/{id}/account") and method == "POST":
+        return responses.ok(family.join_account(repository(), principal, event))
     if resource.endswith("/patients/{id}") and method == "GET":
         return responses.ok(record(principal, event))
     if resource.endswith("/patients"):

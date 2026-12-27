@@ -22,6 +22,7 @@ const RULES = [
   "SESSION_CLOSED",
   "MISSED_VISITS",
   "INVITATION_CLOSED",
+  "GUARDIAN_REQUIRED",
   // Met by staff only.
   "NOT_TODAY",
   "CALLED_FROM_QUEUE",

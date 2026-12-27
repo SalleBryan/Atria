@@ -69,7 +69,7 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 /** Granted for features still to come, so no screen says a role has them yet. */
-export const NOT_BUILT: readonly string[] = ["patient.update", "message.send", "feedback.submit", "feedback.read"];
+export const NOT_BUILT: readonly string[] = ["message.send", "feedback.submit", "feedback.read"];
 
 /** permission to role to scope. A permission not listed here does not exist. */
 export const MATRIX: Record<Permission, Record<Role, Scope>> = {

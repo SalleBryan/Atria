@@ -1,0 +1,96 @@
+{
+  "section": "Children",
+  "sectionAbout": "Whose visits you book and follow",
+  "loading": "Loading the children you look after",
+  "again": "Try again",
+  "whose": {
+    "label": "Booking and visits for",
+    "menu": "Whose visits?",
+    "me": "Me",
+    "for": "For {{name}}"
+  },
+  "relation": {
+    "PARENT": "You are their parent",
+    "GUARDIAN": "You are their legal guardian",
+    "RELATIVE": "You are a relative"
+  },
+  "none": {
+    "title": "Book for your child from your own account",
+    "body": "Add a child you look after. You book their visits and get their reminders, and their record stays separate from yours."
+  },
+  "known": "Is the child already a patient here? Ask the front desk to link them to you, so that nobody else can open their visits.",
+  "until": "You look after a child's visits until they are {{age}}. From then on their visits are private to them.",
+  "card": {
+    "born": "Born {{date}}",
+    "number": "Patient number {{number}}",
+    "ofAge": "Now of age. Their visits are private to them.",
+    "open": "See visits",
+    "openFor": "See the visits of {{name}}",
+    "more": "More for {{name}}"
+  },
+  "add": {
+    "button": "Add a child",
+    "another": "Add another child",
+    "lede": "You will book their visits and get their messages.",
+    "way": "How to add them",
+    "ways": {
+      "new": "New to the hospital",
+      "code": "Has an account"
+    },
+    "given": "Child's given name",
+    "family": "Child's family name",
+    "born": "Child's date of birth",
+    "code": "Their code",
+    "codeHint": "They find it under Account, Your guardian. It works once, for a day.",
+    "relation": "Who you are to them",
+    "choose": "Choose",
+    "consent": "I am responsible for this child, and I agree that the hospital keeps their details for their care.",
+    "save": "Add the child",
+    "saving": "Adding",
+    "needGiven": "Enter the child's given name, without digits.",
+    "needFamily": "Enter the child's family name, without digits.",
+    "needBorn": "Enter their date of birth as day, month and year, such as 02/04/2015.",
+    "needCode": "Enter the code they were given.",
+    "needRelation": "Say who you are to the child.",
+    "needConsent": "This is needed to add a child."
+  },
+  "added": {
+    "title": "{{name}} is added",
+    "lede": "Switch between your visits and theirs at the top of any page.",
+    "book": "Book for {{name}}",
+    "done": "Done"
+  },
+  "end": {
+    "button": "Stop looking after",
+    "remove": "Remove from my list",
+    "title": "Stop looking after {{name}}?",
+    "lede": "You will no longer see or book visits for {{name}}. Their record stays at the hospital, and the front desk can link you again.",
+    "ledeOfAge": "{{name}} is of age, so their visits are already private to them. This only takes the name off your list.",
+    "keep": "Keep",
+    "busy": "Ending"
+  },
+  "guardian": {
+    "section": "Your guardian",
+    "sectionAbout": "Who books your visits with you",
+    "label": "Looks after your visits",
+    "note": "They book, move and cancel your visits, and get the messages about them. You can read everything here. When you come of age this ends by itself, and your visits are yours alone.",
+    "none": "A parent or guardian books for you",
+    "noneBody": "You are under age, so an adult books your visits. Give them a code: they enter it in their own Atria account, under Account, Children.",
+    "getCode": "Get a code",
+    "asking": "Getting it",
+    "codeLabel": "Give this code to your parent or guardian",
+    "codeUntil": "It works once, until {{time}} on {{day}}.",
+    "desk": "The front desk can also book for you, or link your guardian if you come together."
+  },
+  "refused": {
+    "OF_AGE": "Somebody of age has an account of their own, and needs no guardian.",
+    "CODE_WRONG": "That code does not work. It may be over a day old or used already. Ask them for a new one.",
+    "HAS_GUARDIAN": "This child already has a guardian. The front desk can change that.",
+    "TOO_MANY_CHILDREN": "One account can look after {{most}} children. The front desk can help with more.",
+    "VISITS_AHEAD_one": "They still have a visit to come. Cancel it first, or let the visit pass.",
+    "VISITS_AHEAD_other": "They still have {{count}} visits to come. Cancel them first, or let them pass.",
+    "GUARDIAN_AGE_UNKNOWN": "Add your own date of birth under Personal details first.",
+    "GUARDIAN_UNDER_AGE": "You need to be of age to look after a child here.",
+    "OWN_ACCOUNT": "That is your own code. It is for your parent or guardian."
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "section": "Pikin dem",
+  "sectionAbout": "Who you di book for and follow",
+  "loading": "We di bring the pikin dem wey you di look after",
+  "again": "Try again",
+  "whose": {
+    "label": "Booking and visit for",
+    "menu": "Na for who?",
+    "me": "Me",
+    "for": "For {{name}}"
+  },
+  "relation": {
+    "PARENT": "Na you born them",
+    "GUARDIAN": "Na you be their legal guardian",
+    "RELATIVE": "You be their family"
+  },
+  "none": {
+    "title": "Book for your pikin from your own account",
+    "body": "Add pikin wey you di look after. You go book their visit and get their reminder, and their record go stay separate from your own."
+  },
+  "known": "The pikin don be patient for here before? Ask front desk make they join them to you, so that no other person fit open their visit.",
+  "until": "You go look after pikin their visit until they reach {{age}}. After that, their visit na their own only.",
+  "card": {
+    "born": "Born {{date}}",
+    "number": "Patient number {{number}}",
+    "ofAge": "They don reach age. Their visit na their own only.",
+    "open": "See visit dem",
+    "openFor": "See visit dem for {{name}}",
+    "more": "More for {{name}}"
+  },
+  "add": {
+    "button": "Add pikin",
+    "another": "Add another pikin",
+    "lede": "You go book their visit and get their message.",
+    "way": "How for add them",
+    "ways": {
+      "new": "New for hospital",
+      "code": "Get account"
+    },
+    "given": "Pikin their given name",
+    "family": "Pikin their family name",
+    "born": "Day wey they born the pikin",
+    "code": "Their code",
+    "codeHint": "They go see am for Account, Your guardian. E di work one time, for one day.",
+    "relation": "Who you be to them",
+    "choose": "Choose",
+    "consent": "I di take care of this pikin, and I agree make hospital keep their details for their care.",
+    "save": "Add the pikin",
+    "saving": "We di add am",
+    "needGiven": "Put the pikin their given name, no number inside.",
+    "needFamily": "Put the pikin their family name, no number inside.",
+    "needBorn": "Put the day wey they born them: day, month and year, like 02/04/2015.",
+    "needCode": "Put the code wey they get.",
+    "needRelation": "Tell we who you be to the pikin.",
+    "needConsent": "We need this one before you fit add pikin."
+  },
+  "added": {
+    "title": "We don add {{name}}",
+    "lede": "Change between your visit and their own for top of any page.",
+    "book": "Book for {{name}}",
+    "done": "Finish"
+  },
+  "end": {
+    "button": "Stop for look after",
+    "remove": "Comot from my list",
+    "title": "Stop for look after {{name}}?",
+    "lede": "You no go see or book visit for {{name}} again. Their record go stay for hospital, and front desk fit join you again.",
+    "ledeOfAge": "{{name}} don reach age, so their visit na their own already. This one di only comot the name from your list.",
+    "keep": "Leave am",
+    "busy": "We di stop am"
+  },
+  "guardian": {
+    "section": "Your guardian",
+    "sectionAbout": "Who di book your visit with you",
+    "label": "Di look after your visit",
+    "note": "They di book, move and cancel your visit, and they di get the message. You fit read everything for here. When you reach age e go stop by itself, and your visit go be your own only.",
+    "none": "Papa, mama or guardian di book for you",
+    "noneBody": "You never reach age, so big person di book your visit. Give them code: they go put am for their own Atria account, for Account, Pikin dem.",
+    "getCode": "Get code",
+    "asking": "We di bring am",
+    "codeLabel": "Give this code to your papa, mama or guardian",
+    "codeUntil": "E di work one time, until {{time}} for {{day}}.",
+    "desk": "Front desk fit book for you too, or join your guardian if wuna come together."
+  },
+  "refused": {
+    "OF_AGE": "Person wey don reach age get their own account, they no need guardian.",
+    "CODE_WRONG": "That code no di work. Maybe e don pass one day or somebody don use am. Ask them for new one.",
+    "HAS_GUARDIAN": "This pikin get guardian already. Front desk fit change am.",
+    "TOO_MANY_CHILDREN": "One account fit look after {{most}} pikin. Front desk fit help you for more.",
+    "VISITS_AHEAD_one": "They still get visit wey di come. Cancel am first, or wait make e pass.",
+    "VISITS_AHEAD_other": "They still get {{count}} visit wey di come. Cancel them first, or wait make they pass.",
+    "GUARDIAN_AGE_UNKNOWN": "First put the day wey they born you for Personal details.",
+    "GUARDIAN_UNDER_AGE": "You must reach age before you fit look after pikin for here.",
+    "OWN_ACCOUNT": "That one na your own code. Na for your papa, mama or guardian."
+  }
+}

@@ -184,6 +184,17 @@ export function RulesSection({ draft, pack, set }: SectionProps) {
           </>
         )}
       </Group>
+      <Group title={t("rules.family")}>
+        <Row title={t("rules.children")} help={t("rules.childrenHelp")}>
+          <SelectMenu
+            label={t("rules.children")}
+            value={String(draft.childrenPerGuardian)}
+            options={choices(CHOICES.children, String)}
+            width={140}
+            onChange={(v) => set({ childrenPerGuardian: Number(v) })}
+          />
+        </Row>
+      </Group>
       <Group title={t("rules.quality")}>
         <Row
           title={t("rules.ratings")}

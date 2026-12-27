@@ -19,6 +19,7 @@ import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, use
 import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 
+import { useActingFor } from "../api/acting";
 import type { Me } from "../api/client";
 import { BottomBar } from "../components/BottomBar";
 import { later } from "../components/LaterPage";
@@ -30,6 +31,7 @@ import { Calendar, Home, Pulse, Search, User } from "../components/icons";
 import { MenuBase } from "../components/MenuBase";
 import { Unreachable } from "../components/Unreachable";
 import { Waiting } from "../components/Waiting";
+import { ChildrenProvider, WhoseVisits } from "./children";
 import { initials, PatientDataProvider, upcoming, usePatientData } from "./data";
 import { revealSelected } from "../layout/side";
 import { useScrollTopOnNavigate } from "../layout/scrollTop";
@@ -56,8 +58,18 @@ export function PatientShell() {
   // A record without a mobile, a date of birth or agreed terms is finished first.
   if (state.me.missing?.length) return <CompleteProfile me={state.me} />;
   return (
-    <PatientDataProvider>
-      <Shell me={state.me} />
+    <ChildrenProvider me={state.me}>
+      <Visits me={state.me} />
+    </ChildrenProvider>
+  );
+}
+
+/** The visits of the person the pages are about, read afresh when that changes. */
+function Visits({ me }: { me: Me }) {
+  const child = useActingFor();
+  return (
+    <PatientDataProvider key={child?.patientProfileId ?? "self"}>
+      <Shell me={me} />
     </PatientDataProvider>
   );
 }
@@ -131,6 +143,7 @@ function Shell({ me }: { me: Me }) {
       </aside>
 
       <main className="patient-main" id="main">
+        {pathname !== "/account" && <WhoseVisits me={me} />}
         <Outlet />
       </main>
 

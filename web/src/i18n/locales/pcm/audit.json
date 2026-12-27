@@ -228,7 +228,10 @@
     "sign_in_expired": "use temporary password wey don expire",
     "sign_in_suspended": "try sign in for account wey dem don suspend",
     "sign_in_unknown": "try sign in without staff account",
-    "sign_in_refused": "no fit sign in"
+    "sign_in_refused": "no fit sign in",
+    "patient_guardian_link": "link guardian for patient",
+    "patient_guardian_end": "end guardian link for patient",
+    "patient_join_account": "join account for patient record"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",

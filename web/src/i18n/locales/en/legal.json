@@ -57,13 +57,13 @@
             "list": [
               "Give your own name, date of birth and mobile number, and keep them correct. Reminders go to that number.",
               "Keep your password to yourself. If you think someone else knows it, change it.",
-              "Book only for yourself with your account. The front desk can book for someone who has no account."
+              "Book for yourself, or for a child you look after and have added to your account. The front desk can book for someone who has no account."
             ]
           },
           {
-            "p": "Atria cannot yet link a child's account to a parent or guardian. For anyone under 18, a parent or guardian should ask the front desk."
+            "p": "A child under age books through a parent or guardian, who adds them under Account, Children, and agrees there that the hospital keeps their details. If the hospital already knows the child, the front desk links the two after seeing papers."
           },
-          { "gap": "The hospital's rule for people under 18, and how a guardian's consent is recorded." }
+          { "gap": "The papers the hospital accepts from a guardian." }
         ]
       },
       {
@@ -344,7 +344,7 @@
         "title": "Children",
         "blocks": [
           {
-            "p": "The law gives extra protection to people under 18. Atria cannot yet link a child to a parent or guardian, or record their consent in the app. A parent or guardian should ask the front desk."
+            "p": "The law gives extra protection to people under age. A parent or guardian can see and book a child's visits, and Atria records who agreed, and when. This ends by itself on the day the child comes of age: from then on the record is theirs alone."
           },
           { "gap": "The hospital's rule for people under 18, and the permission to use their health data." }
         ]

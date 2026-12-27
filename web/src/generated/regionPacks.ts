@@ -14,6 +14,7 @@ export interface RegionPack {
   readonly publicHolidays: readonly unknown[] | null;
   readonly emergencyNumber: string | null;
   readonly smsSenderIdPolicy: string | null;
+  readonly ageOfMajority: number | null;
   readonly allowsRatingFeeLink: boolean | null;
 }
 
@@ -70,6 +71,7 @@ export const REGION_PACKS: Readonly<Record<string, RegionPack>> = {
     ],
     "emergencyNumber": null,
     "smsSenderIdPolicy": "A sender ID must be registered separately with MTN, Orange and Camtel. Unverified for this project: see open issue OI-04.",
+    "ageOfMajority": 18,
     "allowsRatingFeeLink": false
   },
 };

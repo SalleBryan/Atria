@@ -254,6 +254,7 @@
       "TURN_AFTER_CLOSING": "Cette session se termine avant votre tour. Choisissez une autre session.",
       "SESSION_CLOSED": "Cette séance est fermée. Choisissez-en une autre.",
       "INVITATION_CLOSED": "Cette invitation est terminée. Votre place n'a pas changé : venez à votre heure d'arrivée.",
+      "GUARDIAN_REQUIRED": "Un adulte prend vos rendez-vous tant que vous êtes mineur. Dans Compte, Votre responsable, obtenez un code à lui donner.",
       "MISSED_VISITS_one": "Après {{count}} visite manquée en {{days}} jours, une visite se réserve au plus {{hours}} heures à l'avance. L'accueil peut réserver plus tôt pour vous.",
       "MISSED_VISITS_other": "Après {{count}} visites manquées en {{days}} jours, une visite se réserve au plus {{hours}} heures à l'avance. L'accueil peut réserver plus tôt pour vous."
     },
@@ -272,6 +273,7 @@
       "PATIENTS_HERE_other": "{{count}} patients sont sur place. Recevez-les avant de fermer la session.",
       "SESSION_CLOSED": "Cette session est clôturée. Donnez au patient une place dans la prochaine.",
       "INVITATION_CLOSED": "Cette invitation est terminée.",
+      "GUARDIAN_REQUIRED": "Le patient est mineur. Reliez d'abord un responsable, ou prenez le rendez-vous pour lui.",
       "MISSED_VISITS_one": "Ce patient a {{count}} visite manquée en {{days}} jours.",
       "MISSED_VISITS_other": "Ce patient a {{count}} visites manquées en {{days}} jours.",
       "UNDO_SAME_DAY": "Cette visite était prévue le {{day}}. Une correction n'est possible que le jour même.",

@@ -1322,3 +1322,25 @@ button.person:disabled {
   overflow: visible;
   white-space: normal;
 }
+
+/* Whose care a patient is in, on their record (Family.tsx). */
+.family {
+  display: grid;
+  gap: 10px;
+}
+.family-card {
+  min-height: 0;
+  background: var(--card);
+}
+.family-find {
+  display: grid;
+  gap: 12px;
+}
+.family-find .bk-list {
+  margin: 0;
+}
+.family-find .people-search,
+.family-find .top-search {
+  width: 100%;
+  margin: 0;
+}

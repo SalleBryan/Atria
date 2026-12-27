@@ -1,0 +1,65 @@
+{
+  "title": "Family",
+  "relation": {
+    "PARENT": "Parent",
+    "GUARDIAN": "Legal guardian",
+    "RELATIVE": "Relative"
+  },
+  "child": "In their care",
+  "ofAge": "Now of age",
+  "open": "Open",
+  "openOf": "Open the record of {{name}}",
+  "more": "More for {{name}}",
+  "another": "Choose another",
+  "saving": "Saving",
+  "noMatch": "Check the spelling, or search by mobile or patient number.",
+  "none": {
+    "title": "No guardian yet",
+    "body": "This patient is under age. Link the adult who books and gets messages for them.",
+    "read": "This patient is under age. The front desk links their guardian."
+  },
+  "link": {
+    "do": "Link a guardian",
+    "title": "Link a guardian to {{name}}",
+    "lede": "The guardian must be of age and have an Atria account.",
+    "find": "Guardian's name, mobile or patient number",
+    "relation": "Who they are to the child",
+    "choose": "Choose",
+    "seen": "I have seen the papers that show it, and the guardian agrees.",
+    "save": "Link them",
+    "done": "{{name}} now has a guardian.",
+    "needGuardian": "Choose the guardian.",
+    "needRelation": "Say who they are to the child.",
+    "needSeen": "See their papers first."
+  },
+  "end": {
+    "do": "End the link",
+    "title": "End the guardian's link to {{name}}?",
+    "lede": "The guardian can no longer see or book this patient's visits. Visits already booked stay.",
+    "reason": "Why",
+    "need": "Say why, in a few words.",
+    "done": "{{name}} no longer has a guardian."
+  },
+  "join": {
+    "do": "Join an account to this record",
+    "title": "Join an account to the record of {{name}}",
+    "lede": "For somebody who made a new account, such as a child who came of age. The account must be new, with the same date of birth and no visits. It then opens this record.",
+    "find": "The new account's name, mobile or number",
+    "save": "Join them",
+    "need": "Choose the account.",
+    "done": "{{name}} can now sign in to this record."
+  },
+  "refused": {
+    "OF_AGE": "This patient is of age and needs no guardian.",
+    "GUARDIAN_NO_ACCOUNT": "The guardian needs an Atria account first.",
+    "GUARDIAN_AGE_UNKNOWN": "The guardian's date of birth is not on their record. Ask them to add it.",
+    "GUARDIAN_UNDER_AGE": "A guardian has to be of age.",
+    "CHILD_AGE_UNKNOWN": "This patient's date of birth is needed first.",
+    "HAS_GUARDIAN": "This patient has a guardian already. End that link first.",
+    "TOO_MANY_CHILDREN": "This guardian looks after as many children as the hospital allows.",
+    "RECORD_HAS_ACCOUNT": "This record has an account already.",
+    "NO_ACCOUNT": "That record has no account to join.",
+    "ACCOUNT_IN_USE": "That account is in use: it has visits or a family of its own.",
+    "NOT_THE_SAME_PERSON": "The two dates of birth are not the same."
+  }
+}

@@ -110,7 +110,10 @@
     "feedbackHelp": "We go ask patient how di visit be, after e finish.",
     "ratings": "Join rating with fee",
     "ratingsHelp": "If doctor rating fit change fee.",
-    "ratingsNever": "{{code}} region pack no allow am: rating no dey ever change fee."
+    "ratingsNever": "{{code}} region pack no allow am: rating no dey ever change fee.",
+    "family": "Pikin dem",
+    "children": "Pikin dem wey one guardian fit look after",
+    "childrenHelp": "Bigger number good for school and home; small one keep record separate."
   },
   "queue": {
     "levels": "Dis na default for every unit. Unit manager fit set dia own, and front desk fit change one session for di day.",

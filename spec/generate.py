@@ -305,7 +305,7 @@ def region_packs_ts() -> str:
     same pattern the service does rather than a copy typed into the client."""
     fields = [name for name, *_ in MODEL_SPEC.MODEL["Tenancy and configuration"]["REGION_PACK"][1]]
     out = [BANNER, "", "export interface RegionPack {"]
-    ts = {"list": "readonly unknown[]", "bool": "boolean"}
+    ts = {"list": "readonly unknown[]", "bool": "boolean", "int": "number"}
     for name, kind, *_ in MODEL_SPEC.MODEL["Tenancy and configuration"]["REGION_PACK"][1]:
         out.append(f"  readonly {name}: {ts.get(kind, 'string')} | null;")
     out += ["}", "", "export const REGION_PACKS: Readonly<Record<string, RegionPack>> = {"]

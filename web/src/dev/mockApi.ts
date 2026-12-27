@@ -116,6 +116,7 @@ const tenant: Record<string, unknown> = {
   name: HOSPITAL.name,
   regionPackCode: "CM",
   ...TENANT_SETTINGS,
+  childrenPerGuardian: 10,
   queueHoldMinutes: 5,
   queueLateGraceMinutes: 15,
   queueMaxBypass: 1,
@@ -367,6 +368,7 @@ function appointment(
 /** The people on the staff side's lists. Invented, like everything here. */
 const patients: Record<string, { givenName: string; familyName: string }> = {
   "pp-preview": { givenName: "Amina", familyName: "Ngo" },
+  "pp-child-1": { givenName: "Junior", familyName: "Ngo" },
   "pp-tagne": { givenName: "Brice", familyName: "Tagne" },
   "pp-ekambi": { givenName: "Chantal", familyName: "Ekambi" },
   "pp-foka": { givenName: "Didier", familyName: "Foka" },
@@ -659,6 +661,8 @@ const appointments: Record<string, unknown>[] = [
   // The patient preview's own visits.
   appointment("s-mbarga", "at-spec-first", local(2, 10), "BOOKED", 1),
   appointment("s-bello", "at-spec-follow", local(8, 14, 20), "BOOKED", 3),
+  // Her son's (ADR 0039), read when she looks at his visits.
+  appointment("s-tabi", "at-spec-first", local(2, 9, 40), "BOOKED", 1, { patient: "pp-child-1" }),
   // Leave took this one away (wave 3), so the patient is asked to choose again.
   appointment("s-tchoupo", "at-spec-first", local(4, 9), "DISRUPTED", 6),
   appointment("s-nkoulou", "at-spec-first", local(-20, 9), "COMPLETED", 27),
@@ -950,8 +954,105 @@ function json(status: number, body: unknown, delay = 420): Promise<Response> {
   );
 }
 
+/** Whose visits a request is about: the patient's own, or their child's (ADR 0039). */
+let askedFor = "pp-preview";
+
+/** &children=two | grown: the children the patient looks after. Left out, none yet. */
+const childrenShown = new URLSearchParams(window.location.search).get("children");
+const childOf = (id: string, givenName: string, dateOfBirth: string, more: Record<string, unknown> = {}) => ({
+  patientProfileId: id,
+  patientNumber: `${TENANT_SETTINGS.patientNumberPrefix}-000${id.length}${givenName.length}1`,
+  givenName,
+  familyName: "Ngo",
+  dateOfBirth,
+  relation: "PARENT",
+  since: "2026-10-02T09:00:00Z",
+  hasAccount: false,
+  comesOfAgeOn: `${Number(dateOfBirth.slice(0, 4)) + 18}${dateOfBirth.slice(4)}`,
+  ofAge: false,
+  ...more,
+});
+export const previewChildren = !childrenShown
+  ? []
+  : [
+      ...(childrenShown === "grown" ? [childOf("pp-child-0", "Estelle", "2008-03-14", { ofAge: true, hasAccount: true })] : []),
+      childOf("pp-child-1", "Junior", "2015-05-03"),
+      childOf("pp-child-2", "Marie-Claire", "2021-11-20", { relation: "GUARDIAN" }),
+    ];
+const childrenChanged = () =>
+  window.dispatchEvent(new CustomEvent("atria:me-updated", { detail: { childrenCount: previewChildren.length } }));
+
+/** Links made on the desk's side of the preview, by the child's record. */
+const linked = new Map<string, Record<string, unknown> | null>();
+/** The register's youngest as a child, and the adult they are linked to once the desk links them. */
+function familyOf(found: { patientProfileId: string; dateOfBirth: string | null }) {
+  const underAge = !!found.dateOfBirth && Date.now() - Date.parse(found.dateOfBirth) < 18 * 365.25 * DAY_MS;
+  const children = [...linked]
+    .filter(([, guardian]) => guardian?.patientProfileId === found.patientProfileId)
+    .map(([id, guardian]) => ({ ...register.find((p) => p.patientProfileId === id), relation: guardian!.relation, ofAge: false }));
+  return { underAge, guardian: linked.get(found.patientProfileId) ?? null, children };
+}
+function answerFamily(method: string, path: string, body: unknown): Promise<Response> | undefined {
+  const [, id, what] = /^\/patients\/([^/]+)\/(guardian|account)$/.exec(path) ?? [];
+  if (!id || id === "me") return undefined;
+  if (what === "account") {
+    const record = register.find((p) => p.patientProfileId === id);
+    if (record) Object.assign(record, { hasAccount: true });
+    return json(200, { patientProfileId: id, hasAccount: true }, 500);
+  }
+  if (method === "DELETE") linked.delete(id);
+  else {
+    const asked = body as { guardianPatientProfileId: string; relation: string };
+    const adult = register.find((p) => p.patientProfileId === asked.guardianPatientProfileId)!;
+    if (!adult.hasAccount) return json(409, { code: "conflict", message: "no account", detail: { rule: "GUARDIAN_NO_ACCOUNT" } }, 400);
+    linked.set(id, { ...adult, relation: asked.relation });
+  }
+  return json(200, { guardian: linked.get(id) ?? null }, 500);
+}
+
+function answerChildren(method: string, path: string, body: unknown): Promise<Response> | undefined {
+  if (method === "GET" && path === "/me/children") {
+    return json(200, { children: previewChildren, most: 10, ageOfMajority: 18 }, 300);
+  }
+  if (method === "POST" && path === "/me/guardian-code") {
+    return json(201, { code: "K7QM-4XTP", until: new Date(Date.now() + 86400000).toISOString() }, 500);
+  }
+  if (method === "POST" && path === "/me/children") {
+    const asked = body as { givenName?: string; dateOfBirth?: string; code?: string; relation: string };
+    if (asked.code && asked.code !== "K7QM-4XTP") {
+      return json(404, { code: "not_found", message: "that code does not work", detail: { rule: "CODE_WRONG" } }, 500);
+    }
+    if (asked.dateOfBirth && Date.now() - Date.parse(asked.dateOfBirth) > 18 * 365.25 * 86400000) {
+      return json(400, { code: "invalid", message: "somebody of age has an account", detail: { rule: "OF_AGE", ageOfMajority: 18 } }, 500);
+    }
+    const made = childOf(`pp-child-${Date.now()}`, asked.givenName ?? "Samuel", asked.dateOfBirth ?? "2010-08-09", {
+      relation: asked.relation,
+      hasAccount: Boolean(asked.code),
+    });
+    previewChildren.push(made);
+    childrenChanged();
+    return json(201, made, 600);
+  }
+  const one = /^\/me\/children\/([^/]+)$/.exec(path);
+  if (method === "DELETE" && one) {
+    const at = previewChildren.findIndex((c) => c.patientProfileId === one[1]);
+    const ahead = appointments.filter((a) => a.patientProfileId === one[1] && a.state === "BOOKED").length;
+    if (ahead && !previewChildren[at]?.ofAge) {
+      return json(409, { code: "conflict", message: "they have visits to come", detail: { rule: "VISITS_AHEAD", visits: ahead } }, 400);
+    }
+    if (at >= 0) previewChildren.splice(at, 1);
+    childrenChanged();
+    return json(200, { stopped: true }, 400);
+  }
+  return undefined;
+}
+
 function answer(method: string, url: URL, body: unknown): Promise<Response> {
   const path = url.pathname.replace(/^\/api/, "");
+  const family = answerChildren(method, path, body);
+  if (family) return family;
+  const desk = answerFamily(method, path, body);
+  if (desk) return desk;
   // &broken=audit (or messages): readings with that in their address fail, to show what a page then says.
   if (brokenShown && method === "GET" && path.includes(brokenShown)) return json(500, { message: "Preview: this reading fails." }, 300);
   // &day=broken: the visits cannot be read, so a page shows how it says so.
@@ -997,7 +1098,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     return json(200, { gridUnitMinutes: GRID, reminderLeadHours: 24, appointmentTypes: withForms, count: types.length });
   }
   if (method === "GET" && path === "/patients/me/appointments") {
-    const mine = appointments.filter((a) => a.patientProfileId === "pp-preview");
+    const mine = appointments.filter((a) => a.patientProfileId === askedFor);
     return json(200, { when: "all", count: mine.length, appointments: mine });
   }
   const day = path.match(/^\/clinics\/([^/]+)\/day$/);
@@ -1738,7 +1839,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         reference: `APT-T${3000 + n}`,
         tenantId: "t-cm-001",
         clinicId: session.clinicId,
-        patientProfileId: request.patientProfileId ?? "pp-preview",
+        patientProfileId: request.patientProfileId ?? askedFor,
         appointmentTypeId: "at-gen-consult",
         clinicianProfileId: null,
         sessionId: session.sessionId,
@@ -2395,7 +2496,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
         visitScope === "tenant" ? true : visitScope === "own" ? a.clinicianProfileId === caller.staffId : a.clinicId === caller.clinicId,
       )
       .sort((a, b) => String(b.startAt).localeCompare(String(a.startAt)));
-    return json(200, { ...found, visitScope, appointments: visits }, 300);
+    return json(200, { ...found, visitScope, appointments: visits, ...familyOf(found) }, 300);
   }
   const roster = path.match(/^\/clinics\/([^/]+)\/roster$/);
   if (method === "GET" && roster) {
@@ -2916,7 +3017,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
     // One visit at a time (FR-BKG-06), as services/booking/free_time.py refuses it.
     const already = appointments.find(
       (a) =>
-        a.patientProfileId === (request.patientProfileId ?? "pp-preview") &&
+        a.patientProfileId === (request.patientProfileId ?? askedFor) &&
         ["BOOKED", "CONFIRMED", "RESCHEDULED"].includes(String(a.state)) &&
         String(a.startAt) <= request.startAt &&
         request.startAt < String(a.endAt),
@@ -3280,6 +3381,7 @@ export function installMockApi(): void {
     if (mode === "down") throw new TypeError("Failed to fetch");
     if (mode === "slow") await new Promise((resolve) => window.setTimeout(resolve, 4000));
     const body = typeof init?.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
+    askedFor = new Headers(init?.headers).get("X-Atria-For") ?? "pp-preview";
     return answer((init?.method ?? "GET").toUpperCase(), url, body);
   };
 }

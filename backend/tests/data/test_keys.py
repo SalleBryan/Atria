@@ -27,6 +27,7 @@ BUILT = {
     "Intake form, current": keys.intake_form_current("t1", "f1"),
     "Fee band": keys.fee_band("t1", "fb1", "2026-01-01"),
     "Person": keys.person("p1"),
+    "Guardian code": keys.guardian_code("t1", "ABCD2345"),
     "Patient profile": keys.patient_profile("t1", "pp1"),
     "Register entry": keys.register_entry("t1", "NAME", "ngo amina", "pp1"),
     "Staff membership": keys.staff_membership("t1", "s1"),

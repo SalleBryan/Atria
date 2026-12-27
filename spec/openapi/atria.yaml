@@ -2387,6 +2387,98 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /patients/{id}/guardian:
+    put:
+      tags: [Staff console]
+      operationId: linkGuardian
+      summary: Link a child to their guardian (FR-ACC-16)
+      description: |
+        Permission patient.update. For a colleague who has seen the papers: the child
+        is under age, the guardian is of age and has an account, and neither is the
+        caller. Refusals carry a `rule`: OF_AGE, GUARDIAN_NO_ACCOUNT,
+        GUARDIAN_AGE_UNKNOWN, CHILD_AGE_UNKNOWN, HAS_GUARDIAN, TOO_MANY_CHILDREN.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: The child's patient profile id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [guardianPatientProfileId, relation, consent], properties: { guardianPatientProfileId: { type: string }, relation: { type: string, enum: [PARENT, GUARDIAN, RELATIVE] }, consent: { type: boolean, const: true } } }
+      responses:
+        "200":
+          description: Who looks after whom now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Family" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Staff console]
+      operationId: endGuardian
+      summary: End a guardian's link to a child
+      description: |
+        Permission patient.update. The reason is kept on the record.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: The child's patient profile id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 200 } } }
+      responses:
+        "200":
+          description: Who looks after whom now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Family" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /patients/{id}/account:
+    post:
+      tags: [Staff console]
+      operationId: joinAccount
+      summary: Join a new account to the record it belongs to
+      description: |
+        Permission patient.update. For a record with no sign-in: a child who has come
+        of age, or a patient the desk registered. The account's own record must be
+        empty, and born the same day; it goes, and the sign-in moves to this one.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: The record's patient profile id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [accountPatientProfileId], properties: { accountPatientProfileId: { type: string } } }
+      responses:
+        "200":
+          description: The record, now with an account.
+          content:
+            application/json:
+              schema: { type: object, properties: { patientProfileId: { type: string }, hasAccount: { type: boolean } } }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /patients/{id}:
     get:
       tags: [Staff console]
@@ -2414,6 +2506,9 @@ paths:
                   patientNumber: { type: string }
                   givenName: { type: string }
                   familyName: { type: string }
+                  underAge: { type: boolean }
+                  guardian: { type: [object, "null"], description: Who looks after this patient. As in Family. }
+                  children: { type: array, items: { type: object }, description: Whom this patient looks after. As in Family. }
                   dateOfBirth: { type: [string, "null"], format: date }
                   phoneE164: { type: [string, "null"] }
                   email: { type: [string, "null"] }
@@ -3297,6 +3392,92 @@ paths:
               schema: { type: object, properties: { subscribed: { type: boolean } } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
 
+  /me/children:
+    get:
+      tags: [Identity and accounts]
+      operationId: listChildren
+      summary: The children the caller looks after (FR-ACC-16)
+      description: |
+        Every child linked to the caller, and those who have come of age since
+        (`ofAge`), whose visits are now their own. ADR 0039.
+      responses:
+        "200":
+          description: The children, eldest first.
+          content:
+            application/json:
+              schema: { type: object, properties: { children: { type: array, items: { $ref: "#/components/schemas/GuardedChild" } }, most: { type: integer }, ageOfMajority: { type: integer } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    post:
+      tags: [Identity and accounts]
+      operationId: addChild
+      summary: Look after a child
+      description: |
+        With a name and a date of birth, a new patient record with nothing in it.
+        With `code`, a young person who has an account and gave the caller the code
+        from POST /me/guardian-code. `consent` must be true. To act on a child's
+        visits, send `X-Atria-For: <patientProfileId>` with the same requests as for
+        one's own; never with a route under /me.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [relation, consent], properties: { givenName: { type: string }, familyName: { type: string }, dateOfBirth: { type: string, format: date }, code: { type: string }, relation: { type: string, enum: [PARENT, GUARDIAN, RELATIVE] }, consent: { type: boolean, const: true } } }
+      responses:
+        "201":
+          description: The child.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuardedChild" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/children/{id}:
+    delete:
+      tags: [Identity and accounts]
+      operationId: stopLookingAfterChild
+      summary: Stop looking after a child
+      description: |
+        Refused (rule VISITS_AHEAD) while the child has visits to come. The record
+        stays at the hospital, and what was agreed for the child is withdrawn.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: The child's patient profile id.
+      responses:
+        "200":
+          description: No longer linked.
+          content:
+            application/json:
+              schema: { type: object, properties: { stopped: { type: boolean } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/guardian-code:
+    post:
+      tags: [Identity and accounts]
+      operationId: getGuardianCode
+      summary: A code for a young person to give their guardian
+      description: |
+        For somebody under age with an account and no guardian yet. It works once,
+        for a day.
+      responses:
+        "201":
+          description: The code.
+          content:
+            application/json:
+              schema: { type: object, properties: { code: { type: string }, until: { type: string, format: date-time } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /admin/staff/{id}:
     delete:
       tags: [Identity and accounts]
@@ -3761,6 +3942,7 @@ components:
         ratingAffectsFee: { type: boolean }
         guardianConsent: { type: string, enum: [DESK_OR_GUARDIAN_ACCOUNT] }
         smsSenderId: { type: string, pattern: "^[A-Za-z][A-Za-z0-9]{2,10}$" }
+        childrenPerGuardian: { type: integer, minimum: 1, maximum: 30, description: "Children one account may look after, default 10" }
         smsDailyCapXaf: { type: integer, minimum: 500, maximum: 1000000, description: "Most the hospital spends on SMS in a day" }
         smsAfterPushMinutes: { type: integer, minimum: 0, maximum: 15, description: "Wait for a pushed queue notice to be opened before texting; 0 texts at once" }
         emailSenderName: { type: string, maxLength: 60 }
@@ -3894,6 +4076,45 @@ components:
       enum: [own, clinic, tenant]
       description: How far a granted permission reaches. Refused permissions are absent.
 
+    GuardedChild:
+      type: object
+      description: A child, as their guardian sees them.
+      properties:
+        patientProfileId: { type: string }
+        patientNumber: { type: [string, "null"] }
+        givenName: { type: string }
+        familyName: { type: string }
+        dateOfBirth: { type: [string, "null"], format: date }
+        relation: { type: string, enum: [PARENT, GUARDIAN, RELATIVE] }
+        since: { type: string, format: date-time }
+        hasAccount: { type: boolean, description: Whether the child signs in too. }
+        comesOfAgeOn: { type: [string, "null"], format: date, description: "The day the link ends by itself" }
+        ofAge: { type: boolean }
+    Family:
+      type: object
+      description: Who looks after a patient, and whom they look after.
+      properties:
+        underAge: { type: boolean }
+        guardian:
+          type: [object, "null"]
+          properties:
+            patientProfileId: { type: [string, "null"] }
+            givenName: { type: string }
+            familyName: { type: string }
+            phoneE164: { type: [string, "null"] }
+            relation: { type: string, enum: [PARENT, GUARDIAN, RELATIVE] }
+            since: { type: string, format: date-time }
+        children:
+          type: array
+          items:
+            type: object
+            properties:
+              patientProfileId: { type: string }
+              givenName: { type: string }
+              familyName: { type: string }
+              dateOfBirth: { type: [string, "null"], format: date }
+              relation: { type: string }
+              ofAge: { type: boolean }
     Me:
       type: object
       additionalProperties: false
@@ -3936,6 +4157,19 @@ components:
         clinicId:
           type: [string, "null"]
           description: The clinic a staff membership belongs to. Bounds clinic scope.
+        underAge:
+          type: boolean
+          description: Whether the caller is a patient below the age of majority.
+        childrenCount:
+          type: integer
+          description: How many children the caller looks after; ask GET /me/children only when there are some.
+        guardian:
+          type: [object, "null"]
+          description: Who looks after a caller under age.
+          properties:
+            givenName: { type: string }
+            familyName: { type: string }
+            relation: { type: string }
         phoneVerified:
           type: boolean
           description: Set only by the one-time code, whatever the identity provider returned.

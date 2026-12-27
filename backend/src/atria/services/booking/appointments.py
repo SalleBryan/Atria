@@ -21,13 +21,14 @@ from typing import Any
 from aws_lambda_powertools import Logger
 
 from atria.core import booking as rules
-from atria.core import lifecycle, permissions
+from atria.core import guardians, lifecycle, permissions
 from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid, NotFound
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
 from atria.data import keys
 from atria.data.audit import POTENTIAL_SELF_BENEFIT
 from atria.data.booking import AHEAD_STATES, FUTURE_YEARS, HISTORY_YEARS, Booking
+from atria.data.guardians import Guardians
 from atria.data.idempotency import COMPLETED, Idempotency, validate_key
 from atria.data.ledger import Ledger, entry_view
 from atria.data.messages import Messages
@@ -400,6 +401,14 @@ def cancel(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def require_guardian(data: Booking, tenant_id: str, profile: dict[str, Any]) -> None:
+    """Somebody under age books once a guardian is linked to them (FR-ACC-16)."""
+    store = Guardians(data.repository, clock=data.now)
+    pack = store.pack(tenant_id)
+    person = data.repository.get(keys.person(str(profile.get("personId")))) or {}
+    guardians.require_guardian(profile, person, pack, today=store.today(pack))
+
+
 def create(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
     """Book a specialist appointment, holding its grid units in one transaction."""
     caller, by_patient = actor(principal, body)
@@ -434,7 +443,9 @@ def create(principal: Principal, body: dict[str, Any]) -> dict[str, Any]:
 
     # The patient has to exist before their time is held, or a mistyped
     # identifier would lock a clinician's morning for nobody.
-    data.patient_profile(caller.tenant_id, request.patient_profile_id)
+    profile = data.patient_profile(caller.tenant_id, request.patient_profile_id)
+    if by_patient:
+        require_guardian(data, caller.tenant_id, profile)
 
     appointment_type = data.appointment_type(caller.tenant_id, request.appointment_type_id)
     tenant = data.tenant(caller.tenant_id)

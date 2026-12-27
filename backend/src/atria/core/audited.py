@@ -105,6 +105,9 @@ ROUTES: dict[tuple[str, str], Route] = {
     ("POST", "/patients"): Route(
         "patient.create", WRITE, "PATIENT", subject_field="patientProfileId"
     ),
+    ("PUT", "/patients/{id}/guardian"): Route("patient.guardian_link", WRITE, "PATIENT", "id"),
+    ("DELETE", "/patients/{id}/guardian"): Route("patient.guardian_end", WRITE, "PATIENT", "id"),
+    ("POST", "/patients/{id}/account"): Route("patient.join_account", WRITE, "PATIENT", "id"),
     ("GET", "/clinicians/{id}/calendar"): Route("schedule.calendar", READ, "CLINICIAN", "id"),
     ("GET", "/clinics/{id}/day"): Route("schedule.day", READ, "CLINIC", "id"),
     ("PUT", "/clinicians/{id}/hours"): Route(
@@ -214,6 +217,10 @@ UNRECORDED: dict[tuple[str, str], str] = {
             ("GET", "/me/push"),
             ("POST", "/me/push"),
             ("DELETE", "/me/push"),
+            ("GET", "/me/children"),
+            ("POST", "/me/children"),
+            ("DELETE", "/me/children/{id}"),
+            ("POST", "/me/guardian-code"),
             ("GET", "/patients/me/appointments"),
             ("GET", "/clinicians/{id}/changes"),
             ("POST", "/clinicians/{id}/changes/seen"),

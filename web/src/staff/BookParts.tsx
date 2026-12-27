@@ -81,7 +81,7 @@ function Card({
   );
 }
 
-function Person({ face, name, about, children }: { face: string; name: string; about: string; children?: ReactNode }) {
+export function Person({ face, name, about, children }: { face: string; name: string; about: string; children?: ReactNode }) {
   return (
     <>
       <Face text={face} />

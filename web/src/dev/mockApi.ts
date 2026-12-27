@@ -12,6 +12,7 @@
  */
 
 import { APPOINTMENT_TYPES, CLINICIANS, FEE_BANDS, HOSPITAL, INTAKE_FORMS, TENANT_SETTINGS, UNITS } from "../generated/hospital";
+import type { AuditEntry } from "../staff/auditView";
 
 const OFFSET_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -3085,7 +3086,7 @@ const AUDIT_ACTORS = [
   { personId: "p-admin", name: "Sandrine Eyenga", role: "TENANT_ADMIN", clinicId: null },
 ];
 const SEEDED_STAFF = new Set(staffAccounts.map((a) => a.staffId));
-const AUDIT_KINDS: [string, "READ" | "WRITE", string, number, string | null][] = [
+const AUDIT_KINDS: [string, "READ" | "WRITE" | "SIGN_IN", string, number, string | null][] = [
   ["schedule.day", "READ", "CLINIC", 9, null],
   ["appointment.read", "READ", "APPOINTMENT", 1, null],
   ["appointment.arrive", "WRITE", "APPOINTMENT", 1, null],
@@ -3095,7 +3096,7 @@ const AUDIT_KINDS: [string, "READ" | "WRITE", string, number, string | null][] =
   ["availability.time_off", "WRITE", "CLINICIAN", 4, "Conference in Douala"],
   ["staff.update_roles", "WRITE", "STAFF", 0, null],
 ];
-const auditEntries = Array.from({ length: 64 }, (_, i) => {
+const auditEntries: AuditEntry[] = Array.from({ length: 64 }, (_, i) => {
   const actor = AUDIT_ACTORS[i % 3 === 2 && i % 9 === 8 ? 3 : i % 3]!;
   const [action, kind, subjectType, patientCount, reason] = AUDIT_KINDS[(i * 5) % AUDIT_KINDS.length]!;
   const occurredAt = new Date(Date.now() - i * 3.6 * 3600000 - 7 * 60000).toISOString();
@@ -3118,6 +3119,37 @@ const auditEntries = Array.from({ length: 64 }, (_, i) => {
     source: { ip: "192.0.2.10", reportedIp: `196.202.${10 + (i % 4)}.${20 + (i % 7)}` },
   };
 });
+
+// The day's sign-ins, one of each kind the log can tell apart (ADR 0037).
+for (const [i, [action, actor]] of (
+  [
+    ["sign_in.ok", AUDIT_ACTORS[0]],
+    ["sign_in.unknown", undefined],
+    ["sign_in.locked", AUDIT_ACTORS[1]],
+    ["sign_in.wrong_password", AUDIT_ACTORS[1]],
+    ["sign_in.wrong_code", AUDIT_ACTORS[3]],
+    ["sign_in.ok", AUDIT_ACTORS[3]],
+  ] as const
+).entries())
+  auditEntries.push({
+    auditEntryId: `au-in-${i}`,
+    occurredAt: new Date(Date.now() - i * 31 * 60000 - 2 * 60000).toISOString(),
+    actorPersonId: actor?.personId ?? "",
+    actorName: actor?.name ?? "Unknown account",
+    actorRole: actor?.role ?? null,
+    action,
+    kind: "SIGN_IN",
+    subjectType: "STAFF",
+    subjectId: actor?.personId ?? "",
+    clinicId: actor?.clinicId ?? null,
+    patientCount: 0,
+    reason: null,
+    changes: [],
+    flags: action === "sign_in.locked" ? ["TOO_MANY_TRIES"] : [],
+    subjectName: actor?.name ?? null,
+    source: { ip: `196.202.10.${40 + i}` },
+  });
+auditEntries.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
 
 function auditSelection(url: URL) {
   const from = url.searchParams.get("from") ?? "0000";

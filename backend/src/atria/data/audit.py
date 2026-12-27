@@ -128,12 +128,28 @@ class AuditLog:
             known = set(last.get("patientProfileIds") or [])
         if recorded:
             known |= set(item["patientProfileIds"])
+        self._note(item, sorted(known))
+
+    def written_within(self, item: Item, space: dt.timedelta) -> bool:
+        """Whether this person's last entry of this action is less than `space` older."""
+        last = self._repo.get(_viewing_key(item), consistent=True)
+        return (
+            last is not None
+            and _instant(str(item["occurredAt"])) - _instant(str(last["lastReadAt"])) < space
+        )
+
+    def remember_written(self, item: Item) -> None:
+        """Start the space that `written_within` measures."""
+        self._note(item, [])
+
+    def _note(self, item: Item, patients: list[str]) -> None:
+        now = _instant(str(item["occurredAt"]))
         self._repo.put(
-            key,
+            _viewing_key(item),
             {
                 "type": "AUDIT_VIEWING",
                 "lastReadAt": item["occurredAt"],
-                "patientProfileIds": sorted(known),
+                "patientProfileIds": patients,
                 "expiresAt": int((now + dt.timedelta(days=1)).timestamp()),
             },
         )

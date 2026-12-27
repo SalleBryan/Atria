@@ -29,12 +29,13 @@
   "flaggedHere_one": "{{count}} à vérifier sur cette page",
   "flaggedHere_other": "{{count}} à vérifier sur cette page",
   "noneFlagged": "aucune à vérifier",
-  "said": "Chaque fois que le personnel ouvre ou modifie un dossier de patient ou les paramètres de l'hôpital.",
+  "said": "Chaque connexion du personnel, et chaque fois qu'il ouvre ou modifie un dossier de patient ou les paramètres de l'hôpital.",
   "rules": {
     "title": "Comment le journal est tenu",
     "kept": "Personne ne peut modifier ni supprimer une entrée.",
     "counted": "Le journal compte les patients concernés par une action. Il ne les nomme jamais.",
-    "exported": "L'export nomme leurs dossiers, et il est lui-même enregistré."
+    "exported": "L'export nomme leurs dossiers, et il est lui-même enregistré.",
+    "signIn": "Une connexion apparaît ici quelques minutes plus tard. Les mots de passe et les codes ne sont jamais conservés."
   },
   "export": {
     "do": "Exporter le journal",
@@ -43,13 +44,15 @@
     "failed": "L'export n'a pas pu être fait."
   },
   "kinds": {
-    "any": "Consultés et modifiés",
+    "any": "Tout",
     "READ": "Seulement consultés",
-    "WRITE": "Seulement modifiés"
+    "WRITE": "Seulement modifiés",
+    "SIGN_IN": "Seulement les connexions"
   },
   "kind": {
     "READ": "Lecture seule",
-    "WRITE": "Modification"
+    "WRITE": "Modification",
+    "SIGN_IN": "Connexion"
   },
   "who": {
     "label": "Qui",
@@ -70,7 +73,8 @@
     "read": "Qui a ouvert le dossier d'un patient",
     "write": "Qui a modifié une visite, un compte ou un paramètre",
     "do_one": "Voir le dernier jour",
-    "do_other": "Voir les {{count}} derniers jours"
+    "do_other": "Voir les {{count}} derniers jours",
+    "signIn": "Qui a ouvert une session, et qui n'a pas pu"
   },
   "reason": "Motif donné : {{reason}}",
   "noReason": "Aucun motif enregistré",
@@ -87,7 +91,8 @@
     "other": "Personnel"
   },
   "flag": {
-    "POTENTIAL_SELF_BENEFIT": "Proche de sa propre visite"
+    "POTENTIAL_SELF_BENEFIT": "Proche de sa propre visite",
+    "TOO_MANY_TRIES": "Trop d'erreurs"
   },
   "week": {
     "this": "Cette semaine",
@@ -214,7 +219,15 @@
     "staff_read_profile": "a ouvert les informations d'un médecin",
     "staff_read_profile_named": "a ouvert les informations de {{name}}",
     "staff_own_mobile": "a changé son propre numéro",
-    "staff_own_mobile_named": "a changé son propre numéro"
+    "staff_own_mobile_named": "a changé son propre numéro",
+    "sign_in_ok": "a ouvert une session",
+    "sign_in_wrong_password": "a tapé un mauvais mot de passe",
+    "sign_in_wrong_code": "a tapé un mauvais code de l'application d'authentification",
+    "sign_in_locked": "ne peut plus essayer pour l'instant, après trop d'erreurs",
+    "sign_in_expired": "a utilisé un mot de passe provisoire expiré",
+    "sign_in_suspended": "a essayé d'ouvrir une session sur un compte suspendu",
+    "sign_in_unknown": "a essayé d'ouvrir une session sans compte du personnel",
+    "sign_in_refused": "n'a pas pu ouvrir de session"
   },
   "changed": {
     "line": "{{field}} : {{before}}, désormais {{after}}",
@@ -242,5 +255,6 @@
     "SUSPENDED": "suspendu",
     "DELETION_PENDING": "supprimé"
   },
-  "fromSite": "Depuis {{ip}}, par le site"
+  "fromSite": "Depuis {{ip}}, par le site",
+  "nobody": "Quelqu'un"
 }

@@ -20,12 +20,28 @@ from typing import Any
 
 from aws_cdk import Duration, RemovalPolicy, SecretValue, Stack
 from aws_cdk import aws_cognito as cognito
+from aws_cdk import aws_events as events
+from aws_cdk import aws_events_targets as targets
 from aws_cdk import aws_iam as iam
+from aws_cdk import aws_sqs as sqs
 from constructs import Construct
 
 from atria_infra.config import Environment
 from atria_infra.stacks.data import DataStack
-from atria_infra.stacks.platform import PlatformStack, grant_table_write, service_function
+from atria_infra.stacks.platform import (
+    PlatformStack,
+    grant_audit_write,
+    grant_table_write,
+    service_function,
+)
+
+# The Cognito calls a sign-in is made of; a test holds them to atria.core.sign_ins.
+SIGN_IN_CALLS = [
+    "InitiateAuth",
+    "RespondToAuthChallenge",
+    "AdminInitiateAuth",
+    "AdminRespondToAuthChallenge",
+]
 
 
 class IdentityStack(Stack):
@@ -298,4 +314,72 @@ class IdentityStack(Stack):
         self.user_pool.add_trigger(
             cognito.UserPoolOperation.CUSTOM_MESSAGE,
             self.custom_message,
+        )
+
+        # Staff sign-ins in the audit log, the failed ones too (ADR 0037).
+        # CloudTrail already records every call to Cognito, with the password,
+        # the codes and the tokens hidden, and EventBridge passes those records
+        # on at no charge. The rule lets through only the end of an attempt:
+        # an error, or the tokens. Nothing here is on the sign-in's path.
+        self.sign_in_log = service_function(
+            self,
+            "SignInLog",
+            settings=settings,
+            build_dir=build_dir,
+            layer=layer,
+            handler="atria.services.audit.sign_ins.handler",
+            description="Writes staff sign-ins, and the ones that failed, into the audit log",
+            environment={
+                "POWERTOOLS_SERVICE_NAME": "atria",
+                "POWERTOOLS_LOG_LEVEL": "INFO",
+                "ENVIRONMENT": settings.name,
+                "MAIN_TABLE": data.main_table.table_name,
+                "DEFAULT_TENANT_ID": settings.default_tenant_id,
+                "STAFF_CLIENT_IDS": ",".join(
+                    [
+                        self.staff_client.user_pool_client_id,
+                        self.admin_client.user_pool_client_id,
+                    ]
+                ),
+            },
+            timeout_seconds=30,
+            memory_mb=256,
+        )
+        # It finds whose account it was, adds entries, and can do nothing else.
+        data.main_table.grant_read_data(self.sign_in_log)
+        grant_audit_write(data.main_table, self.sign_in_log)
+        self.sign_in_failures = sqs.Queue(
+            self,
+            "SignInFailures",
+            queue_name=f"{settings.prefix}-sign-in-failures",
+            encryption=sqs.QueueEncryption.SQS_MANAGED,
+            retention_period=Duration.days(14),
+            enforce_ssl=True,
+        )
+        clients = [self.patient_client, self.staff_client, self.admin_client]
+        events.Rule(
+            self,
+            "SignIns",
+            description="How each sign-in ended, into the audit log when it was a colleague's",
+            event_pattern=events.EventPattern(
+                source=["aws.cognito-idp"],
+                detail_type=["AWS API Call via CloudTrail"],
+                detail={
+                    "eventName": SIGN_IN_CALLS,
+                    # A colleague may sign in through the patients' page too.
+                    "requestParameters": {"clientId": [c.user_pool_client_id for c in clients]},
+                    "$or": [
+                        {"errorCode": [{"exists": True}]},
+                        {"responseElements": {"authenticationResult": {"accessToken": [{"exists": True}]}}},
+                    ],
+                },
+            ),
+            targets=[
+                targets.LambdaFunction(
+                    self.sign_in_log,
+                    retry_attempts=4,
+                    max_event_age=Duration.hours(2),
+                    dead_letter_queue=self.sign_in_failures,
+                )
+            ],
         )

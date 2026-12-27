@@ -122,7 +122,7 @@
     background-color var(--fade);
 }
 .input:hover:not(:focus-within) {
-  border-color: var(--line-soft);
+  border-color: var(--off);
 }
 .input-icon {
   transition:
@@ -136,7 +136,7 @@
   transition: color var(--fade);
 }
 .field:focus-within .field-label {
-  color: var(--blue-600);
+  color: var(--next);
 }
 
 /* The show and hide icon turns in when it changes (controls.tsx keys it). */
@@ -340,10 +340,10 @@
   fill: currentColor;
 }
 .loading-contained .loading-container {
-  fill: rgba(47, 107, 228, 0.16);
+  fill: rgba(36, 97, 219, 0.16);
 }
 .loading-contained .loading-shape {
-  fill: var(--blue-600);
+  fill: var(--next);
 }
 .waiting {
   display: flex;
@@ -356,7 +356,7 @@
   place-items: center;
   min-height: 100vh;
   min-height: 100dvh;
-  background: #ffffff;
+  background: var(--card);
 }
 
 /* ======================================================= screen entrances */

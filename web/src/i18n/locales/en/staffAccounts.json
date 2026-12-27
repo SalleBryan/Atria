@@ -1,7 +1,6 @@
 {
   "title": "Staff accounts",
   "add": "Create staff account",
-  "addShort": "Account",
   "search": "Name, email, mobile or role",
   "loading": "Loading the accounts",
   "list": "Staff accounts",

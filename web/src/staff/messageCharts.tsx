@@ -8,9 +8,9 @@ import type { Counts, MessageState } from "./messageView";
 
 /** Each state's colour, in the statement's own hue for what arrived. */
 export const STATE_COLOR: Record<MessageState, string> = {
-  FAILED: "var(--status-cancelled)",
-  DELIVERED: "var(--blue-700)",
-  SENT: "color-mix(in srgb, var(--blue-400) 48%, #ffffff)",
+  FAILED: "var(--bad-mark)",
+  DELIVERED: "var(--next)",
+  SENT: "color-mix(in srgb, var(--light) 48%, var(--card))",
   CANCELLED: "#94a3b8",
 };
 

@@ -7,7 +7,6 @@
   "years_other": "{{count}} ans",
   "under1": "Moins d'un an",
   "add": "Nouveau patient",
-  "addShort": "Nouveau",
   "search": "Nom, mobile ou numéro de patient",
   "loading": "Chargement du registre",
   "list": "Patients trouvés",

@@ -109,7 +109,7 @@
     width: 56px;
     height: 56px;
     border-radius: 18px;
-    color: #ffffff;
+    color: var(--on-next);
     background: var(--gradient-primary);
     box-shadow: 0 10px 22px rgba(36, 97, 219, 0.3);
   }
@@ -140,7 +140,7 @@
     height: 5px;
     margin-left: -20px;
     border-radius: 3px;
-    background: var(--line-soft);
+    background: var(--off);
   }
   @keyframes sheet-up {
     from {

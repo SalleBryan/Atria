@@ -38,20 +38,20 @@
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-list h1 {
   padding: 6px 6px 16px;
-  font-size: 34px;
+  font-size: var(--text-title);
   line-height: 40px;
 }
 .visit-list h2 {
   margin: 22px 6px 12px;
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-name);
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-tabs {
   position: relative;
@@ -60,14 +60,14 @@
   max-width: 420px;
   padding: 4px;
   border-radius: 28px;
-  background: var(--care-tint);
+  background: var(--soft);
 }
 .visit-tabs-pill {
   position: absolute;
   inset: 4px auto 4px 4px;
   width: calc(50% - 4px);
   border-radius: 24px;
-  background: #ffffff;
+  background: var(--card);
   box-shadow: 0 6px 16px -8px rgba(16, 42, 94, 0.4);
   transition: transform var(--move);
 }
@@ -80,15 +80,15 @@
   border: 0;
   border-radius: 24px;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 700;
-  color: var(--ink-650);
+  color: var(--detail);
   background: none;
   cursor: pointer;
   transition: color var(--fade);
 }
 .visit-tabs :is([aria-selected="true"], [aria-current="page"]) {
-  color: var(--blue-700);
+  color: var(--next);
 }
 .my-visits .top-search,
 .my-visits .top-search:focus-within {
@@ -145,9 +145,9 @@
   min-height: 92px;
   padding: 16px 14px 16px 16px;
   border-radius: 28px;
-  color: var(--ink-primary);
+  color: var(--title);
   text-decoration: none;
-  background: #ffffff;
+  background: var(--card);
   box-shadow: var(--visit-shadow);
   overflow: hidden;
   transition:
@@ -164,12 +164,12 @@
 }
 .visit-item-on {
   box-shadow:
-    inset 0 0 0 2.5px var(--blue-600),
+    inset 0 0 0 2.5px var(--next),
     var(--visit-shadow);
 }
 .visit-item > svg {
   flex: none;
-  color: var(--ink-soft);
+  color: var(--detail);
 }
 .visit-item-text {
   display: grid;
@@ -179,44 +179,44 @@
   min-width: 0;
 }
 .visit-item-name {
-  font-size: 16px;
+  font-size: var(--text-name);
   line-height: 21px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 .visit-item-when {
-  font-size: 14px;
+  font-size: var(--text-detail);
   line-height: 20px;
   font-weight: 600;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-item-where {
-  font-size: 13.5px;
+  font-size: var(--text-detail);
   line-height: 19px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .visit-item .chip {
   margin-top: 5px;
 }
 .visit-item-asks {
-  background: #fff3df;
+  background: color-mix(in srgb, var(--wait-soft) 62%, var(--card));
 }
 .visit-item-asks .care-date {
-  color: #7a4a0c;
-  background: #ffe2b4;
+  color: var(--wait);
+  background: color-mix(in srgb, var(--wait-mark) 16%, var(--wait-soft));
 }
 .visit-item-asks.visit-item-on {
   box-shadow:
-    inset 0 0 0 2.5px #c47a1b,
+    inset 0 0 0 2.5px var(--wait-mark),
     var(--visit-shadow);
 }
 .visit-item-ask {
   display: flex;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: var(--text-detail);
   line-height: 19px;
   font-weight: 600;
-  color: #7a4a0c;
+  color: var(--wait);
 }
 .visit-item-ask svg {
   flex: none;
@@ -224,9 +224,9 @@
 }
 .visit-item-do {
   padding-top: 5px;
-  font-size: 14px;
+  font-size: var(--text-detail);
   font-weight: 700;
-  color: var(--blue-800);
+  color: var(--on-soft);
 }
 
 .visit-start {
@@ -253,11 +253,11 @@
   border: 0;
   border-radius: 24px;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 700;
   text-decoration: none;
-  color: #ffffff;
-  background: var(--blue-700);
+  color: var(--on-next);
+  background: var(--next);
   cursor: pointer;
   transition:
     border-radius var(--move-fast),
@@ -300,7 +300,7 @@
   color: inherit;
 }
 .visit-none .care-where {
-  font-size: 16.5px;
+  font-size: var(--text-name);
 }
 .visit-none .visit-start {
   padding-top: 22px;
@@ -322,10 +322,10 @@
   margin: -132px -32px 0 0;
 }
 .visit-none .visit-says-off .care-ring {
-  border-color: rgba(70, 83, 110, 0.4);
+  border-color: rgba(16, 42, 94, 0.4);
 }
 .visit-none .visit-says-off .care-face {
-  color: #46536e;
+  color: var(--detail);
 }
 .visit-none ul {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -337,11 +337,11 @@
   gap: 16px;
   padding: 20px 22px;
   border-radius: 28px;
-  font-size: 15.5px;
+  font-size: var(--text-body);
   line-height: 21px;
   font-weight: 600;
-  color: var(--ink-primary);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
   box-shadow: var(--visit-shadow);
 }
 .visit-point span {
@@ -351,8 +351,8 @@
   width: 48px;
   height: 48px;
   border-radius: 24px;
-  color: var(--blue-700);
-  background: var(--care-tint);
+  color: var(--next);
+  background: var(--soft);
 }
 
 /* ------------------------------------------------------------- one visit */
@@ -398,8 +398,8 @@
   border-radius: 26px;
 }
 .visit-says-on .visit-yes {
-  color: var(--blue-800);
-  background: #ffffff;
+  color: var(--on-soft);
+  background: var(--card);
 }
 .visit-says-on .care-face {
   top: 34px;
@@ -418,36 +418,36 @@
 }
 /* It waits for an answer. */
 .visit-says-ask {
-  color: #3d2505;
-  background: #fff3df;
+  color: var(--title);
+  background: color-mix(in srgb, var(--wait-soft) 62%, var(--card));
   box-shadow: none;
 }
 .visit-says-ask .care-eyebrow {
-  color: #7a4a0c;
+  color: var(--wait);
 }
 .visit-says-ask .care-where {
   max-width: 620px;
-  color: #553509;
+  color: var(--title);
 }
 .visit-says-ask h2 {
   max-width: none;
 }
 /* Over, or off: nothing here reads as a time to come at. */
 .visit-says-off {
-  color: var(--ink-primary);
-  background: #dfe5f0;
+  color: var(--title);
+  background: var(--hair);
   box-shadow: none;
 }
 .visit-says-off :is(.care-eyebrow, .care-where, .care-reminder) {
-  color: #46536e;
+  color: var(--detail);
 }
 .visit-says-off h2 {
   font-size: 34px;
   line-height: 40px;
 }
 .visit-says-off .visit-yes {
-  color: #ffffff;
-  background: var(--blue-700);
+  color: var(--on-next);
+  background: var(--next);
 }
 
 /* A place in the queue, as it stands now. */
@@ -465,14 +465,14 @@
   background: rgba(255, 255, 255, 0.16);
 }
 .visit-now dt {
-  font-size: 13px;
+  font-size: var(--text-detail);
   font-weight: 600;
-  color: #dce8fd;
+  color: var(--soft);
 }
 .visit-now dd {
   margin: 3px 0 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-heading);
   line-height: 26px;
   font-weight: 600;
   letter-spacing: -0.015em;
@@ -492,7 +492,7 @@
 }
 .offer-none {
   margin: 0;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   line-height: 21px;
 }
 .offer-times {
@@ -515,8 +515,8 @@
   border-radius: 24px;
   font: inherit;
   text-align: left;
-  color: var(--ink-primary);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
   cursor: pointer;
   transition:
     border-radius var(--move-fast),
@@ -530,9 +530,9 @@
   transform: scale(0.97);
 }
 .offer-day {
-  font-size: 14px;
+  font-size: var(--text-detail);
   font-weight: 600;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .offer-at {
   font-family: var(--font-display);
@@ -543,9 +543,9 @@
 }
 .offer-take {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: var(--text-detail);
   font-weight: 700;
-  color: var(--blue-700);
+  color: var(--next);
 }
 .offer-more {
   display: inline-flex;
@@ -556,10 +556,10 @@
   border: 0;
   border-radius: 24px;
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 700;
-  color: #553509;
-  background: #ffe2b4;
+  color: var(--wait);
+  background: color-mix(in srgb, var(--wait-mark) 16%, var(--wait-soft));
   cursor: pointer;
   transition: border-radius var(--move-fast);
 }
@@ -584,12 +584,12 @@
   border: 0;
   border-radius: 28px;
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
-  color: var(--blue-800);
-  background: #ffffff;
+  color: var(--on-soft);
+  background: var(--card);
   box-shadow: var(--visit-shadow);
   cursor: pointer;
   transition:
@@ -599,7 +599,7 @@
 /* Four French names stay on one line. */
 .visit-key:lang(fr) {
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--text-detail);
 }
 .visit-key:hover {
   border-radius: 20px;
@@ -615,7 +615,12 @@
   display: none;
 }
 .visit-key-off {
-  color: var(--status-cancelled-ink);
+  color: var(--bad);
+}
+/* After the details, where nobody meets it before the answer. */
+.visit-open > .visit-key-last {
+  align-self: flex-start;
+  justify-self: start;
 }
 
 .visit-cards {
@@ -648,7 +653,7 @@
   padding: 24px 26px 26px;
   border: 0;
   border-radius: 32px;
-  background: #ffffff;
+  background: var(--card);
   box-shadow: var(--visit-shadow);
 }
 .visit-open .pay-card > * {
@@ -658,10 +663,10 @@
 .visit-open .pay-card h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--text-name);
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-card > .notice,
 .visit-card > dl,
@@ -672,13 +677,13 @@
 .visit-line-note,
 .visit-private {
   margin: 0;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   line-height: 22px;
   text-wrap: pretty;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .visit-say {
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-line-note,
 .visit-private {
@@ -689,10 +694,10 @@
 .visit-private svg {
   flex: none;
   margin-top: 2px;
-  color: var(--blue-700);
+  color: var(--next);
 }
 .visit-private {
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 19px;
 }
 .visit-facts,
@@ -703,18 +708,18 @@
 }
 .visit-facts dt,
 .visit-card .intake-answers dt {
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 18px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .visit-facts dd,
 .visit-card .intake-answers dd {
   margin: 2px 0 0;
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 21px;
   font-weight: 600;
   overflow-wrap: anywhere;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-open .timeline li {
   gap: 14px;
@@ -736,31 +741,31 @@
   height: 14px;
 }
 .visit-open .timeline-title {
-  font-size: 14.5px;
+  font-size: var(--text-body);
   line-height: 20px;
 }
 .visit-open .timeline-sub {
-  font-size: 13px;
+  font-size: var(--text-detail);
   line-height: 19px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .visit-open .pay-what,
 .visit-open .pay-fee-note,
 .visit-open .pay-fee-waiting {
-  font-size: 14.5px;
+  font-size: var(--text-body);
 }
 .visit-open .pay-what strong {
-  font-size: 22px;
+  font-size: var(--text-heading);
 }
 .visit-open .pay-fee .tonal-button {
   height: 52px;
   border-radius: 26px;
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 700;
 }
 /* A doctor is free sooner: the one other thing that asks. */
 .visit-invite {
-  background: #fff3df;
+  background: var(--wait-soft);
   box-shadow: none;
 }
 .visit-invite-answers {
@@ -772,11 +777,11 @@
   gap: 8px;
   height: 48px;
   border-radius: 24px;
-  color: #553509;
-  background: #ffe2b4;
+  color: var(--wait);
+  background: color-mix(in srgb, var(--wait-mark) 16%, var(--wait-soft));
 }
 .my-visits :is(a, button):focus-visible {
-  outline: 3px solid var(--blue-400);
+  outline: 3px solid var(--light);
   outline-offset: 3px;
 }
 
@@ -788,10 +793,10 @@
   gap: 14px;
   padding: 14px 16px;
   border-radius: 24px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .visit-line .care-date {
-  background: #ffffff;
+  background: var(--card);
 }
 .visit-line :is(.care-row-name, .care-row-sub) {
   overflow: visible;
@@ -806,7 +811,7 @@
   gap: 14px;
   padding: 18px 20px 20px;
   border-radius: 24px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .visit-terms-icon {
   display: grid;
@@ -814,22 +819,22 @@
   width: 40px;
   height: 40px;
   border-radius: 20px;
-  color: #0a5a3a;
-  background: #d8f3e5;
+  color: var(--good);
+  background: var(--good-soft);
 }
 .visit-terms h3,
 .visit-why h3 {
   margin: 0;
-  font-size: 15.5px;
+  font-size: var(--text-body);
   line-height: 22px;
   font-weight: 700;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-terms p {
   margin: 3px 0 0;
-  font-size: 14px;
+  font-size: var(--text-detail);
   line-height: 20px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .visit-terms .visit-terms-fee {
   display: flex;
@@ -839,17 +844,17 @@
   margin-top: 12px;
 }
 .visit-terms-fee b {
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-terms-late {
-  background: #fff3df;
+  background: var(--wait-soft);
 }
 .visit-terms-late .visit-terms-icon {
-  color: #7a4a0c;
-  background: #ffe2b4;
+  color: var(--wait);
+  background: color-mix(in srgb, var(--wait-mark) 16%, var(--wait-soft));
 }
 .visit-terms-late p {
-  color: #553509;
+  color: var(--wait);
 }
 .visit-why {
   display: grid;
@@ -864,13 +869,13 @@
 .visit-reasons button {
   height: 44px;
   padding: 0 16px;
-  border: 1.5px solid #c3cde0;
+  border: 1.5px solid var(--off);
   border-radius: 22px;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-detail);
   font-weight: 600;
-  color: var(--ink-primary);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
   cursor: pointer;
   transition:
     border-radius var(--move-fast),
@@ -883,14 +888,14 @@
 .visit-reasons .visit-reason-on {
   border-color: transparent;
   border-radius: 14px;
-  color: #ffffff;
-  background: var(--blue-700);
+  color: var(--on-next);
+  background: var(--navy);
 }
 .visit-whose {
   display: grid;
   gap: 8px;
   padding-top: 6px;
-  font-size: 14px;
+  font-size: var(--text-detail);
   font-weight: 600;
 }
 .visit-note {
@@ -898,24 +903,24 @@
   width: 100%;
   min-height: 72px;
   padding: 14px 16px;
-  border: 1.5px solid #8a94a8;
+  border: 1.5px solid var(--edge);
   border-radius: 18px;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 21px;
-  color: var(--ink-primary);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
   resize: vertical;
 }
 .visit-note:focus {
-  border-color: var(--blue-600);
-  outline: 1.5px solid var(--blue-600);
+  border-color: var(--next);
+  outline: 1.5px solid var(--next);
 }
 .people-go-danger {
-  background: #b3261e;
+  background: var(--bad-mark);
 }
 .people-go-danger:hover:not(:disabled) {
-  background: #8c1d18;
+  background: var(--bad);
 }
 .visit-move {
   display: grid;
@@ -928,10 +933,10 @@
 .visit-move .dialog-label {
   margin: 0;
   padding-left: 4px;
-  font-size: 15.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   letter-spacing: 0;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .visit-move .week-nav .icon-button {
   width: 44px;
@@ -947,18 +952,18 @@
   min-height: 88px;
   border: 0;
   border-radius: 22px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .visit-move .day-name {
-  font-size: 13px;
+  font-size: var(--text-detail);
 }
 .visit-move .day-free {
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .visit-move .day-on,
 .visit-move .slot-on {
-  color: #ffffff;
-  background: var(--blue-700);
+  color: var(--on-next);
+  background: var(--navy);
   box-shadow: none;
 }
 .visit-move .day-on {
@@ -976,12 +981,12 @@
   height: 48px;
   border: 0;
   border-radius: 24px;
-  font-size: 15px;
-  background: var(--care-ground);
+  font-size: var(--text-body);
+  background: var(--ground);
 }
 .visit-move .slot-on {
   border-radius: 14px;
-  background: var(--blue-700);
+  background: var(--navy);
 }
 
 /* =============================================================== tablet */
@@ -1040,7 +1045,7 @@
   }
   .visit-list h1 {
     padding: 20px 4px 14px;
-    font-size: 32px;
+    font-size: var(--text-title);
   }
   .visit-tabs {
     max-width: none;
@@ -1133,7 +1138,7 @@
     flex: 1;
   }
   .offer-at {
-    font-size: 21px;
+    font-size: var(--text-heading);
   }
   .offer-take {
     min-width: 56px;
@@ -1158,7 +1163,7 @@
     height: 80px;
     padding: 0 4px;
     border-radius: 26px;
-    font-size: 13px;
+    font-size: var(--text-detail);
   }
   .visit-key-full {
     display: none;
@@ -1166,10 +1171,17 @@
   .visit-key-short {
     display: block;
   }
+  .visit-open > .visit-key-last {
+    flex-direction: row;
+    align-self: stretch;
+    justify-self: stretch;
+    height: 50px;
+    font-size: var(--text-body);
+  }
   .visit-key-off:only-child {
     flex-direction: row;
     height: 54px;
-    font-size: 14.5px;
+    font-size: var(--text-body);
   }
   .visit-key-off:only-child .visit-key-full {
     display: block;
@@ -1207,7 +1219,7 @@
   height: 60px;
 }
 .visit-bar h1 {
-  font-size: 20px;
+  font-size: var(--text-title);
   letter-spacing: -0.02em;
 }
 .visit-bar .icon-button {
@@ -1215,7 +1227,7 @@
   height: 48px;
   margin-left: -10px;
   border-radius: 24px;
-  color: var(--care-navy);
+  color: var(--navy);
 }
 @media (prefers-reduced-motion: reduce) {
   .visit-list li,
@@ -1247,6 +1259,6 @@
     gap: 8px;
   }
   .visit-key {
-    font-size: 12px;
+    font-size: var(--text-small);
   }
 }

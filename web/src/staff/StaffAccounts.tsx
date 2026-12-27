@@ -44,18 +44,20 @@ import {
   Users,
 } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
+import { PageTop } from "../components/PageTop";
 import { Pager } from "../components/Pager";
 import { SelectMenu } from "../components/Pickers";
 import { type RowAction, RowActions } from "../components/RowActions";
 import type { SuggestionGroup } from "../components/SearchSuggest";
 import { forEach, SelectionBar, useSelection } from "../components/Selection";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { initials } from "../patient/data";
 import { BatchStaffImport } from "./BatchStaffImport";
 import { ClinicianDetails } from "./ClinicianDetails";
 import { roleOf, useStaffData } from "./data";
 import { phoneShown } from "./Patients";
-import { accountRefusal, Broken, Face, PeopleHead, PeopleSearch } from "./people";
+import { accountRefusal, Broken, Face, PeopleSearch } from "./people";
 import { signInsOf } from "./peopleView";
 import { Snackbar } from "./Snackbar";
 import {
@@ -143,15 +145,6 @@ export function StaffAccounts() {
     (page?.accounts ?? []).filter((a) => a.staffId !== mine).map((a) => a.staffId),
     `${cursors.length}|${words}|${status}|${role}|${clinic}|${sort}`,
   );
-
-  // On a phone the tabs run past the edge; the one chosen is brought into sight.
-  const tabs = useRef<HTMLDivElement>(null);
-  const listed = page !== null;
-  useEffect(() => {
-    const row = tabs.current;
-    const on = row?.querySelector<HTMLElement>(".desk-tab-on");
-    if (row && on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
-  }, [status, listed]);
 
   // Search as the administrator types, a beat after they pause.
   useEffect(() => {
@@ -450,37 +443,37 @@ export function StaffAccounts() {
   ].filter((f) => f !== null && f !== "");
   const most = Math.max(1, ...Object.values(facets.roles));
 
+  const search = (
+    <PeopleSearch
+      value={query}
+      onChange={setQuery}
+      label={t("search")}
+      groups={suggestions}
+      busy={loading && page !== null}
+      trailing={
+        <button
+          ref={filterButton}
+          type="button"
+          className={`icon-button people-filter${menuOpen || filters.length ? " people-filter-on" : ""}`}
+          aria-label={t("filter.open")}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(true)}
+        >
+          <Filter size={18} />
+        </button>
+      }
+    />
+  );
+
   return (
     <div className="desk people hospital">
-      <PeopleHead
+      <PageTop
         title={t("title")}
-        phone={phone}
-        add={{ text: t("add"), short: t("addShort"), run: () => setDoing({ what: "create" }) }}
-        search={
-          !alone && (
-            <PeopleSearch
-              value={query}
-              onChange={setQuery}
-              label={t("search")}
-              groups={suggestions}
-              busy={loading && page !== null}
-              trailing={
-                <button
-                  ref={filterButton}
-                  type="button"
-                  className={`icon-button people-filter${menuOpen || filters.length ? " people-filter-on" : ""}`}
-                  aria-label={t("filter.open")}
-                  aria-haspopup="dialog"
-                  aria-expanded={menuOpen}
-                  onClick={() => setMenuOpen(true)}
-                >
-                  <Filter size={18} />
-                </button>
-              }
-            />
-          )
-        }
+        search={phone || alone ? undefined : { value: query, onChange: setQuery, label: t("search"), field: search }}
+        add={{ text: t("add"), run: () => setDoing({ what: "create" }) }}
       />
+      {phone && !alone && search}
       <FilterMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -523,21 +516,18 @@ export function StaffAccounts() {
                 </SelectionBar>
               ) : (
                 <>
-                  <div className="desk-tabs" role="group" aria-label={t("filter.show")} ref={tabs}>
-                    {([null, ...STATUSES] as const)
-                      .filter((id) => id === null || id === status || facets.status[id])
-                      .map((id) => (
-                        <RippleButton
-                          key={id ?? "all"}
-                          className={`desk-tab${status === id ? " desk-tab-on" : ""}`}
-                          aria-pressed={status === id}
-                          onClick={() => setStatus(id)}
-                        >
-                          {id ? t(`status.${id}`) : t("filter.all")}
-                          <span className="desk-count">{id ? (facets.status[id] ?? 0) : page.total}</span>
-                        </RippleButton>
-                      ))}
-                  </div>
+                  <Tabs
+                    label={t("filter.show")}
+                    options={(["all", ...STATUSES] as const)
+                      .filter((id) => id === "all" || id === status || facets.status[id])
+                      .map((id) => ({
+                        id,
+                        label: id === "all" ? t("filter.all") : t(`status.${id}`),
+                        count: id === "all" ? page.total : (facets.status[id] ?? 0),
+                      }))}
+                    value={status ?? "all"}
+                    onChange={(id) => setStatus(id === "all" ? null : id)}
+                  />
                   {filters.map((f) => (
                     <RippleButton
                       key={f.id}

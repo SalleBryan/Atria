@@ -10,62 +10,12 @@ import type { TFunction } from "i18next";
 import { ApiError } from "../api/client";
 import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Check, CheckMark, Clipboard, Close, Plus, Pulse } from "../components/icons";
+import { Check, CheckMark, Clipboard, Close } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
 import { SearchSuggest, type SuggestionGroup } from "../components/SearchSuggest";
 import { sentence } from "./labels";
 
 type Icon = ComponentType<{ size?: number }>;
-
-/**
- * The page's name, its search and the one thing to add. On a phone the search
- * is a field of its own under the name, because finding someone is the page.
- */
-export function PeopleHead({
-  title,
-  phone,
-  add,
-  search,
-  children,
-}: {
-  title: string;
-  phone: boolean;
-  add?: { text: string; short: string; run: () => void };
-  search: ReactNode;
-  /** More to do from the head, on wider screens. */
-  children?: ReactNode;
-}) {
-  const button = add && (
-    <RippleButton className="desk-book" aria-label={add.text} onClick={add.run}>
-      <Plus size={18} />
-      {phone ? add.short : add.text}
-    </RippleButton>
-  );
-  if (!phone)
-    return (
-      <header className="desk-bar">
-        <h1>{title}</h1>
-        {search}
-        {children}
-        {button}
-      </header>
-    );
-  return (
-    <>
-      <header className="care-bar">
-        <span className="care-logo" aria-hidden="true">
-          <Pulse size={20} />
-        </span>
-        <span className="care-wordmark">ATRIA</span>
-        {button}
-      </header>
-      <div className="desk-head">
-        <h1>{title}</h1>
-      </div>
-      {search}
-    </>
-  );
-}
 
 /** The platform's search field, with a way to empty it and room for a filter button. */
 export function PeopleSearch({

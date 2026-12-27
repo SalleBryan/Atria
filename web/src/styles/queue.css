@@ -186,14 +186,14 @@
   border-radius: 24px;
   font-size: var(--text-body);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--on-next);
   background: none;
 }
 .now .qd-doctor :is(.picker-value, .picker-empty, .picker-chevron) {
-  color: #ffffff;
+  color: var(--on-next);
 }
 .now :is(.qd-doctor, .care-action, .qd-why):focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--card);
 }
 .now .qd-missed {
   flex: 1 0 100%;
@@ -222,7 +222,7 @@
   gap: 14px;
   padding: 20px 22px 22px;
   border-radius: 28px;
-  background: #ffffff;
+  background: var(--card);
 }
 .qd-panel h2 {
   margin: 0;
@@ -230,13 +230,13 @@
   font-size: var(--text-heading);
   line-height: 27px;
   letter-spacing: -0.02em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .qd-panel p {
   margin: 0;
   font-size: var(--text-detail);
   line-height: 20px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .qd-bar {
   display: flex;
@@ -251,16 +251,16 @@
   transition: flex-grow var(--move);
 }
 .qd-seen {
-  --qd-part: var(--blue-700);
+  --qd-part: var(--next);
 }
 .qd-with {
-  --qd-part: #6fa0f7;
+  --qd-part: color-mix(in srgb, var(--light) 62%, var(--card));
 }
 .qd-here {
-  --qd-part: #1f9d68;
+  --qd-part: var(--good-mark);
 }
 .qd-waiting {
-  --qd-part: #c6d3ea;
+  --qd-part: var(--off);
 }
 .qd-key,
 .qd-rules {
@@ -289,13 +289,13 @@
 }
 :is(.qd-key, .qd-rules) dt {
   flex: 1;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 :is(.qd-key, .qd-rules) dd {
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 
 /* ------------------------------------------------- the fortnight's sessions */
@@ -313,7 +313,7 @@
   margin: 0 0 10px;
   font-size: var(--text-body);
   font-weight: 700;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .qd-sessions ul {
   display: grid;
@@ -336,13 +336,13 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 1px 10px;
   font-size: var(--text-detail);
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .qd-session-head b {
   font-family: var(--font-display);
   font-size: var(--text-heading);
   letter-spacing: -0.02em;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .qd-session-head .desk-standing {
   grid-column: 2;
@@ -358,10 +358,10 @@
   font-size: var(--text-detail);
   line-height: 19px;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .qd-session-line b {
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .qd-rules-open {
   position: relative;
@@ -379,8 +379,8 @@
   font-size: var(--text-detail);
   line-height: 19px;
   text-align: left;
-  color: var(--ink-650);
-  background: #ffffff;
+  color: var(--detail);
+  background: var(--card);
   cursor: pointer;
   transition: border-radius var(--move-fast);
 }
@@ -389,7 +389,7 @@
 }
 .qd-rules-open > svg {
   flex: none;
-  color: var(--blue-700);
+  color: var(--next);
 }
 .qd-rules-open > span:not(.ripple) {
   flex: 1;
@@ -397,7 +397,7 @@
 .qd-rules-open b {
   display: block;
   font-size: var(--text-body);
-  color: var(--ink-primary);
+  color: var(--title);
 }
 
 /* ------------------------------------------------------------- the sheets */
@@ -407,19 +407,19 @@
   width: 100%;
   min-height: 104px;
   padding: 16px 18px;
-  border: 1px solid #8a94a8;
+  border: 1px solid var(--edge);
   border-radius: 18px;
   font: inherit;
   font-size: 16px;
   line-height: 23px;
-  color: var(--ink-primary);
-  background: #ffffff;
+  color: var(--title);
+  background: var(--card);
   resize: vertical;
 }
 .qd-reason:focus {
-  border-color: var(--blue-700);
+  border-color: var(--next);
   outline: 0;
-  box-shadow: inset 0 0 0 1px var(--blue-700);
+  box-shadow: inset 0 0 0 1px var(--next);
 }
 .qd-walk-in .people-search {
   margin: 0;
@@ -428,11 +428,11 @@
   box-sizing: border-box;
   width: 100%;
   height: 56px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .qd-walk-in .empty-state {
   box-shadow: none;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .qd-walk-in .empty-state .people-pill {
   margin-top: 12px;
@@ -449,14 +449,14 @@
   border: 0;
   font: inherit;
   text-align: left;
-  background: var(--care-ground);
+  background: var(--ground);
   box-shadow: none;
 }
 .qd-walk-in .qd-chosen {
-  background: var(--care-tint);
+  background: var(--soft);
 }
 .qd-chosen .people-pill {
-  background: #ffffff;
+  background: var(--card);
 }
 .qd-choice {
   display: flex;
@@ -467,7 +467,7 @@
   height: 48px;
 }
 .qd-choice .desk-tab:not(.desk-tab-on) {
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .qd-walk-in .people-note {
   margin: 0;
@@ -476,7 +476,7 @@
   width: 100%;
   height: 56px;
   padding: 0 18px;
-  border-color: #8a94a8;
+  border-color: var(--edge);
   border-radius: 18px;
   font-size: 16px;
   font-weight: 500;
@@ -491,7 +491,7 @@
 .qd-rule-group h3 {
   margin: 0;
   font-size: var(--text-body);
-  color: var(--blue-800);
+  color: var(--on-soft);
 }
 .qd-rule {
   display: grid;
@@ -500,7 +500,7 @@
   gap: 6px 16px;
   padding: 14px 14px 14px 18px;
   border-radius: 20px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .qd-rule b {
   font-size: var(--text-body);
@@ -516,7 +516,7 @@
   font-size: var(--text-detail);
   line-height: 19px;
   text-wrap: pretty;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 
 /* =============================================================== tablet */

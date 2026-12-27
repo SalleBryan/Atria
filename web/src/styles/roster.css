@@ -38,8 +38,8 @@
   font-size: var(--text-detail);
   line-height: 20px;
   text-align: left;
-  color: var(--ink-650);
-  background: #ffffff;
+  color: var(--detail);
+  background: var(--card);
   box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
   cursor: pointer;
   transition:
@@ -54,14 +54,14 @@
 }
 .rs-card-on,
 .rs-card-on:hover {
-  box-shadow: 0 0 0 2px var(--blue-700);
+  box-shadow: 0 0 0 2px var(--next);
 }
 .rs-card b {
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .rs-card-away .unit-face {
-  color: var(--ink-650);
-  background: var(--care-ground);
+  color: var(--detail);
+  background: var(--ground);
 }
 .rs-who {
   display: flex;
@@ -115,7 +115,7 @@
   display: block;
   height: 14px;
   border-radius: 7px;
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .rs-lane > span {
   position: absolute;
@@ -124,13 +124,13 @@
 }
 .rs-works {
   border-radius: 7px;
-  background: #8db4f8;
+  background: color-mix(in srgb, var(--light) 62%, var(--card));
 }
 /* Time taken out of the day is a gap in it, not another colour to learn. */
 .rs-off {
-  border: solid #ffffff;
+  border: solid var(--card);
   border-width: 0 3px;
-  background: repeating-linear-gradient(135deg, #c9d3e6 0 3px, #ffffff 3px 7px);
+  background: repeating-linear-gradient(135deg, var(--off) 0 3px, var(--card) 3px 7px);
 }
 .rs-lane > .rs-at {
   top: -4px;
@@ -138,7 +138,7 @@
   width: 3px;
   margin-left: -1.5px;
   border-radius: 2px;
-  background: var(--care-navy);
+  background: var(--navy);
 }
 .rs-hours {
   flex: none;
@@ -156,11 +156,11 @@
   line-height: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .rs .account-change.rs-quiet {
-  color: var(--ink-650);
-  background: var(--care-ground);
+  color: var(--detail);
+  background: var(--ground);
 }
 
 /* A narrower list says how full the day is in words, over the day itself. */
@@ -216,5 +216,5 @@
   }
 }
 .people-sheet .desk-facts > div {
-  background: var(--care-ground);
+  background: var(--ground);
 }

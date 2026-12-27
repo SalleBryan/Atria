@@ -41,6 +41,7 @@ import { LoadingPane } from "../components/LoadingPane";
 import { MoveVisit } from "../components/MoveVisit";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { rank, SearchSuggest, type SuggestionGroup } from "../components/SearchSuggest";
+import { Tabs } from "../components/Tabs";
 import { DateTile } from "../components/VisitLine";
 import { useTier } from "../layout/fit";
 import { type Ask, askOf } from "./answers";
@@ -189,14 +190,12 @@ export function Visits() {
   const list = (
     <section className="visit-list" aria-labelledby="visits-title">
       <h1 id="visits-title">{t("title")}</h1>
-      <div className="visit-tabs" role="tablist" aria-label={t("tabs")}>
-        <span className="visit-tabs-pill" aria-hidden="true" data-at={tab} />
-        {(["upcoming", "past"] as const).map((which) => (
-          <button key={which} type="button" role="tab" aria-selected={tab === which} onClick={() => choose(which)}>
-            {t(which === "past" ? "past" : "coming")}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label={t("tabs")}
+        options={(["upcoming", "past"] as const).map((id) => ({ id, label: t(id === "past" ? "past" : "coming") }))}
+        value={tab}
+        onChange={choose}
+      />
       {searching && (
         <SearchSuggest
           className="top-search"

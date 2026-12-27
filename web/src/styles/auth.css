@@ -13,9 +13,9 @@
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  color: var(--blue-700);
+  color: var(--next);
   background: var(--glass-logo);
-  box-shadow: 0 8px 18px rgba(6, 24, 70, 0.28);
+  box-shadow: 0 8px 18px rgba(16, 42, 94, 0.28);
 }
 
 /* ------------------------------------------------------ fields */
@@ -27,9 +27,9 @@
   padding-bottom: 15px;
 }
 .field-label {
-  font-size: 11.5px;
+  font-size: var(--text-small);
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--detail);
 }
 .input {
   display: flex;
@@ -37,26 +37,26 @@
   gap: 10px;
   height: var(--control-height-l);
   padding: 0 15px;
-  border: 1.5px solid var(--line-hairline);
+  border: 1.5px solid var(--edge);
   border-radius: 17px;
-  background: var(--surface-white);
+  background: var(--card);
   transition:
     border-color 120ms,
     box-shadow 120ms;
 }
 .input:focus-within {
-  border-color: var(--blue-500);
+  border-color: var(--light);
   box-shadow: 0 0 0 4px rgba(74, 131, 240, 0.15);
 }
 .input-invalid {
-  border-color: var(--status-cancelled);
+  border-color: var(--bad-mark);
 }
 .input-icon {
   display: grid;
-  color: var(--blue-600);
+  color: var(--next);
 }
 .input:focus-within .input-icon {
-  color: var(--blue-500);
+  color: var(--light);
 }
 .input input {
   flex: 1;
@@ -66,10 +66,10 @@
   outline: 0;
   background: transparent;
   font-size: 14.5px;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .input input::placeholder {
-  color: var(--ink-550);
+  color: var(--detail);
 }
 .input-reveal {
   display: grid;
@@ -79,27 +79,27 @@
   margin-right: -6px;
   border: 0;
   border-radius: 10px;
-  color: var(--blue-600);
+  color: var(--next);
   background: transparent;
   cursor: pointer;
 }
 .field-hint,
 .field-error {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   line-height: 16px;
 }
 .field-hint {
-  color: var(--ink-600);
+  color: var(--detail);
 }
 .field-error {
-  color: var(--status-cancelled-ink);
+  color: var(--bad);
   font-weight: 600;
 }
 .link {
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--blue-600);
+  color: var(--next);
   text-decoration: none;
   background: none;
   border: 0;
@@ -114,9 +114,9 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-size: 12.5px;
+  font-size: var(--text-small);
   font-weight: 500;
-  color: var(--ink-800);
+  color: var(--title);
   cursor: pointer;
 }
 .checkbox input {
@@ -131,14 +131,14 @@
   flex: none;
   width: 20px;
   height: 20px;
-  border: 1.5px solid var(--line-soft);
+  border: 1.5px solid var(--edge);
   border-radius: 7px;
   color: transparent;
-  background: var(--surface-white);
+  background: var(--card);
 }
 .checkbox input:checked + .checkbox-box {
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-primary);
 }
 .checkbox input:focus-visible + .checkbox-box {
@@ -151,25 +151,25 @@
   align-items: center;
   gap: 12px;
   padding: 18px 0;
-  font-size: 11px;
+  font-size: var(--text-small);
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--ink-muted);
+  color: var(--detail);
 }
 .divider::before,
 .divider::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--line-hairline);
+  background: var(--hair);
 }
 
 .legal {
   margin: 18px 0 0;
   text-align: center;
-  font-size: 11.5px;
+  font-size: var(--text-small);
   line-height: 18.4px;
-  color: var(--ink-600);
+  color: var(--detail);
 }
 
 .notice {
@@ -177,13 +177,13 @@
   align-items: center;
   gap: 11px;
   padding: 12px 20px;
-  border: 1px solid var(--blue-600);
+  border: 1px solid var(--next);
   /* Half a one-line notice's height: the Rev A pill on one line, a rounded
      box once it wraps, where 999px drew a three-line capsule (audit 2026-10-05). */
   border-radius: 22px;
-  background: rgba(47, 107, 228, 0.18);
-  color: var(--blue-650);
-  font-size: 13px;
+  background: rgba(36, 97, 219, 0.18);
+  color: var(--next);
+  font-size: var(--text-detail);
   line-height: 1.4;
 }
 .notice > svg {
@@ -194,14 +194,14 @@
   min-width: 0;
 }
 .notice-error {
-  border-color: var(--status-cancelled);
+  border-color: var(--bad-mark);
   background: rgba(214, 72, 90, 0.1);
-  color: var(--status-cancelled-ink);
+  color: var(--bad);
 }
 .notice-success {
-  border-color: var(--status-confirmed);
+  border-color: var(--good-mark);
   background: rgba(14, 156, 107, 0.1);
-  color: var(--status-confirmed-ink);
+  color: var(--good);
 }
 
 /* password strength and rules */
@@ -217,9 +217,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: var(--text-small);
   font-weight: 500;
-  color: var(--ink-muted);
+  color: var(--detail);
 }
 .rule-dot {
   display: grid;
@@ -227,18 +227,18 @@
   flex: none;
   width: 20px;
   height: 20px;
-  border: 1.5px solid var(--surface-tint);
+  border: 1.5px solid var(--edge);
   border-radius: 99px;
   color: transparent;
-  background: var(--surface-field);
+  background: var(--ground);
 }
 .rule-met {
   font-weight: 600;
-  color: var(--status-confirmed-ink);
+  color: var(--good);
 }
 .rule-met .rule-dot {
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-next);
   background: var(--gradient-confirmed);
 }
 
@@ -264,16 +264,16 @@
   grid-template-columns: auto 1fr;
   gap: 10px 20px;
   margin: 0 0 18px;
-  font-size: 13.5px;
+  font-size: var(--text-detail);
 }
 .facts dt {
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--detail);
 }
 .facts dd {
   margin: 0;
   font-weight: 600;
-  color: var(--ink-primary);
+  color: var(--title);
   overflow-wrap: anywhere;
 }
 .facts + .notice {
@@ -292,24 +292,24 @@
   width: 100%;
   height: 84px;
   padding: 0;
-  border: 1.5px solid var(--line-hairline);
+  border: 1.5px solid var(--edge);
   border-radius: 24px;
   outline: 0;
   text-align: center;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 32px;
-  color: var(--ink-900);
-  caret-color: var(--blue-600);
-  background: var(--surface-white);
+  color: var(--title);
+  caret-color: var(--next);
+  background: var(--card);
 }
 .code-box:focus,
 .code-filled {
-  border-color: var(--blue-500);
+  border-color: var(--light);
   box-shadow: 0 0 0 4px rgba(74, 131, 240, 0.14);
 }
 .code-box[aria-invalid="true"] {
-  border-color: var(--status-cancelled);
+  border-color: var(--bad-mark);
   box-shadow: none;
 }
 form > .notice {
@@ -338,10 +338,10 @@ form > .notice {
   gap: 12px;
   margin-top: 18px;
   padding: 16px 20px;
-  border: 1px solid var(--blue-600);
+  border: 1px solid var(--next);
   border-radius: 20px;
-  background: var(--blue-600);
-  color: #ffffff;
+  background: var(--next);
+  color: var(--on-next);
 }
 .note > svg {
   flex: none;
@@ -349,7 +349,7 @@ form > .notice {
 }
 .note p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--text-small);
   line-height: 19.5px;
 }
 .legal + .legal {

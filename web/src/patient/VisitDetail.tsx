@@ -170,7 +170,7 @@ export function VisitDetail({
         joined={joined}
         going={active && !off}
         onMove={active && !ask && choosesOwnTime(type) ? onMove : undefined}
-        onCancel={canCancel ? onCancel : undefined}
+        onCancel={canCancel && !ask ? onCancel : undefined}
       />
 
       <div className="visit-cards">
@@ -286,6 +286,14 @@ export function VisitDetail({
           </section>
         </div>
       </div>
+
+      {/* The page asks for an answer: calling the visit off comes after everything else. */}
+      {canCancel && ask && (
+        <RippleButton className="visit-key visit-key-off visit-key-last" onClick={onCancel}>
+          <Close size={20} />
+          {t("do.cancel")}
+        </RippleButton>
+      )}
     </>
   );
 }

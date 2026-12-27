@@ -1,8 +1,8 @@
 /*
  * Atria design tokens, read from the Figma file "Atria - Product UI"
  * (ZDPTMHC5AD5LgZH7lDx2lO): its 42 local variables, 7 text styles and 4
- * effect styles. Names follow the Figma variable paths, so a value can be
- * traced back to the design in one search.
+ * effect styles. The colours are named by their job
+ * since 2026-12-26.
  *
  * Rev A's look is signed off. Change a value here only when the design
  * changes, never to tidy it up.
@@ -12,68 +12,66 @@
   /* How much vertical room the canvas has, 0 to 1 (src/layout/fit.ts). The
      frame's own spacing until the fit says otherwise. */
   --tall: 1;
-  /* Atria colour / blue */
-  --blue-100: #e3edfe;
-  --blue-200: #bfd5fe;
-  --blue-350: #8cb6ff;
-  --blue-400: #7aa8fa;
-  --blue-450: #6098ff;
-  --blue-500: #4a83f0;
-  --blue-600: #2f6be4;
-  --blue-650: #1e52c4;
-  --blue-700: #2461db;
-  --blue-800: #1b4fb8;
-  --blue-850: #1b3a72;
-  --blue-900: #0b2b6b;
-
-  /* Atria colour / surface */
-  --surface-white: #ffffff;
-  --surface-ground: #e9f0fd;
-  --surface-panel: #f6f9ff;
-  --surface-field: #edf2fb;
-  --surface-tint: #d8e1f0;
-
-  /* Atria colour / ink */
-  --ink-primary: #0d1b34;
-  --ink-900: #16233f;
-  --ink-800: #2c3d60;
-  --ink-700: #41547c;
-  --ink-650: #4b5d80;
-  --ink-600: #54658a;
-  --ink-550: #63769a;
-  --ink-muted: #5a6c8e;
-  --ink-450: #7c8cab;
-  --ink-soft: #7181a0;
-  --ink-400: #8b97ae;
-  --ink-350: #9aa9c4;
-  --ink-300: #a6b3cb;
-  --ink-inverse: #ffffff;
-
-  /* Atria colour / line */
-  --line-hairline: #e3eaf8;
-  --line-soft: #c8d5ec;
-  --line-strong: #8497b8;
-
-  /* Atria colour / status */
-  --status-confirmed: #0e9c6b;
-  --status-confirmed-ink: #0b7a53;
-  --status-awaiting: #d98324;
-  --status-awaiting-light: #f5b942;
-  --status-awaiting-strong: #a9670f;
-  --status-awaiting-ink: #9b5e0e;
-  --status-cancelled: #d6485a;
-  /* Material 3's error roles, for badges (the baseline scheme's error and on-error). */
-  --m3-error: #ba1a1a;
-  --m3-on-error: #ffffff;
-  --status-cancelled-strong: #c33c4e;
-  --status-cancelled-ink: #b93b4c;
-  --status-booked-ink: #2a5bc2;
-
-  /* Atria colour / admin: the console's purple identity */
+  /*
+   * The colours, each named by its job. This is the only place a colour is
+   * written down: a page asks for the job (src/styles/colours.test.ts holds
+   * the rest of the styles to it), so another theme only has to answer here.
+   *
+   *   --next      solid, once a screen: the next thing to do
+   *   --soft      every other button, and where you are in a menu
+   *   --card      reading, on --ground
+   *   --detail    what is read second
+   *   --good, --wait, --bad   status only, and always with a word
+   */
+  --card: #ffffff;
+  --on-next: #ffffff;
+  --ground: #eef3fd;
+  --soft: #dce8fd;
+  --on-soft: #1b4fb8;
+  --next: #2461db;
+  /* The two ends the strong card and the picture parts shade between. */
+  --deep: #123a8c;
+  --light: #4a83f0;
+  /* The day or the time that is chosen, and the menu's own signs. */
+  --navy: #0b2462;
+  --title: #0d1b34;
+  --detail: #4b5d80;
+  /* The line round a field, a line between rows, and what cannot be used. */
+  --edge: #8a94a8;
+  --hair: #e3eaf8;
+  --off: #c3cde0;
+  /* Status: its words, the ground under them, and a dot or a line. */
+  --good: #0a6b45;
+  --good-soft: #d8f3e5;
+  --good-mark: #0e9c6b;
+  --wait: #8a4b00;
+  --wait-soft: #ffedcf;
+  --wait-mark: #d98324;
+  --bad: #97201a;
+  --bad-soft: #fde4e2;
+  --bad-mark: #c0322a;
+  /* Inside charts only. */
+  --chart-good: #10b981;
+  --chart-wait: #f59e0b;
+  --chart-bad: #f43f5e;
+  /* What takes the blues' place for an administrator (the end of this file). */
   --admin-base: #5b34c4;
   --admin-light: #8b5cf0;
   --admin-ink: #3e2a78;
-
+  --admin-soft: #ece5fd;
+  --admin-ground: #f3effc;
+  /* The front page keeps the colours it was drawn with (landing.css). */
+  --blue-400: #7aa8fa;
+  --blue-600: #2f6be4;
+  --blue-700: #2461db;
+  --blue-800: #1b4fb8;
+  --ink-primary: #0d1b34;
+  --ink-650: #4b5d80;
+  --ink-600: #54658a;
+  --ink-inverse: #ffffff;
+  --surface-ground: #e9f0fd;
+  --care-ground: #eef3fd;
+  --care-tint: #dce8fd;
   /* Atria shape & space */
   --radius-s: 14px;
   --radius-m: 22px;
@@ -95,22 +93,43 @@
   --shadow-panel: 0 4px 22px rgba(16, 42, 94, 0.1);
   --shadow-raised: 0 10px 30px rgba(16, 42, 94, 0.16);
   --shadow-primary: 0 10px 22px rgba(36, 97, 219, 0.32);
-  --shadow-danger: 0 10px 22px rgba(200, 56, 74, 0.3);
+  --shadow-danger: 0 10px 22px rgba(214, 72, 90, 0.3);
 
   /* Gradients as the screens use them */
-  --gradient-page: linear-gradient(150deg, #dbe7fe 0%, #eff4fe 42%, #e2ebfd 100%);
-  --gradient-brand: linear-gradient(164deg, #123a8c 0%, #2c63de 40%, #4a83f0 78%, #6d9ef4 100%);
-  --gradient-primary: linear-gradient(140deg, var(--blue-500) 0%, var(--blue-700) 100%);
-  --gradient-disabled: linear-gradient(140deg, #c2cfe6 0%, #a9b9d6 100%);
-  --gradient-confirmed: linear-gradient(140deg, #18b87c 0%, #0b8f5e 100%);
-  --glass-card: linear-gradient(150deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.78) 100%);
-  --glass-switch: linear-gradient(140deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.66) 100%);
-  --glass-on-blue: linear-gradient(140deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.11) 100%);
+  --gradient-page: linear-gradient(150deg, var(--soft) 0%, var(--ground) 42%, var(--soft) 100%);
+  --gradient-brand: linear-gradient(164deg, var(--deep) 0%, var(--next) 40%, var(--light) 78%, var(--light) 100%);
+  --gradient-primary: linear-gradient(140deg, var(--light) 0%, var(--next) 100%);
+  --gradient-confirmed: linear-gradient(140deg, var(--good-mark) 0%, var(--good) 100%);
   --glass-logo: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.72) 100%);
 
   /* Type: Atria/Display ... Atria/Caption */
   --font-display: "Outfit", system-ui, sans-serif;
   --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/*
+ * What is mixed from the colours above, once for each accent: mixed here and
+ * not in :root alone, so that it follows the violet too.
+ */
+:root,
+:is(.hospital, .admin-app .bottom-nav, .admin-app .care-account),
+:is(.admin-app .week-chip-on, .admin-app .filter-on, .menu-admin .date-picker),
+body:has(.admin-app) .people-sheet {
+  /* White stays readable to the light end (4.8 to 1). */
+  --next-ground: linear-gradient(150deg, var(--deep) 0%, var(--next) 58%, color-mix(in srgb, var(--next) 72%, var(--light)) 100%);
+}
+:is(.hospital, .admin-app .bottom-nav, .admin-app .care-account),
+:is(.admin-app .week-chip-on, .admin-app .filter-on, .menu-admin .date-picker),
+body:has(.admin-app) .people-sheet {
+  --next: var(--admin-base);
+  --on-soft: var(--admin-ink);
+  --soft: var(--admin-soft);
+  --light: var(--admin-light);
+  --deep: var(--admin-ink);
+}
+/* A sheet and the phone's menu sit on their own ground. */
+:is(.admin-app .bottom-nav, body:has(.admin-app) .people-sheet) {
+  --ground: var(--admin-ground);
 }
 
 *,
@@ -131,8 +150,8 @@ body {
   font-weight: 500;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--ink-primary);
-  background: var(--surface-ground);
+  color: var(--title);
+  background: var(--ground);
   -webkit-font-smoothing: antialiased;
 }
 

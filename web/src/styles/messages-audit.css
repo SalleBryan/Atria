@@ -15,7 +15,7 @@
   grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 .log :is(button, a, summary):focus-visible {
-  outline: 3px solid var(--blue-400);
+  outline: 3px solid var(--light);
   outline-offset: 2px;
 }
 
@@ -176,7 +176,7 @@
   flex-direction: column;
   padding: 20px 22px;
   border-radius: 28px;
-  background: #ffffff;
+  background: var(--card);
   box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
   animation:
     rise var(--move) both,
@@ -205,7 +205,7 @@
   font-size: 13.5px;
   line-height: 18px;
   text-align: left;
-  color: var(--ink-650);
+  color: var(--detail);
   background: none;
   cursor: pointer;
   transition:
@@ -214,7 +214,7 @@
     background-color var(--fade-fast);
 }
 .log-bars button:hover {
-  background: var(--care-ground);
+  background: var(--ground);
 }
 .log-bars button:active {
   border-radius: 8px;
@@ -512,7 +512,7 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 700;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .log-scroll > section + section > .log-day {
   padding-top: 20px;
@@ -536,19 +536,19 @@
   border-radius: 24px;
   font-size: 13.5px;
   line-height: 19px;
-  color: var(--ink-650);
-  background: #ffffff;
+  color: var(--detail);
+  background: var(--card);
   box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
 }
 .log-day-card h3 {
   margin: 0 0 4px;
   font-size: 15.5px;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .log-day-card b {
   display: block;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .log-senders h3 {
   display: flex;
@@ -556,7 +556,7 @@
   gap: 10px;
 }
 .log-senders svg {
-  color: var(--blue-700);
+  color: var(--next);
 }
 .log-senders dl {
   display: grid;
@@ -566,13 +566,13 @@
 .log-senders dt {
   font-size: 13px;
   overflow-wrap: anywhere;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .log-senders dd {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 
 .log-result {

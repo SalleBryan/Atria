@@ -17,6 +17,7 @@ import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { PhoneField } from "../components/PhoneField";
 import { SelectMenu } from "../components/Pickers";
 import { Ask } from "../components/Sheet";
+import { Tabs } from "../components/Tabs";
 import { useTouched } from "../components/useTouched";
 import { daysOf, timeOptions, type Week, weekFrom } from "../components/WeekHours";
 import { sentence } from "./labels";
@@ -74,6 +75,10 @@ export function UnitsSection({ found, onSaved }: ListProps) {
         edit(null);
         onSaved(message);
       }}
+      onDelete={() => {
+        edit(null);
+        setDeleting(chosen ?? null);
+      }}
     />
   );
   if (!found.clinics.length)
@@ -97,23 +102,20 @@ export function UnitsSection({ found, onSaved }: ListProps) {
         {pages.shown.map((unit) => {
           const open = unit.openingHours?.[weekday()];
           return (
-            <li key={unit.clinicId} className="set-card set-card-two">
+            <li key={unit.clinicId} className="set-card">
               <RippleButton className="set-card-open" aria-label={t("change", { name: unit.name })} onClick={() => edit(unit.clinicId)}>
                 <span className="unit-face" aria-hidden="true">
                   <Building size={20} />
                 </span>
                 <span className="set-card-name">
                   <b>{unit.name}</b>
-                  <span>{unit.description || t("units.noDescription")}</span>
+                  <span className="set-card-facts">
+                    <span>{open ? t("units.today", { from: open.start, to: open.end }) : t("units.closedToday")}</span>
+                    <span>{t("units.days", { count: Object.keys(unit.openingHours ?? {}).length })}</span>
+                    <span>{unit.services?.length ? t("units.services", { count: unit.services.length }) : t("units.noServices")}</span>
+                  </span>
                 </span>
-                <span className="set-card-facts">
-                  <span>{open ? t("units.today", { from: open.start, to: open.end }) : t("units.closedToday")}</span>
-                  <span>{t("units.days", { count: Object.keys(unit.openingHours ?? {}).length })}</span>
-                  <span>{unit.services?.length ? t("units.services", { count: unit.services.length }) : t("units.noServices")}</span>
-                </span>
-              </RippleButton>
-              <RippleButton className="set-bin" aria-label={t("units.remove", { name: unit.name })} onClick={() => setDeleting(unit)}>
-                <Trash size={18} />
+                <ChevronRight size={18} />
               </RippleButton>
             </li>
           );
@@ -183,7 +185,7 @@ function DeleteUnit({ unit, onClose, onDone }: EditProps & { unit: Unit }) {
   );
 }
 
-function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }) {
+function UnitDialog({ unit, onClose, onDone, onDelete }: EditProps & { unit: Unit | null; onDelete: () => void }) {
   const { t } = useTranslation("settings");
   const initial = nationalInput(unit?.phone ?? "", HOME_COUNTRY);
   const [name, setName] = useState(unit?.name ?? "");
@@ -298,6 +300,12 @@ function UnitDialog({ unit, onClose, onDone }: EditProps & { unit: Unit | null }
         <PhoneField label={t("unit.phone")} value={phone} onChange={setPhone} country={country} onCountry={setCountry} />
       </div>
       <Area label={t("unit.description")} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
+      {unit && (
+        <RippleButton className="set-delete" onClick={onDelete}>
+          <Trash size={18} />
+          {t("units.removeDo")}
+        </RippleButton>
+      )}
     </>
   );
   const offers = (
@@ -480,19 +488,16 @@ export function TypesSection({ found, onSaved }: ListProps) {
         <p>{t("types.lede")}</p>
         <AddButton onClick={() => edit("new")}>{t("types.add")}</AddButton>
       </div>
-      <div className="desk-tabs set-scroll" role="group" aria-label={t("types.filter")}>
-        {([null, ...LINES] as const).map((id) => (
-          <RippleButton
-            key={id ?? "all"}
-            className={`desk-tab${line === id ? " desk-tab-on" : ""}`}
-            aria-pressed={line === id}
-            onClick={() => setLine(id)}
-          >
-            {id ? t(`line.${id}`) : t("types.all")}
-            <span className="desk-count">{id ? all.filter((type) => type.serviceLine === id).length : all.length}</span>
-          </RippleButton>
-        ))}
-      </div>
+      <Tabs
+        label={t("types.filter")}
+        options={(["all", ...LINES] as const).map((id) => ({
+          id,
+          label: id === "all" ? t("types.all") : t(`line.${id}`),
+          count: id === "all" ? all.length : all.filter((type) => type.serviceLine === id).length,
+        }))}
+        value={line ?? "all"}
+        onChange={(id) => setLine(id === "all" ? null : id)}
+      />
       {!listed.length && line && (
         <EmptyState icon={Clock} title={t("types.noneOf", { line: t(`line.${line}`) })} body={t("types.noneOfBody")}>
           <button type="button" className="account-change" onClick={() => setLine(null)}>

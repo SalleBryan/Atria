@@ -47,7 +47,7 @@
   min-height: 0;
   overflow: auto;
   border-radius: 28px;
-  background: #ffffff;
+  background: var(--card);
   box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
   scrollbar-width: thin;
   animation:
@@ -59,7 +59,7 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  background: #ffffff;
+  background: var(--card);
 }
 .wk-day {
   display: grid;
@@ -70,7 +70,7 @@
   font-size: 13px;
   line-height: 20px;
   text-decoration: none;
-  color: var(--ink-650);
+  color: var(--detail);
   transition:
     border-radius var(--move-fast),
     background-color var(--fade-fast);
@@ -83,25 +83,25 @@
   font-family: var(--font-display);
   font-size: 18px;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .wk-day small {
   font-size: 12px;
   line-height: 16px;
 }
 .wk-day:hover {
-  background: var(--care-tint);
+  background: var(--soft);
 }
 .wk-day:active {
   border-radius: 0 0 8px 8px;
 }
 .wk-day-today,
 .wk-day-today:hover {
-  color: #ffffff;
-  background: var(--care-navy);
+  color: var(--on-next);
+  background: var(--navy);
 }
 .wk-day-today b {
-  color: #ffffff;
+  color: var(--on-next);
 }
 .wk .wk-grid :is(a, button):focus-visible {
   outline-offset: -3px;
@@ -112,7 +112,7 @@
   margin-top: 10px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .wk-hours > span {
   padding-right: 10px;
@@ -123,8 +123,8 @@
   position: relative;
   height: calc(var(--hours) * var(--hour));
   margin: 10px 0 12px;
-  border-left: 1px solid var(--line-hairline);
-  background: repeating-linear-gradient(to bottom, var(--line-hairline) 0 1px, transparent 1px var(--hour));
+  border-left: 1px solid var(--hair);
+  background: repeating-linear-gradient(to bottom, var(--hair) 0 1px, transparent 1px var(--hour));
 }
 .wk-visit {
   container-type: inline-size;
@@ -186,24 +186,24 @@
 }
 /* The same colours as a visit's standing on the day pages. */
 .wk-visit-booked {
-  color: var(--blue-800);
-  background: var(--care-tint);
+  color: var(--on-soft);
+  background: var(--soft);
 }
 .wk-visit-confirmed {
-  color: #0a5a3a;
-  background: #d8f3e5;
+  color: var(--good);
+  background: var(--good-soft);
 }
 .wk-visit-awaiting {
-  color: #6b4100;
-  background: #ffedcf;
+  color: var(--wait);
+  background: var(--wait-soft);
 }
 .wk-visit-neutral {
-  color: var(--ink-650);
-  background: #e9eef8;
+  color: var(--detail);
+  background: var(--hair);
 }
 .wk-visit-cancelled {
-  color: #97201a;
-  background: #fde4e2;
+  color: var(--bad);
+  background: var(--bad-soft);
 }
 .wk-visit-cancelled > span:not(.ripple) {
   text-decoration: line-through;
@@ -224,7 +224,7 @@
   left: 0;
   height: 2px;
   border-radius: 1px;
-  background: var(--care-navy);
+  background: var(--navy);
   pointer-events: none;
 }
 .wk-line::before {
@@ -248,7 +248,7 @@
   font-size: 12.5px;
   line-height: 18px;
   font-weight: 600;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .wk-legend > li {
   display: inline-flex;
@@ -269,7 +269,7 @@
   font-size: 17px;
   line-height: 24px;
   font-weight: 700;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 /* The reader's own: a line about their week, and the bar under it. */
 .wk-yours {
@@ -313,7 +313,7 @@
   margin: 0 0 12px;
   font-size: 13px;
   line-height: 18px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 .wk .unit-doctors {
   grid-template-columns: minmax(0, 1fr);
@@ -389,13 +389,13 @@
   .wk-days h2 > span {
     font-size: 13.5px;
     font-weight: 500;
-    color: var(--ink-650);
+    color: var(--detail);
   }
   .wk .account-change.wk-all {
     height: 48px;
     border-radius: 24px;
-    color: var(--blue-700);
-    background: var(--care-tint);
+    color: var(--next);
+    background: var(--soft);
   }
 }
 
@@ -407,11 +407,11 @@
 }
 .vp-bar .icon-button,
 .top-back {
-  background: #ffffff;
+  background: var(--card);
 }
 .vp .account-change {
-  color: var(--blue-700);
-  background: var(--care-tint);
+  color: var(--next);
+  background: var(--soft);
 }
 .vp.desk {
   grid-template-rows: auto minmax(0, 1fr);
@@ -593,7 +593,7 @@
   gap: 14px;
   padding: 14px 18px;
   border-radius: 22px;
-  background: #ffffff;
+  background: var(--card);
   box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
   animation:
     rise var(--move) both,
@@ -610,27 +610,27 @@
 }
 .vp-steps .dot-done,
 .vp-steps .dot-blue-tint {
-  color: var(--blue-800);
-  background: var(--care-tint);
+  color: var(--on-soft);
+  background: var(--soft);
 }
 .vp-steps .dot-amber-tint {
-  color: #6b4100;
-  background: #ffedcf;
+  color: var(--wait);
+  background: var(--wait-soft);
 }
 .vp-steps .dot-red {
-  color: #97201a;
-  background: #fde4e2;
+  color: var(--bad);
+  background: var(--bad-soft);
 }
 .vp-steps .timeline-title {
   font-size: 14.5px;
   line-height: 20px;
   font-weight: 700;
-  color: var(--ink-primary);
+  color: var(--title);
 }
 .vp-steps .timeline-sub {
   font-size: 13px;
   line-height: 18px;
-  color: var(--ink-650);
+  color: var(--detail);
 }
 
 @media (min-width: 768px) {

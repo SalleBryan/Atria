@@ -18,23 +18,10 @@ import { apiAll } from "../api/client";
 import { useSession } from "../auth/session";
 import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import {
-  Alert,
-  Building,
-  Calendar,
-  Chart,
-  Check,
-  ChevronRight,
-  Clock,
-  Mail,
-  Plus,
-  Pulse,
-  Shield,
-  Sliders,
-  User,
-  Wallet,
-} from "../components/icons";
+import { Alert, Building, Calendar, Chart, Check, ChevronRight, Clock, Mail, Shield, Sliders, User, Wallet } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
+import { PageTop } from "../components/PageTop";
+import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { type AppointmentType, type Clinic, type Clinician, clock, initials } from "../patient/data";
 import { dayShort } from "../patient/homeText";
@@ -82,7 +69,6 @@ export function AdminOverview() {
   const { state } = useSession();
   const me = state.status === "signed-in" ? state.me : null;
   const tier = useTier();
-  const phone = tier === "mobile";
   /** Room for the units and the needs side by side. */
   const wide = tier !== "mobile" && tier !== "tablet";
   const [params, setParams] = useSearchParams();
@@ -131,12 +117,6 @@ export function AdminOverview() {
   const checking = checks.some((c) => c.live.status === "loading");
   const changes = dataOf(audit.live)?.entries ?? [];
 
-  const add = (
-    <Link className="desk-book" to="/console/staff?create=1" aria-label={t("add")}>
-      <Plus size={18} />
-      {phone ? t("addShort") : t("add")}
-    </Link>
-  );
   const units = <Units directory={directory.live} again={directory.again} report={dataOf(report.live)} capacity={dataOf(capacity.live)} />;
 
   const charts =
@@ -216,25 +196,7 @@ export function AdminOverview() {
 
   return (
     <div className="desk unit hospital">
-      {phone ? (
-        <>
-          <header className="care-bar">
-            <span className="care-logo" aria-hidden="true">
-              <Pulse size={20} />
-            </span>
-            <span className="care-wordmark">ATRIA</span>
-            {add}
-          </header>
-          <div className="desk-head">
-            <h1>{TENANT.name}</h1>
-          </div>
-        </>
-      ) : (
-        <header className="desk-bar">
-          <h1>{TENANT.name}</h1>
-          {add}
-        </header>
-      )}
+      <PageTop title={TENANT.name} add={{ text: t("add"), to: "/console/staff?create=1" }} />
 
       <div className="desk-cols">
         <div className="unit-main">
@@ -248,19 +210,12 @@ export function AdminOverview() {
           {wide && charts}
         </div>
         <section className="desk-list" aria-label={t(`tab.${show}`)}>
-          <div className="desk-tabs" role="group" aria-label={t("desk:filters")}>
-            {tabs.map((id) => (
-              <RippleButton
-                key={id}
-                className={`desk-tab${show === id ? " desk-tab-on" : ""}`}
-                aria-pressed={show === id}
-                onClick={() => open(id)}
-              >
-                {t(`tab.${id}`)}
-                {id === "needs" && <span className="desk-count">{needs.length}</span>}
-              </RippleButton>
-            ))}
-          </div>
+          <Tabs
+            label={t("desk:filters")}
+            options={tabs.map((id) => ({ id, label: t(`tab.${id}`), count: id === "needs" ? needs.length : undefined }))}
+            value={show}
+            onChange={open}
+          />
           {show === "needs" ? needList : show === "charts" ? charts : show === "units" ? units : changeList}
         </section>
       </div>

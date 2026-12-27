@@ -1,0 +1,202 @@
+{
+  "nav": {
+    "label": "Atria",
+    "patients": "For patients",
+    "how": "How it works",
+    "find": "Find a clinician",
+    "help": "Help",
+    "staff": "Staff sign-in",
+    "signIn": "Sign in",
+    "menu": "Menu"
+  },
+  "help": {
+    "close": "Close help",
+    "title": "Need a hand?",
+    "body": "The front desk at {{hospital}} can help with your account, your record and your visits. Forgotten your password? Choose \"Forgot password?\" when you sign in."
+  },
+  "hero": {
+    "welcome": "WELCOME TO ",
+    "title": "Care that keeps time with you.",
+    "lede": "Find a clinician, join today's queue or book ahead",
+    "ledeWide": ", and let Atria carry the calendar from there. The same account works on your laptop, tablet and phone",
+    "create": "Create an account",
+    "have": "I already have an account",
+    "records": "Records shared only with your healthcare institution",
+    "more": "What Atria is"
+  },
+  "card": {
+    "unit": "Paediatrics · Paediatrics Unit",
+    "next": "NEXT VISIT",
+    "when": "Wednesday · Paediatrics Unit",
+    "confirmed": "Confirmed",
+    "ahead": "Reminder 24h ahead",
+    "reminder": "REMINDER",
+    "big": "24h ahead",
+    "sent": "SMS and email on Tuesday, 10:00",
+    "week": "THIS WEEK",
+    "openings": "4 openings"
+  },
+  "about": {
+    "eyebrow": "WHAT ATRIA IS",
+    "title": "Three ways to be seen",
+    "at": "at {{hospital}}.",
+    "lede": "Atria is the hospital's own booking service. It keeps one calendar for every unit, so the time you see is the time you get, and the hospital knows you are coming.",
+    "ways": "Ways to be seen",
+    "units": "units,",
+    "calendar": "one calendar",
+    "statement": "The time you see is the time you get.",
+    "how": "See how it works"
+  },
+  "way": {
+    "specialist": {
+      "chip": "Specialist",
+      "title": "Book a specialist",
+      "body": "Choose a clinician by name, specialty, unit or the language they consult in, pick a day and a free time, and it is yours. A time is only held once you confirm it, so nobody else can take it from under you."
+    },
+    "today": {
+      "chip": "Today",
+      "title": "See a doctor today",
+      "body": "Join the outpatient department's queue for today or a day ahead. You get a place and a window to arrive in, and a text if the queue moves, so you are not waiting on a bench all morning."
+    },
+    "procedure": {
+      "chip": "Procedure",
+      "title": "Have a procedure arranged",
+      "body": "When you need a procedure, the unit books it for you. It appears in your visits with its time, and you confirm there that you can come."
+    },
+    "held": "Held for you once you confirm",
+    "place": "YOUR PLACE",
+    "arrive": "ARRIVE BETWEEN",
+    "window": "10:40 and 11:10",
+    "sent": "Sent",
+    "sized": "Sized by the unit",
+    "offered": "Time offered"
+  },
+  "how": {
+    "eyebrow": "HOW IT WORKS",
+    "title": "From your phone to the right room, in four steps."
+  },
+  "step": {
+    "account": {
+      "title": "Create your account",
+      "body": "With your email or your Google account. Add your mobile number and date of birth, so reminders reach you and the right rules apply to you."
+    },
+    "find": {
+      "title": "Find care",
+      "body": "Search as you would say it: a name, a specialty, a unit. Filter by unit and language, and see who has an opening today."
+    },
+    "book": {
+      "title": "Book, or join the queue",
+      "body": "Pick a time, or take a place in today's queue. Some visits ask a few questions first, so your clinician knows why you are coming."
+    },
+    "reminded": {
+      "title": "Be reminded",
+      "body": "A text reaches you before the visit, and an email if you gave an address. Move or cancel from the app if your plans change, and the time goes to someone else."
+    }
+  },
+  "phone": {
+    "google": "Continue with Google",
+    "or": "or",
+    "create": "Create account",
+    "search": "Paediatrics",
+    "allUnits": "All units",
+    "english": "English",
+    "french": "French",
+    "paediatrics": "Paediatrics",
+    "cardiology": "Cardiology",
+    "dermatology": "Dermatology",
+    "today": "Today",
+    "days": "Mon Tue Wed Thu Fri",
+    "questions": "2 short questions first",
+    "book": "Book Wednesday, 10:00",
+    "tuesday": "Tuesday",
+    "sms": "SMS · now",
+    "reminder": "Reminder: {{doctor}}",
+    "tomorrow": "Tomorrow, 10:00 · Paediatrics Unit",
+    "email": "Email · now",
+    "visit": "Your visit tomorrow",
+    "move": "Move or cancel in Atria"
+  },
+  "units": "The units of {{hospital}}",
+  "around": {
+    "eyebrow": "BEFORE AND AFTER YOUR VISIT",
+    "title": "The small things that make a visit go well.",
+    "gate": "Gate",
+    "map": {
+      "title": "The way to the right door",
+      "body": "Find your unit of {{hospital}} on the hospital map, with the building, the floor and walking directions from the gate."
+    },
+    "calendar": {
+      "title": "In your own calendar",
+      "body": "Add a visit to Google Calendar, Outlook or your phone's calendar in one tap."
+    },
+    "move": {
+      "from": "Thu · 10:15",
+      "to": "Fri · 14:00",
+      "title": "Move, cancel or book again",
+      "body": "Move or cancel a visit without calling the hospital, and book the same clinician again from your history."
+    },
+    "change": {
+      "told": "Your clinician is unavailable on Thursday",
+      "choose": "Choose one of the nearest new times",
+      "first": "Thu · 15:30",
+      "second": "Fri · 09:00",
+      "third": "Fri · 11:20",
+      "title": "When plans change on our side",
+      "body": "If your clinician becomes unavailable you are told at once and offered the nearest new times; nothing is moved without you."
+    }
+  },
+  "privacy": {
+    "eyebrow": "YOUR DATA",
+    "title": "Who sees what, in plain words.",
+    "only": "Only you and your clinician",
+    "deleted": "Deleted 90 days after the visit",
+    "answers": {
+      "title": "Your answers stay with your clinician",
+      "body": "What you write before a visit is read only by you and the clinician you are seeing. The front desk and the hospital's administrators cannot open it, and it is deleted 90 days after the visit."
+    },
+    "hospital": {
+      "title": "Only your hospital",
+      "body": "Your record is shared with {{hospital}} and nobody else. Every time staff open it, it is written in the hospital's audit log."
+    },
+    "delete": {
+      "title": "Yours to delete",
+      "body": "Delete your account from its settings whenever you like. You have 30 days to change your mind before it is erased."
+    }
+  },
+  "staff": {
+    "title": "Working at {{hospital}}?",
+    "body": "The front desk, clinicians and unit managers use the same calendar: today's list, the week, the queue, the patient register, hours and leave, and the unit's messages.",
+    "go": "Go to the staff console"
+  },
+  "ask": {
+    "eyebrow": "QUESTIONS",
+    "title": "What people ask first.",
+    "lede": "Anything else, the front desk at {{hospital}} can help with.",
+    "cost": {
+      "q": "Does Atria cost anything?",
+      "a": "No. Atria is how you book. The visit's fee is the hospital's, and you pay it at the hospital as you always have, or by mobile money in Atria where the hospital takes it."
+    },
+    "phone": {
+      "q": "What if I don't have a smartphone?",
+      "a": "The front desk books for you by phone or in person, and reminders come by text to any mobile."
+    },
+    "late": {
+      "q": "What happens if I'm late or can't come?",
+      "a": "Cancel in the app as early as you can: the time goes to someone else. A queue place keeps its window, and a text tells you if it moves."
+    },
+    "languages": {
+      "q": "Which languages can I use?",
+      "a": "English, French and Pidgin: choose yours on any screen. Some pages are still in English only. You can also see which clinicians consult in French or English."
+    }
+  },
+  "end": {
+    "title": "Ready when you are.",
+    "body": "One account works on your laptop, tablet and phone.",
+    "create": "Create an account",
+    "signIn": "Sign in"
+  },
+  "foot": {
+    "terms": "Terms",
+    "privacy": "Privacy"
+  }
+}

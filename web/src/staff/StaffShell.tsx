@@ -68,27 +68,27 @@ export function StaffShell() {
 }
 
 function Shell({ me }: { me: Me }) {
+  const { t } = useTranslation("staffMenu");
   const { pathname, search } = useLocation();
   useScrollTopOnNavigate(pathname);
   useEffect(() => returnTo.clear(), []);
   const { state } = useStaffData();
-  const { t } = useTranslation("payments");
   const role = roleOf(me);
 
   const destinations: Destination[] = [
     // The administrator starts from the institution's overview (Admin · Overview, 211:2).
     ...(role === "TENANT_ADMIN"
-      ? [{ to: "/console/overview", label: "Overview", icon: Grid, matches: (path: string) => path.startsWith("/console/overview") }]
+      ? [{ to: "/console/overview", label: t("overview"), icon: Grid, matches: (path: string) => path.startsWith("/console/overview") }]
       : []),
     {
       to: "/console",
-      label: "Schedule",
+      label: t("schedule"),
       icon: Calendar,
       matches: (path) => path === "/console" || path.startsWith("/console/week") || path.startsWith("/console/visits"),
     },
     {
       to: "/console/patients",
-      label: "Patients",
+      label: t("patients"),
       icon: Users,
       matches: (path) => path.startsWith("/console/patients") || path.startsWith("/console/book"),
     },
@@ -101,7 +101,7 @@ function Shell({ me }: { me: Me }) {
   if (queueUnit) {
     destinations.splice(gp ? 0 : destinations.length, 0, {
       to: "/console/queue",
-      label: "Queue",
+      label: t("queue"),
       icon: ListOrdered,
       matches: (path) => path.startsWith("/console/queue"),
     });
@@ -109,7 +109,7 @@ function Shell({ me }: { me: Me }) {
   if (role === "RECEPTIONIST" || role === "CLINIC_MANAGER") {
     destinations.push({
       to: "/console/roster",
-      label: "Roster",
+      label: t("roster"),
       icon: Stethoscope,
       matches: (path) => path.startsWith("/console/roster"),
     });
@@ -117,7 +117,7 @@ function Shell({ me }: { me: Me }) {
   if (role !== "TENANT_ADMIN") {
     destinations.push({
       to: "/console/availability",
-      label: "Availability",
+      label: t("availability"),
       icon: Clock,
       matches: (path) => path.startsWith("/console/availability"),
     });
@@ -127,7 +127,7 @@ function Shell({ me }: { me: Me }) {
   if (role !== "CLINICIAN") {
     destinations.push({
       to: "/console/messages",
-      label: "Messages",
+      label: t("messages"),
       icon: Mail,
       matches: (path) => path.startsWith("/console/messages"),
     });
@@ -136,7 +136,7 @@ function Shell({ me }: { me: Me }) {
   if (role !== "CLINICIAN") {
     destinations.push({
       to: "/console/payments",
-      label: t("title"),
+      label: t("payments"),
       icon: Wallet,
       matches: (path) => path.startsWith("/console/payments"),
     });
@@ -144,7 +144,7 @@ function Shell({ me }: { me: Me }) {
   if (role === "TENANT_ADMIN") {
     destinations.push({
       to: "/console/staff",
-      label: "Staff accounts",
+      label: t("accounts"),
       icon: User,
       matches: (path) => path.startsWith("/console/staff"),
     });
@@ -152,7 +152,7 @@ function Shell({ me }: { me: Me }) {
   if (role === "TENANT_ADMIN") {
     destinations.push({
       to: "/console/settings",
-      label: "Settings",
+      label: t("settings"),
       icon: Sliders,
       matches: (path) => path.startsWith("/console/settings"),
     });
@@ -160,13 +160,13 @@ function Shell({ me }: { me: Me }) {
   if (role === "TENANT_ADMIN" || role === "CLINIC_MANAGER") {
     destinations.push({
       to: "/console/reports",
-      label: "Reports",
+      label: t("reports"),
       icon: Chart,
       matches: (path) => path.startsWith("/console/reports"),
     });
     destinations.push({
       to: "/console/audit",
-      label: "Audit log",
+      label: t("audit"),
       icon: Shield,
       matches: (path) => path.startsWith("/console/audit"),
     });
@@ -219,11 +219,11 @@ function Shell({ me }: { me: Me }) {
             </span>
             <span>
               <span className="side-name">ATRIA</span>
-              <span className="side-product">{clinic ?? (role === "TENANT_ADMIN" ? "Admin console" : "Staff console")}</span>
+              <span className="side-product">{clinic ?? (role === "TENANT_ADMIN" ? t("admin") : t("staff"))}</span>
             </span>
           </div>
           <div className="side-scroll">
-            <nav className="side-nav" aria-label="Console">
+            <nav className="side-nav" aria-label={t("label")}>
               <span
                 ref={pill}
                 className={`side-pill${at < 0 ? " side-pill-none" : ""}`}
@@ -246,7 +246,7 @@ function Shell({ me }: { me: Me }) {
               ))}
             </nav>
           </div>
-          <MenuBase to="/console/account" face={face} label="Account" signOut="Sign out" />
+          <MenuBase to="/console/account" face={face} label={t("account")} signOut={t("signOut")} />
         </div>
       </aside>
 
@@ -255,10 +255,10 @@ function Shell({ me }: { me: Me }) {
       </main>
 
       <BottomBar
-        label="Console"
+        label={t("label")}
         places={bar.length + (rest.length > 0 ? 1 : 0)}
         at={selected < bar.length ? selected : bar.length}
-        account={{ to: "/console/account", label: "Account", face }}
+        account={{ to: "/console/account", label: t("account"), face }}
       >
         {bar.map(({ to, label, icon: IconComponent, matches }) => (
           <NavLink

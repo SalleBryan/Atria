@@ -1,0 +1,202 @@
+{
+  "nav": {
+    "label": "Atria",
+    "patients": "Pour les patients",
+    "how": "Comment ça marche",
+    "find": "Trouver un médecin",
+    "help": "Aide",
+    "staff": "Accès du personnel",
+    "signIn": "Se connecter",
+    "menu": "Menu"
+  },
+  "help": {
+    "close": "Fermer l'aide",
+    "title": "Besoin d'aide ?",
+    "body": "L'accueil de {{hospital}} peut vous aider pour votre compte, votre dossier et vos visites. Mot de passe oublié ? Choisissez « Mot de passe oublié ? » au moment de vous connecter."
+  },
+  "hero": {
+    "welcome": "BIENVENUE À ",
+    "title": "Des soins qui respectent votre temps.",
+    "lede": "Trouvez un médecin, rejoignez la file du jour ou réservez à l'avance",
+    "ledeWide": ", et laissez Atria tenir le calendrier. Le même compte sert sur votre ordinateur, votre tablette et votre téléphone",
+    "create": "Créer un compte",
+    "have": "J'ai déjà un compte",
+    "records": "Dossier partagé avec votre établissement de santé seulement",
+    "more": "Découvrir Atria"
+  },
+  "card": {
+    "unit": "Pédiatrie · Service de pédiatrie",
+    "next": "PROCHAINE VISITE",
+    "when": "Mercredi · Service de pédiatrie",
+    "confirmed": "Confirmée",
+    "ahead": "Rappel 24 h avant",
+    "reminder": "RAPPEL",
+    "big": "24 h avant",
+    "sent": "SMS et e-mail mardi, 10:00",
+    "week": "CETTE SEMAINE",
+    "openings": "4 créneaux"
+  },
+  "about": {
+    "eyebrow": "CE QU'EST ATRIA",
+    "title": "Trois façons de consulter",
+    "at": "à {{hospital}}.",
+    "lede": "Atria est le service de réservation de l'hôpital. Il tient un seul calendrier pour tous les services : l'heure affichée est bien la vôtre, et l'hôpital sait que vous venez.",
+    "ways": "Façons de consulter",
+    "units": "services,",
+    "calendar": "un seul calendrier",
+    "statement": "L'heure que vous voyez est l'heure que vous aurez.",
+    "how": "Voir comment ça marche"
+  },
+  "way": {
+    "specialist": {
+      "chip": "Spécialiste",
+      "title": "Réserver un spécialiste",
+      "body": "Choisissez un médecin par son nom, sa spécialité, son service ou la langue de la consultation, puis un jour et une heure libre. L'heure n'est à vous qu'une fois confirmée, et personne ne peut alors vous la prendre."
+    },
+    "today": {
+      "chip": "Aujourd'hui",
+      "title": "Voir un médecin aujourd'hui",
+      "body": "Rejoignez la file des consultations externes, pour aujourd'hui ou un autre jour. Vous recevez une place et une heure d'arrivée, et un SMS si la file bouge : plus besoin d'attendre toute la matinée sur un banc."
+    },
+    "procedure": {
+      "chip": "Intervention",
+      "title": "Faire programmer une intervention",
+      "body": "Quand vous avez besoin d'une intervention, le service la réserve pour vous. Elle s'affiche dans vos visites avec son heure, et vous y confirmez que vous pouvez venir."
+    },
+    "held": "À vous dès que vous confirmez",
+    "place": "VOTRE PLACE",
+    "arrive": "ARRIVEZ ENTRE",
+    "window": "10:40 et 11:10",
+    "sent": "Envoyée",
+    "sized": "Durée fixée",
+    "offered": "Heure proposée"
+  },
+  "how": {
+    "eyebrow": "COMMENT ÇA MARCHE",
+    "title": "De votre téléphone à la bonne salle, en quatre étapes."
+  },
+  "step": {
+    "account": {
+      "title": "Créez votre compte",
+      "body": "Avec votre e-mail ou votre compte Google. Ajoutez votre numéro de mobile et votre date de naissance, pour recevoir les rappels et pour que les bonnes règles s'appliquent."
+    },
+    "find": {
+      "title": "Trouvez des soins",
+      "body": "Cherchez comme vous le diriez : un nom, une spécialité, un service. Filtrez par service et par langue, et voyez qui a une heure libre aujourd'hui."
+    },
+    "book": {
+      "title": "Réservez, ou rejoignez la file",
+      "body": "Choisissez une heure, ou prenez une place dans la file du jour. Certaines visites posent d'abord quelques questions, pour que votre médecin sache pourquoi vous venez."
+    },
+    "reminded": {
+      "title": "Recevez un rappel",
+      "body": "Un SMS vous parvient avant la visite, et un e-mail si vous avez donné une adresse. Déplacez ou annulez dans l'application si vos plans changent, et l'heure revient à quelqu'un d'autre."
+    }
+  },
+  "phone": {
+    "google": "Continuer avec Google",
+    "or": "ou",
+    "create": "Créer le compte",
+    "search": "Pédiatrie",
+    "allUnits": "Tous",
+    "english": "Anglais",
+    "french": "Français",
+    "paediatrics": "Pédiatrie",
+    "cardiology": "Cardiologie",
+    "dermatology": "Dermatologie",
+    "today": "Ce jour",
+    "days": "Lun Mar Mer Jeu Ven",
+    "questions": "2 questions courtes d'abord",
+    "book": "Réserver mercredi, 10:00",
+    "tuesday": "Mardi",
+    "sms": "SMS · maintenant",
+    "reminder": "Rappel : {{doctor}}",
+    "tomorrow": "Demain, 10:00 · Service de pédiatrie",
+    "email": "E-mail · maintenant",
+    "visit": "Votre visite de demain",
+    "move": "Déplacer ou annuler dans Atria"
+  },
+  "units": "Les services de {{hospital}}",
+  "around": {
+    "eyebrow": "AVANT ET APRÈS VOTRE VISITE",
+    "title": "Les petites choses qui font une bonne visite.",
+    "gate": "Entrée",
+    "map": {
+      "title": "Le chemin vers la bonne porte",
+      "body": "Trouvez votre service de {{hospital}} sur le plan de l'hôpital, avec le bâtiment, l'étage et l'itinéraire à pied depuis l'entrée."
+    },
+    "calendar": {
+      "title": "Dans votre propre calendrier",
+      "body": "Ajoutez une visite à Google Calendar, à Outlook ou au calendrier de votre téléphone en un geste."
+    },
+    "move": {
+      "from": "Jeu · 10:15",
+      "to": "Ven · 14:00",
+      "title": "Déplacer, annuler ou réserver encore",
+      "body": "Déplacez ou annulez une visite sans appeler l'hôpital, et réservez de nouveau le même médecin depuis votre historique."
+    },
+    "change": {
+      "told": "Votre médecin n'est pas disponible jeudi",
+      "choose": "Choisissez l'une des heures les plus proches",
+      "first": "Jeu · 15:30",
+      "second": "Ven · 09:00",
+      "third": "Ven · 11:20",
+      "title": "Quand le changement vient de nous",
+      "body": "Si votre médecin n'est plus disponible, vous êtes prévenu aussitôt et les heures les plus proches vous sont proposées ; rien n'est déplacé sans vous."
+    }
+  },
+  "privacy": {
+    "eyebrow": "VOS DONNÉES",
+    "title": "Qui voit quoi, en mots simples.",
+    "only": "Vous et votre médecin seulement",
+    "deleted": "Supprimé 90 jours après la visite",
+    "answers": {
+      "title": "Vos réponses restent avec votre médecin",
+      "body": "Ce que vous écrivez avant une visite n'est lu que par vous et par le médecin que vous voyez. L'accueil et les administrateurs de l'hôpital ne peuvent pas l'ouvrir, et c'est supprimé 90 jours après la visite."
+    },
+    "hospital": {
+      "title": "Votre hôpital seulement",
+      "body": "Votre dossier est partagé avec {{hospital}} et personne d'autre. Chaque fois que le personnel l'ouvre, c'est inscrit dans le journal d'audit de l'hôpital."
+    },
+    "delete": {
+      "title": "À vous de le supprimer",
+      "body": "Supprimez votre compte depuis ses paramètres quand vous le voulez. Vous avez 30 jours pour changer d'avis avant qu'il soit effacé."
+    }
+  },
+  "staff": {
+    "title": "Vous travaillez à {{hospital}} ?",
+    "body": "L'accueil, les médecins et les responsables de service partagent le même calendrier : la liste du jour, la semaine, la file, le registre des patients, les horaires et les congés, et les messages du service.",
+    "go": "Ouvrir la console du personnel"
+  },
+  "ask": {
+    "eyebrow": "QUESTIONS",
+    "title": "Ce qu'on demande en premier.",
+    "lede": "Pour toute autre question, l'accueil de {{hospital}} peut vous aider.",
+    "cost": {
+      "q": "Atria est-il payant ?",
+      "a": "Non. Atria sert à réserver. Le tarif de la visite est celui de l'hôpital, et vous le payez à l'hôpital comme toujours, ou par mobile money dans Atria si l'hôpital l'accepte."
+    },
+    "phone": {
+      "q": "Et si je n'ai pas de smartphone ?",
+      "a": "L'accueil réserve pour vous, par téléphone ou sur place, et les rappels arrivent par SMS sur n'importe quel mobile."
+    },
+    "late": {
+      "q": "Que se passe-t-il si je suis en retard ou si je ne peux pas venir ?",
+      "a": "Annulez dans l'application dès que possible : l'heure revient à quelqu'un d'autre. Une place dans la file garde son heure d'arrivée, et un SMS vous prévient si elle change."
+    },
+    "languages": {
+      "q": "Quelles langues puis-je utiliser ?",
+      "a": "Le français, l'anglais et le pidgin : choisissez la vôtre sur n'importe quel écran. Certaines pages sont encore en anglais seulement. Vous pouvez aussi voir quels médecins consultent en français ou en anglais."
+    }
+  },
+  "end": {
+    "title": "Prêt quand vous l'êtes.",
+    "body": "Un seul compte pour votre ordinateur, votre tablette et votre téléphone.",
+    "create": "Créer un compte",
+    "signIn": "Se connecter"
+  },
+  "foot": {
+    "terms": "Conditions",
+    "privacy": "Confidentialité"
+  }
+}

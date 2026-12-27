@@ -1,0 +1,21 @@
+{
+  "label": "Console",
+  "admin": "Console d'administration",
+  "staff": "Console du personnel",
+  "overview": "Aperçu",
+  "schedule": "Planning",
+  "patients": "Patients",
+  "queue": "File",
+  "roster": "Équipe",
+  "availability": "Disponibilités",
+  "messages": "Messages",
+  "payments": "Paiements",
+  "accounts": "Comptes du personnel",
+  "settings": "Paramètres",
+  "reports": "Rapports",
+  "audit": "Journal d'audit",
+  "account": "Compte",
+  "more": "Plus",
+  "close": "Fermer",
+  "signOut": "Se déconnecter"
+}

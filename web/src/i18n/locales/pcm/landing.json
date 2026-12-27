@@ -1,0 +1,203 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "nav": {
+    "label": "Atria",
+    "patients": "Fo patients",
+    "how": "How e de work",
+    "find": "Find doctor",
+    "help": "Help",
+    "staff": "Staff sign in",
+    "signIn": "Sign in",
+    "menu": "Menu"
+  },
+  "help": {
+    "close": "Close help",
+    "title": "Yu need help?",
+    "body": "Di front desk fo {{hospital}} fit help yu with yu account, yu record and yu visits. Yu don forget yu password? Choose \"Forgot password?\" wen yu de sign in."
+  },
+  "hero": {
+    "welcome": "WELCOME TO ",
+    "title": "Care wey de respect yu time.",
+    "lede": "Find doctor, join today queue or book before di day",
+    "ledeWide": ", and make Atria keep di calendar fo yu. Na di same account de work fo yu laptop, tablet and phone",
+    "create": "Create account",
+    "have": "I get account already",
+    "records": "Na only yu hospital de see yu record",
+    "more": "Wetin Atria bi"
+  },
+  "card": {
+    "unit": "Paediatrics · Paediatrics Unit",
+    "next": "NEXT VISIT",
+    "when": "Wednesday · Paediatrics Unit",
+    "confirmed": "Don confam",
+    "ahead": "Reminder 24h before",
+    "reminder": "REMINDER",
+    "big": "24h before",
+    "sent": "SMS and email Tuesday, 10:00",
+    "week": "DIS WEEK",
+    "openings": "4 free times"
+  },
+  "about": {
+    "eyebrow": "WETIN ATRIA BI",
+    "title": "Three ways fo see doctor",
+    "at": "fo {{hospital}}.",
+    "lede": "Atria na di hospital yi own booking service. E de keep one calendar fo every unit, so di time wey yu see na di time wey yu get, and di hospital sabi say yu de kam.",
+    "ways": "Ways fo see doctor",
+    "units": "units,",
+    "calendar": "one calendar",
+    "statement": "Di time wey yu see na di time wey yu get.",
+    "how": "See how e de work"
+  },
+  "way": {
+    "specialist": {
+      "chip": "Specialist",
+      "title": "Book specialist",
+      "body": "Choose doctor by name, by di sick wey dem de treat, by unit or by di language wey dem de speak, pick day and free time, and e bi yu own. Di time bi yu own only wen yu confam am, and nobody fit take am again."
+    },
+    "today": {
+      "chip": "Today",
+      "title": "See doctor today",
+      "body": "Join di outpatient queue fo today or fo another day. Yu go get place and time fo reach, and text if di queue move, so yu no go sidon fo bench di whole morning."
+    },
+    "procedure": {
+      "chip": "Procedure",
+      "title": "Make dem arrange procedure",
+      "body": "Wen yu need procedure, di unit go book am fo yu. E go show fo yu visits with yi time, and yu go confam dia say yu fit kam."
+    },
+    "held": "Na yu own wen yu confam",
+    "place": "YU PLACE",
+    "arrive": "REACH BETWEEN",
+    "window": "10:40 and 11:10",
+    "sent": "Don send",
+    "sized": "Unit don set di time",
+    "offered": "Time don show"
+  },
+  "how": {
+    "eyebrow": "HOW E DE WORK",
+    "title": "From yu phone to di right room, fo four steps."
+  },
+  "step": {
+    "account": {
+      "title": "Create yu account",
+      "body": "With yu email or yu Google account. Add yu mobile number and di day wey dem born yu, so reminders go reach yu and di right rules go follow yu."
+    },
+    "find": {
+      "title": "Find care",
+      "body": "Search am as yu de talk am: name, kind sick, unit. Choose unit and language, and see who get free time today."
+    },
+    "book": {
+      "title": "Book, or join di queue",
+      "body": "Pick time, or take place fo today queue. Some visits go ask yu small questions first, so yu doctor go sabi why yu de kam."
+    },
+    "reminded": {
+      "title": "Get reminder",
+      "body": "Text go reach yu before di visit, and email if yu give address. Move or cancel am fo di app if yu plan change, and another person go take di time."
+    }
+  },
+  "phone": {
+    "google": "Continue with Google",
+    "or": "or",
+    "create": "Create account",
+    "search": "Paediatrics",
+    "allUnits": "All units",
+    "english": "English",
+    "french": "French",
+    "paediatrics": "Paediatrics",
+    "cardiology": "Cardiology",
+    "dermatology": "Dermatology",
+    "today": "Today",
+    "days": "Mon Tue Wed Thu Fri",
+    "questions": "2 small questions first",
+    "book": "Book Wednesday, 10:00",
+    "tuesday": "Tuesday",
+    "sms": "SMS · now",
+    "reminder": "Reminder: {{doctor}}",
+    "tomorrow": "Tomorrow, 10:00 · Paediatrics Unit",
+    "email": "Email · now",
+    "visit": "Yu visit tomorrow",
+    "move": "Move or cancel fo Atria"
+  },
+  "units": "Di units fo {{hospital}}",
+  "around": {
+    "eyebrow": "BEFORE AND AFTER YU VISIT",
+    "title": "Di small things wey de make visit go fine.",
+    "gate": "Gate",
+    "map": {
+      "title": "Di road to di right door",
+      "body": "Find yu unit fo {{hospital}} fo di hospital map, with di building, di floor and how fo waka from di gate."
+    },
+    "calendar": {
+      "title": "Fo yu own calendar",
+      "body": "Put visit fo Google Calendar, Outlook or yu phone calendar with one tap."
+    },
+    "move": {
+      "from": "Thu · 10:15",
+      "to": "Fri · 14:00",
+      "title": "Move, cancel or book again",
+      "body": "Move or cancel visit and yu no need call di hospital, and book di same doctor again from yu old visits."
+    },
+    "change": {
+      "told": "Yu doctor no de Thursday",
+      "choose": "Choose one new time wey near",
+      "first": "Thu · 15:30",
+      "second": "Fri · 09:00",
+      "third": "Fri · 11:20",
+      "title": "Wen di change kam from we",
+      "body": "If yu doctor no de again, wi go tell yu one time and show yu di new times wey near; nothing go move without yu."
+    }
+  },
+  "privacy": {
+    "eyebrow": "YU DATA",
+    "title": "Who de see wetin, fo simple words.",
+    "only": "Only yu and yu doctor",
+    "deleted": "E de delete 90 days after di visit",
+    "answers": {
+      "title": "Yu answers de stay with yu doctor",
+      "body": "Wetin yu write before visit, na only yu and di doctor wey yu de see fit read am. Di front desk and di hospital administrators no fit open am, and e de delete 90 days after di visit."
+    },
+    "hospital": {
+      "title": "Only yu hospital",
+      "body": "Na only {{hospital}} de see yu record, nobody else. Every time wey staff open am, e de write fo di hospital audit log."
+    },
+    "delete": {
+      "title": "Yu fit delete am",
+      "body": "Delete yu account fo yi settings any time wey yu want. Yu get 30 days fo change yu mind before e clear finish."
+    }
+  },
+  "staff": {
+    "title": "Yu de work fo {{hospital}}?",
+    "body": "Di front desk, doctors and unit managers de use di same calendar: today list, di week, di queue, di patient register, hours and leave, and di unit messages.",
+    "go": "Go fo staff console"
+  },
+  "ask": {
+    "eyebrow": "QUESTIONS",
+    "title": "Wetin people de ask first.",
+    "lede": "Any other thing, di front desk fo {{hospital}} fit help yu.",
+    "cost": {
+      "q": "Yu de pay fo Atria?",
+      "a": "No. Atria na fo book. Di money fo di visit na di hospital yi own, and yu go pay am fo di hospital as yu de always do, or with mobile money fo Atria if di hospital de take am."
+    },
+    "phone": {
+      "q": "If I no get smartphone?",
+      "a": "Di front desk go book fo yu fo phone or wen yu kam, and reminders de kam by text fo any mobile."
+    },
+    "late": {
+      "q": "If I late or I no fit kam?",
+      "a": "Cancel am fo di app quick quick: another person go take di time. Place fo queue de keep yi time fo reach, and text go tell yu if e move."
+    },
+    "languages": {
+      "q": "Which language I fit use?",
+      "a": "English, French and Pidgin: choose yu own fo any page. Some pages still de only fo English. Yu fit also see which doctors de speak French or English."
+    }
+  },
+  "end": {
+    "title": "Wi ready wen yu ready.",
+    "body": "One account de work fo yu laptop, tablet and phone.",
+    "create": "Create account",
+    "signIn": "Sign in"
+  },
+  "foot": {
+    "terms": "Terms",
+    "privacy": "Privacy"
+  }
+}

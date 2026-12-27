@@ -6,6 +6,7 @@
 
 import { type ComponentType, type CSSProperties, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { useMenu } from "../components/FilterMenu";
@@ -18,6 +19,7 @@ interface Item {
 }
 
 export function MoreMenu({ items, active }: { items: Item[]; active: boolean }) {
+  const { t } = useTranslation("staffMenu");
   const navigate = useNavigate();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -38,16 +40,16 @@ export function MoreMenu({ items, active }: { items: Item[]; active: boolean }) 
         <span className="bottom-icon">
           <More size={21} />
         </span>
-        <span className="bottom-label">More</span>
+        <span className="bottom-label">{t("more")}</span>
       </button>
       {open &&
         createPortal(
           <div className="menu-layer">
             <div className="menu-scrim menu-scrim-clear" onClick={close} aria-hidden="true" />
-            <div ref={panel} className="filter-menu choice-menu" role="menu" aria-label="More" style={place}>
+            <div ref={panel} className="filter-menu choice-menu" role="menu" aria-label={t("more")} style={place}>
               <div className="filter-menu-head">
-                <h2>More</h2>
-                <button type="button" className="icon-button" onClick={close} aria-label="Close">
+                <h2>{t("more")}</h2>
+                <button type="button" className="icon-button" onClick={close} aria-label={t("close")}>
                   <Close size={16} />
                 </button>
               </div>

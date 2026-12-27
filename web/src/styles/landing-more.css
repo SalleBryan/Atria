@@ -1827,6 +1827,20 @@
   color: inherit;
   text-decoration: none;
 }
+/* The language reads as the words beside it, and opens the list of languages. */
+.more-footer-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.more-footer-language:hover,
+.more-footer-language:focus-visible,
 .more-footer-links a:hover,
 .more-footer-links a:focus-visible {
   text-decoration: underline;

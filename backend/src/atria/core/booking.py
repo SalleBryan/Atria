@@ -202,7 +202,14 @@ def require_bookable(
 
 
 def require_offered(appointment_type: dict[str, object], clinic_id: str) -> None:
-    """A type limited to some units is booked only there (FR-ADM-06)."""
+    """What may be booked with a clinician of this unit.
+
+    A type limited to some units is booked only there (FR-ADM-06). A general
+    consultation is a place in the unit's queue, seen by whoever is free, so it
+    is never booked with a named clinician (FR-BKG-11, ADR 0002).
+    """
+    if appointment_type.get("serviceLine") == "GENERAL":
+        raise Invalid("a general consultation is a place in the queue, not a time with a doctor")
     offered = appointment_type.get("clinicIds")
     if offered and clinic_id not in offered:  # type: ignore[operator]
         raise Invalid("that appointment type is not offered at this clinician's unit")

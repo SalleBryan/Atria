@@ -850,6 +850,10 @@
   margin: -8px 0 -12px;
   color: var(--on-soft);
 }
+/* Two things to do about one fee stand apart. */
+.vp-facts .link-button + .link-button {
+  margin-left: 18px;
+}
 .vp-answers {
   padding: 16px 20px;
   border-radius: 24px;

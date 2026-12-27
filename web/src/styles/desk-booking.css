@@ -252,6 +252,24 @@
 .bk-when .day {
   min-width: 0;
 }
+/* A place in the queue: the patient's own picker (find-care.css), on the desk's card. */
+.bk-queue {
+  container: visit / inline-size;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.bk-queue .people-note {
+  margin: 4px 0 0;
+  padding: 0;
+  background: none;
+}
+/* On a phone there is no card around them, so each session is one itself. */
+@media (max-width: 767px) {
+  .bk-queue .care-session:not(.care-session-on) {
+    background: var(--card);
+  }
+}
 .bk-when .move-slots {
   max-height: none;
   margin: 0;

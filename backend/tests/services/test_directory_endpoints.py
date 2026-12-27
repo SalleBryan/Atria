@@ -302,6 +302,11 @@ class TestSlots:
         result = self.slots(clinicians, query={"typeId": None})
         assert result["statusCode"] == 400
 
+    def test_fr_bkg_11_a_general_consultation_has_no_times_with_a_doctor(self, clinicians, wired):
+        key = keys.appointment_type(TENANT, TYPE_ID)
+        wired.put(key, {**wired.require(key, what="type"), "serviceLine": "GENERAL"})
+        assert self.slots(clinicians)["statusCode"] == 400
+
     def test_a_malformed_date_is_refused(self, clinicians):
         assert self.slots(clinicians, query={"date": "next tuesday"})["statusCode"] == 400
 

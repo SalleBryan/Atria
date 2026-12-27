@@ -10,7 +10,8 @@
     "who": "Patient",
     "how": "How dem reach you",
     "with": "Doctor and visit",
-    "when": "Day and time"
+    "when": "Day and time",
+    "place": "Place for the queue"
   },
   "who": {
     "loading": "We di find the patient",
@@ -27,7 +28,8 @@
     },
     "WALK_IN": {
       "name": "Walk-in",
-      "hint": "Dem dey for desk. Book for today."
+      "hint": "Dem dey for desk. Book for today.",
+      "queueHint": "They dey for the desk. They go join today queue."
     },
     "REFERRAL": {
       "name": "Referral",
@@ -78,7 +80,8 @@
     "facility": "Add hospital wey send dem.",
     "doctor": "Choose doctor.",
     "type": "Choose kind visit.",
-    "time": "Choose day and time."
+    "time": "Choose day and time.",
+    "place": "Choose day and part of the day."
   },
   "dock": {
     "label": "This booking",
@@ -100,5 +103,34 @@
     "body": "Doctor dem for your unit go show for here when administrator add dem.",
     "do": "Go back for schedule"
   },
-  "unsure": "Network cut, so we no sure say e don book. Press Book visit again: e no fit book two time."
+  "unsure": "Network cut, so we no sure say e don book. Press Book visit again: e no fit book two time.",
+  "line": {
+    "label": "Wetin they need",
+    "queue": {
+      "name": "General consultation",
+      "hint": "Place for the queue. The first doctor wey free go see them."
+    },
+    "doctor": {
+      "name": "Visit with doctor",
+      "hint": "Day and time with doctor wey you choose."
+    }
+  },
+  "queue": {
+    "loading": "We di find the sessions",
+    "broken": "The sessions no fit load",
+    "who": "The first doctor wey free go see them, so no doctor dey to choose.",
+    "full": "All sessions don full",
+    "none": "No session don open yet",
+    "noneToday": "No session open today",
+    "publish": "Open one session for the queue, then give them place here.",
+    "wait": "Your unit manager di open the sessions. They go show here as soon as one open.",
+    "byPhone": "Choose Phone for up to give them place for another day.",
+    "book": "Give place",
+    "booking": "We di give the place",
+    "booked": "Place don give",
+    "said": "{{name}} get place {{place}}.",
+    "failed": "The place no fit give.",
+    "nothing": "No place no give.",
+    "unsure": "Network cut, so the place fit don give or not. Press Give place again: nobody fit hold two places for one session."
+  }
 }

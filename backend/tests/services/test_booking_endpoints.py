@@ -186,6 +186,18 @@ class TestStaffBooking:
         assert booked["bookedByRole"] == "RECEPTIONIST"
         assert booked["bookedByPersonId"] == "p-1"
 
+    def test_fr_bkg_11_nobody_books_a_general_consultation_with_a_named_doctor(self, wired):
+        """It is a place in the unit's queue: whoever is free sees them (ADR 0002)."""
+        wired.put(
+            keys.appointment_type(TENANT, "at-gen"),
+            {**SPECIALIST_TYPE, "appointmentTypeId": "at-gen", "serviceLine": "GENERAL"},
+        )
+        body = {**BODY, "appointmentTypeId": "at-gen"}
+        for asked in (receptionist_event(body), patient_event(body)):
+            result = service.handler(asked, None)
+            assert result["statusCode"] == 400
+            assert "place in the queue" in str(body_of(result)["message"])
+
     def test_a_receptionist_must_name_the_patient(self, wired):
         body = {k: v for k, v in BODY.items() if k != "patientProfileId"}
         assert service.handler(receptionist_event(body), None)["statusCode"] == 400

@@ -14,20 +14,16 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { describeFailure } from "../api/failure";
 import { RippleButton } from "../components/controls";
-import { DatePickerMenu } from "../components/DatePickerMenu";
 import { FailureNotice } from "../components/FailureNotice";
-import { Calendar, Users } from "../components/icons";
+import { Users } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { refusalText } from "../components/refusals";
 import { CareBar, CareDock, CarePoints, GoodToKnow } from "./CareParts";
-import { noon, useCareWords } from "./careWords";
+import { useCareWords } from "./careWords";
 import { type Appointment, clock, type Loaded, useContact } from "./data";
-import { dayShort } from "./homeText";
 import { nextPlaces, openUnits, type QueueUnit, type useQueueSessions } from "./queueSessions";
+import { SessionPicker, useSessionChoice } from "./SessionPicker";
 import { type Standing, VisitStatement } from "./VisitStatement";
-
-/** Days shown in the row; the calendar has the rest. */
-const DAYS = 7;
 
 function sentence(text: string): string {
   const trimmed = text.trim();
@@ -49,7 +45,7 @@ export function JoinQueue({
   sessions: ReturnType<typeof useQueueSessions>;
   phone: boolean;
 }) {
-  const { t, lng, part, range, upper, day: dayName } = useCareWords();
+  const { t, part, range, upper, day: dayName } = useCareWords();
   const { t: tv } = useTranslation("visitPage");
   const contact = useContact();
   const navigate = useNavigate();
@@ -61,20 +57,11 @@ export function JoinQueue({
   const found = at(params.get("unit")) ?? at(soonest) ?? open[0] ?? units[0];
   const unit = found?.unit;
   const sessions = useMemo(() => every && every.filter((s) => s.clinicId === unit?.clinicId), [every, unit?.clinicId]);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  const next = useMemo(() => nextPlaces(sessions ?? []), [sessions]);
-  // The first day with a place is chosen for the patient; they can move it.
-  const day = picked ?? next?.sessionDate ?? null;
-  const days = useMemo(() => [...new Set((sessions ?? []).map((s) => s.sessionDate))].sort(), [sessions]);
-  const onDay = (sessions ?? []).filter((s) => s.sessionDate === day);
-  // A session that filled up while it was being chosen is no longer a choice,
-  // and a day with a single session has nothing to choose. A session never
-  // takes the place of another by itself, so what is pressed is what was read.
-  const session = onDay.find((s) => s.remaining > 0 && (s.sessionId === chosen || onDay.length === 1));
+  const choice = useSessionChoice(sessions);
+  const { picked, days, onDay, session, next } = choice;
   const today = clock.isoDate(new Date());
 
   async function take(event: FormEvent) {
@@ -151,7 +138,6 @@ export function JoinQueue({
 
   // What the top says follows the day chosen, before a part of it is.
   const shown = session ?? nextPlaces(onDay) ?? next;
-  const row = day && !days.slice(0, DAYS).includes(day) ? [day, ...days.filter((d) => d !== day)].slice(0, DAYS) : days.slice(0, DAYS);
   const tag = shown.sessionDate === today || picked ? "queue.next" : days.includes(today) ? "queue.todayFull" : "queue.todayOver";
   return page(
     <>
@@ -175,8 +161,7 @@ export function JoinQueue({
                 className={u === unit ? "visit-reason-on" : undefined}
                 onClick={() => {
                   setParams({ unit: u.clinicId }, { replace: true });
-                  setPicked(null);
-                  setChosen(null);
+                  choice.pickDay(null);
                 }}
               >
                 {u.name}
@@ -184,82 +169,7 @@ export function JoinQueue({
             ))}
           </div>
         )}
-        <div className="row-head">
-          <p className="dialog-label">{t("queue.day")}</p>
-          <div className="week-nav">
-            <DatePickerMenu
-              value={day}
-              minDate={days[0]}
-              maxDate={days[days.length - 1]}
-              label={t("queue.pick")}
-              buttonClass="icon-button"
-              align="end"
-              onChange={(date) => {
-                setPicked(date);
-                setChosen(null);
-              }}
-            />
-          </div>
-        </div>
-        <div className="days" role="radiogroup" aria-label={t("queue.day")}>
-          {row.map((date) => {
-            const held = sessions.filter((s) => s.sessionDate === date);
-            const places = held.reduce((n, s) => n + s.remaining, 0);
-            const on = date === day;
-            return (
-              <button
-                key={date}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                disabled={!places}
-                className={`day${on ? " day-on" : ""}${places ? "" : " day-closed"}`}
-                onClick={() => {
-                  setPicked(date);
-                  setChosen(null);
-                }}
-              >
-                <span className="day-name">{dayShort(noon(date), lng).split(/[\s.]/)[0]}</span>
-                <span className="day-number">{Number(date.slice(8))}</span>
-                <span className="day-free">
-                  {places ? t("queue.places", { count: places }) : held.length ? t("queue.full") : tv("slots.none")}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="dialog-label">{t("queue.part")}</p>
-        {onDay.length ? (
-          <ul className="care-sessions" role="radiogroup" aria-label={t("queue.part")}>
-            {onDay.map((s) => {
-              const on = s === session;
-              return (
-                <li key={s.sessionId}>
-                  <RippleButton
-                    role="radio"
-                    aria-checked={on}
-                    disabled={!s.remaining}
-                    className={`care-session${on ? " care-session-on" : ""}`}
-                    onClick={() => {
-                      setPicked(s.sessionDate);
-                      setChosen(s.sessionId);
-                      setFailure(null);
-                    }}
-                  >
-                    <b>{upper(t(`part.${s.partOfDay}`))}</b>
-                    <span>{range(s.startTime, s.endTime)}</span>
-                    <span>{s.remaining ? t("queue.left", { count: s.remaining }) : t("queue.full")}</span>
-                  </RippleButton>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="care-no-session">
-            <Calendar size={17} />
-            {t("queue.noneDay")}
-          </p>
-        )}
+        <SessionPicker sessions={sessions} choice={choice} onPick={() => setFailure(null)} />
         <CareDock
           form="join-queue"
           failure={failure}

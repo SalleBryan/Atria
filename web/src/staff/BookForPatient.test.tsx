@@ -71,6 +71,26 @@ let clinicians = [person("s-tabi", "Ernest", "Tabi")];
 let types = [kind("at-first", "SPEC_FIRST", "First specialist consultation", "SPECIALIST")];
 let slots: "some" | "none" | "broken" | "later" = "some";
 let refuse: Error | null = null;
+let sessions: ReturnType<typeof session>[] = [];
+
+const GENERAL = kind("at-gen", "GEN_CONSULT", "General consultation", "GENERAL");
+/** A session of the unit's queue, so many days from today. */
+function session(ahead: number, fields: object = {}) {
+  const date = clock.isoDate(new Date(Date.now() + ahead * 24 * 60 * 60 * 1000));
+  return {
+    sessionId: `se-${ahead}`,
+    clinicId: "u-med",
+    sessionDate: date,
+    startTime: "00:00",
+    endTime: "24:00",
+    capacity: 40,
+    issuedTickets: 6,
+    remaining: 34,
+    partOfDay: "MORNING",
+    status: "OPEN",
+    ...fields,
+  };
+}
 
 beforeEach(() => {
   sent = [];
@@ -79,6 +99,7 @@ beforeEach(() => {
   types = [kind("at-first", "SPEC_FIRST", "First specialist consultation", "SPECIALIST")];
   slots = "some";
   refuse = null;
+  sessions = [session(0), session(1)];
   api.mockImplementation(async (path: string, init?: { method?: string; json?: Record<string, unknown> }) => {
     sent.push({ path, init });
     if (path === "/clinicians") return { clinicians };
@@ -93,6 +114,11 @@ beforeEach(() => {
       if (slots === "broken") throw new Error("offline");
       if (slots === "none" || (slots === "later" && first)) return { days: {} };
       return { days: { [from]: [{ startAt: `${from}T09:00:00Z`, endAt: `${from}T09:30:00Z` }] } };
+    }
+    if (path === "/clinics/u-med/sessions") return { sessions };
+    if (path.endsWith("/tickets") && init?.method === "POST") {
+      if (refuse) throw refuse;
+      return { appointmentId: "a-t", reference: "APT-T", position: 7 };
     }
     if (path === "/appointments" && init?.method === "POST") {
       if (refuse) throw refuse;
@@ -226,12 +252,17 @@ describe("on a wide screen", () => {
   });
 
   it("fr_stf_14: a referral is offered specialist visits and procedures only", async () => {
-    types = [kind("at-gen", "GEN", "General consultation", "GENERAL")];
+    types = [...types, GENERAL];
     const user = userEvent.setup();
-    open("/console/book?patient=pp-1&clinician=s-tabi");
+    open("/console/book?patient=pp-1");
     expect(await screen.findByRole("radio", { name: "General consultation" })).toBeChecked();
     await user.click(screen.getByRole("radio", { name: "Referral" }));
-    expect(screen.getByText("Nothing to book this way")).toBeInTheDocument();
+    // No queue for a referral: it goes straight to the doctors.
+    expect(screen.queryByRole("radio", { name: "General consultation" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Doctor: / }));
+    await user.click(screen.getByRole("option", { name: /Ernest Tabi/ }));
+    expect(await screen.findByRole("radio", { name: "First specialist consultation" })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: "General consultation" })).not.toBeInTheDocument();
   });
 
   it("fr_bkg_07: a week with no free time says so and turns to the next", async () => {
@@ -284,6 +315,111 @@ describe("on a wide screen", () => {
   it("fr_stf_14: an administrator is sent back to the register", async () => {
     open("/console/book", { ...DESK, roles: ["TENANT_ADMIN"] } as Me);
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/console/patients"));
+  });
+});
+
+describe("in a unit that runs the queue", () => {
+  const given = () => sent.find((s) => s.path.endsWith("/tickets"));
+  const give = () => screen.getByRole("button", { name: /Give a place/ });
+  beforeEach(() => {
+    types = [GENERAL];
+  });
+
+  it("fr_bkg_11: gives a place in a session, and never asks for a doctor", async () => {
+    const user = userEvent.setup();
+    open("/console/book?patient=pp-1");
+    // Nothing is chosen for the desk to read as a doctor's day.
+    expect(await screen.findByRole("radio", { name: /Morning/ })).toBeChecked();
+    expect(screen.queryByText("Doctor and visit")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Doctor/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Referral" })).not.toBeInTheDocument();
+    expect(screen.getByText(/there is no doctor to choose/)).toBeInTheDocument();
+    await user.click(give());
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/console/visits/a-t Amina Ngo has place 7."), {
+      timeout: 2000,
+    });
+    expect(given()?.path).toBe("/sessions/se-0/tickets");
+    expect(given()?.init?.json).toEqual({ patientProfileId: "pp-1", channel: "PHONE", callbackPhone: "+237691000001" });
+    expect(posted()).toBeUndefined();
+  });
+
+  it("fr_bkg_11: a doctor named in the address is not booked either", async () => {
+    open("/console/book?patient=pp-1&clinician=s-tabi");
+    expect(await screen.findByRole("radio", { name: /Morning/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Ernest Tabi/)).not.toBeInTheDocument();
+  });
+
+  it("fr_bkg_13: a walk-in joins today's queue only", async () => {
+    const user = userEvent.setup();
+    open("/console/book?patient=pp-1");
+    const days = await screen.findByRole("radiogroup", { name: "Day" });
+    expect(within(days).getAllByRole("radio")).toHaveLength(2);
+    await user.click(screen.getByRole("radio", { name: "Walk-in" }));
+    // There is only today to choose, so the day is not asked.
+    expect(screen.queryByRole("radiogroup", { name: "Day" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("radio", { name: /Morning/ })).toHaveLength(1);
+    await user.click(give());
+    expect(given()?.init?.json).toEqual({ patientProfileId: "pp-1", channel: "WALK_IN" });
+  });
+
+  it("fr_stf_14: a walk-in starts on the session open now, and a call has to choose", async () => {
+    sessions = [session(0), session(0, { sessionId: "se-later", startTime: "23:58", partOfDay: "AFTERNOON" })];
+    const user = userEvent.setup();
+    open("/console/book?patient=pp-1");
+    expect(await screen.findByRole("radio", { name: /Morning/ })).not.toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Walk-in" }));
+    expect(screen.getByRole("radio", { name: /Morning/ })).toBeChecked();
+  });
+
+  it("fr_bkg_10: with nothing open, says who opens a session", async () => {
+    sessions = [session(0, { status: "CLOSED" })];
+    open("/console/book?patient=pp-1");
+    expect(await screen.findByText("No sessions are open yet")).toBeInTheDocument();
+    expect(screen.getByText(/Your unit manager opens the sessions/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the queue" })).toHaveAttribute("href", "/console/queue");
+  });
+
+  it("fr_bkg_10: a manager is told to open one, and a full unit says it is full", async () => {
+    sessions = [session(0, { remaining: 0 })];
+    open("/console/book?patient=pp-1", { ...DESK, roles: ["CLINIC_MANAGER"] } as Me);
+    expect(await screen.findByText("Every session is full")).toBeInTheDocument();
+    expect(screen.getByText(/Open a session in the queue/)).toBeInTheDocument();
+  });
+
+  it("fr_bkg_11: a place refused is said, and the sessions are read again", async () => {
+    refuse = new ApiError(409, "that session is full");
+    const user = userEvent.setup();
+    open("/console/book?patient=pp-1");
+    await screen.findByRole("radio", { name: /Morning/ });
+    await user.click(give());
+    expect(await screen.findByText("That session is full. No place was given.")).toBeInTheDocument();
+    await waitFor(() => expect(sent.filter((s) => s.path.endsWith("/sessions"))).toHaveLength(2));
+  });
+
+  it("fr_bkg_09: a unit with both asks which, and only a visit with a doctor names one", async () => {
+    types = [GENERAL, kind("at-first", "SPEC_FIRST", "First specialist consultation", "SPECIALIST")];
+    const user = userEvent.setup();
+    open("/console/book?patient=pp-1");
+    expect(await screen.findByRole("radio", { name: "General consultation" })).toBeChecked();
+    expect(screen.queryByText(/Ernest Tabi/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Visit with a doctor" }));
+    await user.click(screen.getByRole("button", { name: /^Doctor: / }));
+    await user.click(screen.getByRole("option", { name: /Ernest Tabi/ }));
+    await user.click(await screen.findByRole("radio", { name: "10:00" }));
+    await user.click(bookIt());
+    expect(posted()?.init?.json).toMatchObject({ clinicianProfileId: "s-tabi", appointmentTypeId: "at-first" });
+  });
+
+  it("fr_bkg_11: a phone asks three things, none of them a doctor", async () => {
+    tier.now = "mobile";
+    window.scrollTo = vi.fn() as never;
+    const user = userEvent.setup();
+    open("/console/book?patient=pp-1");
+    expect(await screen.findByText("Step 2 of 3")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Step 3 of 3")).toBeInTheDocument();
+    await user.click(give());
+    expect(given()?.path).toBe("/sessions/se-0/tickets");
   });
 });
 

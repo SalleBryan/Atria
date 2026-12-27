@@ -10,6 +10,10 @@
  * referral is for a specialist visit or a procedure. The booking is recorded
  * against the staff account.
  *
+ * The general line has no doctor to choose (FR-BKG-11): it is a place in the
+ * unit's queue, by day and part of the day, and whoever is free sees them. A
+ * unit that only runs a queue is never shown a doctor here.
+ *
  * A clinician books only themselves (user, 2026-10-05; the API's
  * appointment.create is "own" for them): the clinician is fixed, not picked,
  * and the visit type starts on the specialist follow-up.
@@ -31,16 +35,29 @@ import { refusalText } from "../components/refusals";
 import type { Slot } from "../components/WeekSlots";
 import { useTier } from "../layout/fit";
 import { type Appointment, clock, feeText, offeredAt } from "../patient/data";
+import { useCareWords } from "../patient/careWords";
 import { dayShort } from "../patient/homeText";
-import { type Channel, HowCard, missingOf, type Part, WhenCard, WhoCard, WithCard } from "./BookParts";
+import { useQueueSessions } from "../patient/queueSessions";
+import { useSessionChoice } from "../patient/SessionPicker";
+import { type Channel, HowCard, type Line, missingOf, type Part, QueueCard, WhenCard, WhoCard, WithCard } from "./BookParts";
 import { can, clinicianBooks, doctor, roleOf, useStaffData } from "./data";
 import { fullName, NewPatient, type RegisterEntry } from "./Patients";
 import { Broken, reasonOf } from "./people";
 
-const STEPS = ["who", "how", "with", "when"] as const;
-type Step = (typeof STEPS)[number];
+type Step = "who" | "how" | "with" | "when";
+const STEPS: readonly Step[] = ["who", "how", "with", "when"];
+/** A unit with only a queue has nobody to choose. */
+const QUEUE_STEPS: readonly Step[] = ["who", "how", "when"];
 /** Which step of the phone's form answers each part of the booking. */
-const STEP_OF: Record<Part, Step> = { patient: "who", callback: "how", facility: "how", doctor: "with", type: "with", time: "when" };
+const STEP_OF: Record<Part, Step> = {
+  patient: "who",
+  callback: "how",
+  facility: "how",
+  doctor: "with",
+  type: "with",
+  time: "when",
+  place: "when",
+};
 /** How long the check mark stands before the visit opens. */
 const BOOKED_MS = 500;
 
@@ -78,6 +95,7 @@ export function BookForPatient() {
   const [clinicianId, setClinicianId] = useState<string | null>(selfOnly ? (me?.staffId ?? null) : params.get("clinician"));
   const [typeId, setTypeId] = useState<string | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
+  const [asked, setAsked] = useState<Line | null>(params.get("clinician") ? "doctor" : null);
   const [fresh, setFresh] = useState(0);
   const [work, setWork] = useState<"booking" | "booked" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -129,15 +147,41 @@ export function BookForPatient() {
     if (directory.status !== "ready" || !clinician) return [];
     return directory.data.types.filter(
       (type) =>
-        type.durationUnits &&
-        type.bookableBy !== "PATIENT" &&
-        offeredAt(type, clinician.clinicId) &&
-        (channel !== "REFERRAL" || type.serviceLine === "SPECIALIST" || type.serviceLine === "PROCEDURE"),
+        // A general consultation is never with a named doctor, nor for a referral.
+        type.serviceLine !== "GENERAL" && type.durationUnits && type.bookableBy !== "PATIENT" && offeredAt(type, clinician.clinicId),
     );
-  }, [directory, clinician, channel]);
+  }, [directory, clinician]);
   // A clinician booking is most often the next visit with them.
   const preferred = selfOnly ? types.find((type) => type.code === "SPEC_FOLLOW") : undefined;
   const type = types.find((one) => one.appointmentTypeId === typeId) ?? preferred ?? types[0];
+
+  // The general line is a place in the unit's queue: no doctor is chosen for
+  // it. A referral is never for it, so it always asks for a doctor.
+  const unit = directory.status === "ready" ? directory.data.clinics.find((c) => c.clinicId === me?.clinicId) : undefined;
+  const general =
+    directory.status === "ready" && !selfOnly
+      ? directory.data.types.find((one) => one.serviceLine === "GENERAL" && offeredAt(one, me?.clinicId))
+      : undefined;
+  const appoints = directory.status === "ready" && clinicians.length > 0 && clinicianBooks(directory.data.types, me?.clinicId);
+  const both = Boolean(general) && appoints && channel !== "REFERRAL";
+  const line: Line = general && (!appoints || (both && asked !== "doctor")) ? "queue" : "doctor";
+  const queue = useQueueSessions(useMemo(() => (unit && general ? [{ unit, type: general }] : []), [unit, general]));
+  const opened = useMemo(() => {
+    const now = new Date();
+    const day = clock.isoDate(now);
+    const ahead = (one: { sessionDate: string; endTime: string; status: string }) =>
+      one.status !== "CLOSED" && (one.sessionDate > day || (one.sessionDate === day && one.endTime > clock.time(now.toISOString())));
+    return queue.sessions && queue.sessions.filter((one) => ahead(one) && (channel !== "WALK_IN" || one.sessionDate === day));
+  }, [queue.sessions, channel]);
+  const choice = useSessionChoice(opened);
+  const place = choice.session;
+  // A walk-in starts on the session that is open now (FR-STF-14). Only when
+  // nothing was chosen: one that fills up is given up, never swapped for another.
+  const { chosen: heldTo, next: soonest, pickSession } = choice;
+  useEffect(() => {
+    if (channel === "WALK_IN" && line === "queue" && !heldTo && soonest) pickSession(soonest);
+  });
+  const { part, upper } = useCareWords();
 
   const missing = missingOf({
     patient: Boolean(patient),
@@ -147,18 +191,25 @@ export function BookForPatient() {
     clinician: Boolean(clinician),
     type: Boolean(type),
     slot: Boolean(slot),
+    queue: line === "queue",
+    place: Boolean(place),
   });
   const wrong = (part: Part) => refused && missing.includes(part);
 
   // One step at a time on a phone, each with its own place in the history, so
   // the phone's own back button turns back a step. A step whose answers are
   // missing, as after a reload, gives way to the first that needs them.
+  const steps = general && !appoints ? QUEUE_STEPS : STEPS;
   const wanted = params.get("step") ?? (patientId ? "how" : "who");
-  const firstOpen = STEPS.findIndex((s) => missing.some((part) => STEP_OF[part] === s && !(part === "patient" && patientId)));
-  const at = Math.min(Math.max(0, STEPS.indexOf(wanted as Step)), firstOpen < 0 ? STEPS.length - 1 : firstOpen);
-  const step = STEPS[at] as Step;
+  const firstOpen = steps.findIndex((s) => missing.some((part) => STEP_OF[part] === s && !(part === "patient" && patientId)));
+  const at = Math.min(Math.max(0, steps.indexOf(wanted as Step)), firstOpen < 0 ? steps.length - 1 : firstOpen);
+  const step = steps[at] as Step;
   const goTo = (next: Step, chosen = patientId) =>
-    setParams({ ...(chosen ? { patient: chosen } : {}), ...(clinicianId ? { clinician: clinicianId } : {}), step: next });
+    setParams({
+      ...(chosen ? { patient: chosen } : {}),
+      ...(clinicianId && line === "doctor" ? { clinician: clinicianId } : {}),
+      step: next,
+    });
   useEffect(() => {
     if (phone) window.scrollTo(0, 0);
   }, [phone, step]);
@@ -193,14 +244,50 @@ export function BookForPatient() {
     const here = missing.filter((part) => STEP_OF[part] === step);
     if (here.length) return refuse(here);
     setRefused(false);
-    goTo(STEPS[at + 1] as Step);
+    goTo(steps[at + 1] as Step);
+  }
+
+  /** Opens the visit once the check mark has been seen. */
+  function opens(visit: Appointment, said: string) {
+    setWork("booked");
+    navigator.vibrate?.(12);
+    leaving.current = window.setTimeout(
+      () => navigate(`/console/visits/${visit.appointmentId}`, { replace: true, state: { said } }),
+      BOOKED_MS,
+    );
+  }
+
+  async function givePlace(who: RegisterEntry) {
+    if (!place) return;
+    setWork("booking");
+    setFailure(null);
+    try {
+      const made = await api<Appointment>(`/sessions/${encodeURIComponent(place.sessionId)}/tickets`, {
+        method: "POST",
+        json: {
+          patientProfileId: who.patientProfileId,
+          channel,
+          ...(channel === "PHONE" ? { callbackPhone: normalisePhone(callback, callbackCountry) } : {}),
+        },
+      });
+      opens(made, t("queue.said", { name: fullName(who), place: made.position }));
+    } catch (caught) {
+      setWork(null);
+      // Nobody can hold two places in a session, so trying again is safe.
+      if (caught instanceof ApiError && caught.outcomeUnknown) return setFailure(t("queue.unsure"));
+      setFailure(`${refusalText(tv, caught, "staff") ?? reasonOf(caught, t("queue.failed"))} ${t("queue.nothing")}`);
+      setRefused(false);
+      queue.refresh();
+    }
   }
 
   async function book(event: FormEvent) {
     event.preventDefault();
     if (work) return;
     if (phone && step !== "when") return next();
-    if (missing.length || !patient || !clinician || !type || !slot) return refuse(missing);
+    if (missing.length || !patient) return refuse(missing);
+    if (line === "queue") return void givePlace(patient);
+    if (!clinician || !type || !slot) return refuse(missing);
     setWork("booking");
     setFailure(null);
     try {
@@ -219,16 +306,7 @@ export function BookForPatient() {
             : {}),
         },
       });
-      setWork("booked");
-      navigator.vibrate?.(12);
-      leaving.current = window.setTimeout(
-        () =>
-          navigate(`/console/visits/${booked.appointmentId}`, {
-            replace: true,
-            state: { said: t("said", { reference: booked.reference, name: fullName(patient) }) },
-          }),
-        BOOKED_MS,
-      );
+      opens(booked, t("said", { reference: booked.reference, name: fullName(patient) }));
     } catch (caught) {
       setWork(null);
       // The answer was lost, so it may be booked. The same request again is
@@ -246,7 +324,7 @@ export function BookForPatient() {
 
   const back = () => {
     if (key !== "default") navigate(-1);
-    else if (phone && at > 0) setParams({ ...(patientId ? { patient: patientId } : {}), step: STEPS[at - 1] as Step }, { replace: true });
+    else if (phone && at > 0) setParams({ ...(patientId ? { patient: patientId } : {}), step: steps[at - 1] as Step }, { replace: true });
     else navigate("/console/patients");
   };
   const head = (
@@ -277,7 +355,7 @@ export function BookForPatient() {
         </Link>
       </EmptyState>,
     );
-  if (!clinicians.length)
+  if (line === "doctor" && !both && !clinicians.length)
     return alone(
       <EmptyState icon={Stethoscope} title={t("noDoctors.title")} body={t("noDoctors.body")}>
         <Link className="account-change" to="/console">
@@ -308,10 +386,13 @@ export function BookForPatient() {
   const how = (
     <HowCard
       phone={phone}
+      line={line}
+      refers={appoints || !general}
       channel={channel}
       onChannel={(chosen) => {
         setChannel(chosen);
         setSlot(null);
+        choice.pickDay(null);
         setRefused(false);
       }}
       callback={callback}
@@ -332,7 +413,17 @@ export function BookForPatient() {
     <WithCard
       phone={phone}
       selfOnly={selfOnly}
-      unit={directory.data.clinics.find((c) => c.clinicId === me?.clinicId)?.name}
+      line={line}
+      onLine={
+        both
+          ? (chosen) => {
+              setAsked(chosen);
+              setRefused(false);
+              setFailure(null);
+            }
+          : undefined
+      }
+      unit={unit?.name}
       clinicians={clinicians}
       clinician={clinician}
       onClinician={(id) => {
@@ -350,27 +441,42 @@ export function BookForPatient() {
       wrong={wrong("doctor")}
     />
   );
-  const when = (
-    <WhenCard
-      clinician={clinician}
-      type={type}
-      today={channel === "WALK_IN"}
-      slot={slot}
-      onSlot={(chosen) => {
-        setSlot(chosen);
-        if (chosen) setFailure(null);
-      }}
-      fresh={fresh}
-      again={() => setFresh((n) => n + 1)}
-      wrong={wrong("time")}
-      onOther={
-        selfOnly ? undefined : () => (phone ? goTo("with") : page.current?.querySelector<HTMLElement>(".bk-with .picker-field")?.click())
-      }
-    />
-  );
+  const when =
+    line === "queue" ? (
+      <QueueCard
+        sessions={opened}
+        failed={queue.failed}
+        again={queue.refresh}
+        choice={choice}
+        today={channel === "WALK_IN"}
+        publishes={can(role, "session.publish")}
+        wrong={wrong("place")}
+        onPick={() => setFailure(null)}
+      />
+    ) : (
+      <WhenCard
+        clinician={clinician}
+        type={type}
+        today={channel === "WALK_IN"}
+        slot={slot}
+        onSlot={(chosen) => {
+          setSlot(chosen);
+          if (chosen) setFailure(null);
+        }}
+        fresh={fresh}
+        again={() => setFresh((n) => n + 1)}
+        wrong={wrong("time")}
+        onOther={
+          selfOnly ? undefined : () => (phone ? goTo("with") : page.current?.querySelector<HTMLElement>(".bk-with .picker-field")?.click())
+        }
+      />
+    );
 
-  const time = slot && `${dayShort(slot.startAt, lng)}, ${clock.time(slot.startAt)}`;
-  const fee = feeText(type);
+  const queued = line === "queue";
+  const time = queued ? place && upper(part(place)) : slot && `${dayShort(slot.startAt, lng)}, ${clock.time(slot.startAt)}`;
+  const fee = feeText(queued ? general : type);
+  const about = queued ? [general?.name, fee && t("fee", { fee })] : clinician && [doctor(clinician), type?.name, fee && t("fee", { fee })];
+  const act = queued ? "queue" : "dock";
   const dock = (
     <section className="care-next bk-dock" aria-label={t("dock.label")}>
       {failure && <Notice tone="error">{failure}</Notice>}
@@ -379,7 +485,7 @@ export function BookForPatient() {
         <p className="care-who" aria-live="polite">
           {missing.length ? t(`need.${missing[0]}`) : time}
         </p>
-        {clinician && <p className="care-where">{[doctor(clinician), type?.name, fee && t("fee", { fee })].filter(Boolean).join(" · ")}</p>}
+        {about && <p className="care-where">{about.filter(Boolean).join(" · ")}</p>}
       </span>
       <RippleButton
         type="submit"
@@ -388,13 +494,13 @@ export function BookForPatient() {
         disabled={work !== null}
       >
         {work === "booking" ? (
-          <LoadingIndicator size={20} label={t("dock.booking")} />
+          <LoadingIndicator size={20} label={t(`${act}.booking`)} />
         ) : (
           <span key={work ?? "ready"} className="swap-in" aria-hidden="true">
-            {work === "booked" ? <Check size={19} /> : <Calendar size={18} />}
+            {work === "booked" ? <Check size={19} /> : queued ? <ListOrdered size={18} /> : <Calendar size={18} />}
           </span>
         )}
-        <b>{t(work === "booking" ? "dock.booking" : work === "booked" ? "dock.booked" : "dock.book")}</b>
+        <b>{t(`${act}.${work === "booking" ? "booking" : work === "booked" ? "booked" : "book"}`)}</b>
       </RippleButton>
     </section>
   );
@@ -406,11 +512,11 @@ export function BookForPatient() {
         <form className="bk-steps" noValidate onSubmit={book}>
           <div className="people-steps">
             <p aria-live="polite">
-              {t("step.of", { step: at + 1, steps: STEPS.length })}
-              <b>{t(`step.${step}`)}</b>
+              {t("step.of", { step: at + 1, steps: steps.length })}
+              <b>{t(step === "when" && line === "queue" ? "step.place" : `step.${step}`)}</b>
             </p>
             <span aria-hidden="true">
-              {STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <i key={s} className={i <= at ? "on" : undefined} />
               ))}
             </span>
@@ -433,7 +539,7 @@ export function BookForPatient() {
           <div className="bk-ask">
             {who}
             {how}
-            {withWhom}
+            {steps.includes("with") && withWhom}
           </div>
           <div className="bk-time">
             {when}

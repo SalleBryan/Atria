@@ -30,6 +30,7 @@ import { CameOrNot, DayHead, Facts, MainAction, NowCard, useDay, useStanding, Vi
 import { clinicianBooks, joinDirectory, noonOf, shiftDate, today, useStaffData } from "./data";
 import { groupOf, minutesLate } from "./deskView";
 import { doctorDay } from "./doctorView";
+import { HoursNews } from "./HoursNews";
 import { runsQueue } from "./Queue";
 import { Snackbar } from "./Snackbar";
 import { PatientAnswers } from "./VisitPage";
@@ -116,6 +117,7 @@ export function DoctorDay({ me }: { me: Me }) {
       <DayHead me={me} phone={phone} date={date} onPick={toDay} clinician={null} {...NO_SEARCH} reading={!books} own />
 
       {failed && <Notice tone="error">{failed}</Notice>}
+      <HoursNews clinicianId={me.staffId} link />
 
       {state.status === "loading" ? (
         <LoadingPane label={t("desk:loading")} />

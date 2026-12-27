@@ -107,6 +107,11 @@ def availability_exception(tenant_id: str, clinician_id: str, start: str) -> Key
     return Key(f"{TENANT}{tenant_id}#CLIN#{clinician_id}", f"EXC#{start}")
 
 
+def schedule_change(tenant_id: str, clinician_id: str, at: str, change_id: str) -> Key:
+    """One change to a clinician's hours or time off that somebody else made (ADR 0040)."""
+    return Key(f"{TENANT}{tenant_id}#CLIN#{clinician_id}", f"CHANGE#{at}#{change_id}")
+
+
 def session(tenant_id: str, session_id: str) -> Key:
     return Key(f"{TENANT}{tenant_id}#SESSION#{session_id}", "SESSION")
 

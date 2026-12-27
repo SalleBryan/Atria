@@ -1538,6 +1538,59 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /clinicians/{id}/changes:
+    get:
+      tags: [Schedule]
+      operationId: getScheduleChanges
+      summary: What others changed in the caller's own hours and time off
+      description: |
+        For the clinician themselves (403 for anybody else, ADR 0040): what
+        somebody else changed and they have not said they read. Several changes
+        are given as what they come to: hours from the first week to the last,
+        and nothing for time off added and given back. The clinician was also
+        emailed, some minutes after the last change; never by SMS. Kept 90 days.
+      parameters:
+        - $ref: "#/components/parameters/ClinicianId"
+      responses:
+        "200":
+          description: The unread changes, oldest first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleChanges" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /clinicians/{id}/changes/seen:
+    post:
+      tags: [Schedule]
+      operationId: markScheduleChangesSeen
+      summary: The clinician has read their changes
+      description: |
+        For the clinician themselves. Marks every change saved at or before
+        upTo as read, and answers what is still unread.
+      parameters:
+        - $ref: "#/components/parameters/ClinicianId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [upTo]
+              properties:
+                upTo: { type: string, format: date-time }
+      responses:
+        "200":
+          description: What is still unread.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleChanges" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /clinicians/{id}/hours:
     put:
       tags: [Schedule]
@@ -3777,6 +3830,39 @@ components:
       description: Weekday (0 Monday to 6) to a working span; a weekday not listed is off.
       additionalProperties: { $ref: "#/components/schemas/Span" }
 
+    ScheduleChanges:
+      type: object
+      required: [changes, upTo]
+      properties:
+        upTo:
+          type: [string, "null"]
+          format: date-time
+          description: What to send as upTo once these are read.
+        changes:
+          type: array
+          items:
+            type: object
+            required: [changeId, what, at, givenBack]
+            properties:
+              changeId: { type: string }
+              what: { type: string, enum: [HOURS, TIME_OFF] }
+              at: { type: string, format: date-time }
+              by: { type: [string, "null"], description: Who made it. }
+              days:
+                type: [array, "null"]
+                description: For hours, each weekday that differs. Null is a day off.
+                items:
+                  type: object
+                  properties:
+                    weekday: { type: integer, minimum: 0, maximum: 6 }
+                    before: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Span" }] }
+                    after: { oneOf: [{ type: "null" }, { $ref: "#/components/schemas/Span" }] }
+              kind: { type: [string, "null"], enum: [BLOCK, LEAVE, UNAVAILABLE, null] }
+              givenBack: { type: boolean }
+              from: { type: [string, "null"], format: date }
+              to: { type: [string, "null"], format: date }
+              startTime: { type: [string, "null"] }
+              endTime: { type: [string, "null"] }
     VisitOutside:
       type: object
       required: [appointmentId, startAt, endAt]

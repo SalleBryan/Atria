@@ -194,6 +194,9 @@
     "message_log": "a consulté le journal des messages",
     "payment_read": "a vérifié le paiement d'une visite",
     "payment_start": "a demandé le paiement d'une visite",
+    "payment_cash": "a reçu le tarif d'une visite en espèces",
+    "payment_cash_undo": "a annulé un paiement en espèces noté par erreur",
+    "payment_taken": "a lu les paiements encaissés",
     "payment_list": "a lu les paiements sans réponse",
     "payment_check": "a vérifié un paiement sans réponse",
     "payment_close": "a fermé un paiement sans réponse",
@@ -230,7 +233,8 @@
     "phoneE164": "Téléphone",
     "active": "Proposé",
     "durationMinutes": "Minutes",
-    "mobile": "Mobile"
+    "mobile": "Mobile",
+    "cash": "Espèces"
   },
   "status": {
     "ACTIVE": "actif",

@@ -67,7 +67,7 @@ import { OpenRow } from "./dayParts";
 import { minutesLate } from "./deskView";
 import { staffState } from "./labels";
 import { phoneShown } from "./Patients";
-import { type Fix, PutRight, undoOf } from "./PutRight";
+import { CashSheet, type Fix, PutRight, undoOf } from "./PutRight";
 import { Snackbar } from "./Snackbar";
 
 /** The states in which a visit still holds its time (the lifecycle's Scheduled). */
@@ -97,6 +97,7 @@ export function VisitPage() {
   const [acting, setActing] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [fixing, setFixing] = useState<Fix | null>(null);
+  const [cash, setCash] = useState<"take" | "undo" | null>(null);
   const [tab, setTab] = useState<Tab>("details");
   const phone = useTier() === "mobile";
 
@@ -249,6 +250,9 @@ export function VisitPage() {
   const span = { day: onDay, from: clock.time(appointment.startAt), to: clock.time(appointment.endAt) };
   const reminder = reminderAt(appointment);
   const owes = fee && !fee.paid ? fee : null;
+  // Only the receptionist takes cash, and takes back what they recorded by mistake, the same day (ADR 0036).
+  const takesCash = can(role, "payment.take_cash");
+  const undoesCash = takesCash && !!fee?.cash?.at && clock.isoDate(fee.cash.at) === today();
   const newTime = canMove && state === "DISRUPTED";
   const late = minutesLate(appointment);
 
@@ -280,7 +284,7 @@ export function VisitPage() {
       {button(step, t(`act.${step}`), t(`said.${step}`, { name: patient }))}
     </Due>
   ) : feeAsked && owes ? (
-    <FeeDue fee={owes} onPaid={(amount) => setSaid(t("fee.paid", { amount }))} />
+    <FeeDue fee={owes} onCash={takesCash ? () => setCash("take") : undefined} onPaid={(amount) => setSaid(t("fee.paid", { amount }))} />
   ) : null;
 
   // The visit's own choices, where the next step is not already one of them.
@@ -313,7 +317,7 @@ export function VisitPage() {
       </a>
     </div>
   ));
-  const corrections = (undo || canLeave) && (
+  const corrections = (undo || canLeave || undoesCash) && (
     <section className="vp-right" aria-labelledby="visit-right">
       <h2 id="visit-right">{t("putRight.title")}</h2>
       <div className="vp-choices">
@@ -321,6 +325,12 @@ export function VisitPage() {
           <RippleButton className="do vp-choice" disabled={acting !== null} onClick={() => setFixing(undo)}>
             <Undo size={18} />
             {t(`putRight.${undo}.open`)}
+          </RippleButton>
+        )}
+        {undoesCash && (
+          <RippleButton className="do vp-choice" disabled={acting !== null} onClick={() => setCash("undo")}>
+            <Undo size={18} />
+            {t("cash.undo.open")}
           </RippleButton>
         )}
         {canLeave && (
@@ -350,7 +360,7 @@ export function VisitPage() {
             ? t("facts.length", { type: joined.type.name, count: minutesOf(appointment) })
             : t("facts.minutes", { count: minutesOf(appointment) })}
         </Fact>
-        {fee && !(feeAsked && owes && !asks && !step) && <FeePayment fee={fee} />}
+        {fee && !(feeAsked && owes && !asks && !step) && <FeePayment fee={fee} onCash={takesCash ? () => setCash("take") : undefined} />}
         <FeeRecord appointmentId={appointment.appointmentId} state={state} />
         <Fact label={t("facts.unit")}>{joined.clinic?.name ?? t("facts.unnamed")}</Fact>
         <Fact label={t("facts.booked")}>{at(appointment.createdAt)}</Fact>
@@ -510,6 +520,7 @@ export function VisitPage() {
           }}
         />
       )}
+      {cash && fee && <CashSheet what={cash} fee={fee} name={patient} onClose={() => setCash(null)} onDone={setSaid} />}
       <Snackbar message={said} onDone={() => setSaid(null)} />
     </div>
   );
@@ -528,8 +539,12 @@ const Due = ({ what, title, more, children }: { what: string; title: string; mor
   );
 };
 
-/** A fee still owed by somebody who is here. A check that finds nothing new says so, and when. */
-function FeeDue({ fee, onPaid }: { fee: DeskFee; onPaid: (amount: string) => void }) {
+/**
+ * A fee still owed by somebody who is here. Whoever takes cash records it as
+ * the main step, unless a prompt still waits on a phone: then that is asked
+ * about first. A check that finds nothing new says so, and when.
+ */
+function FeeDue({ fee, onCash, onPaid }: { fee: DeskFee; onCash?: () => void; onPaid: (amount: string) => void }) {
   const { t } = useTranslation("visitPage");
   const [checked, setChecked] = useState<string | null>(null);
   async function check() {
@@ -538,6 +553,7 @@ function FeeDue({ fee, onPaid }: { fee: DeskFee; onPaid: (amount: string) => voi
     if (found?.paid) onPaid(fee.amount);
     else if (found) setChecked(clock.time(new Date()));
   }
+  const byCash = fee.open ? undefined : onCash;
   const still = t(fee.open ? "due.notApproved" : "due.notPaid");
   return (
     <section className="care-next desk-next now" aria-label={t("due.label")}>
@@ -545,8 +561,14 @@ function FeeDue({ fee, onPaid }: { fee: DeskFee; onPaid: (amount: string) => voi
       <h2>{fee.amount}</h2>
       <p role={fee.failure ? "alert" : "status"}>{fee.failure ?? (checked ? `${still} ${t("due.checked", { time: checked })}` : still)}</p>
       <div className="now-acts">
+        {byCash && (
+          <RippleButton className="care-action care-action-main" disabled={fee.busy} onClick={byCash}>
+            <Check size={19} />
+            <b>{t("cash.do")}</b>
+          </RippleButton>
+        )}
         <RippleButton
-          className="care-action care-action-main"
+          className={`care-action${byCash ? "" : " care-action-main"}`}
           disabled={fee.busy}
           aria-busy={fee.busy || undefined}
           onClick={() => void check()}

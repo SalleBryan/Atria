@@ -8,6 +8,12 @@
 .log.desk {
   grid-template-rows: auto minmax(0, 1fr);
 }
+.log.desk:has(> .tabs) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.log.desk:has(> .tabs + .notice) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
 .log :is(button, a, summary):focus-visible {
   outline: 3px solid var(--blue-400);
   outline-offset: 2px;
@@ -324,6 +330,67 @@
 .pay-twice {
   color: var(--bad);
 }
+/* Recorded and taken back: still there to read, and not in the sum. */
+.pay-off .pay-sum {
+  text-decoration: line-through;
+}
+.pay-why {
+  flex: 1 0 100%;
+  overflow-wrap: anywhere;
+}
+/* The day's money stands beside the list, and before it on a narrow screen. */
+.pay-taken > .pay-totals {
+  grid-row: 1;
+  grid-column: 2;
+}
+.pay-taken > .desk-cards {
+  grid-row: 1;
+  grid-column: 1;
+}
+.pay-totals dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.pay-totals dl + dl {
+  margin-top: 20px;
+}
+.pay-totals dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pay-totals dt {
+  font-size: var(--text-detail);
+  line-height: 22px;
+  color: var(--detail);
+}
+.pay-totals dd {
+  display: grid;
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.pay-totals dd b {
+  font-size: var(--text-name);
+  line-height: 22px;
+  white-space: nowrap;
+  color: var(--title);
+}
+.pay-totals dd span {
+  font-size: var(--text-detail);
+  line-height: 18px;
+  color: var(--detail);
+}
+.pay-totals .pay-all dt {
+  font-weight: 700;
+  color: var(--title);
+}
+.pay-totals .pay-all dd b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+}
 /* A narrow card: who and how much first, and the button on a line of its own. */
 @container (max-width: 560px) {
   .pay-one {
@@ -382,11 +449,20 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     gap: 14px;
-    overflow-y: auto;
+    overflow: hidden auto;
   }
   .pay-cols > .desk-cards {
     padding-bottom: 4px;
     overflow: visible;
+  }
+  .pay-taken > .pay-totals {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: stretch;
+  }
+  .pay-taken > .desk-cards {
+    grid-row: 2;
+    grid-column: 1;
   }
 }
 /* Beside a phone's cards the explanation is only read, so it has none of its own. */
@@ -394,7 +470,7 @@
   .pay-cols {
     overflow: visible;
   }
-  .pay-ways {
+  .pay-ways:not(.pay-totals) {
     padding: 10px 4px 0;
     background: none;
   }

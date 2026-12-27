@@ -387,6 +387,23 @@ class People:
             }
         return named
 
+    def staff_names(self, tenant_id: str, staff_ids: Iterable[str]) -> dict[str, str]:
+        """The name behind each staff account, as it stands now. One erased since has none."""
+        wanted = sorted({s for s in staff_ids if s})
+        found = self._repo.get_many([keys.staff_membership(tenant_id, s) for s in wanted])
+        person_of = {
+            str(item["staffMembershipId"]): str(item["personId"]) for item in found.values()
+        }
+        people = self._repo.get_many([keys.person(p) for p in sorted(set(person_of.values()))])
+        named: dict[str, str] = {}
+        for staff_id, person_id in person_of.items():
+            key = keys.person(person_id)
+            person = people.get((key.pk, key.sk), {})
+            full = f"{person.get('givenName') or ''} {person.get('familyName') or ''}".strip()
+            if full:
+                named[staff_id] = full
+        return named
+
     def staff(self, tenant_id: str, staff_id: str) -> Item:
         return self._repo.require(keys.staff_membership(tenant_id, staff_id), what="staff account")
 

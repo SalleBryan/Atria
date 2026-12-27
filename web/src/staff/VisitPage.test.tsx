@@ -320,6 +320,73 @@ describe("What the desk can do to a visit (wave 2)", () => {
     expect(await screen.findByText("Not paid, 1,500 XAF owed")).toBeInTheDocument();
   });
 
+  /** The desk's own payment service: what it is sent, and what it then says. */
+  function withCash(first: Record<string, unknown>, answer: (path: string) => Record<string, unknown>) {
+    withFee(here(), first);
+    const base = api.getMockImplementation() as (path: string, init?: { method?: string }) => Promise<unknown>;
+    let now = first;
+    const sent: { path: string; json: Record<string, unknown> }[] = [];
+    api.mockImplementation(async (path: string, init?: { method?: string; json?: Record<string, unknown> }) => {
+      const whole = { appointmentId: "a-1", amount: 1500, currency: "XAF", paid: false, status: "NONE" };
+      if (path === "/appointments/a-1/payment") return { ...whole, ...now };
+      if (!path.startsWith("/appointments/a-1/payment/cash")) return base(path, init);
+      sent.push({ path, json: init?.json ?? {} });
+      now = answer(path);
+      return { ...whole, ...now };
+    });
+    return sent;
+  }
+  const inCash = () => ({ paid: true, status: "SUCCESSFUL", method: "CASH", takenAt: at(0), takenBy: "Nadine Fotso" });
+
+  it("records cash after it is counted, with no amount to type", async () => {
+    const sent = withCash({}, inCash);
+    renderVisit();
+    const due = await screen.findByRole("region", { name: "What is due now" });
+    await userEvent.click(within(due).getByRole("button", { name: "Paid in cash" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    expect(sheet.getByText("1,500 XAF in cash?")).toBeInTheDocument();
+    expect(sheet.queryByRole("textbox")).not.toBeInTheDocument();
+    await userEvent.click(sheet.getByRole("button", { name: "Paid in cash" }));
+    expect(await screen.findByText(/1,500 XAF paid in cash, taken by Nadine Fotso at/)).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+    expect(Object.keys(sent[0]?.json ?? {})).toEqual(["attemptId"]);
+    expect(screen.queryByRole("region", { name: "What is due now" })).not.toBeInTheDocument();
+  });
+
+  it("takes back cash recorded by mistake today, with a reason", async () => {
+    const sent = withCash(inCash(), () => ({ paid: false, status: "UNDONE", method: "CASH" }));
+    renderVisit();
+    await userEvent.click(await screen.findByRole("button", { name: "Undo cash payment" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    await userEvent.click(sheet.getByRole("button", { name: "Undo cash payment" }));
+    expect(sent).toEqual([]);
+    await userEvent.type(sheet.getByRole("textbox"), "Wrong patient");
+    await userEvent.click(sheet.getByRole("button", { name: "Undo cash payment" }));
+    expect(await screen.findByRole("region", { name: "What is due now" })).toHaveTextContent("1,500 XAF");
+    expect(sent).toEqual([{ path: "/appointments/a-1/payment/cash/undo", json: { reason: "Wrong patient" } }]);
+  });
+
+  it("yesterday's cash has been counted, and is not taken back here", async () => {
+    withCash({ ...inCash(), takenAt: at(-30) }, inCash);
+    renderVisit();
+    expect(await screen.findByText(/paid in cash, taken by/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo cash payment" })).not.toBeInTheDocument();
+  });
+
+  it("a prompt still on the phone is asked about before cash is taken", async () => {
+    withCash({ status: "PENDING", payerPhone: "6.. ... 412" }, inCash);
+    renderVisit();
+    const due = await screen.findByRole("region", { name: "What is due now" });
+    expect(within(due).queryByRole("button", { name: "Paid in cash" })).not.toBeInTheDocument();
+  });
+
+  it("only the receptionist takes cash", async () => {
+    withCash({}, inCash);
+    renderVisit(undefined, { ...DESK, roles: ["CLINIC_MANAGER"], staffId: "s-man" } as Me);
+    await screen.findByText(/1,500 XAF/);
+    expect(screen.queryByRole("button", { name: "Paid in cash" })).not.toBeInTheDocument();
+  });
+
   it("offers a new time first when the hospital took the old one away", async () => {
     respondWith({ ...VISIT, state: "DISRUPTED" });
     renderVisit();

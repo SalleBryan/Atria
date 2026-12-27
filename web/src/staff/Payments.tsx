@@ -1,14 +1,16 @@
 /**
- * Payments: the mobile payments nobody has answered for (ADR 0035).
+ * Payments: what was taken, in cash and by mobile money (ADR 0036), and the
+ * mobile payments nobody has answered for (ADR 0035), as two tabs. The page
+ * opens on the second while there is something in it, and on the first
+ * otherwise.
  *
- * Reached from the page a day starts on, and only while there is one: a
- * payment the service settles never comes here. The oldest is first and its
+ * A payment the service settles by itself is never one to look into. The oldest is first and its
  * button is the page's one solid colour; each has its own card with one button
  * and the rest behind three dots. Checking again asks the payment service;
  * closing one takes a few words and never marks the visit paid.
  */
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
@@ -21,11 +23,13 @@ import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { PageTop } from "../components/PageTop";
 import { RowActions } from "../components/RowActions";
+import { Tabs } from "../components/Tabs";
 import { clock } from "../patient/data";
 import { dayShort } from "../patient/homeText";
 import { can, roleOf, useStaffData } from "./data";
-import { Broken } from "./logParts";
-import { type PaymentAnswer, type UnresolvedPayment, usePayments } from "./paymentsView";
+import { Broken, useAddress } from "./logParts";
+import { PaymentsTaken } from "./PaymentsTaken";
+import { moneyIn, type PaymentAnswer, type UnresolvedPayment, usePayments } from "./paymentsView";
 import { AskSheet } from "./QueueSheets";
 import { Snackbar } from "./Snackbar";
 
@@ -33,10 +37,40 @@ export function Payments() {
   const { state } = useSession();
   if (state.status !== "signed-in") return null;
   if (!can(roleOf(state.me), "payment.resolve")) return <Navigate to="/console" replace />;
-  return <Unresolved me={state.me} />;
+  return <Views me={state.me} />;
 }
 
-function Unresolved({ me }: { me: Me }) {
+const VIEWS = ["taken", "open"] as const;
+type View = (typeof VIEWS)[number];
+
+function Views({ me }: { me: Me }) {
+  const { t } = useTranslation("payments");
+  const { params, go } = useAddress();
+  const { live } = usePayments(me);
+  const waiting = live.status === "ready" ? (live.data?.payments ?? []).length : 0;
+  // Settled once, when the list is first read: settling the last one must not turn the page over.
+  const [first, setFirst] = useState<View | null>(null);
+  if (!first && live.status !== "loading") setFirst(live.status === "ready" && !waiting ? "taken" : "open");
+  const view = VIEWS.find((id) => id === params.get("view")) ?? first;
+  if (!view)
+    return (
+      <div className="desk unit log" aria-busy="true">
+        <PageTop title={t("title")} />
+        <LoadingPane label={t("loading")} />
+      </div>
+    );
+  const views = (
+    <Tabs
+      label={t("views")}
+      options={VIEWS.map((id) => ({ id, label: t(`view.${id}`), ...(id === "open" && waiting ? { count: waiting } : {}) }))}
+      value={view}
+      onChange={(id) => go({ view: id })}
+    />
+  );
+  return view === "taken" ? <PaymentsTaken me={me} views={views} /> : <Unresolved me={me} views={views} />;
+}
+
+function Unresolved({ me, views }: { me: Me; views: ReactNode }) {
   const { t, i18n } = useTranslation(["payments", "patient"]);
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
@@ -54,8 +88,7 @@ function Unresolved({ me }: { me: Me }) {
   const units = directory.status === "ready" ? directory.data.clinics : [];
   const unitOf = (id: string | null) => units.find((c) => c.clinicId === id)?.name ?? null;
   const nameOf = (p: UnresolvedPayment) => [p.patient.givenName, p.patient.familyName].filter(Boolean).join(" ") || t("unknown");
-  const amountOf = (p: UnresolvedPayment) =>
-    `${new Intl.NumberFormat(lng.startsWith("fr") ? "fr-FR" : "en-GB").format(p.amountMinor)}\u00a0${p.currency}`;
+  const amountOf = (p: UnresolvedPayment) => moneyIn(p.amountMinor, p.currency, lng);
   const words = (p: UnresolvedPayment) => ({ name: nameOf(p), amount: amountOf(p) });
 
   const listed = live.status === "ready" ? (live.data?.payments ?? []).filter((p) => !gone.includes(p.paymentId)) : [];
@@ -97,6 +130,7 @@ function Unresolved({ me }: { me: Me }) {
         title={t("title")}
         under={listed.length > 0 && <p className="top-line">{t(admin ? "countEvery" : "count", { count: listed.length })}</p>}
       />
+      {views}
       {failed && <Notice tone="error">{failed}</Notice>}
       {live.status === "loading" ? (
         <LoadingPane label={t("loading")} />
@@ -104,7 +138,7 @@ function Unresolved({ me }: { me: Me }) {
         <Broken icon={Wallet} title={t("broken")} again={again} />
       ) : !listed.length ? (
         <EmptyState icon={Check} title={t("none.title")} body={t("none.body")}>
-          <Link className="account-change" to="/console">
+          <Link className="account-change" to="/console/payments?view=taken">
             {t("none.do")}
           </Link>
         </EmptyState>

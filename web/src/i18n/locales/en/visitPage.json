@@ -289,6 +289,7 @@
     "isFailed": "Did not go through",
     "isUnpaid": "Not paid",
     "paidLine": "Fee paid, {{amount}}.",
+    "paidCash": "Fee paid in cash at the hospital, {{amount}}.",
     "waitingFor": "Waiting for the payment",
     "approve": "Approve the payment on your phone.",
     "prompt": "We sent a prompt to {{phone}}.",
@@ -320,6 +321,29 @@
   "directoryUnread": "The hospital's units and doctors could not be read.",
   "notBookable": "{{doctor}} does not take bookings here. Choose another clinician, or see a doctor in the queue.",
   "gone": "The clinician in that link does not take bookings here any more. Choose another clinician, or see a doctor in the queue.",
+  "cash": {
+    "do": "Paid in cash",
+    "taken": "{{amount}} paid in cash, at {{time}}",
+    "takenBy": "{{amount}} paid in cash, taken by {{name}} at {{time}}",
+    "take": {
+      "title": "{{amount}} in cash?",
+      "lede": "Count the money first. Atria records that {{name}} paid, with your name and the time.",
+      "go": "Paid in cash",
+      "said": "{{name}} paid {{amount}} in cash."
+    },
+    "undo": {
+      "open": "Undo cash payment",
+      "title": "Undo the cash payment of {{name}}",
+      "lede": "The {{amount}} is no longer counted, and the visit is unpaid again. What was recorded stays in the audit log, with your reason.",
+      "go": "Undo cash payment",
+      "said": "The cash payment of {{name}} is taken back."
+    },
+    "lost": "No answer came back, so it may not be recorded. Try again; it is never recorded twice.",
+    "alreadyPaid": "This visit is already paid. Do not take the money.",
+    "waiting": "A mobile payment is waiting on the patient's phone. Check that payment first.",
+    "notTaken": "The cash was not recorded. Read the visit again, then try once more.",
+    "notUndone": "That was not taken back. It can only be done on the day the cash was taken."
+  },
   "putRight": {
     "title": "Put something right",
     "arrival": {

@@ -233,6 +233,8 @@
       "message-send": "Envoyer des messages",
       "message-read": "Lire les messages envoyés",
       "payment-resolve": "Suivre les paiements sans réponse",
+      "payment-take_cash": "Recevoir un tarif en espèces",
+      "payment-read": "Voir les paiements encaissés",
       "payment_sandbox-use": "Utiliser les paiements de test"
     }
   },

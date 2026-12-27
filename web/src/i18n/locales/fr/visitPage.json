@@ -289,6 +289,7 @@
     "isFailed": "Paiement non abouti",
     "isUnpaid": "Non payé",
     "paidLine": "Tarif payé, {{amount}}.",
+    "paidCash": "Tarif payé en espèces à l'hôpital, {{amount}}.",
     "waitingFor": "En attente du paiement",
     "approve": "Validez le paiement sur votre téléphone.",
     "prompt": "Nous avons envoyé une demande au {{phone}}.",
@@ -320,6 +321,29 @@
   "directoryUnread": "Les unités et les médecins de l'hôpital n'ont pas pu être lus.",
   "notBookable": "{{doctor}} ne prend pas de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file.",
   "gone": "Le médecin de ce lien ne prend plus de rendez-vous ici. Choisissez un autre médecin, ou voyez un médecin dans la file.",
+  "cash": {
+    "do": "Payé en espèces",
+    "taken": "{{amount}} payés en espèces, à {{time}}",
+    "takenBy": "{{amount}} payés en espèces, reçus par {{name}} à {{time}}",
+    "take": {
+      "title": "{{amount}} en espèces ?",
+      "lede": "Comptez d'abord l'argent. Atria note que {{name}} a payé, avec votre nom et l'heure.",
+      "go": "Payé en espèces",
+      "said": "{{name}} a payé {{amount}} en espèces."
+    },
+    "undo": {
+      "open": "Annuler le paiement en espèces",
+      "title": "Annuler le paiement en espèces de {{name}}",
+      "lede": "Les {{amount}} ne sont plus comptés et la visite redevient impayée. Ce qui a été noté reste dans le journal d'audit, avec votre raison.",
+      "go": "Annuler le paiement",
+      "said": "Le paiement en espèces de {{name}} est annulé."
+    },
+    "lost": "Aucune réponse n'est revenue : ce n'est peut-être pas noté. Réessayez, ce n'est jamais noté deux fois.",
+    "alreadyPaid": "Cette visite est déjà payée. Ne prenez pas l'argent.",
+    "waiting": "Un paiement mobile attend sur le téléphone du patient. Vérifiez d'abord ce paiement.",
+    "notTaken": "Les espèces n'ont pas été notées. Relisez la visite, puis réessayez.",
+    "notUndone": "Cela n'a pas été annulé. C'est possible seulement le jour où les espèces ont été reçues."
+  },
   "putRight": {
     "title": "Corriger",
     "arrival": {

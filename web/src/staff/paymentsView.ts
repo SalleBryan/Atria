@@ -38,6 +38,55 @@ export interface PaymentAnswer {
   listed: boolean;
 }
 
+export const WAYS = ["CASH", "MOBILE_MONEY"] as const;
+export type Way = (typeof WAYS)[number];
+
+/** One payment that came, by either way (ADR 0036). */
+export interface Taken {
+  paymentId: string;
+  method: Way;
+  /** Undone and given back stay on the list, and out of the totals. */
+  standing: "TAKEN" | "PAID_AGAIN" | "UNDONE" | "GIVEN_BACK";
+  amountMinor: number;
+  currency: string;
+  takenAt: string;
+  /** Who took the cash. A mobile payment has nobody. */
+  takenBy: string | null;
+  payerPhone: string | null;
+  undoneAt: string | null;
+  undoneBy: string | null;
+  undoneReason: string | null;
+  visit: {
+    appointmentId: string;
+    reference: string | null;
+    startAt: string | null;
+    clinicId: string | null;
+    patientProfileId: string;
+  };
+  patient: { givenName: string | null; familyName: string | null };
+}
+
+export interface Takings {
+  from: string;
+  to: string;
+  clinicId: string | null;
+  payments: Taken[];
+  /** The server's sums, so every screen and file says the same. */
+  totals: { method: Way; currency: string; count: number; amountMinor: number }[];
+}
+
+export const takenPath = (from: string, to: string, unit: string | null) =>
+  `/payments/taken?${new URLSearchParams({ from, to, ...(unit ? { clinic: unit } : {}) }).toString()}`;
+
+export const moneyIn = (amount: number, currency: string, lng: string) =>
+  `${new Intl.NumberFormat(lng.startsWith("fr") ? "fr-FR" : "en-GB").format(amount)}\u00a0${currency}`;
+
+/** What came in one currency, by one way or by both. */
+export function sumOf({ totals }: Pick<Takings, "totals">, currency: string, way?: Way) {
+  const of = totals.filter((s) => s.currency === currency && (!way || s.method === way));
+  return { count: of.reduce((n, s) => n + s.count, 0), amountMinor: of.reduce((n, s) => n + s.amountMinor, 0) };
+}
+
 /** They change by the day, not by the minute. */
 const SLOW = { every: 5 * 60_000 };
 

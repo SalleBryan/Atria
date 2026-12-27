@@ -234,6 +234,8 @@
       "message-send": "Send message",
       "message-read": "Read message wey go",
       "payment-resolve": "Follow payment wey no get answer",
+      "payment-take_cash": "Collect visit fee with cash",
+      "payment-read": "See payment wey dem collect",
       "payment_sandbox-use": "Use test payment"
     }
   },

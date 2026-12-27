@@ -554,8 +554,10 @@ paths:
       operationId: listClinicians
       summary: The clinicians a patient can book
       description: |
-        Readable by any signed-in account of the tenant. Ordered by the year on
-        the Order's roll, most senior first, and carrying a seniority band. No
+        Readable by any signed-in account of the tenant. A receptionist, a
+        clinician and a unit manager are given the clinicians of their own unit
+        only; a patient and an administrator, the whole hospital's. Ordered by
+        the year on the Order's roll, most senior first, and carrying a seniority band. No
         response here contains a score or rating of any kind: a patient chooses
         on specialty, qualifications and languages (ADR 0011).
 

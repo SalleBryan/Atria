@@ -53,10 +53,11 @@
     "type": "Kind visit",
     "noMatch": "No doctor match \"{{words}}\"",
     "noMatchBody": "Check the spelling, or search with specialty.",
-    "all": "Show all doctor",
+    "all": "Show all doctor for your unit",
     "noTypes": "Nothing dey for book this way",
     "noTypesReferral": "Referral na for specialist visit or procedure, and this unit no get dem.",
-    "noTypesBody": "Na administrator di choose visit for unit inside Settings."
+    "noTypesBody": "Na administrator di choose visit for unit inside Settings.",
+    "unit": "Your unit: {{unit}}"
   },
   "when": {
     "day": "Day",

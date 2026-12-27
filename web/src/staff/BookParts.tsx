@@ -286,6 +286,7 @@ export function HowCard({
 export function WithCard({
   phone,
   selfOnly,
+  unit,
   clinicians,
   clinician,
   onClinician,
@@ -298,6 +299,8 @@ export function WithCard({
   phone: boolean;
   /** A clinician books only themselves. */
   selfOnly: boolean;
+  /** The unit whose doctors these are, by name. */
+  unit: string | undefined;
   clinicians: Clinician[];
   clinician: Clinician | undefined;
   onClinician: (id: string | null) => void;
@@ -332,6 +335,7 @@ export function WithCard({
         </div>
       ) : phone ? (
         <>
+          {unit && <p className="bk-unit">{t("with.unit", { unit })}</p>}
           {clinicians.length > DOCTORS_SEARCH && <PeopleSearch value={find} onChange={setFind} label={t("with.find")} />}
           {matching.length ? (
             <ul className="bk-list" aria-label={t("with.list")}>
@@ -359,6 +363,7 @@ export function WithCard({
           width={360}
           className="people-select"
           placeholder={t("with.choose")}
+          heading={unit && t("with.unit", { unit })}
           searchable
           icon={<Stethoscope size={17} />}
           onChange={onClinician}

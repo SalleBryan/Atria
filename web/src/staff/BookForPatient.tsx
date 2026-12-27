@@ -332,6 +332,7 @@ export function BookForPatient() {
     <WithCard
       phone={phone}
       selfOnly={selfOnly}
+      unit={directory.data.clinics.find((c) => c.clinicId === me?.clinicId)?.name}
       clinicians={clinicians}
       clinician={clinician}
       onClinician={(id) => {

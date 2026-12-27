@@ -52,10 +52,11 @@
     "type": "Type de visite",
     "noMatch": "Aucun médecin pour « {{words}} »",
     "noMatchBody": "Vérifiez l'orthographe ou cherchez par spécialité.",
-    "all": "Voir tous les médecins",
+    "all": "Afficher les médecins de votre unité",
     "noTypes": "Rien à réserver ainsi",
     "noTypesReferral": "Une référence est pour une visite de spécialiste ou un acte, et ce service n'en propose pas.",
-    "noTypesBody": "Un administrateur choisit les visites d'un service dans les Paramètres."
+    "noTypesBody": "Un administrateur choisit les visites d'un service dans les Paramètres.",
+    "unit": "Votre unité : {{unit}}"
   },
   "when": {
     "day": "Jour",

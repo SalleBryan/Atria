@@ -52,10 +52,11 @@
     "type": "Visit type",
     "noMatch": "No doctor matches \"{{words}}\"",
     "noMatchBody": "Check the spelling, or search by specialty.",
-    "all": "Show every doctor",
+    "all": "Show your unit's doctors",
     "noTypes": "Nothing to book this way",
     "noTypesReferral": "A referral is for a specialist visit or a procedure, and this unit offers neither.",
-    "noTypesBody": "An administrator chooses the visits a unit offers in Settings."
+    "noTypesBody": "An administrator chooses the visits a unit offers in Settings.",
+    "unit": "Your unit: {{unit}}"
   },
   "when": {
     "day": "Day",

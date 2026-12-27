@@ -126,6 +126,7 @@ function UnitAvailability({ me }: { me: Me }) {
     .filter((c) => (own ? c.clinicianProfileId === me.staffId : c.clinicId === me.clinicId))
     .sort((a, b) => doctor(a).localeCompare(doctor(b)));
   const clinician = colleagues.find((c) => c.clinicianProfileId === params.get("clinician")) ?? colleagues[0];
+  const unit = directory.status === "ready" ? directory.data.clinics.find((c) => c.clinicId === me.clinicId)?.name : undefined;
   const id = own ? (me.staffId ?? null) : (clinician?.clinicianProfileId ?? null);
   const { live, again } = useLive<Found>(id ? `/clinicians/${encodeURIComponent(id)}/availability` : null);
   const found = live.status === "ready" ? live.data : null;
@@ -193,6 +194,7 @@ function UnitAvailability({ me }: { me: Me }) {
       label={t("who")}
       value={id}
       width={300}
+      heading={unit && t("unit", { unit })}
       searchable={colleagues.length > 8}
       onChange={(next) => {
         setRefused(null);

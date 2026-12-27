@@ -263,6 +263,15 @@ describe("on a wide screen", () => {
     expect(await screen.findByText("No doctors to book with yet")).toBeInTheDocument();
   });
 
+  it("fr_stf_14: names the unit over its doctors, and offers nobody from another", async () => {
+    clinicians = [person("s-tabi", "Ernest", "Tabi"), person("s-other", "Paul", "Etoa", "u-other")];
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole("button", { name: /^Doctor: / }));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([expect.stringContaining("Ernest Tabi")]);
+    expect(screen.getByText("Your unit: Medical Unit")).toBeInTheDocument();
+  });
+
   it("fr_stf_14: a specialist books only themselves, starting on the follow-up", async () => {
     clinicians = [person("s-tabi", "Ernest", "Tabi"), person("s-two", "Aicha", "Bello")];
     types = [...types, kind("at-follow", "SPEC_FOLLOW", "Specialist follow-up", "SPECIALIST")];
@@ -295,6 +304,7 @@ describe("on a phone", () => {
     // Nothing chosen yet: it stays on the doctors.
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
+    expect(screen.getByText("Your unit: Medical Unit")).toBeInTheDocument();
     await user.click(within(screen.getByRole("list", { name: "Doctors" })).getByRole("button", { name: /Tabi/ }));
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(await screen.findByRole("radio", { name: "10:00" }));

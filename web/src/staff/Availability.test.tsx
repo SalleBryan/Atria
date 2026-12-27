@@ -300,6 +300,7 @@ describe("who decides (ADR 0032)", () => {
     const title = await screen.findByRole("heading", { level: 1 });
     await user.click(await within(title).findByRole("button", { name: "Doctor: Dr Aicha Bello" }));
     expect(await screen.findAllByRole("option")).toHaveLength(2);
+    expect(screen.getByText("Your unit: Medical Outpatient Unit")).toBeInTheDocument();
   });
 
   it("a doctor's own page keeps its own name", async () => {

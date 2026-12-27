@@ -39,9 +39,11 @@ import { fitToWindow } from "./layout/fit";
 import { readIn } from "./i18n";
 import { LanguageProvider, stored } from "./i18n/LanguageProvider";
 import { installMotion } from "./motion/springs";
+import { followTheme } from "./theme";
 
 installMotion();
 fitToWindow();
+followTheme();
 
 const root = createRoot(document.getElementById("root") as HTMLElement);
 

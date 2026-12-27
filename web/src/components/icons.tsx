@@ -24,6 +24,25 @@ function Icon({ size = 17, strokeWidth = 1.6, children, ...rest }: IconProps) {
   );
 }
 
+/** The colours of the page: light, dark, or as the device has it. */
+export const Sun = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1" />
+  </Icon>
+);
+export const Moon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z" />
+  </Icon>
+);
+export const Device = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="4.5" width="18" height="12" rx="2.5" />
+    <path d="M8.5 20h7M12 16.5V20" />
+  </Icon>
+);
+
 /** The Atria mark: a pulse line. */
 export const Pulse = (p: IconProps) => (
   <Icon strokeWidth={2.2} {...p}>

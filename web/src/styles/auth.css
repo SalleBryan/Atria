@@ -13,9 +13,9 @@
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--glass-logo);
-  box-shadow: 0 8px 18px rgba(16, 42, 94, 0.28);
+  box-shadow: 0 8px 18px rgb(var(--shade) / 0.28);
 }
 
 /* ------------------------------------------------------ fields */
@@ -46,14 +46,14 @@
 }
 .input:focus-within {
   border-color: var(--light);
-  box-shadow: 0 0 0 4px rgba(74, 131, 240, 0.15);
+  box-shadow: 0 0 0 4px rgb(var(--tint-light) / 0.15);
 }
 .input-invalid {
   border-color: var(--bad-mark);
 }
 .input-icon {
   display: grid;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .input:focus-within .input-icon {
   color: var(--light);
@@ -79,7 +79,7 @@
   margin-right: -6px;
   border: 0;
   border-radius: 10px;
-  color: var(--next);
+  color: var(--next-ink);
   background: transparent;
   cursor: pointer;
 }
@@ -99,7 +99,7 @@
 .link {
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
   text-decoration: none;
   background: none;
   border: 0;
@@ -142,7 +142,7 @@
   background: var(--gradient-primary);
 }
 .checkbox input:focus-visible + .checkbox-box {
-  outline: 3px solid rgba(74, 131, 240, 0.45);
+  outline: 3px solid rgb(var(--tint-light) / 0.45);
   outline-offset: 2px;
 }
 
@@ -177,12 +177,12 @@
   align-items: center;
   gap: 11px;
   padding: 12px 20px;
-  border: 1px solid var(--next);
+  border: 1px solid var(--next-ink);
   /* Half a one-line notice's height: the Rev A pill on one line, a rounded
      box once it wraps, where 999px drew a three-line capsule (audit 2026-10-05). */
   border-radius: 22px;
-  background: rgba(36, 97, 219, 0.18);
-  color: var(--next);
+  background: rgb(var(--tint) / 0.18);
+  color: var(--next-ink);
   font-size: var(--text-detail);
   line-height: 1.4;
 }
@@ -195,12 +195,12 @@
 }
 .notice-error {
   border-color: var(--bad-mark);
-  background: rgba(214, 72, 90, 0.1);
+  background: rgb(var(--rose) / 0.1);
   color: var(--bad);
 }
 .notice-success {
   border-color: var(--good-mark);
-  background: rgba(14, 156, 107, 0.1);
+  background: rgb(var(--leaf) / 0.1);
   color: var(--good);
 }
 
@@ -300,13 +300,13 @@
   font-weight: 600;
   font-size: 32px;
   color: var(--title);
-  caret-color: var(--next);
+  caret-color: var(--next-ink);
   background: var(--card);
 }
 .code-box:focus,
 .code-filled {
   border-color: var(--light);
-  box-shadow: 0 0 0 4px rgba(74, 131, 240, 0.14);
+  box-shadow: 0 0 0 4px rgb(var(--tint-light) / 0.14);
 }
 .code-box[aria-invalid="true"] {
   border-color: var(--bad-mark);
@@ -338,7 +338,7 @@ form > .notice {
   gap: 12px;
   margin-top: 18px;
   padding: 16px 20px;
-  border: 1px solid var(--next);
+  border: 1px solid var(--next-ink);
   border-radius: 20px;
   background: var(--next);
   color: var(--on-next);

@@ -26,6 +26,27 @@ describe("the colours", () => {
     expect(strays).toEqual([]);
   });
 
+  it("are seen through by name too, but for white on a strong card", () => {
+    const strays = styles
+      .filter(({ file }) => !file.includes("landing"))
+      .flatMap(({ file, css }) =>
+        (css.match(/rgba?\(\s*\d+[^)]*\)/g) ?? [])
+          .filter((value) => !/^rgba\(255, 255, 255/.test(value))
+          .map((value) => `${file} ${value}`),
+      );
+    expect(strays).toEqual([]);
+  });
+
+  // The solid blue is too deep for words in the dark, so words ask for its ink.
+  it("write in the accent's ink, not in the accent", () => {
+    const strays = styles
+      .filter(({ file }) => !file.includes("landing"))
+      .flatMap(({ file, css }) =>
+        (css.match(/(?:^|[;{\s])(?:color|fill|stroke|caret-color):[^;}]*var\(--next\)/g) ?? []).map((at) => `${file} ${at.trim()}`),
+      );
+    expect(strays).toEqual([]);
+  });
+
   it("are asked for by their job, not by the front page's own names", () => {
     const old = /var\(--(?:blue-\d+|ink-(?:primary|650|inverse)|surface-ground|care-ground|care-tint)\)/g;
     const strays = styles

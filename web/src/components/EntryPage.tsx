@@ -19,6 +19,7 @@ import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { RippleButton } from "./controls";
 import { CheckMark, ChevronLeft, Pulse } from "./icons";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 /** The photograph arrives once; moving on to the next page leaves it still. */
 let photographSeen: string | null = null;
@@ -76,6 +77,7 @@ export function EntryPage({
                 {link.text}
               </button>
             ))}
+          <ThemeSwitcher className="entry-language" />
           <LanguageSwitcher className="entry-language" />
         </header>
 

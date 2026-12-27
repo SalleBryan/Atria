@@ -206,7 +206,7 @@
   padding-left: 20px;
 }
 .legal-list li::marker {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .legal-rows {
   display: grid;
@@ -289,7 +289,7 @@
   transition: background-color var(--fade-fast);
 }
 .legal-card summary svg {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .legal-card:not([open]) summary:hover {
   background: var(--soft);
@@ -379,7 +379,7 @@
   background: var(--ground);
 }
 .legal-contents a[aria-current] {
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
 }
 .legal-contents a:active {
@@ -475,7 +475,7 @@
 .legal-link {
   position: relative;
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -486,10 +486,10 @@
 }
 .legal-link:hover {
   text-decoration-thickness: 2px;
-  background-color: rgba(36, 97, 219, 0.08);
+  background-color: rgb(var(--tint) / 0.08);
 }
 .legal-link:active {
-  background-color: rgba(36, 97, 219, 0.16);
+  background-color: rgb(var(--tint) / 0.16);
 }
 /* A finger's reach around a word in a line of text. */
 .legal-link::after {

@@ -40,21 +40,21 @@
   text-align: left;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   cursor: pointer;
   transition:
     border-radius var(--move-fast),
     box-shadow var(--fade-fast);
 }
 .rs-card:hover {
-  box-shadow: 0 12px 26px -12px rgba(16, 42, 94, 0.34);
+  box-shadow: 0 12px 26px -12px rgb(var(--shade) / 0.34);
 }
 .rs-card:active {
   border-radius: 16px;
 }
 .rs-card-on,
 .rs-card-on:hover {
-  box-shadow: 0 0 0 2px var(--next);
+  box-shadow: 0 0 0 2px var(--next-ink);
 }
 .rs-card b {
   color: var(--title);

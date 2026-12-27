@@ -22,18 +22,30 @@
    *   --card      reading, on --ground
    *   --detail    what is read second
    *   --good, --wait, --bad   status only, and always with a word
+   *
+   * The dark theme's answers are further down. src/styles/contrast.test.ts
+   * works out that each pair below stays readable in both.
    */
   --card: #ffffff;
   --on-next: #ffffff;
   --ground: #eef3fd;
   --soft: #dce8fd;
+  /* The top of a page, shading into its ground. */
+  --wash: #dce8fd;
   --on-soft: #1b4fb8;
   --next: #2461db;
+  /* The accent as words, a sign or a line, and the solid button under a pointer. */
+  --next-ink: #235fd8;
+  --next-over: #1b4fb8;
   /* The two ends the strong card and the picture parts shade between. */
   --deep: #123a8c;
   --light: #4a83f0;
+  /* How much of --next is left at a strong card's light end. */
+  --next-part: 72%;
   /* The day or the time that is chosen, and the menu's own signs. */
   --navy: #0b2462;
+  /* A button on a strong card: white in both themes, so its words are too. */
+  --paper-ink: #1b4fb8;
   --title: #0d1b34;
   --detail: #4b5d80;
   /* The line round a field, a line between rows, and what cannot be used. */
@@ -58,8 +70,30 @@
   --admin-base: #5b34c4;
   --admin-light: #8b5cf0;
   --admin-ink: #3e2a78;
+  --admin-deep: #3e2a78;
+  --admin-next-ink: #5b34c4;
+  --admin-over: #3e2a78;
+  --admin-paper-ink: #3e2a78;
   --admin-soft: #ece5fd;
   --admin-ground: #f3effc;
+  /*
+   * Seen through, as rgb(var(--shade) / 0.1): shadows and what lies behind a
+   * sheet (shade), a glow under a button (glow), a line or a bar on the page
+   * (grip), a surface (glass), and washes of the accent, status and violet.
+   */
+  --shade: 16 42 94;
+  --glow: 36 97 219;
+  --grip: 16 42 94;
+  --glass: 255 255 255;
+  --tint: 36 97 219;
+  --tint-light: 74 131 240;
+  --leaf: 14 156 107;
+  --amber: 217 131 36;
+  --rose: 214 72 90;
+  --violet: 139 92 240;
+  --violet-glow: 91 52 196;
+  --cream: 255 248 236;
+  --cream-deep: 253 236 209;
   /* The front page keeps the colours it was drawn with (landing.css). */
   --blue-400: #7aa8fa;
   --blue-600: #2f6be4;
@@ -90,13 +124,13 @@
   --control-height-l: 54px;
 
   /* Effect styles */
-  --shadow-panel: 0 4px 22px rgba(16, 42, 94, 0.1);
-  --shadow-raised: 0 10px 30px rgba(16, 42, 94, 0.16);
-  --shadow-primary: 0 10px 22px rgba(36, 97, 219, 0.32);
-  --shadow-danger: 0 10px 22px rgba(214, 72, 90, 0.3);
+  --shadow-panel: 0 4px 22px rgb(var(--shade) / 0.1);
+  --shadow-raised: 0 10px 30px rgb(var(--shade) / 0.16);
+  --shadow-primary: 0 10px 22px rgb(var(--glow) / 0.32);
+  --shadow-danger: 0 10px 22px rgb(var(--rose) / 0.3);
 
   /* Gradients as the screens use them */
-  --gradient-page: linear-gradient(150deg, var(--soft) 0%, var(--ground) 42%, var(--soft) 100%);
+  --gradient-page: linear-gradient(150deg, var(--wash) 0%, var(--ground) 42%, var(--wash) 100%);
   --gradient-brand: linear-gradient(164deg, var(--deep) 0%, var(--next) 40%, var(--light) 78%, var(--light) 100%);
   --gradient-primary: linear-gradient(140deg, var(--light) 0%, var(--next) 100%);
   --gradient-confirmed: linear-gradient(140deg, var(--good-mark) 0%, var(--good) 100%);
@@ -108,6 +142,98 @@
 }
 
 /*
+ * The dark theme (src/theme.ts puts the word on the page). Chosen by eye and
+ * then worked out, not turned round: cards are a step lighter than the ground
+ * they lie on, a solid button keeps its blue and its white words, and status
+ * keeps green, amber and red.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --card: #182338;
+  --ground: #0d1424;
+  --soft: #24375f;
+  --wash: #121b31;
+  --on-soft: #bcd2ff;
+  --next: #2f69e2;
+  --next-ink: #8fb5ff;
+  --next-part: 100%;
+  --next-over: #2559c9;
+  --navy: #cfddfb;
+  --title: #e8eefb;
+  --detail: #aab8d6;
+  --edge: #76839f;
+  --hair: #2a3752;
+  --off: #55617c;
+  --good: #7fdfb3;
+  --good-soft: #123a2c;
+  --good-mark: #2bb985;
+  --wait: #ffcb8a;
+  --wait-soft: #432f10;
+  --wait-mark: #e39a44;
+  --bad: #ffb4ac;
+  --bad-soft: #4a2020;
+  --bad-mark: #d0413a;
+  --admin-base: #7650e2;
+  --admin-ink: #d3c5ff;
+  --admin-next-ink: #b9a3ff;
+  --admin-over: #6540cf;
+  --admin-soft: #372a62;
+  --admin-ground: #17132a;
+  --shade: 0 4 14;
+  --glow: 0 4 14;
+  --grip: 200 215 250;
+  --glass: 24 35 56;
+  --tint: 143 181 255;
+  --tint-light: 143 181 255;
+  --leaf: 43 185 133;
+  --amber: 227 154 68;
+  --rose: 240 110 110;
+  --violet: 185 163 255;
+  --violet-glow: 0 4 14;
+  --cream: 48 38 24;
+  --cream-deep: 56 42 20;
+  --gradient-confirmed: linear-gradient(140deg, #1c8f66 0%, #0f7350 100%);
+}
+/* A strong card is as strong in the dark: what is white on it stays white. */
+:root[data-theme="dark"]
+  :is(
+    .hero,
+    .profile-card,
+    .care-next:not(.care-calm, .now-calm, .visit-says-ask, .visit-says-off),
+    .now:not(.now-calm),
+    .desk-card-next,
+    .visit-now,
+    .set-keep
+  ) {
+  --card: #ffffff;
+  --ground: #eef3fd;
+  --soft: #dce8fd;
+  --on-soft: var(--paper-ink);
+  --next-ink: var(--paper-ink);
+}
+/* The day or the time that is chosen turns light, with dark words. */
+:root[data-theme="dark"]
+  :is(
+    .side-account:not(.active) .nav-face,
+    .desk-date-on,
+    .care-list .chip-on,
+    .care-session-on,
+    .care-opening-on,
+    .visit-reasons .visit-reason-on,
+    .visit-move .day-on,
+    .visit-move .slot-on,
+    .wk-day-today
+  ) {
+  --on-next: #0b1a38;
+}
+/* A bar that says something for a moment stands out from the cards. */
+:root[data-theme="dark"] :is(.snackbar, .set-save) {
+  --title: #33456d;
+  --good-soft: #7fdfb3;
+  --light: #bcd2ff;
+}
+
+/*
  * What is mixed from the colours above, once for each accent: mixed here and
  * not in :root alone, so that it follows the violet too.
  */
@@ -116,16 +242,24 @@
 :is(.admin-app .week-chip-on, .admin-app .filter-on, .menu-admin .date-picker),
 body:has(.admin-app) .people-sheet {
   /* White stays readable to the light end (4.8 to 1). */
-  --next-ground: linear-gradient(150deg, var(--deep) 0%, var(--next) 58%, color-mix(in srgb, var(--next) 72%, var(--light)) 100%);
+  --next-ground: linear-gradient(
+    150deg,
+    var(--deep) 0%,
+    var(--next) 58%,
+    color-mix(in srgb, var(--next) var(--next-part), var(--light)) 100%
+  );
 }
 :is(.hospital, .admin-app .bottom-nav, .admin-app .care-account),
 :is(.admin-app .week-chip-on, .admin-app .filter-on, .menu-admin .date-picker),
 body:has(.admin-app) .people-sheet {
   --next: var(--admin-base);
+  --next-ink: var(--admin-next-ink);
+  --next-over: var(--admin-over);
+  --paper-ink: var(--admin-paper-ink);
   --on-soft: var(--admin-ink);
   --soft: var(--admin-soft);
   --light: var(--admin-light);
-  --deep: var(--admin-ink);
+  --deep: var(--admin-deep);
 }
 /* A sheet and the phone's menu sit on their own ground. */
 :is(.admin-app .bottom-nav, body:has(.admin-app) .people-sheet) {
@@ -169,7 +303,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(74, 131, 240, 0.45);
+  outline: 3px solid rgb(var(--tint-light) / 0.45);
   outline-offset: 2px;
 }
 
@@ -204,15 +338,15 @@ textarea {
 }
 ::-webkit-scrollbar-thumb {
   border-radius: 99px;
-  background: rgba(20, 45, 95, 0.22);
+  background: rgb(var(--grip) / 0.22);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 45, 95, 0.36);
+  background: rgb(var(--grip) / 0.36);
 }
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(20, 45, 95, 0.22) transparent;
+    scrollbar-color: rgb(var(--grip) / 0.22) transparent;
   }
 }
 

@@ -6,6 +6,13 @@
     "fr": "Français",
     "pcm": "Pidgin"
   },
+  "theme": "Couleurs",
+  "themeAbout": "Clair ou sombre, sur ce navigateur",
+  "themes": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Comme cet appareil"
+  },
   "pager": {
     "page": "Page {{page}} sur {{pages}}",
     "previous": "Page précédente",

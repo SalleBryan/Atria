@@ -17,9 +17,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { useLanguage } from "../i18n/LanguageProvider";
 import { useTier } from "../layout/fit";
+import { useTheme } from "../theme";
 import { useRipples } from "./controls";
-import { ChevronLeft, ChevronRight, Clipboard, Globe, SignOut } from "./icons";
+import { ChevronLeft, ChevronRight, Clipboard, Globe, SignOut, Sun } from "./icons";
 import { SignOutMenu } from "./SignOutMenu";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 type Icon = ComponentType<{ size?: number }>;
 
@@ -48,6 +50,7 @@ export function AccountPage({
 }) {
   const { t } = useTranslation("account");
   const { language } = useLanguage();
+  const theme = useTheme();
   const [params] = useSearchParams();
   const phone = useTier() === "mobile";
   const asked = sections.find((s) => s.id === params.get("section"));
@@ -79,6 +82,16 @@ export function AccountPage({
 
           {phone && (
             <div className="account-sections">
+              <ThemeSwitcher className="account-link">
+                <span className="account-link-icon" aria-hidden="true">
+                  <Sun size={20} />
+                </span>
+                <span className="account-link-text">
+                  <span className="account-link-title">{t("common:theme")}</span>
+                  <span className="account-link-sub">{t(`common:themes.${theme}`)}</span>
+                </span>
+                <ChevronRight size={18} />
+              </ThemeSwitcher>
               <LanguageSwitcher className="account-link">
                 <span className="account-link-icon" aria-hidden="true">
                   <Globe size={20} />
@@ -185,6 +198,22 @@ export function Setting({ title, sub, end }: { title: string; sub: string; end?:
       </span>
       {end}
     </div>
+  );
+}
+
+/** The colours, among the details of an account. A phone has them in the list before it. */
+export function ThemeSetting() {
+  const { t } = useTranslation("common");
+  const theme = useTheme();
+  if (useTier() === "mobile") return null;
+  return (
+    <AccountGroup>
+      <Setting
+        title={t("theme")}
+        sub={t("themeAbout")}
+        end={<ThemeSwitcher className="account-change">{t(`themes.${theme}`)}</ThemeSwitcher>}
+      />
+    </AccountGroup>
   );
 }
 

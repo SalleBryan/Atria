@@ -177,7 +177,7 @@
   padding: 20px 22px;
   border-radius: 28px;
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -538,7 +538,7 @@
   line-height: 19px;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
 }
 .log-day-card h3 {
   margin: 0 0 4px;
@@ -556,7 +556,7 @@
   gap: 10px;
 }
 .log-senders svg {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .log-senders dl {
   display: grid;
@@ -617,7 +617,7 @@
   padding: 16px 20px;
   border-radius: 24px;
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -692,7 +692,7 @@
 }
 .log-shut,
 .log-shut:hover {
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   cursor: default;
 }
 

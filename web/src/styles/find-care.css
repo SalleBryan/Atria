@@ -56,7 +56,7 @@
   box-shadow: none;
 }
 .care-general.visit-item-on {
-  box-shadow: inset 0 0 0 2.5px var(--next);
+  box-shadow: inset 0 0 0 2.5px var(--next-ink);
 }
 .care-general .care-face-small {
   color: var(--on-next);
@@ -397,8 +397,8 @@ textarea.intake-input {
   resize: vertical;
 }
 .intake-input:focus {
-  border-color: var(--next);
-  outline: 1.5px solid var(--next);
+  border-color: var(--next-ink);
+  outline: 1.5px solid var(--next-ink);
   outline-offset: 0;
 }
 .intake-input[aria-invalid="true"] {

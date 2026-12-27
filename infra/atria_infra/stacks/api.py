@@ -552,7 +552,7 @@ class ApiStack(Stack):
         one_clinician = clinicians.add_resource("{id}")
         # Free starts, and what is booked. Both read only, so both live on the
         # directory function, which cannot write.
-        for path in ("slots", "calendar"):
+        for path in ("slots", "calendar", "days"):
             one_clinician.add_resource(path).add_method(
                 "GET",
                 directory_integration,
@@ -622,7 +622,8 @@ class ApiStack(Stack):
         # The front desk's day, and who is working it.
         # The unit's week in figures (services/directory/report.py), read only.
         # The unit's message log (services/directory/messages.py), FR-MSG-05.
-        for path in ("day", "roster", "report", "messages"):
+        # How busy each day is, for the month and the year (services/directory/days.py).
+        for path in ("day", "days", "roster", "report", "messages"):
             one_clinic.add_resource(path).add_method(
                 "GET",
                 directory_integration,

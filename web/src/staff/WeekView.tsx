@@ -54,6 +54,7 @@ import {
 import { Days, REFRESH_MS, useStanding, VisitRow } from "./dayParts";
 import { groupOf } from "./deskView";
 import type { Tone } from "./labels";
+import { RangeMenu } from "./RangeMenu";
 import { daysOf, hoursOf, type Load, loadsOf, minuteOfDay, placeDay, toneOf } from "./weekRules";
 
 /** How the calendar is drawn: an hour's height, the least a visit may have, and how many stand side by side. */
@@ -163,6 +164,9 @@ export function WeekView() {
   };
   const dayAt = (date: string) =>
     `/console?date=${date}${admin && unitId !== EVERY ? `&clinic=${unitId}` : ""}${chosen && !own ? `&clinician=${chosen}` : ""}`;
+  const ranges = (
+    <RangeMenu range="week" date={anchor} clinic={admin && unitId !== EVERY ? unitId : null} clinician={own ? null : chosen} />
+  );
   const open = (visit: Appointment) =>
     navigate(`/console/visits/${visit.appointmentId}?date=${clock.isoDate(visit.startAt)}`, {
       state: { from: `${here.pathname}${here.search}` },
@@ -247,9 +251,7 @@ export function WeekView() {
                       {t("thisWeek")}
                     </RippleButton>
                   )}
-                  <Link className="top-link" to={dayAt(anchor)}>
-                    {t("day")}
-                  </Link>
+                  {ranges}
                 </span>
               </div>
             </>
@@ -270,9 +272,7 @@ export function WeekView() {
                 </RippleButton>
               )}
               {pick}
-              <Link className="desk-week" to={dayAt(anchor)}>
-                {t("day")}
-              </Link>
+              {ranges}
               {unitPick}
             </>
           )

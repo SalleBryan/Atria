@@ -1,0 +1,53 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "show": "Show",
+  "range": {
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year"
+  },
+  "everyDoctor": "All doctor dem",
+  "full": "{{percent}}% full",
+  "closed": "E close",
+  "openDay": "{{day}}: {{says}}. Open di day",
+  "openMonth": "{{month}}: {{says}}. Open di month",
+  "basis": "Time weh dem don book, from di time weh di unit dey open",
+  "busiest": "Day weh get plenty people pass: {{day}}",
+  "noneBody": "Once somebody book, each day go get colour for here to show how e full.",
+  "newBody": "Once unit open, yi day dem go show for here, with colour to show how each one full.",
+  "legend": {
+    "title": "Wetin di colour dem mean",
+    "0": "Nobody book",
+    "1": "E full reach quarter",
+    "2": "E full reach half",
+    "3": "E full reach three quarter",
+    "4": "E full pass dat one"
+  },
+  "month": {
+    "back": "Dis month",
+    "pick": "Choose month",
+    "previous": "Month weh don pass",
+    "next": "Month weh dey come",
+    "glance": "Di month for short",
+    "full": "How di month full",
+    "loading": "Di month dey load",
+    "broken": "Di month no fit load",
+    "none": "Nobody book for dis month",
+    "noneOwn": "Nobody book with yu for dis month",
+    "noneWith": "Nobody book with {{name}} for dis month"
+  },
+  "year": {
+    "back": "Dis year",
+    "pick": "Choose year",
+    "previous": "Year weh don pass",
+    "next": "Year weh dey come",
+    "glance": "Di year for short",
+    "full": "How di year full",
+    "loading": "Di year dey load",
+    "broken": "Di year no fit load",
+    "none": "Nobody book for dis year",
+    "noneOwn": "Nobody book with yu for dis year",
+    "noneWith": "Nobody book with {{name}} for dis year"
+  }
+}

@@ -1051,6 +1051,8 @@ def test_the_staff_console_routes_exist(synthesised: cdk.App) -> None:
         ("/patients/{id}", "GET"),
         ("/patients/me/appointments", "GET"),
         ("/clinics/{id}/roster", "GET"),
+        ("/clinics/{id}/days", "GET"),
+        ("/clinicians/{id}/days", "GET"),
         ("/audit/changes", "GET"),
         ("/admin/staff/{id}/priority-allowance", "PUT"),
     ):

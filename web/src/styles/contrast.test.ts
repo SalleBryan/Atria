@@ -30,6 +30,10 @@ const violet = {
   "--on-soft": "--admin-ink",
   "--soft": "--admin-soft",
   "--ground": "--admin-ground",
+  "--busy-1": "--admin-busy-1",
+  "--busy-2": "--admin-busy-2",
+  "--busy-3": "--admin-busy-3",
+  "--busy-4": "--admin-busy-4",
 };
 const forAdmin = (of: Record<string, string>) => ({
   ...of,
@@ -55,6 +59,7 @@ const WORDS = [
     [ink, `${ink}-soft`],
     [ink, "--card"],
   ]),
+  ...["1", "2", "3", "4"].map((step) => ["--title", `--busy-${step}`]),
   ["--on-next", "--next"],
   ["--on-next", "--next-over"],
   ["--on-next", "--bad-mark"],

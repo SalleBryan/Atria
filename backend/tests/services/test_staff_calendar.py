@@ -491,3 +491,123 @@ class TestPatientNames:
 
     def test_an_empty_day_names_nobody(self, booked):
         assert body_of(day("2026-03-05"))["patients"] == {}
+
+
+class TestDays:
+    """GET /clinics/{id}/days and /clinicians/{id}/days: counts, for the month and the year."""
+
+    MARCH = {"from": "2026-03-01", "to": "2026-03-31"}
+
+    def unit(self, query: dict | None = None, clinic: str = DOUALA, **context) -> dict:
+        return get("/clinics/{id}/days", clinic, query, **(context or as_receptionist()))
+
+    def test_fr_vis_09_a_unit_month_counts_each_date(self, booked):
+        found = body_of(self.unit(self.MARCH))
+        by_date = {d["date"]: d for d in found["days"]}
+        assert len(by_date) == 31
+        assert by_date["2026-03-02"]["booked"] == 2
+        assert by_date["2026-03-02"]["minutes"] == 60
+        # The visit just after midnight in Douala is Tuesday's.
+        assert by_date["2026-03-03"]["booked"] == 2
+        assert by_date["2026-03-04"]["booked"] == 0
+
+    def test_it_agrees_with_the_day_it_leads_to(self, booked):
+        counted = {d["date"]: d["booked"] for d in body_of(self.unit(self.MARCH))["days"]}
+        for date in ("2026-03-02", "2026-03-03"):
+            assert counted[date] == body_of(day(date))["count"]
+
+    def test_the_time_to_book_is_the_units_hours_for_each_of_its_clinicians(self, booked):
+        first = body_of(self.unit(self.MARCH))["days"][0]
+        # Two clinicians, open from 00:00 to 23:50.
+        assert first["openMinutes"] == 2 * (23 * 60 + 50)
+
+    def test_nobody_is_named(self, booked):
+        found = body_of(self.unit(self.MARCH))
+        assert set(found) == {
+            "clinicId",
+            "from",
+            "to",
+            "timezone",
+            "firstDay",
+            "days",
+        }
+        assert PATIENT not in json.dumps(found)
+
+    def test_a_cancelled_visit_is_counted_apart(self, booked):
+        repository, _ids, made = booked
+        key = keys.appointment(TENANT, made["etoa_monday"]["appointmentId"])
+        repository.put(key, {**repository.get(key), "state": "CLINIC_CANCELLED"})
+        monday = body_of(self.unit(self.MARCH))["days"][1]
+        assert (monday["booked"], monday["cancelled"]) == (1, 1)
+
+    def test_a_clinicians_days_are_their_own(self, booked):
+        _repository, ids, _made = booked
+        found = body_of(
+            get("/clinicians/{id}/days", ids["etoa"], self.MARCH, **as_clinician(ids["etoa"]))
+        )
+        counted = {d["date"]: d["booked"] for d in found["days"]}
+        assert (counted["2026-03-02"], counted["2026-03-03"]) == (1, 2)
+        assert found["days"][0]["openMinutes"] == 23 * 60 + 50
+
+    def test_a_year_is_one_call(self, booked):
+        year = {"from": "2026-01-01", "to": "2026-12-31"}
+        assert len(body_of(self.unit(year))["days"]) == 365
+
+    def test_wider_than_a_year_is_refused(self, booked):
+        result = self.unit({"from": "2026-01-01", "to": "2027-02-01"})
+        assert result["statusCode"] == 400
+        assert body_of(result)["detail"] == {"maximumDays": 366}
+
+    def test_the_wrong_way_round_is_refused(self, booked):
+        assert self.unit({"from": "2026-03-05", "to": "2026-03-01"})["statusCode"] == 400
+
+    def test_without_dates_it_is_this_month(self, booked):
+        found = body_of(self.unit())
+        assert (found["from"], found["to"]) == ("2026-03-01", "2026-03-31")
+
+    def test_days_before_the_first_day_of_use_are_not_read(self, booked, monkeypatch):
+        repository, _ids, _made = booked
+        asked: list[str] = []
+        real = Booking.clinic_day
+
+        def noted(self, tenant_id, clinic_id, date):
+            asked.append(date)
+            return real(self, tenant_id, clinic_id, date)
+
+        monkeypatch.setattr(Booking, "clinic_day", noted)
+        body_of(self.unit({"from": "2026-01-01", "to": "2026-03-31"}))
+        first = str(repository.get(keys.tenant(TENANT))["firstAppointmentAt"])[:10]
+        assert min(asked) == first
+
+    def test_fr_stf_09_another_unit_is_refused(self, booked):
+        assert self.unit(self.MARCH, clinic=YAOUNDE)["statusCode"] == 403
+
+    def test_a_clinician_cannot_read_the_units_days_or_a_colleagues(self, booked):
+        _repository, ids, _made = booked
+        me = as_clinician(ids["etoa"])
+        assert self.unit(self.MARCH, **me)["statusCode"] == 403
+        assert get("/clinicians/{id}/days", ids["abena"], self.MARCH, **me)["statusCode"] == 403
+
+    def test_an_administrator_reads_any_unit(self, booked):
+        me = {"roles": "TENANT_ADMIN", "staffId": "s-admin"}
+        assert self.unit(self.MARCH, clinic=YAOUNDE, **me)["statusCode"] == 200
+
+    def test_a_patient_reads_neither(self, booked):
+        _repository, ids, _made = booked
+        me = {"roles": "PATIENT", "patientProfileId": PATIENT}
+        assert self.unit(self.MARCH, **me)["statusCode"] == 403
+        assert get("/clinicians/{id}/days", ids["etoa"], self.MARCH, **me)["statusCode"] == 403
+
+    def test_someone_who_is_not_a_clinician_has_no_days(self, booked, repository):
+        repository.put(
+            keys.staff_membership(TENANT, "s-rec"),
+            {
+                "type": "STAFF_MEMBERSHIP",
+                "staffMembershipId": "s-rec",
+                "tenantId": TENANT,
+                "clinicId": DOUALA,
+                "roles": ["RECEPTIONIST"],
+                "status": "ACTIVE",
+            },
+        )
+        assert get("/clinicians/{id}/days", "s-rec", **as_receptionist())["statusCode"] == 404

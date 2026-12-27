@@ -211,7 +211,9 @@ describe("Week view", () => {
     await user.click(await screen.findByRole("option", { name: "Medical Outpatient Unit" }));
     await screen.findByRole("button", { name: /Patient A/ });
     expect(api).toHaveBeenCalledWith(`/clinics/c-akwa/day?from=${MONDAY}&to=${shiftDate(MONDAY, 6)}`);
-    expect(screen.getByRole("link", { name: "Day" })).toHaveAttribute("href", `/console?date=${today()}&clinic=c-akwa`);
+    await user.click(screen.getByRole("button", { name: "Show: Week" }));
+    await user.click(await screen.findByRole("option", { name: "Day" }));
+    expect(screen.getByTestId("where")).toHaveTextContent(`/console?date=${today()}&clinic=c-akwa`);
   });
 
   it("says what will be here when nobody is booked, and offers only what the role may do", async () => {

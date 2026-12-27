@@ -13,6 +13,7 @@ import { PatientRecordPage, Patients } from "./Patients";
 import { QueuePage } from "./Queue";
 import { Feedback } from "./Feedback";
 import { Messages } from "./Messages";
+import { MonthView, YearView } from "./MonthYear";
 import { Onboarding } from "./Onboarding";
 import { Payments } from "./Payments";
 import { Reports } from "./Reports";
@@ -31,6 +32,8 @@ export const staffRoutes = (
     <Route path="/console/account" element={<StaffAccount />} />
     <Route path="/console/overview" element={<AdminOverview />} />
     <Route path="/console/week" element={<WeekView />} />
+    <Route path="/console/month" element={<MonthView />} />
+    <Route path="/console/year" element={<YearView />} />
     <Route path="/console/visits/:id" element={<VisitPage />} />
     <Route path="/console/availability" element={<Availability />} />
     <Route path="/console/staff" element={<StaffAccounts />} />

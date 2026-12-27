@@ -4,6 +4,7 @@
     GET /clinicians/{id}/slots?date=&typeId=        when they are free, one date
     GET /clinicians/{id}/slots?from=&to=&typeId=    the same for up to a week, in one call
     GET /clinicians/{id}/calendar and /clinics/{id}/day, in atria.services.directory.schedule
+    GET /clinicians/{id}/days and /clinics/{id}/days, in atria.services.directory.days
     GET /clinics                                    where the tenant's clinics are
     GET /appointment-types                          what can be booked, and for how long
 
@@ -42,6 +43,7 @@ from atria.http import paging, requests, responses
 from atria.http.handler import api
 from atria.services.directory import availability as availability_views
 from atria.services.directory import capacity as capacity_views
+from atria.services.directory import days as day_counts
 from atria.services.directory import messages as message_views
 from atria.services.directory import report as report_views
 from atria.services.directory import roster as roster_views
@@ -351,6 +353,12 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return responses.ok(capacity_views.week(principal, event, data=booking(), people=people()))
     if method == "GET" and resource.endswith("/roster"):
         return responses.ok(roster_views.roster(principal, event, data=booking(), people=people()))
+    if method == "GET" and resource.endswith("/clinics/{id}/days"):
+        return responses.ok(day_counts.unit_days(principal, event, data=booking(), people=people()))
+    if method == "GET" and resource.endswith("/clinicians/{id}/days"):
+        return responses.ok(
+            day_counts.clinician_days(principal, event, data=booking(), people=people())
+        )
     if method == "GET" and resource.endswith("/day"):
         return responses.ok(
             schedule_views.clinic_day(principal, event, data=booking(), people=people())

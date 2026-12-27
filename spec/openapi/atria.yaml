@@ -3087,6 +3087,82 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /clinics/{id}/days:
+    get:
+      tags: [Schedule]
+      operationId: getClinicDays
+      summary: How busy each day of one unit is, for the month and the year
+      description: |
+        Permission appointment.read at clinic scope: the desk and a manager
+        their unit, an administrator any. Counts only and nobody is named, so
+        not an audit entry. One unit a call; a page about the whole hospital
+        asks for each and adds them up.
+
+        openMinutes is the unit's opening hours that day, once for each
+        clinician who works in it now, and 0 when it is closed. How full a day
+        is, is minutes out of openMinutes.
+
+        Implements FR-VIS-09.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/DaysFrom"
+        - $ref: "#/components/parameters/DaysTo"
+      responses:
+        "200":
+          description: Every date asked for, days with nobody booked included.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/DayCounts"
+                  - type: object
+                    required: [clinicId]
+                    properties:
+                      clinicId: { type: string }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /clinicians/{id}/days:
+    get:
+      tags: [Schedule]
+      operationId: getClinicianDays
+      summary: How busy each day of one clinician is, for the month and the year
+      description: |
+        Permission appointment.read: a clinician their own, the desk and a
+        manager any clinician of their unit. As /clinics/{id}/days, with the
+        opening hours of the clinician's unit counted once.
+
+        Implements FR-VIS-09.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/DaysFrom"
+        - $ref: "#/components/parameters/DaysTo"
+      responses:
+        "200":
+          description: Every date asked for, days with nobody booked included.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/DayCounts"
+                  - type: object
+                    required: [clinicianProfileId, clinicId]
+                    properties:
+                      clinicianProfileId: { type: string }
+                      clinicId: { type: string }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /clinics/{id}/report:
     get:
       tags: [Reports and messages]
@@ -3902,6 +3978,16 @@ paths:
 
 components:
   parameters:
+    DaysFrom:
+      name: from
+      in: query
+      schema: { type: string, format: date }
+      description: The first date, YYYY-MM-DD. Defaults to the first of this month.
+    DaysTo:
+      name: to
+      in: query
+      schema: { type: string, format: date }
+      description: The last date, at most 366 days in all. Defaults to the end of the first date's month.
     AppointmentId:
       name: id
       in: path
@@ -3993,6 +4079,35 @@ components:
         created with.
 
   schemas:
+    DayCounts:
+      type: object
+      description: How busy each date is. Counts only.
+      required: [from, to, timezone, firstDay, days]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        timezone: { type: string }
+        firstDay:
+          type: [string, "null"]
+          format: date
+          description: The hospital's first day of use, before which there is nothing to count.
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, booked, cancelled, minutes, openMinutes]
+            properties:
+              date: { type: string, format: date }
+              booked: { type: integer, minimum: 0 }
+              cancelled: { type: integer, minimum: 0 }
+              minutes:
+                type: integer
+                minimum: 0
+                description: The time the booked visits take.
+              openMinutes:
+                type: integer
+                minimum: 0
+                description: The time there is to book, 0 when the unit is closed.
     DeletedAccount:
       type: object
       properties:

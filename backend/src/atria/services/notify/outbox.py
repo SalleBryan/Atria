@@ -33,13 +33,14 @@ from typing import Any
 import boto3
 from aws_lambda_powertools import Logger
 
-from atria.core import notices, reminders
+from atria.core import notices, reminders, schedule_notice
 
 logger = Logger(service="atria-outbox")
 
 OUTBOX_QUEUE_URL = os.environ.get("OUTBOX_QUEUE_URL", "")
 
 APPOINTMENT = "APPOINTMENT"
+SCHEDULE_CHANGE = "SCHEDULE_CHANGE"
 
 _sqs: Any = None
 
@@ -84,6 +85,22 @@ REMINDER_JOB_FOR_STATE = {
 }
 
 
+def doctor_job(change: dict[str, Any]) -> dict[str, Any]:
+    """A doctor's hours or time off were changed for them (ADR 0040)."""
+    return {
+        "kind": schedule_notice.SAVED,
+        "tenantId": change.get("tenantId"),
+        "clinicianProfileId": change.get("clinicianProfileId"),
+        "changeId": change.get("changeId"),
+        "at": change.get("at"),
+    }
+
+
+def group_of(job: dict[str, Any]) -> str:
+    """What a job is about, in whose order it runs: one visit, or one doctor."""
+    return str(job.get("appointmentId") or job["clinicianProfileId"])
+
+
 def jobs_due(record: dict[str, Any]) -> list[dict[str, Any]]:
     """Every job this one stream record owes, in the order they should run.
 
@@ -94,6 +111,9 @@ def jobs_due(record: dict[str, Any]) -> list[dict[str, Any]]:
     """
     change = record.get("dynamodb") or {}
     new = plain(change.get("NewImage"))
+    if new.get("type") == SCHEDULE_CHANGE:
+        # Only when it is written: marking it sent or read is no new change.
+        return [] if change.get("OldImage") else [doctor_job(new)]
     if new.get("type") != APPOINTMENT:
         return []
 
@@ -208,7 +228,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                     MessageBody=json.dumps(job, separators=(",", ":")),
                     # One group per appointment: its own events stay in order,
                     # and a slow one does not block another patient's.
-                    MessageGroupId=str(job["appointmentId"]),
+                    MessageGroupId=group_of(job),
                     # The stream record identifier, so a stream retry of a
                     # record already accepted is deduplicated by the queue.
                     # Suffixed with the job kind, because one record yields

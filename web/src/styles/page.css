@@ -870,3 +870,86 @@
     gap: 10px;
   }
 }
+
+/* What somebody else changed in a doctor's own hours: read once, then gone. */
+.hours-news {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 14px 20px;
+  border-radius: 24px;
+  color: var(--detail);
+  background: var(--card);
+}
+.hours-news > svg {
+  flex: none;
+  color: var(--blue-600);
+}
+.hours-news-said {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-detail);
+  line-height: 20px;
+  text-wrap: pretty;
+}
+.desk .hours-news h2 {
+  margin: 0 0 2px;
+  font-size: var(--text-body);
+  line-height: 22px;
+  color: var(--title);
+}
+.hours-news ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hours-news b {
+  color: var(--title);
+}
+.hours-news p {
+  margin: 0;
+}
+.hours-news-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.hours-news-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--blue-600);
+}
+.hours-news-link:hover {
+  background: var(--account-tint);
+}
+@media (max-width: 767px) {
+  .hours-news {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .hours-news-said {
+    flex-basis: calc(100% - 36px);
+  }
+  .hours-news-acts {
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
+/* It has a row of its own between the page's head and the rest. */
+.doctor.desk:has(> .hours-news) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.doctor.desk:has(> .notice):has(> .hours-news) {
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+}
+.av.desk:has(> .hours-news) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}

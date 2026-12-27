@@ -1293,6 +1293,13 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       return json(200, { groupId: avail[3] });
     }
   }
+  // What others changed in a doctor's hours, until read (ADR 0040): ?hours=changed.
+  const news = path.match(/^\/clinicians\/[^/]+\/changes(\/seen)?$/);
+  if (news) {
+    if (news[1]) hoursNewsRead = true;
+    const shown = new URLSearchParams(window.location.search).get("hours") === "changed" && !hoursNewsRead;
+    return json(200, { changes: shown ? hoursNews() : [], upTo: shown ? new Date(Date.now() - 90 * 60_000).toISOString() : null });
+  }
   // What happens after booking (services/booking/visits.py), without the rules' fine print.
   const acted = path.match(/^\/appointments\/([^/]+)\/(reschedule|confirm|arrive|start|complete|no-show|undo|left)$/);
   if (method === "POST" && acted) {
@@ -2973,6 +2980,39 @@ function fullAvailability() {
       { groupId: "x-leave", kind: "LEAVE", from: day(12), to: day(21), startTime: null, endTime: null, reason: "Annual leave" },
     ],
   };
+}
+let hoursNewsRead = false;
+/** New hours, leave next week and an hour given back, all by the unit manager. */
+function hoursNews() {
+  const on = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
+  const base = { at: new Date(Date.now() - 90 * 60_000).toISOString(), by: "Nadine Fotso", days: null, startTime: null, endTime: null };
+  return [
+    {
+      ...base,
+      changeId: "hc-1",
+      what: "HOURS",
+      givenBack: false,
+      kind: null,
+      from: null,
+      to: null,
+      days: [
+        { weekday: 2, before: { start: "08:00", end: "15:30" }, after: { start: "08:00", end: "12:00" } },
+        { weekday: 4, before: { start: "08:00", end: "15:30" }, after: null },
+      ],
+    },
+    { ...base, changeId: "hc-2", what: "TIME_OFF", givenBack: false, kind: "LEAVE", from: on(7), to: on(11) },
+    {
+      ...base,
+      changeId: "hc-3",
+      what: "TIME_OFF",
+      givenBack: true,
+      kind: "BLOCK",
+      from: on(2),
+      to: on(2),
+      startTime: "10:00",
+      endTime: "11:00",
+    },
+  ];
 }
 const availability: Record<string, { hours: Record<string, { start: string; end: string }>; timeOff: { groupId: string }[] }> = {};
 // A second account with the same number is refused, as the pool refuses it.

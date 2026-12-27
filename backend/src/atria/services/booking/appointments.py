@@ -622,7 +622,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     GET and PUT /appointments/{id}/care-context (care.py)."""
     # Imported here: visits and the queue build on this module's helpers.
     from atria.data.people import People
-    from atria.services.booking import care, feedback, queue, visits
+    from atria.services.booking import care, feedback, my_data, queue, visits
 
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
@@ -631,6 +631,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     answered = care.route(principal, event)
     if answered is not None:
         return responses.ok(answered)
+    if resource == "/me/export":
+        return responses.ok(my_data.export(principal, event))
     said = feedback.route(principal, event)
     if said is not None:
         given = method == "POST" and resource.endswith("/feedback")

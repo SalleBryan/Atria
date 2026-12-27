@@ -232,7 +232,8 @@
     "patient_guardian_end": "ended a guardian's link to a patient",
     "patient_join_account": "joined an account to a patient's record",
     "feedback_read": "read what patients say",
-    "feedback_handled": "looked into a patient's concern"
+    "feedback_handled": "looked into a patient's concern",
+    "patient_export": "asked for a copy of their data"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",

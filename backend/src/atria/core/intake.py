@@ -177,6 +177,28 @@ def answers(form: dict[str, Any], given: object) -> dict[str, Any]:
     return out
 
 
+def read_back(form: dict[str, Any] | None, given: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The answers beside the questions as they were asked, in the form's order.
+
+    A choice is told by its words. An answer whose question can no longer be
+    read is told by its id: it is still what the person wrote.
+    """
+    fields = {str(f["id"]): f for f in (form or {}).get("fields", [])}
+    held = given or {}
+    ordered = [i for i in fields if i in held] + [i for i in held if i not in fields]
+    out = []
+    for field_id in ordered:
+        field, value = fields.get(field_id, {}), held[field_id]
+        words = {str(o["id"]): o.get("label") for o in field.get("options") or []}
+        out.append(
+            {
+                "question": field.get("label") or field_id,
+                "answer": words.get(str(value), value) if words else value,
+            }
+        )
+    return out
+
+
 def purge_after(end_at: dt.datetime, *, days: int = REVIEW_DAYS) -> int:
     """When the answers go, as the epoch seconds the table's TTL reads."""
     return int((end_at + dt.timedelta(days=days)).timestamp())

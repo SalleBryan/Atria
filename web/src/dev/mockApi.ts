@@ -964,6 +964,61 @@ function json(status: number, body: unknown, delay = 420): Promise<Response> {
  * What patients say of their visits (ADR 0041): &feedback=on (enough answers),
  * few, or none. Left out, the hospital does not ask.
  */
+/** The copy of one's data, made of the preview's own visits; none for a child, so an empty copy can be seen. */
+function copyOf(id?: string) {
+  const child = previewChildren.find((c) => c.patientProfileId === id);
+  const visits = child ? [] : appointments.filter((a) => a.patientProfileId === "pp-preview");
+  return {
+    format: "atria.my-data.v1",
+    madeAt: new Date().toISOString(),
+    hospital: "Demonstration Hospital",
+    timeZone: "Africa/Douala",
+    person: child ?? {
+      givenName: "Amina",
+      familyName: "Ngo",
+      dateOfBirth: "1990-02-11",
+      phoneE164: "+12025550142",
+      email: "amina.ngo@example.com",
+      preferredLanguage: "en",
+      createdAt: "2026-09-02T08:00:00Z",
+      termsAcceptedAt: "2026-09-02T08:00:00Z",
+    },
+    patient: {
+      patientNumber: child?.patientNumber ?? "DEM-000120",
+      source: "SELF",
+      createdAt: "2026-09-02T08:00:00Z",
+      guardian: child ? { givenName: "Amina", familyName: "Ngo", relation: child.relation } : null,
+    },
+    visits: visits.map((v, i) => ({
+      ...v,
+      unit: clinics.find((c) => c.clinicId === v.clinicId)?.name,
+      clinician: "Dr Esther Mbarga",
+      type: "First specialist consultation",
+      fee: { amountMinor: 10000, currency: "XAF" },
+      answersBefore: i
+        ? null
+        : {
+            answers: [
+              { question: "What brings you?", answer: "A cough since Monday" },
+              { question: "Any allergy?", answer: false },
+            ],
+          },
+      history: [{ kind: "BOOKED", occurredAt: "2026-12-21T08:00:00Z", byYou: true, reason: null }],
+    })),
+    messages: visits.slice(0, 2).map((v) => ({
+      appointmentId: v.appointmentId,
+      kind: "BOOKING_CONFIRMATION",
+      channel: "EMAIL",
+      sentTo: "amina.ngo@example.com",
+      deliveryState: "DELIVERED",
+      at: "2026-12-21T08:01:00Z",
+    })),
+    consents: [{ purpose: "TERMS", version: "0.2", grantedAt: "2026-09-02T08:00:00Z", byGuardian: Boolean(child) }],
+    devicesNotified: 1,
+    leftOut: ["WHO_READ_THE_RECORD", "REFERRAL_NOTES", "STAFF_REASONS", "MESSAGES_OVER_A_YEAR_OLD"],
+  };
+}
+
 export const feedbackShown = new URLSearchParams(window.location.search).get("feedback");
 const handledConcerns = new Set<string>();
 const givenFeedback = new Map<string, Record<string, unknown>>();
@@ -1232,6 +1287,7 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (desk) return desk;
   const phoneCode = answerPhone(method, path, body);
   if (phoneCode) return phoneCode;
+  if (method === "POST" && path === "/me/export") return json(200, copyOf((body as { patientProfileId?: string }).patientProfileId), 900);
   const feedback = answerFeedback(method, url, body);
   if (feedback) return feedback;
   // &broken=audit (or messages): readings with that in their address fail, to show what a page then says.

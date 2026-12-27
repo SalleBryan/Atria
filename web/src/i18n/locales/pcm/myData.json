@@ -1,0 +1,144 @@
+{
+  "_review": "Draft. A native speaker must read this before patients or staff rely on it.",
+  "title": "Copy of your data",
+  "sub": "Your details, visit, message and wetin you agree",
+  "button": "Get copy",
+  "file": "Copy of my data",
+  "sheet": {
+    "lede": "Everything wey hospital get about you for Atria, as file wey you go keep.",
+    "whose": "Whose data",
+    "me": "My own",
+    "as": "As",
+    "pdf": "Document",
+    "json": "Data file",
+    "pdfSaid": "PDF wey you fit read or print.",
+    "jsonSaid": "For another system to read (JSON).",
+    "get": "Download",
+    "getting": "We di prepare am",
+    "private": "The file get private health matter. Keep am where only you fit open am, and no leave am for phone or computer wey other people di use.",
+    "logged": "Hospital di keep record say somebody ask for copy.",
+    "done": "The copy dey for your downloads."
+  },
+  "languages": {
+    "en": "English",
+    "fr": "French",
+    "pcm": "Pidgin"
+  },
+  "source": {
+    "SELF": "Online",
+    "DESK": "For front desk",
+    "GUARDIAN": "By guardian"
+  },
+  "relation": {
+    "PARENT": "papa or mama",
+    "GUARDIAN": "legal guardian",
+    "RELATIVE": "family member"
+  },
+  "details": {
+    "name": "Name",
+    "number": "Patient number",
+    "born": "Date of birth",
+    "mobile": "Mobile",
+    "confirmed": "Mobile confirm",
+    "email": "Email",
+    "language": "Language for message",
+    "since": "Patient since",
+    "registered": "Register",
+    "guardian": "Guardian",
+    "terms": "Agree the terms",
+    "devices": "Phone or computer wey di get notification"
+  },
+  "visit": {
+    "fee": "Fee",
+    "outcome": "How e end",
+    "callback": "Number to call back",
+    "note": "Wetin you write",
+    "referral": "Who send you",
+    "outOf": "{{score}} of 5"
+  },
+  "message": {
+    "BOOKING_CONFIRMATION": "Booking confirm",
+    "BOOKING_CANCELLATION": "Visit cancel",
+    "APPOINTMENT_REMINDER": "Reminder",
+    "BOOKING_RESCHEDULED": "Visit move",
+    "BOOKING_DISRUPTED": "Need new time",
+    "QUEUE_MOVED": "Line move",
+    "EARLY_CALL_INVITE": "Come early",
+    "BOOKING_DECLINED": "Request no pass",
+    "TICKET_CONFIRMATION": "Place for line"
+  },
+  "channel": {
+    "SMS": "Text",
+    "EMAIL": "Email",
+    "PUSH": "Notification",
+    "VOICE": "Voice call"
+  },
+  "delivery": {
+    "SENT": "Don send",
+    "DELIVERED": "Don reach",
+    "FAILED": "No go",
+    "CANCELLED": "We no send am"
+  },
+  "consent": {
+    "TERMS": "The terms and privacy notice",
+    "CARE_CONTEXT": "Share answer before visit",
+    "FEEDBACK": "Keep wetin you talk about visit",
+    "BOOKING": "Guardian di book for pikin",
+    "REMINDERS": "Message about pikin di go guardian",
+    "you": "The patient",
+    "guardian": "Guardian"
+  },
+  "doc": {
+    "lede": "Wetin hospital get about you for Atria the day wey we make this one.",
+    "hospital": "Hospital",
+    "made": "Day we make am",
+    "head": {
+      "what": "Wetin",
+      "held": "Wetin we keep",
+      "reference": "Reference",
+      "when": "When",
+      "visit": "Visit",
+      "with": "With",
+      "state": "How e dey",
+      "happened": "Wetin happen",
+      "reason": "Your reason",
+      "about": "About",
+      "sentTo": "Send to",
+      "agreed": "Wetin you agree",
+      "by": "By",
+      "withdrawn": "Take back"
+    },
+    "part": {
+      "details": "Your details",
+      "visits": "Your visit dem",
+      "beside": "Wetin we keep with your visit",
+      "history": "Wetin happen for each visit",
+      "messages": "Message about your visit",
+      "consents": "Wetin you agree"
+    },
+    "about": {
+      "details": "As e dey for your record.",
+      "visits": "The last five years, and the one wey di come.",
+      "beside": "Fee, your answer and wetin you talk after.",
+      "history": "Every step, old one first.",
+      "messages": "The last one year.",
+      "consents": "And when."
+    },
+    "none": {
+      "details": "No details dey.",
+      "visits": "No visit dey yet.",
+      "beside": "Nothing dey with your visit.",
+      "history": "No visit dey yet.",
+      "messages": "No message for the last one year.",
+      "consents": "Nothing dey."
+    }
+  },
+  "leftOut": {
+    "title": "Wetin no dey inside this copy",
+    "WHO_READ_THE_RECORD": "Which worker open your record, because their name dey inside.",
+    "REFERRAL_NOTES": "Note wey one doctor write give another when dem send you.",
+    "STAFF_REASONS": "Reason wey worker give when dem move or cancel visit.",
+    "MESSAGES_OVER_A_YEAR_OLD": "Message about visit wey don pass one year.",
+    "ask": "You fit ask hospital for them for front desk."
+  }
+}

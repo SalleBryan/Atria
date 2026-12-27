@@ -232,7 +232,8 @@
     "patient_guardian_end": "a mis fin au lien d'un tuteur",
     "patient_join_account": "a joint un compte au dossier d'un patient",
     "feedback_read": "a lu les avis des patients",
-    "feedback_handled": "a examiné le signalement d'un patient"
+    "feedback_handled": "a examiné le signalement d'un patient",
+    "patient_export": "a demandé une copie de ses données"
   },
   "changed": {
     "line": "{{field}} : {{before}}, désormais {{after}}",

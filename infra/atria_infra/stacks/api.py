@@ -482,6 +482,13 @@ class ApiStack(Stack):
                 authorizer=self.request_authoriser,
                 authorization_type=apigateway.AuthorizationType.CUSTOM,
             )
+        # A copy of one's own data (my_data.py), where the intake answers can be read.
+        me.add_resource("export").add_method(
+            "POST",
+            booking_integration,
+            authorizer=self.request_authoriser,
+            authorization_type=apigateway.AuthorizationType.CUSTOM,
+        )
         # What the patient says of the visit, and what each role reads (feedback.py).
         said = one_appointment.add_resource("feedback")
         feedback = self.api.root.add_resource("feedback")

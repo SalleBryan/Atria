@@ -114,5 +114,33 @@
     "noUnit": "You have no unit yet",
     "noUnitBody": "An administrator gives you one. The unit's schedule and patients appear after that.",
     "roleNote": "An administrator sets your role and unit."
+  },
+  "confirm": {
+    "button": "Confirm",
+    "title": "Confirm your mobile number",
+    "titleNew": "Change your mobile number",
+    "lede": "We text a code to {{phone}}. Entering it shows the number is yours, so your visits' messages reach the right person.",
+    "ledeNew": "We text a code to {{phone}}. Your number changes once you enter it, and the old one stays until then.",
+    "send": "Send the code",
+    "sending": "Sending",
+    "sent": "Enter the 6 digits we texted to {{phone}}.",
+    "code": "The code we texted",
+    "do": "Confirm",
+    "doing": "Checking",
+    "again": "Send a new code",
+    "againIn": "New code in {{time}}",
+    "done": "Your mobile number is confirmed.",
+    "incomplete": "Enter all 6 digits.",
+    "refused": {
+      "CODE_JUST_SENT": "A code has just been sent. Give it a minute to arrive.",
+      "TOO_MANY_FOR_NUMBER": "This number has had all its codes for today. Try again tomorrow.",
+      "TOO_MANY_TODAY": "No more codes can be sent today. Try again tomorrow. Everything else works as before.",
+      "CODE_WRONG_one": "That is not the code. You have 1 try left.",
+      "CODE_WRONG_other": "That is not the code. You have {{count}} tries left.",
+      "CODE_OVER": "That code is no longer good. Ask for a new one.",
+      "CONFIRMED": "This number is already confirmed.",
+      "NOT_REACHABLE": "Codes can only be texted to a Cameroonian mobile number.",
+      "CODES_OFF": "Codes are not being sent at the moment."
+    }
   }
 }

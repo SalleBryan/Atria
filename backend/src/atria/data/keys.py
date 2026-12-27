@@ -184,6 +184,16 @@ def sms_spend(tenant_id: str, day: str) -> Key:
     return Key(f"{TENANT}{tenant_id}#SMSSPEND", day)
 
 
+def phone_code(person_id: str) -> Key:
+    """The one code a person has asked for and not used yet (atria.data.phone_codes)."""
+    return Key(f"PERSON#{person_id}", "PHONECODE")
+
+
+def phone_code_count(tenant_id: str, day: str, who: str) -> Key:
+    """Codes sent on one day: to a number, for a person, or by the hospital."""
+    return Key(f"{TENANT}{tenant_id}#PHONECODES#{day}", who)
+
+
 def provider_message(provider_message_id: str) -> Key:
     """Where a provider's message identifier points back to its log row.
 

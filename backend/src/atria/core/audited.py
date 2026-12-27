@@ -221,6 +221,8 @@ UNRECORDED: dict[tuple[str, str], str] = {
             ("POST", "/me/children"),
             ("DELETE", "/me/children/{id}"),
             ("POST", "/me/guardian-code"),
+            ("POST", "/me/phone/code"),
+            ("POST", "/me/phone/verify"),
             ("GET", "/patients/me/appointments"),
             ("GET", "/clinicians/{id}/changes"),
             ("POST", "/clinicians/{id}/changes/seen"),

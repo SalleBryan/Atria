@@ -94,7 +94,16 @@
     "senders": "Who messages come from",
     "smsName": "SMS sender name",
     "smsNameHint": "3 to 11 letters and digits. Used only by a text service that allows names, once each network has registered it.",
-    "emailName": "Email sender name"
+    "emailName": "Email sender name",
+    "codes": "Codes that confirm a number",
+    "codesHelp": "A patient or colleague can prove a mobile number is theirs with a code sent to it.",
+    "codesPerDay": "Codes a day",
+    "codesPerDayHelp": "For the whole hospital. Each code is a text the hospital pays for.",
+    "codesNone": "None",
+    "codesPerNumber": "Codes to one number a day",
+    "codesPerNumberHelp": "Also the most one account can ask for.",
+    "codeWorks": "A code works for",
+    "codeWait": "Ask for another after"
   },
   "rules": {
     "missed": "Missed visits",

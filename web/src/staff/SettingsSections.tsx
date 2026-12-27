@@ -131,6 +131,44 @@ export function MessagesSection({ draft, pack, set }: SectionProps) {
           />
         </Row>
       </Group>
+      <Group title={t("messages.codes")} note={t("messages.codesHelp")}>
+        <Row title={t("messages.codesPerDay")} help={t("messages.codesPerDayHelp")}>
+          <SelectMenu
+            label={t("messages.codesPerDay")}
+            value={String(draft.phoneCodesPerDay)}
+            options={choices(CHOICES.codesPerDay, (n) => (n ? String(n) : t("messages.codesNone")))}
+            width={180}
+            onChange={(v) => set({ phoneCodesPerDay: Number(v) })}
+          />
+        </Row>
+        <Row title={t("messages.codesPerNumber")} help={t("messages.codesPerNumberHelp")}>
+          <SelectMenu
+            label={t("messages.codesPerNumber")}
+            value={String(draft.phoneCodesPerNumber)}
+            options={choices(CHOICES.codesPerNumber, String)}
+            width={180}
+            onChange={(v) => set({ phoneCodesPerNumber: Number(v) })}
+          />
+        </Row>
+        <Row title={t("messages.codeWorks")}>
+          <SelectMenu
+            label={t("messages.codeWorks")}
+            value={String(draft.phoneCodeMinutes)}
+            options={choices(CHOICES.codeMinutes, minutes)}
+            width={180}
+            onChange={(v) => set({ phoneCodeMinutes: Number(v) })}
+          />
+        </Row>
+        <Row title={t("messages.codeWait")}>
+          <SelectMenu
+            label={t("messages.codeWait")}
+            value={String(draft.phoneCodeWaitSeconds)}
+            options={choices(CHOICES.codeWaitSeconds, (n) => minutes(n / 60))}
+            width={180}
+            onChange={(v) => set({ phoneCodeWaitSeconds: Number(v) })}
+          />
+        </Row>
+      </Group>
       <Group title={t("messages.senders")}>
         <div className="set-field set-field-pair">
           <Field

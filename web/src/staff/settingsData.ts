@@ -35,6 +35,10 @@ export interface TenantSettings {
   smsSenderId: string | null;
   smsDailyCapXaf: number;
   smsAfterPushMinutes: number;
+  phoneCodeMinutes: number;
+  phoneCodeWaitSeconds: number;
+  phoneCodesPerNumber: number;
+  phoneCodesPerDay: number;
   emailSenderName: string | null;
   firstAppointmentAt: string | null;
   regionPackLocked: boolean;
@@ -121,6 +125,10 @@ const EDITABLE = [
   "smsSenderId",
   "smsDailyCapXaf",
   "smsAfterPushMinutes",
+  "phoneCodeMinutes",
+  "phoneCodeWaitSeconds",
+  "phoneCodesPerNumber",
+  "phoneCodesPerDay",
   "emailSenderName",
 ] as const satisfies readonly (keyof TenantSettings)[];
 
@@ -137,6 +145,10 @@ export const CHOICES = {
   secondReminderHours: [1, 2, 3, 4, 6],
   queueTextMinutes: [15, 30, 45, 60],
   appFirstMinutes: [0, 2, 3, 5, 10],
+  codeMinutes: [5, 10, 15, 30],
+  codeWaitSeconds: [60, 120, 300, 600],
+  codesPerNumber: [1, 2, 3, 5, 10],
+  codesPerDay: [0, 20, 50, 100, 200, 500],
   smsBudget: [2500, 5000, 10000, 20000, 50000],
   strikes: [2, 3, 4, 5],
   strikeDays: [90, 180, 365],

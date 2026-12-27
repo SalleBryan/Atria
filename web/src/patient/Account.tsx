@@ -17,6 +17,7 @@ import { type PushState, pushState, turnPushOff, turnPushOn } from "../api/push"
 import { maskedPhone } from "../auth/phone";
 import { useSession } from "../auth/session";
 import { AccountGroup, AccountPage, ChangeButton, Fact, Setting } from "../components/AccountPage";
+import { ConfirmPhone } from "../components/ConfirmPhone";
 import { Notice } from "../components/controls";
 import { DeleteAccountDialog } from "../components/DeleteAccountDialog";
 import { EmptyState } from "../components/EmptyState";
@@ -76,6 +77,7 @@ function Details() {
   const [editing, setEditing] = useState<Editing>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirming, setConfirming] = useState<{ number: string; isNew: boolean } | null>(null);
   const change = (what: Exclude<Editing, null>, label: string) => (
     <ChangeButton
       label={label}
@@ -96,6 +98,14 @@ function Details() {
         setEditing(null);
         setSaid(message);
       }}
+      onNewPhone={
+        me?.phoneVerified
+          ? (number) => {
+              setEditing(null);
+              setConfirming({ number, isNew: true });
+            }
+          : undefined
+      }
     />
   );
 
@@ -120,12 +130,21 @@ function Details() {
             label={t("details.mobile")}
             value={me?.phoneVerified ? maskedPhone(me.phoneE164) : t("details.notVerified", { phone: maskedPhone(me?.phoneE164) })}
             end={
-              // A verified number changes by a code sent to it, which comes with SMS.
-              me?.phoneVerified ? (
-                <span className="chip chip-confirmed">{t("details.verified")}</span>
-              ) : (
-                change("phone", t("details.changePhone"))
-              )
+              <>
+                {me?.phoneVerified && <span className="chip chip-confirmed">{t("details.verified")}</span>}
+                {me?.phoneCodes && !me.phoneVerified && me.phoneE164 && (
+                  <ChangeButton
+                    onClick={() => {
+                      setSaid(null);
+                      setConfirming({ number: me.phoneE164!, isNew: false });
+                    }}
+                  >
+                    {t("confirm.button")}
+                  </ChangeButton>
+                )}
+                {/* A confirmed number changes only by a code to the new one. */}
+                {(!me?.phoneVerified || me.phoneCodes) && change("phone", t("details.changePhone"))}
+              </>
             }
           />
         )}
@@ -160,6 +179,17 @@ function Details() {
           }
         />
       </AccountGroup>
+      {confirming && (
+        <ConfirmPhone
+          {...confirming}
+          audience="patient"
+          onClose={() => setConfirming(null)}
+          onDone={() => {
+            setConfirming(null);
+            setSaid(t("confirm.done"));
+          }}
+        />
+      )}
       {deleting && (
         <DeleteAccountDialog
           title={t("delete.dialogTitle")}

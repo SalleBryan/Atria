@@ -115,5 +115,33 @@
     "noUnit": "Yu no get unit yet",
     "noUnitBody": "Administrator go give yu one. After dat di unit schedule and patients go show.",
     "roleNote": "Na administrator di set yu role and unit."
+  },
+  "confirm": {
+    "button": "Confirm",
+    "title": "Confirm your mobile number",
+    "titleNew": "Change your mobile number",
+    "lede": "We go text one code to {{phone}}. When you put am, we go know say the number na your own, and your message go reach the correct person.",
+    "ledeNew": "We go text one code to {{phone}}. Your number go change when you put am. The old one go stay until then.",
+    "send": "Send the code",
+    "sending": "We di send am",
+    "sent": "Put the 6 number dem wey we text to {{phone}}.",
+    "code": "The code wey we text",
+    "do": "Confirm",
+    "doing": "We di check am",
+    "again": "Send new code",
+    "againIn": "New code for {{time}}",
+    "done": "Your mobile number don confirm.",
+    "incomplete": "Put all the 6 number dem.",
+    "refused": {
+      "CODE_JUST_SENT": "We just send one code. Give am one minute make e reach.",
+      "TOO_MANY_FOR_NUMBER": "This number don get all e code for today. Try again tomorrow.",
+      "TOO_MANY_TODAY": "We no fit send code again today. Try again tomorrow. Everything else di work as before.",
+      "CODE_WRONG_one": "No be the code that. You get 1 try wey remain.",
+      "CODE_WRONG_other": "No be the code that. You get {{count}} try wey remain.",
+      "CODE_OVER": "That code don finish. Ask for new one.",
+      "CONFIRMED": "This number don confirm already.",
+      "NOT_REACHABLE": "We fit text code only to Cameroon mobile number.",
+      "CODES_OFF": "We no di send code for now."
+    }
   }
 }

@@ -3321,6 +3321,56 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /me/phone/code:
+    post:
+      tags: [Identity and accounts]
+      operationId: sendPhoneCode
+      summary: Text a code to a mobile number, to confirm it (FR-ACC-15)
+      description: |
+        One request sends one text, to the number on the record or to a new one
+        named here. Only a mobile of the hospital's country (rule NOT_REACHABLE).
+        Refused with 429 and a rule: CODE_JUST_SENT with `nextAt`,
+        TOO_MANY_FOR_NUMBER or TOO_MANY_TODAY. Refused with 409 and a rule:
+        CONFIRMED, NO_NUMBER, or CODES_OFF where codes are not sent.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { phoneE164: { type: string, description: "A new number. Left out, the one on the record" } } }
+      responses:
+        "201":
+          description: Sent.
+          content:
+            application/json:
+              schema: { type: object, required: [sentTo, digits, until, nextAt], properties: { sentTo: { type: string, description: "The number, masked" }, digits: { type: integer }, until: { type: string, format: date-time }, nextAt: { type: string, format: date-time } } }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { description: Another code may not be sent yet. }
+
+  /me/phone/verify:
+    post:
+      tags: [Identity and accounts]
+      operationId: confirmPhone
+      summary: Confirm a mobile number with the code sent to it (FR-ACC-15)
+      description: |
+        Marks the number confirmed and puts it on the record. A wrong code is
+        refused with the rule CODE_WRONG and `left`, the tries that remain; after
+        five, or once its time is over, CODE_OVER.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string } } }
+      responses:
+        "200":
+          description: The caller, as GET /me gives it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /me/restore:
     post:
       tags: [Identity and accounts]
@@ -3945,6 +3995,10 @@ components:
         childrenPerGuardian: { type: integer, minimum: 1, maximum: 30, description: "Children one account may look after, default 10" }
         smsDailyCapXaf: { type: integer, minimum: 500, maximum: 1000000, description: "Most the hospital spends on SMS in a day" }
         smsAfterPushMinutes: { type: integer, minimum: 0, maximum: 15, description: "Wait for a pushed queue notice to be opened before texting; 0 texts at once" }
+        phoneCodeMinutes: { type: integer, minimum: 3, maximum: 30, description: "How long a code to confirm a number works, default 10" }
+        phoneCodeWaitSeconds: { type: integer, minimum: 30, maximum: 600, description: "How soon another code may be asked for, default 60" }
+        phoneCodesPerNumber: { type: integer, minimum: 1, maximum: 10, description: "Codes to one number, or for one account, in a day, default 3" }
+        phoneCodesPerDay: { type: integer, minimum: 0, maximum: 1000, description: "Codes the hospital sends in a day, default 20; 0 sends none" }
         emailSenderName: { type: string, maxLength: 60 }
         firstAppointmentAt: { type: [string, "null"], format: date-time, readOnly: true }
         regionPackLocked: { type: boolean, readOnly: true }
@@ -4173,6 +4227,9 @@ components:
         phoneVerified:
           type: boolean
           description: Set only by the one-time code, whatever the identity provider returned.
+        phoneCodes:
+          type: boolean
+          description: Whether a code can be sent to this person's number.
         languages:
           type: array
           items: { type: string }

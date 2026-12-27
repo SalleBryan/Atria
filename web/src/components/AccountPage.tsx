@@ -192,9 +192,11 @@ export function ChangeButton({
   label,
   onClick,
   danger,
+  disabled,
   children,
 }: {
   label?: string;
+  disabled?: boolean;
   onClick: () => void;
   danger?: boolean;
   children: ReactNode;
@@ -205,6 +207,7 @@ export function ChangeButton({
       type="button"
       className={`account-change${danger ? " account-change-danger" : ""}`}
       aria-label={label}
+      disabled={disabled}
       onClick={onClick}
       onPointerDown={start}
     >

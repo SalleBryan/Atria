@@ -114,5 +114,33 @@
     "noUnit": "Vous n'avez pas encore de service",
     "noUnitBody": "Un administrateur vous en attribue un. Le planning et les patients du service apparaissent ensuite.",
     "roleNote": "Un administrateur définit votre rôle et votre service."
+  },
+  "confirm": {
+    "button": "Confirmer",
+    "title": "Confirmez votre numéro de mobile",
+    "titleNew": "Changez votre numéro de mobile",
+    "lede": "Nous envoyons un code par SMS au {{phone}}. Le saisir montre que ce numéro est le vôtre, pour que vos messages arrivent à la bonne personne.",
+    "ledeNew": "Nous envoyons un code par SMS au {{phone}}. Votre numéro change dès que vous le saisissez. L'ancien reste jusque-là.",
+    "send": "Envoyer le code",
+    "sending": "Envoi en cours",
+    "sent": "Saisissez les 6 chiffres envoyés au {{phone}}.",
+    "code": "Le code reçu par SMS",
+    "do": "Confirmer",
+    "doing": "Vérification",
+    "again": "Envoyer un nouveau code",
+    "againIn": "Nouveau code dans {{time}}",
+    "done": "Votre numéro de mobile est confirmé.",
+    "incomplete": "Saisissez les 6 chiffres.",
+    "refused": {
+      "CODE_JUST_SENT": "Un code vient de partir. Laissez-lui une minute pour arriver.",
+      "TOO_MANY_FOR_NUMBER": "Ce numéro a reçu tous ses codes pour aujourd'hui. Réessayez demain.",
+      "TOO_MANY_TODAY": "Aucun autre code ne peut partir aujourd'hui. Réessayez demain. Tout le reste fonctionne comme avant.",
+      "CODE_WRONG_one": "Ce n'est pas le bon code. Il vous reste 1 essai.",
+      "CODE_WRONG_other": "Ce n'est pas le bon code. Il vous reste {{count}} essais.",
+      "CODE_OVER": "Ce code n'est plus valable. Demandez-en un nouveau.",
+      "CONFIRMED": "Ce numéro est déjà confirmé.",
+      "NOT_REACHABLE": "Les codes ne partent que vers un mobile camerounais.",
+      "CODES_OFF": "Les codes ne sont pas envoyés pour le moment."
+    }
   }
 }

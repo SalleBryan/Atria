@@ -33,6 +33,13 @@ class Environment:
     each hospital's own setting, not the deployment's.
     """
 
+    phone_codes: bool = False
+    """Whether codes that confirm a mobile number are texted (ADR 0043).
+
+    Off, no code is sent and the account does not offer one. On, each code is a
+    real text; how many is each hospital's own setting.
+    """
+
     # Warn when the account's SMS spend this month passes this (AWS/SNS).
     sms_spend_alarm_usd: float = 5
 

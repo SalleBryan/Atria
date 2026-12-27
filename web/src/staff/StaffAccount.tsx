@@ -12,6 +12,7 @@ import type { Me } from "../api/client";
 import { maskedPhone } from "../auth/phone";
 import { useSession } from "../auth/session";
 import { AccountGroup, AccountPage, ChangeButton, Fact } from "../components/AccountPage";
+import { ConfirmPhone } from "../components/ConfirmPhone";
 import { Notice } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { Building, Shield, User } from "../components/icons";
@@ -44,6 +45,7 @@ export function StaffAccount() {
 function Details({ me }: { me: Me }) {
   const { t, i18n } = useTranslation("account");
   const [editing, setEditing] = useState<Editing>(null);
+  const [confirming, setConfirming] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const change = (what: Exclude<Editing, null>, label: string) => (
     <ChangeButton
@@ -70,6 +72,17 @@ function Details({ me }: { me: Me }) {
   return (
     <>
       {said && <Notice tone="success">{said}</Notice>}
+      {confirming && me.phoneE164 && (
+        <ConfirmPhone
+          number={me.phoneE164}
+          audience="staff"
+          onClose={() => setConfirming(false)}
+          onDone={() => {
+            setConfirming(false);
+            setSaid(t("confirm.done"));
+          }}
+        />
+      )}
       <AccountGroup>
         {editing === "name" ? (
           form
@@ -87,7 +100,21 @@ function Details({ me }: { me: Me }) {
           <Fact
             label={t("staff.mobile")}
             value={me.phoneVerified ? maskedPhone(me.phoneE164) : t("details.notVerified", { phone: phoneShown(me.phoneE164) })}
-            end={change("phone", t("details.changePhone"))}
+            end={
+              <>
+                {me.phoneCodes && !me.phoneVerified && me.phoneE164 && (
+                  <ChangeButton
+                    onClick={() => {
+                      setSaid(null);
+                      setConfirming(true);
+                    }}
+                  >
+                    {t("confirm.button")}
+                  </ChangeButton>
+                )}
+                {change("phone", t("details.changePhone"))}
+              </>
+            }
           />
         )}
         {editing === "born" ? (

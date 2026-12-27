@@ -95,7 +95,16 @@
     "senders": "Who di message come from",
     "smsName": "SMS sender name",
     "smsNameHint": "3 to 11 letter and number. Only SMS service wey allow name go use am, after each network don register am.",
-    "emailName": "Email sender name"
+    "emailName": "Email sender name",
+    "codes": "Code dem wey di confirm number",
+    "codesHelp": "Patient or colleague fit show say number na their own with code wey we send for am.",
+    "codesPerDay": "Code dem for one day",
+    "codesPerDayHelp": "For the whole hospital. Every code na text wey hospital di pay.",
+    "codesNone": "None",
+    "codesPerNumber": "Code for one number for one day",
+    "codesPerNumberHelp": "Na also the most wey one account fit ask.",
+    "codeWorks": "Code di work for",
+    "codeWait": "Ask another one after"
   },
   "rules": {
     "missed": "Visit wey dem miss",

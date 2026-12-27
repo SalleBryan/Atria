@@ -182,6 +182,12 @@ PEOPLE["patient-guarded"] = {
 };
 PEOPLE.patient!.childrenCount = previewChildren.length;
 
+// &phone=new: a number not confirmed yet, where codes are sent; &phone=codes: a confirmed one.
+const phoneShown = new URLSearchParams(window.location.search).get("phone");
+if (phoneShown) {
+  for (const person of Object.values(PEOPLE)) Object.assign(person, { phoneCodes: true, phoneVerified: phoneShown !== "new" });
+}
+
 window.addEventListener("pagehide", dropInventedTokens);
 
 export default function Preview() {

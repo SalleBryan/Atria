@@ -24,6 +24,7 @@ KEYS = [
     ('Clinician profile', 'TENANT#t#STAFF#s', 'CLINICIAN', 'Main'),
     ('Consent record', 'PERSON#p', 'CONSENT#grantedAt#id', 'Main'),
     ('Push subscription', 'PERSON#p', 'PUSH#id', 'Main'),
+    ('Phone code', 'PERSON#id', 'PHONECODE', 'Main'),
     ('Guardian code', 'TENANT#t#GUARDCODE#code', 'CODE', 'Main'),
     ('Priority allowance', 'TENANT#t#STAFF#s', 'PRIORITY', 'Main'),
     ('Availability template', 'TENANT#t#CLIN#c', 'AVAIL#weekday', 'Main'),

@@ -233,6 +233,8 @@
       "message-send": "Send messages",
       "message-read": "Read sent messages",
       "payment-resolve": "Follow up unanswered payments",
+      "payment-take_cash": "Take a visit's fee in cash",
+      "payment-read": "See the payments taken",
       "payment_sandbox-use": "Use the payment sandbox"
     }
   },

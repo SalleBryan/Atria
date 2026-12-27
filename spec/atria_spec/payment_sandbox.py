@@ -13,11 +13,17 @@ APPOINTMENT_PAYMENT_PATH = "/appointments/{id}/payment"
 PAYMENTS_PATH = "/payments"
 PAYMENT_CHECK_PATH = "/payments/{id}/check"
 PAYMENT_CLOSE_PATH = "/payments/{id}/close"
+# Cash taken at the front desk, and everything taken in a day (ADR 0036).
+CASH_PATH = "/appointments/{id}/payment/cash"
+CASH_UNDO_PATH = "/appointments/{id}/payment/cash/undo"
+TAKEN_PATH = "/payments/taken"
 WEBHOOK_PATH = "/webhooks/fapshi"
 TABLE_ENV = "FAPSHI_SANDBOX_TABLE"
 SECRET_ENV = "FAPSHI_SANDBOX_SECRET_NAME"
 # Holds only the payments on that list: a payment carries the key while it is unresolved.
 UNRESOLVED_INDEX = "UnresolvedIndex"
+# Every payment that came, cash or mobile, by the moment it was taken.
+TAKEN_INDEX = "TakenIndex"
 # One check per payment: the minutes to wait before each, the schedules' group, and the
 # role that may start one.
 CHECK_MINUTES_ENV = "PAYMENT_CHECK_MINUTES"

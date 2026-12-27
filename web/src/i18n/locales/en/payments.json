@@ -55,6 +55,81 @@
   "none": {
     "title": "Every payment is settled",
     "body": "A mobile payment with no answer after a day appears here, for you to look into.",
-    "do": "Go to the schedule"
+    "do": "See what was taken"
+  },
+  "views": "Payments shown",
+  "view": {
+    "taken": "Taken",
+    "open": "To look into"
+  },
+  "way": {
+    "CASH": "Cash",
+    "MOBILE_MONEY": "Mobile money"
+  },
+  "standing": {
+    "TAKEN": "Taken",
+    "PAID_AGAIN": "Paid twice",
+    "UNDONE": "Recorded by mistake",
+    "GIVEN_BACK": "Given back"
+  },
+  "taken": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "day": "Which day",
+    "week": "7 days to {{day}}",
+    "span": {
+      "label": "How long",
+      "1": "One day",
+      "7": "7 days"
+    },
+    "unit": "Unit",
+    "everyUnit": "Every unit",
+    "back": {
+      "1": "The day before",
+      "7": "The 7 days before"
+    },
+    "next": {
+      "1": "The next day",
+      "7": "The next 7 days"
+    },
+    "list": "Payments taken",
+    "totals": "Money taken",
+    "together": "Together",
+    "payments_one": "{{count}} payment",
+    "payments_other": "{{count}} payments",
+    "by": "Taken by {{name}}, {{when}}",
+    "undoneBy": "Taken back by {{name}} at {{time}}: {{reason}}",
+    "undone": "Taken back at {{time}}: {{reason}}",
+    "none": {
+      "title": "No payments taken",
+      "body": "Fees paid in cash at the desk and by mobile money appear here, with their totals. Cash is recorded on the patient's visit.",
+      "do": "Back to today"
+    }
+  },
+  "file": {
+    "title": "Payments taken",
+    "pdf": "To print or sign",
+    "xlsx": "To count and check",
+    "csv": "For another program",
+    "failed": "The file could not be made. Try again.",
+    "hospital": "Hospital",
+    "period": "Period",
+    "made": "Made",
+    "lede": "Visit fees taken at the desk in cash and by mobile money. Visits are named by reference, never by patient.",
+    "totalsNote": "Cash recorded by mistake and money given back are left out.",
+    "listNote": "Every payment recorded in the period, newest first.",
+    "payments": "Payments",
+    "head": {
+      "day": "Day",
+      "time": "Time",
+      "reference": "Visit",
+      "unit": "Unit",
+      "way": "Paid by",
+      "amount": "Amount",
+      "currency": "Currency",
+      "by": "Taken by",
+      "standing": "Standing",
+      "reason": "Why it was taken back"
+    }
   }
 }

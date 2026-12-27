@@ -51,9 +51,58 @@ const payment = (over: Record<string, unknown> = {}) => ({
 });
 const TWICE = payment({ paymentId: "pay-2", reason: "PAID_AGAIN", patient: { givenName: "Brice", familyName: "Tagne" } });
 
+const taken = (over: Record<string, unknown> = {}) => ({
+  paymentId: "t-1",
+  method: "CASH",
+  standing: "TAKEN",
+  amountMinor: 5000,
+  currency: "XAF",
+  takenAt: "2026-12-26T09:05:00Z",
+  takenBy: "Mireille Ekane",
+  payerPhone: null,
+  undoneAt: null,
+  undoneBy: null,
+  undoneReason: null,
+  visit: { appointmentId: "a-1", reference: "APT-1", startAt: "2026-12-26T10:00:00Z", clinicId: "u-med", patientProfileId: "pp-1" },
+  patient: { givenName: "Amina", familyName: "Ngo" },
+  ...over,
+});
+/** Cash, mobile money, and cash recorded by mistake, which is in no total. */
+const DAY = {
+  payments: [
+    taken(),
+    taken({
+      paymentId: "t-2",
+      method: "MOBILE_MONEY",
+      amountMinor: 2000,
+      takenBy: null,
+      payerPhone: "6.. ... 412",
+      patient: { givenName: "Brice", familyName: "Tagne" },
+    }),
+    taken({
+      paymentId: "t-3",
+      standing: "UNDONE",
+      undoneAt: "2026-12-26T09:20:00Z",
+      undoneBy: "Mireille Ekane",
+      undoneReason: "Wrong patient",
+      patient: { givenName: "Chantal", familyName: "Fon" },
+    }),
+  ],
+  totals: [
+    { method: "CASH", currency: "XAF", count: 1, amountMinor: 5000 },
+    { method: "MOBILE_MONEY", currency: "XAF", count: 1, amountMinor: 2000 },
+  ],
+};
+let day: { payments: unknown[]; totals: unknown[] };
+const takings = (path: string) => {
+  const asked = new URLSearchParams(path.split("?")[1]);
+  return { from: asked.get("from"), to: asked.get("to"), clinicId: asked.get("clinic"), ...day };
+};
+
 function serve(payments: unknown[], on: (path: string, body?: unknown) => unknown = () => ({})) {
   api.mockImplementation(async (path: string, options?: { json?: unknown }) => {
     if (path === "/payments") return { payments };
+    if (path.startsWith("/payments/taken")) return takings(path);
     if (path.startsWith("/payments/")) return on(path, options?.json);
     if (path === "/clinics") return { clinics: [{ clinicId: "u-med", name: "Medical Unit" }] };
     if (path === "/clinicians") return { clinicians: [] };
@@ -78,6 +127,7 @@ const card = async (name: string) => (await screen.findByText(name)).closest("li
 
 beforeEach(() => {
   api.mockReset();
+  day = { payments: [], totals: [] };
 });
 
 test("each payment says who, how much and why it is here", async () => {
@@ -143,9 +193,48 @@ test("closing one takes a few words, which are sent", async () => {
 
 test("with none left it says what would appear here", async () => {
   serve([]);
-  open();
+  open(DESK, "/console/payments?view=open");
   expect(await screen.findByText("Every payment is settled")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Go to the schedule" })).toHaveAttribute("href", "/console");
+  await userEvent.click(screen.getByRole("link", { name: "See what was taken" }));
+  expect(await screen.findByText("No payments taken")).toBeInTheDocument();
+});
+
+test("with nothing to look into, the page opens on what was taken", async () => {
+  serve([]);
+  day = DAY;
+  open();
+  const cash = within(await card("Amina Ngo"));
+  expect(cash.getByText("5,000 XAF")).toBeInTheDocument();
+  expect(cash.getByText(/^Taken by Mireille Ekane, /)).toBeInTheDocument();
+  expect(within(await card("Brice Tagne")).getByText("From 6.. ... 412")).toBeInTheDocument();
+  const mistake = within(await card("Chantal Fon"));
+  expect(mistake.getByText("Recorded by mistake")).toBeInTheDocument();
+  expect(mistake.getByText(/^Taken back by Mireille Ekane at .*: Wrong patient$/)).toBeInTheDocument();
+});
+
+test("the totals keep cash and mobile money apart, and add them up", async () => {
+  serve([]);
+  day = DAY;
+  open();
+  const sums = within(await screen.findByRole("region", { name: "Money taken" }));
+  const line = (way: string) => sums.getByText(way).closest("div");
+  expect(line("Cash")).toHaveTextContent("5,000 XAF1 payment");
+  expect(line("Mobile money")).toHaveTextContent("2,000 XAF1 payment");
+  expect(line("Together")).toHaveTextContent("7,000 XAF2 payments");
+});
+
+test("the day before, and the seven days to it, are asked for", async () => {
+  serve([]);
+  open(DESK, "/console/payments?view=taken&day=2026-12-01");
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("/payments/taken?from=2026-12-01&to=2026-12-01"));
+  await userEvent.click(await screen.findByRole("button", { name: "The day before" }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("/payments/taken?from=2026-11-30&to=2026-11-30"));
+});
+
+test("a week, and one unit, come from the address", async () => {
+  serve([]);
+  open(ADMIN, "/console/payments?view=taken&day=2026-12-07&span=7&unit=u-med");
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("/payments/taken?from=2026-12-01&to=2026-12-07&clinic=u-med"));
 });
 
 test("an administrator sees which unit each one is in", async () => {

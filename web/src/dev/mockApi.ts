@@ -180,6 +180,94 @@ function saveSandboxPayments(payments: Record<string, SandboxPayment>) {
     // A preview without storage simply forgets the payment on reload.
   }
 }
+type TakenRow = Record<string, unknown> & {
+  method: string;
+  standing: string;
+  amountMinor: number;
+  takenAt: string;
+  visit: Record<string, unknown>;
+};
+/** What a few made-up days brought in (ADR 0036): `payments=none` and `fresh` show a unit that took nothing. */
+let earlierTaken: TakenRow[] | null = null;
+/** Cash undone in this tab: it stays on the list, whatever is paid after it. */
+const undoneCash: TakenRow[] = [];
+const takenRow = (a: Record<string, unknown>, more: Partial<TakenRow>): TakenRow => ({
+  paymentId: `atria-sandbox-taken-${String(a.appointmentId)}`,
+  method: "CASH",
+  standing: "TAKEN",
+  amountMinor: deskFee(a.appointmentTypeId)?.amountMinor ?? 5000,
+  currency: "XAF",
+  takenAt: iso(new Date()),
+  takenBy: null,
+  payerPhone: null,
+  undoneAt: null,
+  undoneBy: null,
+  undoneReason: null,
+  patient: patients[String(a.patientProfileId)] ?? { givenName: null, familyName: null },
+  ...more,
+  visit: {
+    appointmentId: a.appointmentId,
+    reference: a.reference ?? null,
+    startAt: a.startAt,
+    clinicId: a.clinicId,
+    patientProfileId: a.patientProfileId,
+  },
+});
+function takenPayments(): TakenRow[] {
+  const params = new URLSearchParams(window.location.search);
+  const all = [...todayQueue, ...appointments] as Record<string, unknown>[];
+  if (!earlierTaken) {
+    const none = params.get("payments") === "none" || params.has("fresh");
+    const priced = all.filter((a) => (deskFee(a.appointmentTypeId)?.amountMinor ?? 0) > 0 && !sandboxPayments()[String(a.appointmentId)]);
+    // Every unit has some, but for the first visits, left for the desk to take cash for.
+    const units = [...new Set(priced.map((a) => a.clinicId))];
+    const shown = units.flatMap((unit) =>
+      priced
+        .filter((a) => a.clinicId === unit)
+        .slice(3, 21)
+        .map((a, i) => [a, i] as const),
+    );
+    const midnight = new Date(`${clinicDate(new Date())}T00:00:00+01:00`).getTime();
+    earlierTaken = none
+      ? []
+      : shown.map(([a, i]) => {
+          // Up to a dozen today, then a few on each day before.
+          const ago = i < 9 ? 0 : 1 + ((i - 9) % 4);
+          const at = ago
+            ? midnight - ago * 86400000 + (8 + (i % 7)) * 3600000 + i * 60000
+            : Math.max(midnight, Date.now() - (i + 1) * 25 * 60000);
+          const mobile = i % 3 === 1;
+          return takenRow(a, {
+            takenAt: iso(new Date(at)),
+            ...(mobile
+              ? {
+                  method: "MOBILE_MONEY",
+                  payerPhone: `6.. ... ${217 + i * 37}`,
+                  standing: i === 4 ? "GIVEN_BACK" : i === 7 ? "PAID_AGAIN" : "TAKEN",
+                }
+              : { takenBy: "Brenda Ngwa" }),
+            ...(i === 3
+              ? { standing: "UNDONE", undoneAt: iso(new Date(at + 6 * 60000)), undoneBy: "Brenda Ngwa", undoneReason: "Wrong patient" }
+              : {}),
+          });
+        });
+  }
+  const here = Object.entries(sandboxPayments()).flatMap(([id, p]) => {
+    const visit = all.find((a) => a.appointmentId === id);
+    if (!visit || !p.paid) return [];
+    const cash = p.method === "CASH";
+    return [
+      takenRow(visit, {
+        method: cash ? "CASH" : "MOBILE_MONEY",
+        amountMinor: p.amount,
+        takenAt: String(p.takenAt ?? p.startedAt),
+        takenBy: cash ? p.takenBy : null,
+        payerPhone: p.payerPhone ?? null,
+      }),
+    ];
+  });
+  return [...here, ...undoneCash, ...earlierTaken].sort((a, b) => b.takenAt.localeCompare(a.takenAt));
+}
 const deskFee = (typeId: unknown) => {
   const band = feeBands.find((b) => b.feeBandId === types.find((t) => t.appointmentTypeId === typeId)?.feeBandId);
   return band ? { amountMinor: band.baseAmountMinor, currency: "XAF" } : null;
@@ -1371,6 +1459,73 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
       },
       350,
     );
+  }
+  if (method === "GET" && path === "/payments/taken") {
+    const from = url.searchParams.get("from") ?? clinicDate(new Date());
+    const to = url.searchParams.get("to") ?? from;
+    const unit = url.searchParams.get("clinic") ?? (callerRole === "TENANT_ADMIN" ? null : caller.clinicId);
+    const listed = takenPayments().filter((p) => {
+      const day = clinicDate(p.takenAt);
+      return day >= from && day <= to && (!unit || p.visit.clinicId === unit);
+    });
+    const held = listed.filter((p) => p.standing === "TAKEN" || p.standing === "PAID_AGAIN");
+    const totals = ["CASH", "MOBILE_MONEY"].flatMap((way) => {
+      const of = held.filter((p) => p.method === way);
+      return of.length ? [{ method: way, currency: "XAF", count: of.length, amountMinor: of.reduce((n, p) => n + p.amountMinor, 0) }] : [];
+    });
+    return json(200, { from, to, clinicId: unit, payments: listed, totals }, 350);
+  }
+  const cashRoute = path.match(/^\/appointments\/([^/]+)\/payment\/cash(\/undo)?$/);
+  if (cashRoute && method === "POST") {
+    const visitId = cashRoute[1] ?? "";
+    const visit = [...todayQueue, ...appointments].find((a) => a.appointmentId === visitId);
+    if (!visit) return json(404, { code: "not_found", message: "no such appointment" });
+    const payments = sandboxPayments();
+    const current = payments[visitId];
+    if (cashRoute[2]) {
+      const reason = String((body as { reason?: string } | null)?.reason ?? "").trim();
+      if (!reason) return json(400, { code: "invalid", message: "a reason is needed" });
+      if (!current?.paid || current.method !== "CASH")
+        return json(409, { code: "conflict", message: "no cash is recorded for this visit", detail: { rule: "NOTHING_TO_UNDO" } });
+      undoneCash.push(
+        takenRow(visit, {
+          paymentId: `atria-sandbox-undone-${undoneCash.length}`,
+          standing: "UNDONE",
+          amountMinor: current.amount,
+          takenAt: String(current.takenAt),
+          takenBy: current.takenBy,
+          undoneAt: iso(new Date()),
+          undoneBy: current.takenBy,
+          undoneReason: reason,
+        }),
+      );
+      payments[visitId] = { ...current, status: "UNDONE", paid: false };
+      saveSandboxPayments(payments);
+      return json(200, payments[visitId], 500);
+    }
+    const fee = deskFee(visit.appointmentTypeId);
+    if (!fee || fee.amountMinor <= 0) return json(409, { code: "conflict", message: "this visit has no fee to pay" });
+    if (current?.paid) return json(409, { code: "conflict", message: "this visit is already paid", detail: { rule: "ALREADY_PAID" } });
+    if (current?.status === "PENDING")
+      return json(409, {
+        code: "conflict",
+        message: "a payment prompt is already waiting on the phone",
+        detail: { rule: "PROMPT_WAITING" },
+      });
+    payments[visitId] = {
+      appointmentId: visitId,
+      attemptId: String((body as { attemptId?: string } | null)?.attemptId ?? ""),
+      status: "SUCCESSFUL",
+      paid: true,
+      method: "CASH",
+      amount: fee.amountMinor,
+      currency: "XAF",
+      startedAt: iso(new Date()),
+      takenAt: iso(new Date()),
+      takenBy: "Brenda Ngwa",
+    };
+    saveSandboxPayments(payments);
+    return json(201, payments[visitId], 500);
   }
   const followUp = path.match(/^\/payments\/([^/]+)\/(check|close)$/);
   if (followUp && method === "POST") {

@@ -81,7 +81,7 @@ def test_sandbox_routes_and_permissions() -> None:
     grants = sandbox_policy["Properties"]["PolicyDocument"]["Statement"]
     data_grants = [grant for grant in grants if "dynamodb:" in json.dumps(grant["Action"])]
     assert len(data_grants) == 4
-    # The list of unresolved payments is read through its own small index.
+    # The unresolved payments and what was taken are each read through an index of their own.
     [index_grant] = [g for g in data_grants if "/index/" in json.dumps(g["Resource"])]
     assert index_grant["Action"] == "dynamodb:Query"
     data_grants.remove(index_grant)
@@ -110,14 +110,27 @@ def test_each_payment_arranges_its_own_check() -> None:
     template = _api_template()
     template.has_resource_properties("AWS::Scheduler::ScheduleGroup", {"Name": "atria-dev-payment-checks"})
     [table] = template.find_resources("AWS::DynamoDB::Table").values()
-    [index] = table["Properties"]["GlobalSecondaryIndexes"]
-    assert [key["AttributeName"] for key in index["KeySchema"]] == ["unresolvedOf", "unresolvedAt"]
+    indexes = {
+        index["IndexName"]: [key["AttributeName"] for key in index["KeySchema"]]
+        for index in table["Properties"]["GlobalSecondaryIndexes"]
+    }
+    assert indexes == {
+        "UnresolvedIndex": ["unresolvedOf", "unresolvedAt"],
+        "TakenIndex": ["takenOf", "takenAt"],
+    }
     policies = template.find_resources("AWS::IAM::Policy")
     [role_policy] = [p for name, p in policies.items() if "CheckRole" in name]
     [grant] = role_policy["Properties"]["PolicyDocument"]["Statement"]
     assert grant["Action"] == "lambda:InvokeFunction"
     assert "FapshiSandbox" in json.dumps(grant["Resource"])
-    for path in ("payments", "paymentsidcheck", "paymentsidclose"):
+    for path in (
+        "payments",
+        "paymentsidcheck",
+        "paymentsidclose",
+        "paymentstaken",
+        "appointmentsidpaymentcash",
+        "appointmentsidpaymentcashundo",
+    ):
         template.has_resource_properties(
             "AWS::ApiGateway::Method",
             {

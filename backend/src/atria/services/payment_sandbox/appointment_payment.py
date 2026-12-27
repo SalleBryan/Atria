@@ -132,6 +132,41 @@ def _fee(main: Repository, tenant_id: str, appointment: Item) -> tuple[int, str]
     return (found["amountMinor"], found["currency"]) if found else None
 
 
+def payable(appointment: Item, fee: tuple[int, str] | None) -> tuple[int, str]:
+    """The fee this visit owes, or why it owes none. One rule for every way of paying."""
+    if str(appointment.get("state", "")).endswith("CANCELLED"):
+        raise Conflict("a cancelled visit cannot be paid")
+    if appointment.get("state") in ("DISRUPTED", "NO_SHOW") or fee is None or fee[0] <= 0:
+        # The patient was told not to come, did not come, or the visit is free.
+        raise Conflict("this visit has no fee to pay")
+    return fee
+
+
+def nothing_else_pays(repo: Repository, latest: Item | None, key: Key) -> None:
+    """Refuse to take a fee that is paid, or that a prompt may yet be paid from."""
+    if latest is None:
+        return
+    previous_key = Key(str(latest["reference"]), "PAYMENT")
+    previous = repo.get(previous_key, consistent=True)
+    if previous is None:
+        return
+    # Old hosted links can still be paid after failure until Fapshi expires them.
+    hosted_failed = previous["status"] == "FAILED" and not previous.get("directPay")
+    asked = previous["status"] in ("CREATED", "PENDING", "INITIATION_UNKNOWN")
+    # One that never left is let go of; one that did, after all, is found.
+    if hosted_failed or asked or _never_sent(previous) or _given_up(previous):
+        previous = _status(repo, previous_key)
+    if previous["status"] == PAID:
+        raise Conflict("this visit is already paid", detail={"rule": "ALREADY_PAID"})
+    if previous["status"] == "FAILED" and not previous.get("directPay"):
+        raise Conflict("a previous payment link is still active; try again after it expires")
+    waiting = previous["status"] in WAITING and not previous.get("closedAt")
+    if waiting and latest["reference"] != key.pk:
+        raise Conflict(
+            "a payment prompt is already waiting on the phone", detail={"rule": "PROMPT_WAITING"}
+        )
+
+
 def _view(appointment_id: str, row: Item | None, fee: tuple[int, str] | None) -> dict[str, Any]:
     if row is None:
         return {
@@ -151,7 +186,7 @@ def _view(appointment_id: str, row: Item | None, fee: tuple[int, str] | None) ->
         "amount": int(row["amount"]),
         "currency": row.get("currency", "XAF"),
     }
-    for field in ("transId", "payerPhone", "startedAt"):
+    for field in ("transId", "payerPhone", "startedAt", "method", "takenAt"):
         if field in row:
             view[field] = row[field]
     return view
@@ -173,41 +208,22 @@ def route(
         if latest is None:
             return responses.ok(_view(appointment_id, None, fee))
         row = _status(repo, Key(str(latest["reference"]), "PAYMENT"))
-        return responses.ok(_view(appointment_id, row, fee))
+        # Imported here: taking cash builds on this module's rules.
+        from atria.services.payment_sandbox import cash
+
+        return responses.ok(
+            {**_view(appointment_id, row, fee), **cash.by_whom(main, principal, row)}
+        )
 
     body = requests.json_body(event)
     attempt_id = _uuid4(body.get("attemptId"))
     # The amount is the visit's fee, whatever the request says.
     phone = mobile_number(body.get("phone"))
-    if str(appointment.get("state", "")).endswith("CANCELLED"):
-        raise Conflict("a cancelled visit cannot be paid")
-    if appointment.get("state") in ("DISRUPTED", "NO_SHOW"):
-        # The patient was told not to come, or did not: there is nothing to pay for.
-        raise Conflict("this visit has no fee to pay")
-    if fee is None or fee[0] <= 0:
-        raise Conflict("this visit has no fee to pay")
+    fee = payable(appointment, fee)
     if fee[0] < MINIMUM:
         raise Conflict(f"a fee under {MINIMUM} {fee[1]} cannot be paid by mobile money")
     key = _payment_key(principal.tenant_id, f"{appointment_id}:{attempt_id}")
-    if latest is not None:
-        previous_key = Key(str(latest["reference"]), "PAYMENT")
-        previous = repo.get(previous_key, consistent=True)
-        # Old hosted links can still be paid after failure until Fapshi expires them.
-        if previous is not None:
-            hosted_failed = previous["status"] == "FAILED" and not previous.get("directPay")
-            asked = previous["status"] in ("CREATED", "PENDING", "INITIATION_UNKNOWN")
-            # One that never left is let go of; one that did, after all, is found.
-            if hosted_failed or asked or _never_sent(previous) or _given_up(previous):
-                previous = _status(repo, previous_key)
-            if previous["status"] == PAID:
-                raise Conflict("this visit is already paid")
-            if previous["status"] == "FAILED" and not previous.get("directPay"):
-                raise Conflict(
-                    "a previous payment link is still active; try again after it expires"
-                )
-            waiting = previous["status"] in WAITING and not previous.get("closedAt")
-            if waiting and latest["reference"] != key.pk:
-                raise Conflict("a payment prompt is already waiting on the phone")
+    nothing_else_pays(repo, latest, key)
     row, created = _start(
         repo,
         key,

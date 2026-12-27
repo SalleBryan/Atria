@@ -58,7 +58,7 @@
     transform var(--move-fast);
 }
 .desk .top-add {
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--card);
 }
 .desk .top .icon-button svg {
@@ -336,7 +336,7 @@
     background-color var(--fade-fast);
 }
 .tab:hover {
-  background: rgba(36, 97, 219, 0.07);
+  background: rgb(var(--tint) / 0.07);
 }
 .tab::after {
   content: "";
@@ -651,7 +651,7 @@
   text-decoration: none;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   cursor: pointer;
   transition:
     border-radius var(--move-fast),
@@ -661,7 +661,7 @@
     fade-in var(--fade) both;
 }
 .open-row:hover {
-  box-shadow: 0 12px 26px -12px rgba(16, 42, 94, 0.34);
+  box-shadow: 0 12px 26px -12px rgb(var(--shade) / 0.34);
 }
 .open-row:active {
   border-radius: 16px;
@@ -860,7 +860,7 @@
 }
 .hours-news > svg {
   flex: none;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .hours-news-said {
   flex: 1;
@@ -901,7 +901,7 @@
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .hours-news-link:hover {
   background: var(--soft);

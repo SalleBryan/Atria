@@ -136,7 +136,7 @@
   transition: color var(--fade);
 }
 .field:focus-within .field-label {
-  color: var(--next);
+  color: var(--next-ink);
 }
 
 /* The show and hide icon turns in when it changes (controls.tsx keys it). */
@@ -340,10 +340,10 @@
   fill: currentColor;
 }
 .loading-contained .loading-container {
-  fill: rgba(36, 97, 219, 0.16);
+  fill: rgb(var(--tint) / 0.16);
 }
 .loading-contained .loading-shape {
-  fill: var(--next);
+  fill: var(--next-ink);
 }
 .waiting {
   display: flex;

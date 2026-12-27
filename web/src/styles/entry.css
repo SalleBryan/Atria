@@ -46,7 +46,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(36, 97, 219, 0.12) 20%, rgba(16, 42, 94, 0.9) 82%);
+  background: linear-gradient(180deg, rgb(var(--tint) / 0.12) 20%, rgb(var(--shade) / 0.9) 82%);
 }
 .entry-photo p {
   position: relative;
@@ -198,7 +198,7 @@
   border-radius: 10px;
   font-size: var(--text-detail);
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
   text-decoration: none;
 }
 .entry-link:hover {
@@ -217,7 +217,7 @@
   height: 72px;
   margin-bottom: 20px;
   border-radius: 26px;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
   animation: pop-in var(--move) both;
 }
@@ -417,8 +417,8 @@
   font-size: 28px;
 }
 .entry-form .code-box:focus {
-  border-color: var(--next);
-  box-shadow: inset 0 0 0 1px var(--next);
+  border-color: var(--next-ink);
+  box-shadow: inset 0 0 0 1px var(--next-ink);
 }
 .entry-form .code-filled:not(:focus) {
   border-color: var(--detail);
@@ -579,7 +579,7 @@ button.entry-staff {
 .entry-points svg {
   flex: none;
   margin-top: 1px;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .entry-go + .entry-other {
   margin-top: 12px;

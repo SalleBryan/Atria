@@ -13,6 +13,7 @@ import { Unreachable } from "./components/Unreachable";
 import { Waiting } from "./components/Waiting";
 import { openStaffWords } from "./i18n";
 import { Landing } from "./pages/Landing";
+import { hadHome, rememberHome, useLightOnly } from "./theme";
 
 const entry = () => import("./pages/Entry");
 const Entry = later(entry);
@@ -27,8 +28,13 @@ const PATIENT = /^\/(home|find-care|booked|visits|account)(\/|$)/;
 
 function Elsewhere() {
   const { pathname } = useLocation();
-  if (/^\/console(\/|$)/.test(pathname)) return <Console />;
-  return PATIENT.test(pathname) ? <PatientApp /> : <Entry />;
+  const staff = /^\/console(\/|$)/.test(pathname);
+  const app = staff || PATIENT.test(pathname);
+  useEffect(() => {
+    if (app) rememberHome(true);
+  }, [app]);
+  if (staff) return <Console />;
+  return app ? <PatientApp /> : <Entry />;
 }
 
 /** The front page for anyone signed out; a signed-in person goes straight to their dashboard. */
@@ -40,6 +46,8 @@ function Front() {
   useEffect(() => {
     if (front) void entry().catch(() => undefined);
   }, [front]);
+  // The front page is drawn in light, so nobody on their way to it waits in the dark.
+  useLightOnly(state.status === "loading" && !hadHome());
   if (state.status === "loading") return <Waiting />;
   if (state.status === "unreachable") return <Unreachable audience={state.audience} />;
   if (state.status !== "signed-in") return <Landing />;

@@ -6,7 +6,7 @@
  */
 
 .my-visits {
-  --visit-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  --visit-shadow: 0 10px 30px -14px rgb(var(--shade) / 0.16);
   --visit-page: var(--fit-height, 900px);
   max-width: 1240px;
   margin: 0 auto;
@@ -68,7 +68,7 @@
   width: calc(50% - 4px);
   border-radius: 24px;
   background: var(--card);
-  box-shadow: 0 6px 16px -8px rgba(16, 42, 94, 0.4);
+  box-shadow: 0 6px 16px -8px rgb(var(--shade) / 0.4);
   transition: transform var(--move);
 }
 .visit-tabs-pill:is([data-at="past"], [data-at="privacy"]) {
@@ -88,7 +88,7 @@
   transition: color var(--fade);
 }
 .visit-tabs :is([aria-selected="true"], [aria-current="page"]) {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .my-visits .top-search,
 .my-visits .top-search:focus-within {
@@ -156,7 +156,7 @@
     box-shadow var(--fade);
 }
 .visit-item:hover {
-  box-shadow: 0 20px 40px -18px rgba(16, 42, 94, 0.3);
+  box-shadow: 0 20px 40px -18px rgb(var(--shade) / 0.3);
 }
 .visit-item:active {
   border-radius: 18px;
@@ -164,7 +164,7 @@
 }
 .visit-item-on {
   box-shadow:
-    inset 0 0 0 2.5px var(--next),
+    inset 0 0 0 2.5px var(--next-ink),
     var(--visit-shadow);
 }
 .visit-item > svg {
@@ -322,7 +322,7 @@
   margin: -132px -32px 0 0;
 }
 .visit-none .visit-says-off .care-ring {
-  border-color: rgba(16, 42, 94, 0.4);
+  border-color: rgb(var(--grip) / 0.4);
 }
 .visit-none .visit-says-off .care-face {
   color: var(--detail);
@@ -351,7 +351,7 @@
   width: 48px;
   height: 48px;
   border-radius: 24px;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
 }
 
@@ -545,7 +545,7 @@
   margin-top: 6px;
   font-size: var(--text-detail);
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .offer-more {
   display: inline-flex;
@@ -694,7 +694,7 @@
 .visit-private svg {
   flex: none;
   margin-top: 2px;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .visit-private {
   font-size: var(--text-detail);
@@ -913,8 +913,8 @@
   resize: vertical;
 }
 .visit-note:focus {
-  border-color: var(--next);
-  outline: 1.5px solid var(--next);
+  border-color: var(--next-ink);
+  outline: 1.5px solid var(--next-ink);
 }
 .people-go-danger {
   background: var(--bad-mark);

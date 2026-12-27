@@ -89,7 +89,7 @@
 }
 .chip-booked {
   color: var(--on-soft);
-  background: rgba(36, 97, 219, 0.14);
+  background: rgb(var(--tint) / 0.14);
 }
 
 /* --------------------------------------------------------------- panel */
@@ -114,7 +114,7 @@
   text-decoration: none;
   color: var(--on-next);
   background: var(--gradient-primary);
-  box-shadow: 0 10px 22px rgba(36, 97, 219, 0.3);
+  box-shadow: 0 10px 22px rgb(var(--glow) / 0.3);
   cursor: pointer;
   transition:
     border-radius var(--move-fast),
@@ -143,7 +143,7 @@
 .admin-app .staff-primary,
 body:has(.admin-app) .scrim .staff-primary {
   background: linear-gradient(140deg, var(--admin-light), var(--admin-base));
-  box-shadow: 0 10px 22px rgba(91, 52, 196, 0.3);
+  box-shadow: 0 10px 22px rgb(var(--violet-glow) / 0.3);
 }
 /* Not yet possible: the platform's quiet field colour, so an unready action never looks ready. */
 .staff-primary:disabled,
@@ -189,7 +189,7 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
   font-size: 13px;
   color: var(--on-next);
   background: var(--title);
-  box-shadow: 0 12px 28px rgba(16, 42, 94, 0.28);
+  box-shadow: 0 12px 28px rgb(var(--shade) / 0.28);
   pointer-events: auto;
   animation:
     rise var(--move-fast) both,
@@ -261,8 +261,8 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
   font-size: 13px;
   font-weight: 600;
   color: var(--title);
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 2px 10px rgba(16, 42, 94, 0.06);
+  background: rgb(var(--glass) / 0.85);
+  box-shadow: 0 2px 10px rgb(var(--shade) / 0.06);
   cursor: pointer;
   transition:
     background var(--fade),
@@ -278,7 +278,7 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
   border-color: transparent;
   color: var(--on-next);
   background: var(--gradient-primary);
-  box-shadow: 0 8px 18px rgba(36, 97, 219, 0.28);
+  box-shadow: 0 8px 18px rgb(var(--glow) / 0.28);
 }
 .week-chip-on .week-dot {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
@@ -307,7 +307,7 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
   border: 1px solid var(--card);
   border-radius: 18px;
   background: var(--card);
-  box-shadow: 0 1px 8px rgba(16, 42, 94, 0.05);
+  box-shadow: 0 1px 8px rgb(var(--shade) / 0.05);
 }
 @keyframes fill {
   from {
@@ -318,8 +318,8 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 /* ------------------------------ staff accounts (94:2) and creating one (103:2) */
 /* The rows take what the card has left; a page holds as many as fit (StaffAccounts). */
 .chip-admin {
-  color: var(--admin-base);
-  background: rgba(139, 92, 240, 0.16);
+  color: var(--admin-next-ink);
+  background: rgb(var(--violet) / 0.16);
 }
 .role-grid-one {
   grid-template-columns: minmax(0, 1fr);
@@ -328,46 +328,46 @@ body:has(.admin-app) .scrim .staff-primary:disabled {
 /* The sheet sits on <body>, outside .admin-app, so the console is asked. */
 body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   background: linear-gradient(140deg, var(--admin-light), var(--admin-base));
-  box-shadow: 0 10px 22px rgba(91, 52, 196, 0.3);
+  box-shadow: 0 10px 22px rgb(var(--violet-glow) / 0.3);
 }
 
 /* The administrator's console wears the admin frames' purple. */
 .admin-app .side-pill {
   background: linear-gradient(140deg, var(--admin-light), var(--admin-base));
-  box-shadow: 0 8px 18px rgba(91, 52, 196, 0.3);
+  box-shadow: 0 8px 18px rgb(var(--violet-glow) / 0.3);
 }
 .admin-app .side-mark {
   background: linear-gradient(140deg, var(--admin-light), var(--admin-base));
-  box-shadow: 0 8px 16px rgba(91, 52, 196, 0.3);
+  box-shadow: 0 8px 16px rgb(var(--violet-glow) / 0.3);
 }
 .menu-admin .filter-option-on,
 .menu-admin .filter-menu-done {
   background: var(--admin-base);
 }
 .menu-admin .filter-menu-done:hover {
-  background: var(--admin-ink);
+  background: var(--admin-over);
 }
 .admin-app .filter-button:not(.filter-on) {
-  color: var(--admin-base);
-  background: rgba(139, 92, 240, 0.16);
-  box-shadow: 0 4px 10px rgba(91, 52, 196, 0.22);
+  color: var(--admin-next-ink);
+  background: rgb(var(--violet) / 0.16);
+  box-shadow: 0 4px 10px rgb(var(--violet-glow) / 0.22);
 }
 .admin-app .chip-count {
-  color: var(--admin-base);
+  color: var(--admin-next-ink);
 }
 .admin-app .find-search:focus-within {
   border-color: var(--admin-light);
-  box-shadow: 0 0 0 4px rgba(139, 92, 240, 0.15);
+  box-shadow: 0 0 0 4px rgb(var(--violet) / 0.15);
   color: var(--admin-light);
 }
 .menu-admin .link-button,
 .menu-admin .suggest-main mark,
 .menu-admin .suggest-icon {
-  color: var(--admin-base);
+  color: var(--admin-next-ink);
 }
 .menu-admin .suggest-icon,
 .menu-admin .suggest-item-on {
-  background: rgba(139, 92, 240, 0.12);
+  background: rgb(var(--violet) / 0.12);
 }
 
 .sheet {
@@ -379,8 +379,8 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   overflow: hidden;
   border: 1px solid var(--card);
   border-radius: 30px;
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.98), rgba(246, 249, 255, 0.96));
-  box-shadow: 0 24px 60px rgba(16, 42, 94, 0.28);
+  background: linear-gradient(150deg, rgb(var(--glass) / 0.98), rgb(var(--glass) / 0.96));
+  box-shadow: 0 24px 60px rgb(var(--shade) / 0.28);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -447,7 +447,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
     transform var(--move-fast);
 }
 .role-card:hover {
-  box-shadow: 0 6px 16px rgba(16, 42, 94, 0.08);
+  box-shadow: 0 6px 16px rgb(var(--shade) / 0.08);
 }
 .role-card:active {
   transform: scale(0.98);
@@ -455,7 +455,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 .role-card-on {
   border-color: var(--light);
-  box-shadow: 0 0 0 3px rgba(74, 131, 240, 0.14);
+  box-shadow: 0 0 0 3px rgb(var(--tint-light) / 0.14);
 }
 .role-radio {
   display: grid;
@@ -470,7 +470,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
     border-color var(--fade);
 }
 .role-card-on .role-radio {
-  border-color: var(--next);
+  border-color: var(--next-ink);
   background: var(--next);
   animation: pop var(--move-fast);
 }
@@ -771,7 +771,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
   border-color: var(--light);
   background: var(--ground);
   transform: translateX(3px);
-  box-shadow: 0 4px 12px rgba(16, 42, 94, 0.08);
+  box-shadow: 0 4px 12px rgb(var(--shade) / 0.08);
 }
 .m3-legend-left {
   display: flex;
@@ -864,7 +864,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 .m3-column-bar:hover,
 .m3-column-bar.hovered {
-  background: rgba(36, 97, 219, 0.08);
+  background: rgb(var(--tint) / 0.08);
   transform: translateY(-2px);
 }
 .m3-column-stack {
@@ -914,12 +914,12 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 .m3-column-x span:hover,
 .m3-column-x span.active {
-  color: var(--next);
+  color: var(--next-ink);
   font-weight: 700;
 }
 .admin-app .m3-column-x span:hover,
 .admin-app .m3-column-x span.active {
-  color: var(--admin-base);
+  color: var(--admin-next-ink);
 }
 .m3-bars-legend {
   display: flex;
@@ -979,7 +979,7 @@ body:has(.admin-app) .sheet-icon:not(.sheet-icon-done) {
 }
 
 .stat-error {
-  background: rgba(214, 72, 90, 0.12);
+  background: rgb(var(--rose) / 0.12);
   color: var(--bad-mark);
 }
 

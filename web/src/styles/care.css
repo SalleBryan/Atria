@@ -9,7 +9,7 @@
 
 .care-app {
   grid-template-columns: 256px minmax(0, 1fr);
-  background: linear-gradient(180deg, var(--soft) 0%, var(--ground) 34%);
+  background: linear-gradient(180deg, var(--wash) 0%, var(--ground) 34%);
 }
 
 /* ------------------------------------------------------------- the menu */
@@ -43,7 +43,7 @@
 .care-app .side-pill {
   border-radius: 26px;
   background: var(--card);
-  box-shadow: 0 10px 24px -12px rgba(16, 42, 94, 0.28);
+  box-shadow: 0 10px 24px -12px rgb(var(--shade) / 0.28);
 }
 .care-app .side-item {
   gap: 14px;
@@ -52,7 +52,7 @@
   font-size: 15px;
 }
 .care-app .side-item.active {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .nav-face {
   display: grid;
@@ -74,24 +74,23 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 2px;
 }
 .care-app .side-base .side-account {
   flex: 1;
   gap: 10px;
   min-width: 0;
   height: 52px;
-  padding: 0 12px;
+  padding: 0 6px;
 }
 .side-base .side-account.active {
   background: var(--card);
-  box-shadow: 0 10px 24px -12px rgba(16, 42, 94, 0.28);
+  box-shadow: 0 10px 24px -12px rgb(var(--shade) / 0.28);
 }
 .side-base .icon-button {
   flex: none;
-  width: 44px;
+  width: 38px;
   height: 44px;
-  border-radius: 22px;
+  border-radius: 19px;
   color: var(--detail);
 }
 .side-base .icon-button:active {
@@ -107,10 +106,10 @@
 }
 /* The administration keeps its own accent until its pages are redesigned. */
 .care-app.admin-app .side-item.active {
-  color: var(--admin-base);
+  color: var(--admin-next-ink);
 }
 .care-app.admin-app .bottom-item.active {
-  color: var(--admin-base);
+  color: var(--admin-next-ink);
 }
 .care-app.admin-app .active .nav-face {
   background: var(--admin-base);
@@ -171,7 +170,7 @@
   border-radius: 40px;
   color: var(--on-next);
   background: var(--next-ground);
-  box-shadow: 0 30px 60px -32px rgba(16, 42, 94, 0.6);
+  box-shadow: 0 30px 60px -32px rgb(var(--shade) / 0.6);
   overflow: hidden;
   isolation: isolate;
 }
@@ -306,7 +305,7 @@
   font-size: 62px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--card);
   border-radius: 58% 42% 48% 52% / 48% 56% 44% 52%;
   animation: care-shape 12s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
@@ -332,7 +331,7 @@
 .care-next.care-calm {
   color: var(--title);
   background: var(--card);
-  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  box-shadow: 0 10px 30px -14px rgb(var(--shade) / 0.16);
 }
 .care-calm :is(.care-eyebrow, .care-where, .care-reminder) {
   color: var(--detail);
@@ -389,7 +388,7 @@
   border-radius: 32px;
   background: var(--card);
   backdrop-filter: none;
-  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  box-shadow: 0 10px 30px -14px rgb(var(--shade) / 0.16);
   transition:
     border-radius var(--move),
     transform var(--move-fast),
@@ -397,7 +396,7 @@
 }
 .care-services .care-now:hover {
   border-radius: 24px;
-  box-shadow: 0 20px 40px -18px rgba(16, 42, 94, 0.3);
+  box-shadow: 0 20px 40px -18px rgb(var(--shade) / 0.3);
 }
 .care-services .care-now:active {
   border-radius: 18px;
@@ -408,7 +407,7 @@
   width: 52px;
   height: 52px;
   border-radius: 26px;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
   box-shadow: none;
 }
@@ -433,7 +432,7 @@
   padding: 0;
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
   background: none;
 }
 .care-services .care-now-go {
@@ -474,7 +473,7 @@
 }
 .care-home .care-head .link {
   padding: 12px 0;
-  color: var(--next);
+  color: var(--next-ink);
 }
 
 .care-head {
@@ -514,14 +513,14 @@
   color: var(--title);
   text-decoration: none;
   background: var(--card);
-  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  box-shadow: 0 10px 30px -14px rgb(var(--shade) / 0.16);
   overflow: hidden;
   transition:
     box-shadow var(--fade-fast),
     border-radius var(--move-fast);
 }
 .care-row:hover {
-  box-shadow: 0 16px 34px -16px rgba(16, 42, 94, 0.3);
+  box-shadow: 0 16px 34px -16px rgb(var(--shade) / 0.3);
 }
 .care-row:active {
   border-radius: 16px;
@@ -623,7 +622,7 @@
 .free-time {
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
 }
 /* Nothing booked: what will be listed, beside who is free today. */
 .care-home > .care-coming:has(+ .free-today) {

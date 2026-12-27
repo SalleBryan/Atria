@@ -25,6 +25,7 @@ import { Bell, Calendar, ChevronRight, Pin, Pulse, Repeat, Search, Stethoscope }
 import { EmptyState } from "../components/EmptyState";
 import { LoadingPane } from "../components/LoadingPane";
 import { SearchSuggest } from "../components/SearchSuggest";
+import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { useTier } from "../layout/fit";
 import { AddToCalendar } from "./AddToCalendar";
@@ -91,6 +92,7 @@ function PhoneBar() {
       <Link className="icon-button" to="/find-care" aria-label={t("search")}>
         <Search size={21} />
       </Link>
+      <ThemeSwitcher />
       <LanguageSwitcher />
     </header>
   );

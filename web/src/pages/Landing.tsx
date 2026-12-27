@@ -20,7 +20,7 @@
  * Someone already signed in never sees this page: they go to their dashboard.
  */
 
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -30,10 +30,13 @@ import { RippleButton } from "../components/controls";
 import { ArrowUpRight, Close, Help, Menu, Pin, Pulse, Search, Shield, Stethoscope } from "../components/icons";
 import { Sheet } from "../components/Sheet";
 import { TENANT } from "../tenant";
+import { rememberHome, useLightOnly } from "../theme";
 import { LandingMore, Rise } from "./LandingMore";
 
 export function Landing() {
   const { t } = useTranslation("landing");
+  useLightOnly();
+  useEffect(() => rememberHome(false), []);
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
   return (

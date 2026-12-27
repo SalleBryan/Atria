@@ -16,7 +16,7 @@ import { api } from "../api/client";
 import { type PushState, pushState, turnPushOff, turnPushOn } from "../api/push";
 import { maskedPhone } from "../auth/phone";
 import { useSession } from "../auth/session";
-import { AccountGroup, AccountPage, ChangeButton, Fact, Setting } from "../components/AccountPage";
+import { AccountGroup, AccountPage, ChangeButton, Fact, Setting, ThemeSetting } from "../components/AccountPage";
 import { ConfirmPhone } from "../components/ConfirmPhone";
 import { Notice } from "../components/controls";
 import { DeleteAccountDialog } from "../components/DeleteAccountDialog";
@@ -159,6 +159,7 @@ function Details() {
         )}
       </AccountGroup>
       <p className="account-note">{t("details.lede", { hospital: TENANT.name })}</p>
+      <ThemeSetting />
       <AccountGroup>
         <Setting
           title={t("details.privacy")}

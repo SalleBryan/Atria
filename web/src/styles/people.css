@@ -68,8 +68,8 @@
   flex: none;
 }
 .people .top-search:focus-within {
-  border-color: var(--next);
-  box-shadow: 0 0 0 1px var(--next);
+  border-color: var(--next-ink);
+  box-shadow: 0 0 0 1px var(--next-ink);
 }
 .people-count {
   flex: 1;
@@ -220,7 +220,7 @@
   text-decoration: none;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   transition:
     border-radius var(--move-fast),
     box-shadow var(--fade-fast),
@@ -230,7 +230,7 @@
   cursor: pointer;
 }
 :is(a, button).person:hover:not(:disabled) {
-  box-shadow: 0 12px 26px -12px rgba(16, 42, 94, 0.34);
+  box-shadow: 0 12px 26px -12px rgb(var(--shade) / 0.34);
 }
 :is(a, button).person:active:not(:disabled) {
   border-radius: 16px;
@@ -242,7 +242,7 @@ button.person:disabled {
 .person-on,
 .person-on:hover:not(:disabled) {
   background: var(--soft);
-  box-shadow: 0 0 0 2px var(--next);
+  box-shadow: 0 0 0 2px var(--next-ink);
 }
 .person-face {
   flex: none;
@@ -477,11 +477,11 @@ button.person:disabled {
 .people-note svg {
   flex: none;
   margin-top: 1px;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .av-inside {
   color: var(--wait);
-  background: rgba(217, 131, 36, 0.14);
+  background: rgb(var(--amber) / 0.14);
 }
 .record-details {
   display: grid;
@@ -524,7 +524,7 @@ button.person:disabled {
   border-radius: 32px;
   color: var(--title);
   background: var(--card);
-  box-shadow: 0 30px 70px rgba(16, 42, 94, 0.3);
+  box-shadow: 0 30px 70px rgb(var(--shade) / 0.3);
   outline: 0;
   animation:
     dialog-in var(--move) both,
@@ -629,7 +629,7 @@ button.person:disabled {
     background-color var(--fade-fast);
 }
 .people-go:hover:not(:disabled) {
-  background: var(--on-soft);
+  background: var(--next-over);
 }
 .people-go:active:not(:disabled) {
   border-radius: 14px;
@@ -742,7 +742,7 @@ button.person:disabled {
   font-weight: 500;
 }
 .people-form .field:focus-within .field-label {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .people-form .field:has(.input-invalid) .field-label {
   color: var(--bad);
@@ -769,8 +769,8 @@ button.person:disabled {
   padding-left: 6px;
 }
 .people-form .input:focus-within {
-  border-color: var(--next);
-  box-shadow: inset 0 0 0 1px var(--next);
+  border-color: var(--next-ink);
+  box-shadow: inset 0 0 0 1px var(--next-ink);
 }
 .people-form .input-invalid,
 .people-form .input-invalid:focus-within {
@@ -894,10 +894,10 @@ button.person:disabled {
 }
 .people-choice-on {
   background: var(--soft);
-  box-shadow: inset 0 0 0 2px var(--next);
+  box-shadow: inset 0 0 0 2px var(--next-ink);
 }
 .people-choice-on i {
-  border-color: var(--next);
+  border-color: var(--next-ink);
   background: var(--next);
 }
 .people-can {
@@ -1013,14 +1013,14 @@ button.person:disabled {
 }
 .people-drop svg {
   margin-bottom: 6px;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .people-drop b {
   font-size: var(--text-body);
   color: var(--title);
 }
 .people-drop:is(:hover, .people-drop-over) {
-  border-color: var(--next);
+  border-color: var(--next-ink);
   background: var(--ground);
 }
 .people-drop-over {
@@ -1189,7 +1189,7 @@ button.person:disabled {
     padding: 6px;
     border-radius: 28px;
     background: var(--card);
-    box-shadow: 0 10px 26px -12px rgba(16, 42, 94, 0.4);
+    box-shadow: 0 10px 26px -12px rgb(var(--shade) / 0.4);
   }
 
   .record-bar h1 {

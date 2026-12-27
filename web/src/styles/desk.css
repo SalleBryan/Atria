@@ -77,7 +77,7 @@
   font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
   cursor: pointer;
   transition:
@@ -102,7 +102,7 @@
   background: var(--next);
 }
 .desk-book:hover {
-  background: var(--on-soft);
+  background: var(--next-over);
 }
 :is(.desk-book, .desk-queue, .desk-week, .desk-today):active {
   border-radius: 14px;
@@ -168,7 +168,7 @@
   border-radius: 10px;
 }
 .desk-date-today b {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .desk-date-on,
 .desk-date-on:hover {
@@ -261,7 +261,7 @@
   position: relative;
   border-radius: 24px;
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   transition:
     box-shadow var(--fade-fast),
     background-color var(--fade-fast);
@@ -279,13 +279,13 @@
   animation-delay: 120ms;
 }
 .desk-card:hover {
-  box-shadow: 0 12px 26px -12px rgba(16, 42, 94, 0.34);
+  box-shadow: 0 12px 26px -12px rgb(var(--shade) / 0.34);
 }
 .desk-card-on {
-  box-shadow: 0 0 0 2px var(--next);
+  box-shadow: 0 0 0 2px var(--next-ink);
 }
 .desk-card-on:hover {
-  box-shadow: 0 0 0 2px var(--next);
+  box-shadow: 0 0 0 2px var(--next-ink);
 }
 .desk-card-open {
   position: relative;
@@ -389,7 +389,7 @@
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
   cursor: pointer;
   transition:
@@ -486,7 +486,7 @@
 }
 .desk-facts svg {
   flex: none;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .desk-empty-acts {
   display: flex;
@@ -612,7 +612,7 @@
 }
 .doctor-answers-head > svg {
   flex: none;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .doctor-answers-head > span:not(.ripple, .doctor-answers-do) {
   flex: 1;
@@ -631,7 +631,7 @@
   border-radius: 20px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
 }
 .doctor-answers-body {
@@ -689,21 +689,21 @@
   text-align: left;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   cursor: pointer;
   transition:
     border-radius var(--move-fast),
     box-shadow var(--fade-fast);
 }
 .unit-doctor:hover {
-  box-shadow: 0 12px 26px -12px rgba(16, 42, 94, 0.34);
+  box-shadow: 0 12px 26px -12px rgb(var(--shade) / 0.34);
 }
 .unit-doctor:active {
   border-radius: 16px;
 }
 .unit-doctor-on,
 .unit-doctor-on:hover {
-  box-shadow: 0 0 0 2px var(--next);
+  box-shadow: 0 0 0 2px var(--next-ink);
 }
 .unit-face {
   display: grid;
@@ -781,7 +781,7 @@
   padding: 18px;
   border-radius: 24px;
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -826,7 +826,7 @@
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
   cursor: pointer;
   transition: border-radius var(--move-fast);
@@ -849,7 +849,7 @@
 }
 .unit-week > svg {
   flex: none;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .unit-week > span {
   flex: 1;
@@ -1076,7 +1076,7 @@
 
   .desk-card-next {
     background: var(--next-ground);
-    box-shadow: 0 18px 30px -18px rgba(16, 42, 94, 0.7);
+    box-shadow: 0 18px 30px -18px rgb(var(--shade) / 0.7);
   }
   .desk-card-next :is(.desk-card-when b, .desk-card-when span, .desk-card-name, .desk-card-what) {
     color: var(--on-next);
@@ -1196,7 +1196,7 @@
   height: 100%;
 }
 .hospital .empty-shape {
-  color: var(--admin-base);
+  color: var(--admin-next-ink);
   background: var(--soft);
 }
 .hospital-flag {
@@ -1228,7 +1228,7 @@
   line-height: 20px;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -1286,7 +1286,7 @@
   padding: 20px 22px;
   border-radius: 28px;
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;

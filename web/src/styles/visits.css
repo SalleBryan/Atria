@@ -26,7 +26,7 @@
   border: 1px solid var(--card);
   border-radius: 24px;
   background: var(--card);
-  box-shadow: 0 1px 8px rgba(16, 42, 94, 0.06);
+  box-shadow: 0 1px 8px rgb(var(--shade) / 0.06);
   animation:
     rise var(--move-slow) both 100ms,
     fade-in var(--fade-slow) both 100ms;
@@ -95,12 +95,12 @@
   border-radius: 50%;
 }
 .dot-blue-tint {
-  color: var(--next);
-  background: rgba(36, 97, 219, 0.16);
+  color: var(--next-ink);
+  background: rgb(var(--tint) / 0.16);
 }
 .dot-amber-tint {
   color: var(--wait-mark);
-  background: rgba(217, 131, 36, 0.18);
+  background: rgb(var(--amber) / 0.18);
 }
 .dot-red {
   color: var(--on-next);
@@ -134,8 +134,8 @@
   font: inherit;
   font-size: var(--text-detail);
   font-weight: 600;
-  color: var(--next);
-  background: rgba(36, 97, 219, 0.12);
+  color: var(--next-ink);
+  background: rgb(var(--tint) / 0.12);
   cursor: pointer;
   transition:
     background-color var(--fade-fast),
@@ -143,7 +143,7 @@
     transform var(--move-fast);
 }
 .tonal-button:hover {
-  background: rgba(36, 97, 219, 0.18);
+  background: rgb(var(--tint) / 0.18);
 }
 .tonal-button:active {
   border-radius: 12px;
@@ -172,7 +172,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(16, 42, 94, 0.42);
+  background: rgb(var(--shade) / 0.42);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   animation: fade-in var(--fade-slow) both;
@@ -187,7 +187,7 @@
   border: 1px solid var(--card);
   border-radius: 30px;
   background: linear-gradient(160deg, var(--card), var(--ground));
-  box-shadow: 0 30px 70px rgba(16, 42, 94, 0.3);
+  box-shadow: 0 30px 70px rgb(var(--shade) / 0.3);
   animation:
     dialog-in var(--move) both,
     fade-in var(--fade) both;
@@ -247,7 +247,7 @@
   color: var(--on-next);
   background: linear-gradient(140deg, var(--light) 0%, var(--next) 50%, var(--next) 100%);
   box-shadow:
-    0 12px 28px rgba(36, 97, 219, 0.3),
+    0 12px 28px rgb(var(--glow) / 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 .profile-card > *:not(.hero-bloom) {
@@ -401,7 +401,7 @@
   border-radius: 24px;
   color: var(--on-next);
   background: var(--gradient-primary);
-  box-shadow: 0 8px 18px rgba(36, 97, 219, 0.3);
+  box-shadow: 0 8px 18px rgb(var(--glow) / 0.3);
   animation: pop var(--move-fast) 200ms;
 }
 .sms-preview {
@@ -502,7 +502,7 @@
 }
 .pay-fee-waiting > :first-child {
   flex: none;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .pay-fee {
   display: flex;
@@ -540,7 +540,7 @@
   margin: 0;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(14, 156, 107, 0.14);
+  background: rgb(var(--leaf) / 0.14);
   color: var(--good);
   font-weight: 600;
   font-size: var(--text-detail);

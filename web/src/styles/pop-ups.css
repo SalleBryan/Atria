@@ -19,7 +19,7 @@
 }
 .people-sheet .notice-info > svg {
   margin-top: 2px;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .people-sheet-grave {
   color: var(--bad);
@@ -56,7 +56,7 @@
 }
 .ask-points svg {
   margin-top: 2px;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .ask-note {
   display: grid;
@@ -71,7 +71,7 @@
 }
 .ask-note svg {
   margin-top: 1px;
-  color: var(--next);
+  color: var(--next-ink);
 }
 
 /* What confirming would record, and how the patient learns of it. */
@@ -211,7 +211,7 @@
   padding-left: 4px;
   font-family: var(--font-display);
   font-size: 20px;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .set-question-top .icon-button {
   width: 44px;

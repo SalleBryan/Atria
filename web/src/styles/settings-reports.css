@@ -140,7 +140,7 @@
   align-items: center;
   min-height: 44px;
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .set-value {
   display: inline-flex;
@@ -188,7 +188,7 @@
 }
 .set-note svg {
   flex: none;
-  color: var(--next);
+  color: var(--next-ink);
 }
 
 /* Material's switch. */
@@ -239,14 +239,14 @@
   height: 24px;
 }
 .set-switch[aria-checked="true"] .set-switch-track {
-  border-color: var(--next);
+  border-color: var(--next-ink);
   background: var(--next);
 }
 .set-switch[aria-checked="true"] .set-switch-handle {
   left: 22px;
   width: 24px;
   height: 24px;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--card);
 }
 .set-switch:disabled {
@@ -290,7 +290,7 @@
   min-width: 0;
   border-radius: 28px;
   background: var(--card);
-  box-shadow: 0 10px 30px -14px rgba(16, 42, 94, 0.16);
+  box-shadow: 0 10px 30px -14px rgb(var(--shade) / 0.16);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -318,7 +318,7 @@
     background-color var(--fade-fast);
 }
 .set-card-open:hover {
-  background: rgba(16, 42, 94, 0.035);
+  background: rgb(var(--grip) / 0.035);
 }
 .set-card-open:active {
   border-radius: 18px;
@@ -370,7 +370,7 @@
 }
 .set-card-pen {
   align-self: start;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .set-amount {
   align-self: start;
@@ -436,7 +436,7 @@
   padding: 18px 0 8px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .set-matrix tbody tr:not(:first-child) > * {
   height: 46px;
@@ -503,7 +503,7 @@
   font-weight: 600;
   color: var(--on-next);
   background: var(--title);
-  box-shadow: 0 18px 40px -14px rgba(16, 42, 94, 0.55);
+  box-shadow: 0 18px 40px -14px rgb(var(--shade) / 0.55);
   animation: rise var(--move) both;
 }
 .set-save .notice {
@@ -933,7 +933,7 @@
   text-decoration: none;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   transition: border-radius var(--move-fast);
   animation:
     rise var(--move) both,
@@ -956,10 +956,10 @@
   padding-top: 2px;
   font-style: normal;
   font-weight: 700;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .setup-step > svg {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .setup-face {
   display: grid;
@@ -967,7 +967,7 @@
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  color: var(--next);
+  color: var(--next-ink);
   background: var(--soft);
 }
 .setup-done .setup-face {
@@ -1008,7 +1008,7 @@
   text-align: left;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   cursor: pointer;
   transition: border-radius var(--move-fast);
 }
@@ -1020,7 +1020,7 @@
   color: var(--title);
 }
 .setup-unit[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--next);
+  box-shadow: inset 0 0 0 2px var(--next-ink);
 }
 .setup-bar {
   grid-column: 1 / -1;
@@ -1139,13 +1139,13 @@
   cursor: pointer;
 }
 .report-date:is(:focus-visible, [aria-expanded="true"]) {
-  border-color: var(--next);
+  border-color: var(--next-ink);
   outline: 0;
-  box-shadow: inset 0 0 0 1px var(--next);
+  box-shadow: inset 0 0 0 1px var(--next-ink);
 }
 .report-date svg {
   flex: none;
-  color: var(--next);
+  color: var(--next-ink);
 }
 .report-beside {
   display: flex;
@@ -1200,7 +1200,7 @@
   margin: 0;
 }
 .report-result .wavy-done path {
-  stroke: var(--next);
+  stroke: var(--next-ink);
 }
 .report-result .wavy-rest {
   background: color-mix(in srgb, var(--next) 24%, transparent);
@@ -1276,7 +1276,7 @@
   padding: 20px 22px;
   border-radius: 28px;
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   animation:
     rise var(--move) both,
     fade-in var(--fade) both;
@@ -1365,7 +1365,7 @@
   text-align: left;
   color: var(--detail);
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
   cursor: pointer;
   transition: border-radius var(--move-fast);
 }
@@ -1378,7 +1378,7 @@
   color: var(--title);
 }
 .report-unit > svg {
-  color: var(--next);
+  color: var(--next-ink);
 }
 .report-unit > span {
   grid-column: 1 / -1;
@@ -1465,7 +1465,7 @@
   padding: 14px 18px;
   border-radius: 22px;
   background: var(--card);
-  box-shadow: 0 6px 18px -10px rgba(16, 42, 94, 0.22);
+  box-shadow: 0 6px 18px -10px rgb(var(--shade) / 0.22);
 }
 .report-facts dt {
   font-size: var(--text-detail);

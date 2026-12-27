@@ -11,7 +11,7 @@ import { Navigate } from "react-router-dom";
 import type { Me } from "../api/client";
 import { maskedPhone } from "../auth/phone";
 import { useSession } from "../auth/session";
-import { AccountGroup, AccountPage, ChangeButton, Fact } from "../components/AccountPage";
+import { AccountGroup, AccountPage, ChangeButton, Fact, ThemeSetting } from "../components/AccountPage";
 import { ConfirmPhone } from "../components/ConfirmPhone";
 import { Notice } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
@@ -128,6 +128,7 @@ function Details({ me }: { me: Me }) {
         )}
       </AccountGroup>
       <p className="account-note">{t("staff.detailsNote")}</p>
+      <ThemeSetting />
     </>
   );
 }

@@ -162,5 +162,22 @@
     "title_one": "{{count}} visite hors de ces horaires",
     "title_other": "{{count}} visites hors de ces horaires",
     "body": "Réservées avant le changement, et toujours maintenues. Déplacez ou annulez chacune, pour que le patient soit prévenu."
+  },
+  "news": {
+    "title": "Votre emploi du temps a changé",
+    "HOURS": "Horaires :",
+    "LEAVE": "Congé ajouté :",
+    "BLOCK": "Temps bloqué :",
+    "UNAVAILABLE": "Indiqué indisponible :",
+    "LEAVE_BACK": "Congé retiré :",
+    "BLOCK_BACK": "Temps débloqué :",
+    "UNAVAILABLE_BACK": "De nouveau disponible :",
+    "day": "{{day}}, {{now}} (avant : {{was}})",
+    "more_one": "Et {{count}} autre changement",
+    "more_many": "Et {{count}} autres changements",
+    "more_other": "Et {{count}} autres changements",
+    "by": "Modifié par {{names}}, {{when}}",
+    "look": "Voir mes horaires",
+    "read": "Compris"
   }
 }

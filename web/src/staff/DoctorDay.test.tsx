@@ -69,6 +69,44 @@ const FULL = [
   visit("never", -2, "pp-joel"),
 ];
 
+/** What the unit manager changed for this doctor, until it is read. */
+let news: object[] = [];
+const NEWS = [
+  {
+    changeId: "hc-1",
+    what: "HOURS",
+    at: "2026-12-26T13:20:00Z",
+    by: "Rose Obi",
+    givenBack: false,
+    days: [
+      { weekday: 2, before: { start: "08:00", end: "15:30" }, after: { start: "08:00", end: "12:00" } },
+      { weekday: 4, before: { start: "08:00", end: "15:30" }, after: null },
+    ],
+  },
+  {
+    changeId: "hc-2",
+    what: "TIME_OFF",
+    at: "2026-12-26T13:22:00Z",
+    by: "Rose Obi",
+    givenBack: false,
+    kind: "LEAVE",
+    from: "2027-01-04",
+    to: "2027-01-08",
+  },
+  {
+    changeId: "hc-3",
+    what: "TIME_OFF",
+    at: "2026-12-26T13:23:00Z",
+    by: "Rose Obi",
+    givenBack: true,
+    kind: "BLOCK",
+    from: "2027-01-12",
+    to: "2027-01-12",
+    startTime: "10:00",
+    endTime: "11:00",
+  },
+];
+
 /** The API, holding the visits' states as it goes, as the real one does. */
 function respond(appointments: { appointmentId: string; state: string }[] = FULL, general = false) {
   const kept = appointments.map((a) => ({ ...a }));
@@ -94,6 +132,8 @@ function respond(appointments: { appointmentId: string; state: string }[] = FULL
         ],
       };
     if (path.startsWith("/clinicians/s-desk/calendar")) return { appointments: kept.map((a) => ({ ...a })), patients: PATIENTS };
+    if (path === "/clinicians/s-desk/changes") return { changes: news, upTo: news.length ? "2026-12-26T13:23:00Z" : null };
+    if (path === "/clinicians/s-desk/changes/seen") return { changes: (news = []), upTo: null };
     if (path.endsWith("/care-context"))
       return {
         form: { intakeFormId: "f-1", name: "Before", version: 1, fields: [{ id: "why", kind: "text", label: "What brings you in?" }] },
@@ -283,5 +323,47 @@ describe("the doctor's day", () => {
     down = false;
     await userEvent.setup().click(again);
     expect(await card()).toBeInTheDocument();
+  });
+});
+
+describe("what others changed in the doctor's hours (ADR 0040)", () => {
+  afterEach(() => {
+    news = [];
+  });
+
+  it("says who, what and from when, until the doctor has read it", async () => {
+    news = NEWS;
+    respond();
+    renderConsole(DOCTOR);
+    const card = await screen.findByRole("region", { name: "Your schedule changed" });
+    expect(card).toHaveTextContent("Wednesday, 08:00 to 12:00 (was 08:00 to 15:30). Friday, Day off (was 08:00 to 15:30)");
+    expect(card).toHaveTextContent("Leave added: Mon 4 Jan to Fri 8 Jan");
+    expect(card).toHaveTextContent("Time no longer blocked: Tue 12 Jan, 10:00 to 11:00");
+    expect(card).toHaveTextContent("Changed by Rose Obi, Sat 26 Dec, 14:23");
+    expect(within(card).getByRole("link", { name: "See my hours" })).toHaveAttribute("href", "/console/availability");
+    await userEvent.click(within(card).getByRole("button", { name: "Got it" }));
+    expect(api).toHaveBeenCalledWith("/clinicians/s-desk/changes/seen", { method: "POST", json: { upTo: "2026-12-26T13:23:00Z" } });
+    expect(screen.queryByText("Your schedule changed")).not.toBeInTheDocument();
+  });
+
+  it("stays when saying so did not go through", async () => {
+    news = NEWS;
+    respond();
+    const answer = api.getMockImplementation() as (path: string) => Promise<unknown>;
+    api.mockImplementation(async (path: string) => {
+      if (path.endsWith("/seen")) throw new Error("offline");
+      return answer(path);
+    });
+    renderConsole(DOCTOR);
+    await userEvent.click(await screen.findByRole("button", { name: "Got it" }));
+    expect(await screen.findByText("That did not go through.")).toBeInTheDocument();
+    expect(screen.getByText("Your schedule changed")).toBeInTheDocument();
+  });
+
+  it("is not there when nobody changed anything", async () => {
+    respond();
+    renderConsole(DOCTOR);
+    await screen.findAllByText("Brice Tagne");
+    expect(screen.queryByText("Your schedule changed")).not.toBeInTheDocument();
   });
 });

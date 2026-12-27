@@ -9,6 +9,9 @@ search reads them in one query:
 An exception is always kind UNAVAILABLE, which is what the free search reads;
 `source` says how it was taken (a block, leave, or the clinician marked
 unavailable), which decides what happened to the visits inside it.
+
+    CHANGE#<instant>#<changeId>   a change somebody else made, for the clinician
+                                  to hear of (ADR 0040); kept 90 days
 """
 
 from __future__ import annotations
@@ -20,6 +23,10 @@ from atria.core.errors import NotFound
 from atria.data import keys
 from atria.data.people import new_id
 from atria.data.repository import Item, Repository
+
+# How long a change stays for its clinician to read. By then it is history,
+# which the audit log keeps.
+CHANGE_LIFE = dt.timedelta(days=90)
 
 
 class Availability:
@@ -146,3 +153,49 @@ class Availability:
                 )
             )
         return found
+
+    # ------------------------------------------------- changes to be told of
+    def record_change(
+        self,
+        *,
+        tenant_id: str,
+        clinician_id: str,
+        clinic_id: str,
+        actor_person_id: str,
+        at: dt.datetime,
+        change: Item,
+    ) -> Item:
+        """Keep one change for its clinician. Writing it is what sends the notice."""
+        change_id, stamp = new_id("hc"), at.strftime("%Y-%m-%dT%H:%M:%SZ")
+        return self._repo.put(
+            keys.schedule_change(tenant_id, clinician_id, stamp, change_id),
+            {
+                "type": "SCHEDULE_CHANGE",
+                "changeId": change_id,
+                "tenantId": tenant_id,
+                "clinicianProfileId": clinician_id,
+                "clinicId": clinic_id,
+                "at": stamp,
+                "byPersonId": actor_person_id,
+                "expiresAt": int((at + CHANGE_LIFE).timestamp()),
+                **change,
+            },
+        )
+
+    def changes(self, tenant_id: str, clinician_id: str) -> list[Item]:
+        """The changes kept for a clinician, oldest first."""
+        return self._repo.query_partition(
+            self._partition(tenant_id, clinician_id), sk_prefix="CHANGE#", consistent=True
+        )
+
+    def mark_change(self, change: Item, **values: object) -> Item:
+        return self._repo.update_existing(
+            keys.schedule_change(
+                str(change["tenantId"]),
+                str(change["clinicianProfileId"]),
+                str(change["at"]),
+                str(change["changeId"]),
+            ),
+            set_values=values,
+            what="change of hours",
+        )

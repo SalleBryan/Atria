@@ -60,6 +60,7 @@ import { Ask, Broken, Go, reasonOf, Sheet, useTouched } from "./people";
 import { placeOf } from "./rosterView";
 import { Switch } from "./settingsParts";
 import { Snackbar } from "./Snackbar";
+import { HoursNews } from "./HoursNews";
 import { useLive } from "./useLive";
 import { toMinutes, weekdayOf } from "./weekRules";
 
@@ -268,6 +269,8 @@ function UnitAvailability({ me }: { me: Me }) {
           )
         }
       />
+
+      {own && <HoursNews clinicianId={id} />}
 
       {directory.status === "loading" && !own ? (
         <LoadingPane label={t("loading")} />

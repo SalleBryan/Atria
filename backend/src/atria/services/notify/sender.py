@@ -31,15 +31,18 @@ import boto3
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
 
-from atria.core import notices, reminders, sms
+from atria.core import booking as rules
+from atria.core import notices, reminders, schedule_notice, sms
 from atria.core.errors import Conflict
 from atria.data import keys
+from atria.data.availability import Availability
 from atria.data.booking import Booking
 from atria.data.messages import SCHEDULED, Messages
 from atria.data.people import People
 from atria.data.repository import Item, Repository
 from atria.data.terms import VisitTerms
 from atria.services.notify import push, smspro
+from atria.services.notify.outbox import group_of
 
 logger = Logger(service="atria-sender")
 
@@ -744,7 +747,7 @@ def told_by_text(kind: str, tenant_id: str, appointment: Item) -> bool:
 
 
 def send_later(name: str, when: dt.datetime, job: dict[str, Any]) -> None:
-    """Put one job back on the outbox at a time, in its appointment's own group.
+    """Put one job back on the outbox at a time, in its own group.
 
     The name makes it safe to repeat: a second schedule of the same name is
     the retry of the job that made the first."""
@@ -752,7 +755,7 @@ def send_later(name: str, when: dt.datetime, job: dict[str, Any]) -> None:
         "Arn": OUTBOX_QUEUE_ARN,
         "RoleArn": SCHEDULER_ROLE_ARN,
         "Input": json.dumps(job, separators=(",", ":")),
-        "SqsParameters": {"MessageGroupId": str(job["appointmentId"])},
+        "SqsParameters": {"MessageGroupId": group_of(job)},
         "RetryPolicy": {
             "MaximumEventAgeInSeconds": int(REMINDER_MAX_AGE.total_seconds()),
             "MaximumRetryAttempts": 10,
@@ -881,6 +884,94 @@ def cancel_reminder(job: dict[str, Any]) -> str:
     return "cancelled"
 
 
+# ------------------------------------------------------- a doctor's own hours
+def wait_to_tell(job: dict[str, Any]) -> str:
+    """Hold a change back for a while, in case more are being made (ADR 0040)."""
+    now = booking().now()
+    tenant = booking().tenant(str(job["tenantId"]))
+    wait = dt.timedelta(minutes=schedule_notice.wait_minutes(tenant))
+    send_later(f"hours-{job['changeId']}", now + wait, {**job, "kind": schedule_notice.TELL})
+    return "waiting"
+
+
+def tell_the_doctor(job: dict[str, Any]) -> str:
+    """One email for every change not told yet, once the last of them has waited.
+
+    Each change comes back here after its own wait, and only the latest sends.
+    Never a text: the doctor also reads it in Atria, and a text is paid for.
+    """
+    tenant_id, clinician_id = str(job["tenantId"]), str(job["clinicianProfileId"])
+    store = Availability(booking().repository)
+    waiting = [c for c in store.changes(tenant_id, clinician_id) if not c.get("toldAt")]
+    if not waiting or all(c["changeId"] != job["changeId"] for c in waiting):
+        return "already-sent"
+    if waiting[-1]["changeId"] != job["changeId"]:
+        return "later"
+
+    entries = schedule_notice.settle(waiting)
+    membership = booking().repository.require(
+        keys.staff_membership(tenant_id, clinician_id), what="clinician"
+    )
+    person = people().person_record(str(membership["personId"]))
+    recipient = str(person.get("email") or "")
+    works_here = str(membership.get("status") or "ACTIVE") in ("ACTIVE", "INVITED")
+    outcome = "nothing-left"
+    if entries and works_here and recipient:
+        outcome = email_the_doctor(job, entries, person=person, recipient=recipient)
+    elif entries:
+        outcome = "no-address"
+    told_at = rules.instant(booking().now())
+    for change in waiting:
+        store.mark_change(change, toldAt=told_at, outcome=outcome)
+    logger.info(
+        "change of hours told",
+        extra={"clinicianProfileId": clinician_id, "changes": len(waiting), "outcome": outcome},
+    )
+    return outcome
+
+
+def email_the_doctor(
+    job: dict[str, Any], entries: list[Item], *, person: Item, recipient: str
+) -> str:
+    data, tenant_id = booking(), str(job["tenantId"])
+    # The change it is named after makes a second attempt land on the same row.
+    log_id, logged_at = f"ml-{job['changeId']}", parse_time(job["at"]) or data.now()
+    if messages().went(tenant_id, log_id, logged_at):
+        return "sent"
+    clinic_id = str(entries[-1]["clinicId"])
+    names = {}
+    for actor in {str(e["byPersonId"]) for e in entries}:
+        found = data.repository.get(keys.person(actor)) or {}
+        names[actor] = f"{found.get('givenName') or ''} {found.get('familyName') or ''}".strip()
+    notice = schedule_notice.compose(
+        entries,
+        names=names,
+        clinic_name=str(data.clinic(tenant_id, clinic_id).get("name") or ""),
+        since=logged_at.astimezone(zone_for(tenant_id)).date().isoformat(),
+        language=person.get("preferredLanguage"),
+        app_url=APP_URL,
+    )
+    log = messages().scheduled(
+        tenant_id=tenant_id,
+        notice=notice,
+        recipient_person_id=str(person["personId"]),
+        recipient=recipient,
+        appointment_id=None,
+        message_log_id=log_id,
+        at=logged_at,
+        clinic_id=clinic_id,
+    )
+    try:
+        provider_id = provider_send(notice, recipient, tenant_id)
+    except Exception as exc:
+        messages().failed(log, reason=f"{type(exc).__name__}: {exc}")
+        if permanent(exc):
+            return "refused"
+        raise
+    messages().sent(log, provider_message_id=provider_id)
+    return "sent"
+
+
 def deliver(
     job: dict[str, Any], *, message_id: str | None = None, queued_at: dt.datetime | None = None
 ) -> str:
@@ -895,6 +986,10 @@ def deliver(
         return schedule_reminder(job, queued_at=queued_at)
     if kind == reminders.CANCEL:
         return cancel_reminder(job)
+    if kind == schedule_notice.SAVED:
+        return wait_to_tell(job)
+    if kind == schedule_notice.TELL:
+        return tell_the_doctor(job)
     return send_notice(job, message_id=message_id, queued_at=queued_at)
 
 

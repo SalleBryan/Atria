@@ -27,6 +27,7 @@ KEYS = [
     ('Priority allowance', 'TENANT#t#STAFF#s', 'PRIORITY', 'Main'),
     ('Availability template', 'TENANT#t#CLIN#c', 'AVAIL#weekday', 'Main'),
     ('Availability exception', 'TENANT#t#CLIN#c', 'EXC#start', 'Main'),
+    ('Schedule change', 'TENANT#t#CLIN#c', 'CHANGE#at#changeId', 'Main'),
     ('Session', 'TENANT#t#SESSION#id', 'SESSION', 'Main'),
     ('Session listing', 'TENANT#t#SESSIONS#c', 'date#start#id', 'Main'),
     ('Queue ticket', 'TENANT#t#SESSION#id', 'TICKET#requestTs#ticketId', 'Main'),

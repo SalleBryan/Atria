@@ -64,7 +64,7 @@ def log_item(
     notice: notices.Notice,
     recipient_person_id: str,
     recipient: str,
-    appointment_id: str,
+    appointment_id: str | None,
     sent_at: str,
     reminder_id: str | None = None,
     clinic_id: str | None = None,
@@ -73,7 +73,8 @@ def log_item(
 
     The recipient address is recorded because the number or address a notice
     went to is the question asked after a patient says they heard nothing, and
-    a person's contact details change.
+    a person's contact details change. A notice to a doctor about their own
+    hours is about no visit, and has no appointment.
     """
     return {
         "type": "MESSAGE_LOG",
@@ -111,7 +112,7 @@ class Messages:
         notice: notices.Notice,
         recipient_person_id: str,
         recipient: str,
-        appointment_id: str,
+        appointment_id: str | None,
         message_log_id: str | None = None,
         at: dt.datetime | None = None,
         reminder_id: str | None = None,

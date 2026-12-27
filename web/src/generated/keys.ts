@@ -38,6 +38,7 @@ export const KEY_PATTERNS: readonly KeyPattern[] = [
   { entity: "Priority allowance", pk: "TENANT#t#STAFF#s", sk: "PRIORITY", table: "Main" },
   { entity: "Availability template", pk: "TENANT#t#CLIN#c", sk: "AVAIL#weekday", table: "Main" },
   { entity: "Availability exception", pk: "TENANT#t#CLIN#c", sk: "EXC#start", table: "Main" },
+  { entity: "Schedule change", pk: "TENANT#t#CLIN#c", sk: "CHANGE#at#changeId", table: "Main" },
   { entity: "Session", pk: "TENANT#t#SESSION#id", sk: "SESSION", table: "Main" },
   { entity: "Session listing", pk: "TENANT#t#SESSIONS#c", sk: "date#start#id", table: "Main" },
   { entity: "Queue ticket", pk: "TENANT#t#SESSION#id", sk: "TICKET#requestTs#ticketId", table: "Main" },

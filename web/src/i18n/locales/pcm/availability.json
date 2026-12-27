@@ -163,5 +163,21 @@
     "title_one": "{{count}} visit dey outside dis hours",
     "title_other": "{{count}} visit dey outside dis hours",
     "body": "Dem book am before di hours change, and e still dey. Move or cancel each one, so di patient go know."
+  },
+  "news": {
+    "title": "Yu work time don change",
+    "HOURS": "Work time:",
+    "LEAVE": "Leave don add:",
+    "BLOCK": "Time don block:",
+    "UNAVAILABLE": "Dem mark sey yu no dey:",
+    "LEAVE_BACK": "Leave don comot:",
+    "BLOCK_BACK": "Time no block again:",
+    "UNAVAILABLE_BACK": "Yu dey again:",
+    "day": "{{day}}, {{now}} (before na {{was}})",
+    "more_one": "And {{count}} more change",
+    "more_other": "And {{count}} more change",
+    "by": "{{names}} change am, {{when}}",
+    "look": "See ma work time",
+    "read": "A don see am"
   }
 }

@@ -241,3 +241,26 @@ ACCOUNT: dict[str, dict[str, str]] = {
 }
 CODE = "Yu code"
 HELLO = "Hello"
+
+# What a doctor gets when their hours or time off change (core/schedule_notice).
+SCHEDULE_CHANGED = {
+    "subject": "Yu work time for {clinic} don change",
+    "tag": "Work time",
+    "heading": "Yu work time don change",
+    "hours": "Di new time start from {date}. Visit wey dem don book before keep dia time.",
+    "off": "Patient wey get visit inside di time wey yu no dey go choose anoda time.",
+    "ask": "If anything no correct, talk to di manager for yu unit.",
+    "action": "See ma work time",
+    "by": "Who change am",
+    "was": "{now} (before na {before})",
+    "span": "{start} to {end}",
+    "free": "Day off",
+    "dates": "{first} to {last}",
+    "LEAVE": "Leave don add",
+    "BLOCK": "Time don block",
+    "UNAVAILABLE": "Dem mark sey yu no dey",
+    "LEAVE_BACK": "Leave don comot",
+    "BLOCK_BACK": "Time no block again",
+    "UNAVAILABLE_BACK": "Yu dey again",
+    "days": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+}

@@ -162,5 +162,21 @@
     "title_one": "{{count}} visit outside these hours",
     "title_other": "{{count}} visits outside these hours",
     "body": "Booked before the hours changed, and still booked. Move or cancel each one, so the patient is told."
+  },
+  "news": {
+    "title": "Your schedule changed",
+    "HOURS": "Working hours:",
+    "LEAVE": "Leave added:",
+    "BLOCK": "Time blocked:",
+    "UNAVAILABLE": "Marked unavailable:",
+    "LEAVE_BACK": "Leave removed:",
+    "BLOCK_BACK": "Time no longer blocked:",
+    "UNAVAILABLE_BACK": "Available again:",
+    "day": "{{day}}, {{now}} (was {{was}})",
+    "more_one": "And {{count}} more change",
+    "more_other": "And {{count}} more changes",
+    "by": "Changed by {{names}}, {{when}}",
+    "look": "See my hours",
+    "read": "Got it"
   }
 }

@@ -36,6 +36,7 @@ BUILT = {
     "Priority allowance": keys.priority_allowance("t1", "s1"),
     "Availability template": keys.availability_template("t1", "s1", 2),
     "Availability exception": keys.availability_exception("t1", "s1", "2026-03-04T08:00:00Z"),
+    "Schedule change": keys.schedule_change("t1", "s1", "2026-03-04T08:00:00Z", "hc1"),
     "Session": keys.session("t1", "se1"),
     "Session listing": keys.session_listing("t1", "c1", "2026-03-04", "0800", "se1"),
     "Queue ticket": keys.queue_ticket("t1", "se1", "2026-03-04T08:01:02Z", "tk1"),

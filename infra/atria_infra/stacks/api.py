@@ -525,7 +525,10 @@ class ApiStack(Stack):
         # directory stays read only.
         availability_integration = proxy_integration(self.api, self.availability_service)
         time_off = one_clinician.add_resource("time-off")
+        changes = one_clinician.add_resource("changes")
         for resource, method in (
+            (changes, "GET"),
+            (changes.add_resource("seen"), "POST"),
             (one_clinician.add_resource("availability"), "GET"),
             (one_clinician.add_resource("hours"), "PUT"),
             (time_off, "POST"),

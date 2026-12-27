@@ -4,6 +4,8 @@
     PUT    /clinicians/{id}/hours             replace the week (FR-DIR-03)
     POST   /clinicians/{id}/time-off          take time away (FR-DIR-04, FR-DIR-05, FR-STF-10)
     DELETE /clinicians/{id}/time-off/{groupId} give it back
+    GET    /clinicians/{id}/changes           what others changed, for the clinician
+    POST   /clinicians/{id}/changes/seen      they have read it
 
 Three kinds of time off, one stored shape (atria.data.availability):
 
@@ -28,6 +30,10 @@ Hours may change under visits already booked. They stand, and `visitsOutside`
 names those the new hours no longer cover until somebody moves or cancels
 them.
 
+A change somebody else makes is kept for the clinician, who is emailed about it
+and shown it in Atria until they say they have read it (ADR 0040). What they
+change themselves is no news to them.
+
 The time off is written before the visits inside it are read: a booking or a
 move checks it before holding any time (services/booking/free_time), and the
 read that follows sees any booking that beat it.
@@ -41,14 +47,15 @@ from typing import Any
 from aws_lambda_powertools import Logger
 
 from atria.core import booking as rules
-from atria.core import lifecycle, permissions, schedule
-from atria.core.errors import AtriaError, Conflict, Invalid
+from atria.core import lifecycle, permissions, schedule, schedule_notice
+from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid
 from atria.core.permissions import Subject
 from atria.core.principal import Principal
+from atria.data import keys
 from atria.data.availability import Availability
 from atria.data.booking import Booking
 from atria.data.people import People
-from atria.data.repository import Repository
+from atria.data.repository import Item, Repository
 from atria.http import requests, responses
 from atria.http.handler import api
 from atria.http.views import appointment_view
@@ -194,10 +201,40 @@ def read(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[
     }
 
 
+def _keep_for(
+    principal: Principal, data: Booking, clinician_id: str, clinic_id: str, change: Item
+) -> None:
+    """Keep a change for the clinician it was made for, unless they made it.
+
+    The hours or the time off are already saved. Failing the request now would
+    tell the manager they were not, so a failure here is only recorded.
+    """
+    if principal.staff_id == clinician_id:
+        return
+    try:
+        availability(data).record_change(
+            tenant_id=principal.tenant_id,
+            clinician_id=clinician_id,
+            clinic_id=clinic_id,
+            actor_person_id=principal.person_id,
+            at=data.now(),
+            change=change,
+        )
+    except Exception:
+        logger.exception(
+            "the clinician was not told of a change", extra={"clinicianProfileId": clinician_id}
+        )
+
+
 def set_hours(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[str, Any]:
     clinician_id, clinic_id = _clinician(principal, event, data, "availability.write")
     minutes = rules.grid_unit_minutes(data.tenant(principal.tenant_id))
     hours = schedule.validate_hours(requests.json_body(event), minutes=minutes)
+    unit = data.clinic(principal.tenant_id, clinic_id)
+    unit_hours = unit.get("openingHours")
+    before = schedule_notice.week_worked(
+        availability(data).hours(principal.tenant_id, clinician_id), unit_hours
+    )
     written = availability(data).set_hours(
         tenant_id=principal.tenant_id,
         clinician_id=clinician_id,
@@ -207,7 +244,15 @@ def set_hours(principal: Principal, event: dict[str, Any], *, data: Booking) -> 
         at=rules.instant(data.now()),
     )
     logger.info("hours set", extra={"clinicianProfileId": clinician_id, "days": len(written)})
-    unit = data.clinic(principal.tenant_id, clinic_id)
+    after = schedule_notice.week_worked(written, unit_hours)
+    if after != before:
+        _keep_for(
+            principal,
+            data,
+            clinician_id,
+            clinic_id,
+            {"what": schedule_notice.HOURS, "before": before, "after": after},
+        )
     return {
         "clinicianProfileId": clinician_id,
         "usesUnitHours": not written,
@@ -308,7 +353,7 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
         raise Invalid("kind is required", detail={"allowed": list(schedule.EXCEPTION_KINDS)})
     today = data.now().astimezone(data.zone(principal.tenant_id)).date()
     days = schedule.exception_days(body, today=today)
-    clinician_id, _clinic_id = _clinician(
+    clinician_id, clinic_id = _clinician(
         principal, event, data, _permission({kind}, days, today=today)
     )
     reason = rules.require_reason(
@@ -346,6 +391,17 @@ def take_time_off(principal: Principal, event: dict[str, Any], *, data: Booking)
             "that time holds visits; move or cancel them first so each patient is told",
             detail={"references": [a.get("reference") for a in (*affected, *here)]},
         )
+
+    off: Item = {
+        "what": schedule_notice.TIME_OFF,
+        "kind": kind,
+        "groupId": group,
+        "from": days[0].isoformat(),
+        "to": days[-1].isoformat(),
+        "startTime": start,
+        "endTime": end,
+    }
+    _keep_for(principal, data, clinician_id, clinic_id, off)
 
     disrupted: list[dict[str, Any]] = []
     # Somebody already in the building is named, so that nobody is left waiting
@@ -404,7 +460,7 @@ def give_back(principal: Principal, event: dict[str, Any], *, data: Booking) -> 
     group = requests.path_parameter(event, "groupId")
     held = availability(data).exceptions(principal.tenant_id, requests.path_parameter(event, "id"))
     mine = [item for item in held if item.get("groupId") == group]
-    clinician_id, _clinic_id = _clinician(
+    clinician_id, clinic_id = _clinician(
         principal,
         event,
         data,
@@ -415,7 +471,84 @@ def give_back(principal: Principal, event: dict[str, Any], *, data: Booking) -> 
         ),
     )
     removed = availability(data).remove_group(principal.tenant_id, clinician_id, group)
+    given = _time_off_view(removed)[0]
+    _keep_for(
+        principal,
+        data,
+        clinician_id,
+        clinic_id,
+        {**given, "what": schedule_notice.TIME_OFF, "givenBack": True, "reason": None},
+    )
     return {"groupId": group, "dates": [item["exceptionDate"] for item in removed]}
+
+
+def _own(principal: Principal, event: dict[str, Any], data: Booking) -> str:
+    """The clinician in the path, who must be the caller: this is their own news."""
+    clinician_id, _clinic_id = _clinician(principal, event, data, "availability.read")
+    if principal.staff_id != clinician_id:
+        raise Forbidden("only the clinician themselves reads this")
+    return clinician_id
+
+
+def changes(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[str, Any]:
+    """What others changed in the caller's hours and time off, and they have not read yet."""
+    clinician_id = _own(principal, event, data)
+    today = data.now().astimezone(data.zone(principal.tenant_id)).date().isoformat()
+    unread = [
+        c
+        for c in availability(data).changes(principal.tenant_id, clinician_id)
+        if not c.get("seenAt")
+    ]
+    left = [
+        c
+        for c in schedule_notice.settle(unread)
+        # Time off that is over is no longer news, whoever took it.
+        if c["what"] == schedule_notice.HOURS or str(c["to"]) >= today
+    ]
+    people = data.repository.get_many(
+        [keys.person(p) for p in {str(c["byPersonId"]) for c in left}]
+    )
+    names = {
+        str(p["personId"]): f"{p.get('givenName') or ''} {p.get('familyName') or ''}".strip()
+        for p in people.values()
+    }
+    return {
+        # To say all of it is read: past the last one shown there may be some
+        # that came to nothing.
+        "upTo": unread[-1]["at"] if unread else None,
+        "changes": [
+            {
+                "changeId": c["changeId"],
+                "what": c["what"],
+                "at": c["at"],
+                "by": names.get(str(c["byPersonId"])) or None,
+                "days": c.get("days"),
+                "kind": c.get("kind"),
+                "givenBack": bool(c.get("givenBack")),
+                "from": c.get("from"),
+                "to": c.get("to"),
+                "startTime": c.get("startTime"),
+                "endTime": c.get("endTime"),
+            }
+            for c in left
+        ],
+    }
+
+
+def seen(principal: Principal, event: dict[str, Any], *, data: Booking) -> dict[str, Any]:
+    """The caller has read their changes, up to the one they name.
+
+    A change made while the page was open has a later time, so it stays."""
+    clinician_id = _own(principal, event, data)
+    upto = rules.instant(
+        rules.parse_instant(str(requests.json_body(event).get("upTo") or ""), name="upTo")
+    )
+    at = rules.instant(data.now())
+    store = availability(data)
+    for change in store.changes(principal.tenant_id, clinician_id):
+        if not change.get("seenAt") and str(change["at"]) <= upto:
+            store.mark_change(change, seenAt=at)
+    return changes(principal, event, data=data)
 
 
 _booking: Booking | None = None
@@ -430,7 +563,7 @@ def booking() -> Booking:
 
 @api
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    """The four routes above."""
+    """The routes above."""
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
     resource = str(event.get("resource", ""))
@@ -443,4 +576,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return responses.created(take_time_off(principal, event, data=data))
     if method == "DELETE" and resource.endswith("/time-off/{groupId}"):
         return responses.ok(give_back(principal, event, data=data))
+    if method == "GET" and resource.endswith("/changes"):
+        return responses.ok(changes(principal, event, data=data))
+    if method == "POST" and resource.endswith("/changes/seen"):
+        return responses.ok(seen(principal, event, data=data))
     raise AtriaError(f"no handler for {method} {resource}")

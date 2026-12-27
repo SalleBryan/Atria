@@ -188,6 +188,9 @@ def units_of(data: Booking, tenant_id: str) -> list[str]:
 
 def _listed(data: Booking, tenant_id: str, rows: list[Item]) -> dict[str, Any]:
     """The rows with who and which visit, failures first, and their counts."""
+    # The desk reads this to phone patients. A notice to a doctor about their
+    # own hours is on the log and in the figures, and in no unit's list.
+    rows = [r for r in rows if r.get("appointmentId")]
     people = _by_key(data, [keys.person(str(r["recipientPersonId"])) for r in rows])
     visits = _by_key(data, [keys.appointment(tenant_id, str(r["appointmentId"])) for r in rows])
     listed = [_row(r, people, visits, tenant_id) for r in rows]

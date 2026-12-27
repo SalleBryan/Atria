@@ -45,6 +45,8 @@ tags:
     description: The patient register, the roster and priority allowances.
   - name: Queue
     description: Sessions and queue tickets on the general line.
+  - name: Quality
+    description: What patients say of their visits, and who reads it.
   - name: Reports and messages
     description: The weekly report, the fee ledger's totals, the message log and delivery figures.
 
@@ -3303,6 +3305,120 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /appointments/{id}/feedback:
+    get:
+      tags: [Quality]
+      operationId: getOwnFeedback
+      summary: What the patient said of one visit, and until when they may (FR-DIR-09)
+      description: |
+        Permission feedback.read, and only the patient or their guardian.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The answers, or null before they are given.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnFeedback" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Quality]
+      operationId: giveFeedback
+      summary: Say how a visit went, once (FR-DIR-09)
+      description: |
+        Permission feedback.submit. Only where the quality programme is on, and only
+        for a visit the patient was seen at, from its scheduled end for
+        `feedbackWindowDays`. Refused (409) with a rule: NOT_ASKED, TOO_EARLY,
+        TOO_LATE or ANSWERED. A concern (`flagged`) needs a comment.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackAnswers" }
+      responses:
+        "201":
+          description: The answers as they are kept.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnFeedback" }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /feedback:
+    get:
+      tags: [Quality]
+      operationId: readFeedback
+      summary: What patients said, by role (FR-DIR-09, ADR 0041)
+      description: |
+        Permission feedback.read. A clinician reads their own averages and comments,
+        with nobody named, once `least` people answered. A unit manager reads their
+        unit's averages and its concerns. An administrator reads everything. By the
+        day of the visit; the last 90 days by default and at most a year.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: clinicId, in: query, schema: { type: string } }
+        - { name: clinicianId, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Averages are null until enough people answered.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, scope, on, least, total]
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  scope: { type: string, enum: [own, clinic, tenant] }
+                  on: { type: boolean, description: Whether patients are asked at the moment }
+                  least: { type: integer }
+                  total: { $ref: "#/components/schemas/FeedbackFigures" }
+                  clinicians: { type: array, items: { $ref: "#/components/schemas/FeedbackFigures" } }
+                  units: { type: array, items: { $ref: "#/components/schemas/FeedbackFigures" } }
+                  comments: { type: array, items: { type: string }, description: "In no order that says who or when. Concerns are not among them" }
+                  concerns: { type: array, items: { $ref: "#/components/schemas/FeedbackConcern" } }
+        "400": { $ref: "#/components/responses/Invalid" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /feedback/{id}/handled:
+    post:
+      tags: [Quality]
+      operationId: handleConcern
+      summary: A concern has been looked into (ADR 0041)
+      description: |
+        `id` is the visit's. For the unit's manager or an administrator, and never for
+        the person the concern is about (rule OWN_CONCERN). Kept in the audit log.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: When it was looked into.
+          content:
+            application/json:
+              schema: { type: object, properties: { appointmentId: { type: string }, handledAt: { type: string, format: date-time } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /me/email:
     post:
       tags: [Identity and accounts]
@@ -3998,6 +4114,8 @@ components:
         phoneCodeMinutes: { type: integer, minimum: 3, maximum: 30, description: "How long a code to confirm a number works, default 10" }
         phoneCodeWaitSeconds: { type: integer, minimum: 30, maximum: 600, description: "How soon another code may be asked for, default 60" }
         phoneCodesPerNumber: { type: integer, minimum: 1, maximum: 10, description: "Codes to one number, or for one account, in a day, default 3" }
+        feedbackWindowDays: { type: integer, minimum: 3, maximum: 60, description: "Days a patient has to say how a visit went, default 14" }
+        feedbackLeastAnswers: { type: integer, minimum: 3, maximum: 50, description: "Answers before any average is shown, default 5" }
         phoneCodesPerDay: { type: integer, minimum: 0, maximum: 1000, description: "Codes the hospital sends in a day, default 20; 0 sends none" }
         emailSenderName: { type: string, maxLength: 60 }
         firstAppointmentAt: { type: [string, "null"], format: date-time, readOnly: true }
@@ -4214,6 +4332,9 @@ components:
         underAge:
           type: boolean
           description: Whether the caller is a patient below the age of majority.
+        qualityProgramme:
+          type: boolean
+          description: To staff, whether this hospital asks patients how a visit went.
         childrenCount:
           type: integer
           description: How many children the caller looks after; ask GET /me/children only when there are some.
@@ -4651,6 +4772,10 @@ components:
             The price the visit was booked at; a later change of price does not
             reach it (ADR 0034). Null with no fee band, or for a visit booked
             before the price was kept with it.
+        feedbackUntil:
+          type: [string, "null"]
+          format: date-time
+          description: On the patient's own reads, until when they may say how the visit went.
         cancellationWindowMinutes:
           type: [integer, "null"]
           description: |
@@ -4950,6 +5075,52 @@ components:
                 payment.
             note: { type: string }
 
+    FeedbackAnswers:
+      type: object
+      required: [waitingScore, clarityScore, respectScore, wouldReturn]
+      properties:
+        waitingScore: { type: integer, minimum: 1, maximum: 5 }
+        clarityScore: { type: integer, minimum: 1, maximum: 5 }
+        respectScore: { type: integer, minimum: 1, maximum: 5 }
+        wouldReturn: { type: boolean }
+        comment: { type: [string, "null"], maxLength: 1000 }
+        flagged: { type: boolean, description: "A concern about safety or conduct. It names the visit to the unit's manager" }
+    OwnFeedback:
+      type: object
+      required: [appointmentId, until, given]
+      properties:
+        appointmentId: { type: string }
+        until: { type: [string, "null"], format: date-time, description: "Until when the patient may answer; null when they may not" }
+        given:
+          oneOf:
+            - { type: "null" }
+            - allOf:
+                - { $ref: "#/components/schemas/FeedbackAnswers" }
+                - { type: object, properties: { submittedAt: { type: string, format: date-time } } }
+    FeedbackFigures:
+      type: object
+      required: [answers, enough]
+      properties:
+        clinicianProfileId: { type: string }
+        clinicId: { type: string }
+        name: { type: [string, "null"] }
+        answers: { type: integer }
+        enough: { type: boolean }
+        waitingScore: { type: [number, "null"] }
+        clarityScore: { type: [number, "null"] }
+        respectScore: { type: [number, "null"] }
+        wouldReturnPercent: { type: [integer, "null"] }
+    FeedbackConcern:
+      type: object
+      properties:
+        appointmentId: { type: string }
+        reference: { type: [string, "null"] }
+        visitDay: { type: string, format: date }
+        clinicId: { type: string }
+        clinicianProfileId: { type: [string, "null"] }
+        comment: { type: [string, "null"] }
+        submittedAt: { type: string, format: date-time }
+        handledAt: { type: [string, "null"], format: date-time }
     Error:
       type: object
       additionalProperties: false

@@ -22,7 +22,7 @@ import re
 from decimal import Decimal
 from typing import Any
 
-from atria.core import guardians, phone_codes, queue, schedule, sms
+from atria.core import feedback, guardians, phone_codes, queue, schedule, sms
 from atria.core.errors import Invalid
 
 GRID_UNITS = (5, 10, 15, 20, 30)
@@ -104,6 +104,7 @@ def tenant_changes(
         "smsAfterPushMinutes",
         "emailSenderName",
         *phone_codes.FIELDS,
+        *feedback.FIELDS,
     }
     unknown = sorted(set(body) - known)
     if unknown:
@@ -230,7 +231,7 @@ def tenant_changes(
         out["smsAfterPushMinutes"] = _whole(
             body, "smsAfterPushMinutes", low=0, high=sms.MAX_PUSH_WAIT_MINUTES
         )
-    for field, _default, low, high in phone_codes.SETTINGS.values():
+    for field, _default, low, high in (*phone_codes.SETTINGS.values(), *feedback.SETTINGS):
         if field in body:
             out[field] = _whole(body, field, low=low, high=high)
     if "emailSenderName" in body:

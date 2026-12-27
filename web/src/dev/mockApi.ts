@@ -121,6 +121,8 @@ const tenant: Record<string, unknown> = {
   phoneCodeWaitSeconds: 60,
   phoneCodesPerNumber: 3,
   phoneCodesPerDay: 20,
+  feedbackWindowDays: 14,
+  feedbackLeastAnswers: 5,
   queueHoldMinutes: 5,
   queueLateGraceMinutes: 15,
   queueMaxBypass: 1,
@@ -958,6 +960,113 @@ function json(status: number, body: unknown, delay = 420): Promise<Response> {
   );
 }
 
+/**
+ * What patients say of their visits (ADR 0041): &feedback=on (enough answers),
+ * few, or none. Left out, the hospital does not ask.
+ */
+export const feedbackShown = new URLSearchParams(window.location.search).get("feedback");
+const handledConcerns = new Set<string>();
+const givenFeedback = new Map<string, Record<string, unknown>>();
+function answerFeedback(method: string, url: URL, body: unknown): Promise<Response> | undefined {
+  const path = url.pathname.replace(/^\/api/, "");
+  const visit = /^\/appointments\/([^/]+)\/feedback$/.exec(path)?.[1];
+  if (visit) {
+    if (method === "POST") givenFeedback.set(visit, { ...(body as object), submittedAt: new Date().toISOString() });
+    const given = givenFeedback.get(visit) ?? null;
+    const until = feedbackShown && !given ? new Date(Date.now() + 9 * DAY_MS).toISOString() : null;
+    return json(method === "POST" ? 201 : 200, { appointmentId: visit, until, given }, method === "POST" ? 700 : 200);
+  }
+  const looked = /^\/feedback\/([^/]+)\/handled$/.exec(path)?.[1];
+  if (method === "POST" && looked) {
+    handledConcerns.add(looked);
+    return json(200, { appointmentId: looked, handledAt: new Date().toISOString() }, 500);
+  }
+  if (method !== "GET" || path !== "/feedback") return undefined;
+  const as = new URLSearchParams(window.location.search).get("as") ?? "";
+  const scope = as === "admin" ? "tenant" : as.includes("manager") ? "clinic" : "own";
+  const figures = (answers: number, scores: [number, number, number], back: number) => {
+    const enough = answers >= 5;
+    return {
+      answers,
+      enough,
+      waitingScore: enough ? scores[0] : null,
+      clarityScore: enough ? scores[1] : null,
+      respectScore: enough ? scores[2] : null,
+      wouldReturnPercent: enough ? back : null,
+    };
+  };
+  const none = feedbackShown === "none";
+  const few = feedbackShown === "few";
+  const total = none ? 0 : few ? 3 : scope === "own" ? 18 : scope === "clinic" ? 43 : 126;
+  const read: Record<string, unknown> = { scope, on: true, least: 5, total: figures(total, [3.4, 4.5, 4.7], 88) };
+  const words =
+    none || (few && scope === "own")
+      ? []
+      : [
+          "The doctor took the time to explain my medicine twice. Thank you.",
+          "We waited for more than an hour after the time on my message.",
+          "Everybody was kind to my mother.",
+          "It was hard to find the unit. A sign at the entrance would help.",
+        ].slice(0, few ? 1 : 4);
+  if (scope === "own") return json(200, { ...read, comments: words }, 400);
+  const own = clinics.filter((c) => scope === "tenant" || c.clinicId === "u-rhb-medicine");
+  const staff = clinicians.filter((c) => own.some((u) => u.clinicId === c.clinicId)).slice(0, 8);
+  const byName = <T extends { name: string | null }>(rows: T[]) => rows.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+  const seen = [...appointments, ...todayQueue].filter((a) => own.some((u) => u.clinicId === a.clinicId));
+  return json(
+    200,
+    {
+      ...read,
+      clinicians: none
+        ? []
+        : byName(
+            staff.map((c, i) => ({
+              clinicianProfileId: c.clinicianProfileId,
+              name: `${c.givenName} ${c.familyName}`,
+              ...figures(
+                few ? 1 : 2 + ((i * 7) % 19),
+                [3.1 + ((i * 3) % 16) / 10, 4.2 + (i % 7) / 10, 4.4 + (i % 5) / 10],
+                80 + ((i * 5) % 19),
+              ),
+            })),
+          ),
+      ...(scope === "tenant"
+        ? {
+            units: none
+              ? []
+              : byName(
+                  own.map((u, i) => ({
+                    clinicId: u.clinicId,
+                    name: u.name,
+                    ...figures(few ? 1 : 3 + ((i * 11) % 30), [3.3, 4.4, 4.6], 85),
+                  })),
+                ),
+            comments: words,
+          }
+        : {}),
+      concerns:
+        none || few
+          ? []
+          : seen
+              .slice(0, 2)
+              .map((a, i) => ({
+                appointmentId: a.appointmentId,
+                reference: a.reference,
+                visitDay: clinicDate(new Date(Date.now() - (i + 2) * DAY_MS)),
+                clinicId: a.clinicId,
+                clinicianProfileId: staff[i]?.clinicianProfileId ?? null,
+                comment: [
+                  "Somebody spoke loudly about my result in the corridor, where other patients could hear.",
+                  "My bag was taken from the waiting room while I was inside.",
+                ][i],
+                handledAt: handledConcerns.has(String(a.appointmentId)) ? new Date().toISOString() : null,
+              }))
+              .sort((a, b) => Number(Boolean(a.handledAt)) - Number(Boolean(b.handledAt))),
+    },
+    400,
+  );
+}
+
 /** Codes that confirm a number (ADR 0043): 246810 is right, and anything else is not. */
 let codeTries = 0;
 let codeFor: string | undefined;
@@ -1083,6 +1192,8 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   if (desk) return desk;
   const phoneCode = answerPhone(method, path, body);
   if (phoneCode) return phoneCode;
+  const feedback = answerFeedback(method, url, body);
+  if (feedback) return feedback;
   // &broken=audit (or messages): readings with that in their address fail, to show what a page then says.
   if (brokenShown && method === "GET" && path.includes(brokenShown)) return json(500, { message: "Preview: this reading fails." }, 300);
   // &day=broken: the visits cannot be read, so a page shows how it says so.

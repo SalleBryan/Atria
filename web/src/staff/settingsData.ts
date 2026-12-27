@@ -30,6 +30,8 @@ export interface TenantSettings {
   noShowStrikeWindowDays: number;
   childrenPerGuardian: number;
   qualityProgrammeEnabled: boolean;
+  feedbackWindowDays: number;
+  feedbackLeastAnswers: number;
   ratingAffectsFee: boolean;
   guardianConsent: string;
   smsSenderId: string | null;
@@ -122,6 +124,8 @@ const EDITABLE = [
   "noShowStrikeWindowDays",
   "childrenPerGuardian",
   "qualityProgrammeEnabled",
+  "feedbackWindowDays",
+  "feedbackLeastAnswers",
   "smsSenderId",
   "smsDailyCapXaf",
   "smsAfterPushMinutes",
@@ -153,6 +157,8 @@ export const CHOICES = {
   strikes: [2, 3, 4, 5],
   strikeDays: [90, 180, 365],
   children: [3, 5, 10, 15, 20],
+  feedbackDays: [7, 14, 30],
+  feedbackAnswers: [3, 5, 10, 20],
   /** In grid steps, as a visit's length is kept. */
   lengthSteps: Array.from({ length: 24 }, (_, i) => i + 1),
   turnaroundSteps: [0, 1, 2, 3, 4, 6],

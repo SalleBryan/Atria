@@ -1,0 +1,44 @@
+{
+  "ask": {
+    "title": "How the visit be?",
+    "body": "Tell the hospital how your visit with {{doctor}} go. E go take one minute.",
+    "do": "Talk how e be"
+  },
+  "given": {
+    "title": "Wetin you talk",
+    "note": "Thank you. The hospital don get your answer dem.",
+    "concern": "Thank you. The unit manager go look the matter."
+  },
+  "score": {
+    "waitingScore": "The waiting",
+    "clarityScore": "How dem explain things clear",
+    "respectScore": "The respect wey dem show you"
+  },
+  "level": {
+    "1": "Bad well well",
+    "2": "Bad",
+    "3": "E dey so so",
+    "4": "Good",
+    "5": "Good well well"
+  },
+  "again": "You go come back?",
+  "yes": "Yes",
+  "no": "No",
+  "comment": "Wetin you write",
+  "form": {
+    "lede": "1 mean say e bad well well, 5 mean say e good well well. You di answer one time, and nothing wey you talk go change price or your care.",
+    "scale": "1 to 5",
+    "comment": "Anything to add (if you want)",
+    "what": "Wetin happen",
+    "concern": "This one na matter about safety or how somebody behave.",
+    "concernNote": "The unit manager and the administrator go then see which visit, so that dem fit look the matter.",
+    "readers": "Your doctor di read the marks and comments only with those of other patients, without your name.",
+    "send": "Send",
+    "sending": "We di send am"
+  },
+  "wrong": {
+    "score": "Choose from 1 to 5.",
+    "again": "Choose yes or no.",
+    "concern": "Talk wetin happen, so that somebody fit look am."
+  }
+}

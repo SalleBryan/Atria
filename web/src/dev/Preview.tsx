@@ -39,7 +39,7 @@ import { patientRoutes } from "../patient/routes";
 import { staffRoutes } from "../staff/routes";
 import { Landing } from "../pages/Landing";
 import { configureFor, settings } from "../auth/config";
-import { dropInventedTokens, holdInventedTokens, previewChildren, previewName, setPreviewCaller } from "./mockApi";
+import { dropInventedTokens, holdInventedTokens, feedbackShown, previewChildren, previewName, setPreviewCaller } from "./mockApi";
 
 const BASE = {
   tenantId: "t-cm-001",
@@ -181,6 +181,9 @@ PEOPLE["patient-guarded"] = {
   guardian: { givenName: "Amina", familyName: "Ngo", relation: "PARENT" },
 };
 PEOPLE.patient!.childrenCount = previewChildren.length;
+
+// &feedback=on, few or none: a hospital that asks how a visit went.
+if (feedbackShown) for (const person of Object.values(PEOPLE)) if (person.staffId) person.qualityProgramme = true;
 
 // &phone=new: a number not confirmed yet, where codes are sent; &phone=codes: a confirmed one.
 const phoneShown = new URLSearchParams(window.location.search).get("phone");

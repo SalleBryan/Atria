@@ -1,0 +1,44 @@
+{
+  "ask": {
+    "title": "How did the visit go?",
+    "body": "Tell the hospital how your visit with {{doctor}} went. It takes a minute.",
+    "do": "Say how it went"
+  },
+  "given": {
+    "title": "What you said",
+    "note": "Thank you. The hospital has your answers.",
+    "concern": "Thank you. The unit's manager will look into your concern."
+  },
+  "score": {
+    "waitingScore": "The wait",
+    "clarityScore": "How clearly things were explained",
+    "respectScore": "The respect you were shown"
+  },
+  "level": {
+    "1": "Very poor",
+    "2": "Poor",
+    "3": "Fair",
+    "4": "Good",
+    "5": "Very good"
+  },
+  "again": "Would you come back?",
+  "yes": "Yes",
+  "no": "No",
+  "comment": "Your comment",
+  "form": {
+    "lede": "1 is very poor and 5 is very good. You answer once, and nothing you say changes a price or your care.",
+    "scale": "1 to 5",
+    "comment": "Anything to add (optional)",
+    "what": "What happened",
+    "concern": "This is a concern about safety or how somebody behaved.",
+    "concernNote": "The unit's manager and the administrator then see which visit it was, so that they can look into it.",
+    "readers": "Your doctor reads scores and comments only with those of other patients, without your name.",
+    "send": "Send",
+    "sending": "Sending"
+  },
+  "wrong": {
+    "score": "Choose from 1 to 5.",
+    "again": "Choose yes or no.",
+    "concern": "Say what happened, so that somebody can look into it."
+  }
+}

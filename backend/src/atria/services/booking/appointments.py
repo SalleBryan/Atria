@@ -21,6 +21,7 @@ from typing import Any
 from aws_lambda_powertools import Logger
 
 from atria.core import booking as rules
+from atria.core import feedback as feedback_rules
 from atria.core import guardians, lifecycle, permissions
 from atria.core.errors import AtriaError, Conflict, Forbidden, Invalid, NotFound
 from atria.core.permissions import Subject
@@ -196,12 +197,34 @@ def mine(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         principal.tenant_id, principal.patient_profile_id, since=since, until=until
     )
     shown, more = paging.page(found, event)
+    until_when = answer_until(principal.tenant_id, shown)
     return {
         "when": when,
         "from": since,
         "to": until,
         **more,
-        "appointments": [appointment_view(a) for a in shown],
+        # Until when each may still be spoken of, so a list can ask (ADR 0041).
+        "appointments": [
+            appointment_view(a) | {"feedbackUntil": until_when.get(str(a["appointmentId"]))}
+            for a in shown
+        ],
+    }
+
+
+def answer_until(tenant_id: str, visits: list[dict[str, Any]]) -> dict[str, str | None]:
+    """Until when the patient can say how each visit went (ADR 0041).
+
+    The hospital's settings are read only when one of them was attended, so
+    most reads cost nothing more.
+    """
+    attended = [v for v in visits if v.get("state") == feedback_rules.SEEN]
+    if not attended:
+        return {}
+    data = booking()
+    tenant = data.tenant(tenant_id)
+    return {
+        str(v["appointmentId"]): feedback_rules.open_until(v, tenant, now=data.now())
+        for v in attended
     }
 
 
@@ -228,6 +251,10 @@ def one(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
         reminder_view(row, staff=caller.is_staff)
         for row in Messages(data.repository).reminders_for(principal.tenant_id, appointment)
     ]
+    if caller.patient_profile_id == appointment.get("patientProfileId"):
+        shown["feedbackUntil"] = answer_until(principal.tenant_id, [appointment]).get(
+            appointment_id
+        )
     if caller.is_staff:
         shown.update(desk_facts(data, caller, appointment))
     ledger = Ledger(data.repository)
@@ -595,7 +622,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     GET and PUT /appointments/{id}/care-context (care.py)."""
     # Imported here: visits and the queue build on this module's helpers.
     from atria.data.people import People
-    from atria.services.booking import care, queue, visits
+    from atria.services.booking import care, feedback, queue, visits
 
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
@@ -604,6 +631,10 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     answered = care.route(principal, event)
     if answered is not None:
         return responses.ok(answered)
+    said = feedback.route(principal, event)
+    if said is not None:
+        given = method == "POST" and resource.endswith("/feedback")
+        return responses.created(said) if given else responses.ok(said)
 
     staff_people = People(booking().repository)
     queued = queue.route(principal, event, people=staff_people)

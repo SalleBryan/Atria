@@ -230,7 +230,9 @@
     "sign_in_refused": "could not sign in",
     "patient_guardian_link": "linked a guardian to a patient",
     "patient_guardian_end": "ended a guardian's link to a patient",
-    "patient_join_account": "joined an account to a patient's record"
+    "patient_join_account": "joined an account to a patient's record",
+    "feedback_read": "read what patients say",
+    "feedback_handled": "looked into a patient's concern"
   },
   "changed": {
     "line": "{{field}}: {{before}}, now {{after}}",

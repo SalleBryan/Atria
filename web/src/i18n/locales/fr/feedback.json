@@ -1,0 +1,44 @@
+{
+  "ask": {
+    "title": "Comment s'est passée la visite ?",
+    "body": "Dites à l'hôpital comment s'est passée votre visite avec {{doctor}}. Cela prend une minute.",
+    "do": "Donner mon avis"
+  },
+  "given": {
+    "title": "Ce que vous avez dit",
+    "note": "Merci. L'hôpital a bien reçu vos réponses.",
+    "concern": "Merci. Le responsable du service va examiner votre signalement."
+  },
+  "score": {
+    "waitingScore": "L'attente",
+    "clarityScore": "La clarté des explications",
+    "respectScore": "Le respect qu'on vous a témoigné"
+  },
+  "level": {
+    "1": "Très mauvais",
+    "2": "Mauvais",
+    "3": "Moyen",
+    "4": "Bon",
+    "5": "Très bon"
+  },
+  "again": "Reviendriez-vous ?",
+  "yes": "Oui",
+  "no": "Non",
+  "comment": "Votre commentaire",
+  "form": {
+    "lede": "1 veut dire très mauvais et 5 très bon. Vous répondez une seule fois, et rien ne change un prix ni vos soins.",
+    "scale": "De 1 à 5",
+    "comment": "Quelque chose à ajouter (facultatif)",
+    "what": "Ce qui s'est passé",
+    "concern": "C'est un signalement sur la sécurité ou le comportement de quelqu'un.",
+    "concernNote": "Le responsable du service et l'administrateur voient alors de quelle visite il s'agit, pour pouvoir l'examiner.",
+    "readers": "Votre médecin lit les notes et les commentaires seulement avec ceux d'autres patients, sans votre nom.",
+    "send": "Envoyer",
+    "sending": "Envoi en cours"
+  },
+  "wrong": {
+    "score": "Choisissez de 1 à 5.",
+    "again": "Choisissez oui ou non.",
+    "concern": "Dites ce qui s'est passé, pour que quelqu'un puisse l'examiner."
+  }
+}

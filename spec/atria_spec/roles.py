@@ -171,7 +171,7 @@ MATRIX = {
 # matrix grants, and able only to refuse. D-10.
 # Powers the matrix grants for features still to come: no route asks for them,
 # so the Roles page does not list them (backend/tests/core/test_permissions.py).
-NOT_BUILT = ("message.send", "feedback.submit", "feedback.read")
+NOT_BUILT = ("message.send",)
 
 GUARD_RULES = [
  ("SELF_SUBJECT_DROPS_STAFF_SCOPE",

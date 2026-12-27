@@ -230,7 +230,9 @@
     "sign_in_refused": "n'a pas pu ouvrir de session",
     "patient_guardian_link": "a lié un tuteur à un patient",
     "patient_guardian_end": "a mis fin au lien d'un tuteur",
-    "patient_join_account": "a joint un compte au dossier d'un patient"
+    "patient_join_account": "a joint un compte au dossier d'un patient",
+    "feedback_read": "a lu les avis des patients",
+    "feedback_handled": "a examiné le signalement d'un patient"
   },
   "changed": {
     "line": "{{field}} : {{before}}, désormais {{after}}",

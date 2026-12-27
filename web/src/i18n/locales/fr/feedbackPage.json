@@ -1,0 +1,66 @@
+{
+  "title": "Avis des patients",
+  "statement": "En bref",
+  "loading": "Lecture des avis",
+  "period": {
+    "label": "Période",
+    "30": "30 derniers jours",
+    "90": "3 derniers mois",
+    "365": "12 derniers mois"
+  },
+  "tabs": "Détails",
+  "tab": {
+    "concerns": "Signalements",
+    "doctors": "Médecins",
+    "units": "Services",
+    "comments": "Commentaires"
+  },
+  "return_one": "du patient qui a répondu reviendrait",
+  "return_other": "des {{count}} patients qui ont répondu reviendraient",
+  "few_one": "patient a répondu. Les moyennes s'affichent à partir de {{least}} réponses.",
+  "few_other": "patients ont répondu. Les moyennes s'affichent à partir de {{least}} réponses.",
+  "cardReturn_one": "{{percent}} % de {{count}} patient reviendrait",
+  "cardReturn_other": "{{percent}} % de {{count}} patients reviendraient",
+  "cardFew_one": "{{count}} réponse pour l'instant. Les moyennes s'affichent à partir de {{least}}.",
+  "cardFew_other": "{{count}} réponses pour l'instant. Les moyennes s'affichent à partir de {{least}}.",
+  "averages": "Notes moyennes",
+  "outOf": "Sur 5, 5 étant très bon",
+  "score": {
+    "waitingScore": "L'attente",
+    "clarityScore": "Des explications claires",
+    "respectScore": "Le respect"
+  },
+  "short": {
+    "waitingScore": "Attente",
+    "clarityScore": "Clarté",
+    "respectScore": "Respect"
+  },
+  "unknown": "N'est plus dans la liste",
+  "note": "Les médecins et les services sont par ordre de nom. Rien ici ne change un tarif, et les patients ne le voient jamais.",
+  "noteOwn": "Rien ici ne change un tarif, et les patients ne le voient jamais.",
+  "comments": {
+    "none": "Aucun commentaire pour l'instant",
+    "noneBody": "Ce que les patients écrivent après une visite apparaît ici, sans leur nom ni le jour.",
+    "waiting": "Les commentaires s'affichent dès que {{least}} patients ont répondu, pour que personne ne devine qui a écrit.",
+    "note": "Sans ordre particulier, et sans nom ni jour."
+  },
+  "concerns": {
+    "none": "Aucun signalement",
+    "noneBody": "Quand un patient signale un problème de sécurité ou de comportement, il apparaît ici avec sa visite, pour que vous l'examiniez.",
+    "visit": "Ouvrir la visite",
+    "do": "Je l'ai examiné",
+    "saving": "Enregistrement",
+    "done": "Examiné"
+  },
+  "none": {
+    "title": "Personne n'a encore répondu",
+    "body": "Après une visite, on demande aux patients comment elle s'est passée. Les moyennes s'affichent ici à partir de {{least}} réponses, et les signalements tout de suite.",
+    "own": "Après une visite avec vous, on demande aux patients comment elle s'est passée. Vos moyennes et leurs commentaires s'affichent ici à partir de {{least}} réponses, sans nom.",
+    "year": "Voir les 12 derniers mois"
+  },
+  "broken": {
+    "title": "Lecture impossible",
+    "body": "Vérifiez la connexion et réessayez.",
+    "again": "Réessayer"
+  }
+}

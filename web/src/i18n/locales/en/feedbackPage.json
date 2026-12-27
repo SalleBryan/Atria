@@ -1,0 +1,66 @@
+{
+  "title": "What patients say",
+  "statement": "In short",
+  "loading": "Reading what patients say",
+  "period": {
+    "label": "Period",
+    "30": "Last 30 days",
+    "90": "Last 3 months",
+    "365": "Last 12 months"
+  },
+  "tabs": "Details",
+  "tab": {
+    "concerns": "Concerns",
+    "doctors": "Doctors",
+    "units": "Units",
+    "comments": "Comments"
+  },
+  "return_one": "of the {{count}} patient who answered would come back",
+  "return_other": "of the {{count}} patients who answered would come back",
+  "few_one": "patient has answered. Averages appear from {{least}} answers.",
+  "few_other": "patients have answered. Averages appear from {{least}} answers.",
+  "cardReturn_one": "{{percent}}% of {{count}} patient would come back",
+  "cardReturn_other": "{{percent}}% of {{count}} patients would come back",
+  "cardFew_one": "{{count}} answer so far. Averages appear from {{least}}.",
+  "cardFew_other": "{{count}} answers so far. Averages appear from {{least}}.",
+  "averages": "Average scores",
+  "outOf": "Out of 5, 5 being very good",
+  "score": {
+    "waitingScore": "The wait",
+    "clarityScore": "Clear explanations",
+    "respectScore": "Respect"
+  },
+  "short": {
+    "waitingScore": "Wait",
+    "clarityScore": "Clarity",
+    "respectScore": "Respect"
+  },
+  "unknown": "No longer listed",
+  "note": "Doctors and units are in order of name. Nothing here changes a fee, and patients never see it.",
+  "noteOwn": "Nothing here changes a fee, and patients never see it.",
+  "comments": {
+    "none": "No comments yet",
+    "noneBody": "What patients write after a visit appears here, without their name or the day.",
+    "waiting": "Comments appear once {{least}} patients have answered, so that nobody can tell who wrote one.",
+    "note": "In no particular order, and without names or days."
+  },
+  "concerns": {
+    "none": "No concerns",
+    "noneBody": "When a patient marks something about safety or behaviour, it appears here with its visit, for you to look into.",
+    "visit": "Open the visit",
+    "do": "I looked into it",
+    "saving": "Saving",
+    "done": "Looked into"
+  },
+  "none": {
+    "title": "Nobody has answered yet",
+    "body": "After a visit, patients are asked how it went. Averages appear here from {{least}} answers, and concerns at once.",
+    "own": "After a visit with you, patients are asked how it went. Your averages and their comments appear here from {{least}} answers, without names.",
+    "year": "Look at the last 12 months"
+  },
+  "broken": {
+    "title": "This could not be read",
+    "body": "Check the connection and try again.",
+    "again": "Try again"
+  }
+}

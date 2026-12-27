@@ -99,11 +99,20 @@ def purge_patient(entry: dict[str, Any], *, at: str) -> None:
         tenant_id, str(person["personId"]), since=str(person.get("createdAt") or at), until=at
     )
     for visit in repo.query_index(PATIENT_INDEX, "patientProfileId", profile_id):
-        if visit.get("tenantId") == tenant_id and visit.get("callbackPhone"):
+        if visit.get("tenantId") != tenant_id:
+            continue
+        if visit.get("callbackPhone"):
             repo.update_existing(
                 Key(str(visit["pk"]), str(visit["sk"])),
                 set_values={"callbackPhone": ""},
                 what="appointment",
+            )
+        if visit.get("feedbackAt"):
+            # The scores stay in the hospital's figures; the words were theirs.
+            repo.update_existing(
+                keys.feedback(tenant_id, str(visit["appointmentId"])),
+                set_values={"comment": ""},
+                what="feedback",
             )
     Subscriptions(repo).remove_all(str(person["personId"]))
     # No child is left in the care of an account that is gone, and no guardian

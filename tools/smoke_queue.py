@@ -3,9 +3,10 @@
     python tools/smoke_queue.py
 
 On the smoke tenant: a unit manager publishes today's session (capacity
-derived), the desk gives two patients places (positions from the server), one
-arrives, a doctor calls the next patient (assigned then, not before), closes
-the consultation, and the manager closes the session with its measured pace.
+derived), the desk gives two patients places (positions from the server), the
+one who phoned arrives, a doctor calls each patient (assigned then, not before)
+and closes the consultation, and the manager closes the session with its
+measured pace.
 Development only.
 """
 
@@ -129,9 +130,12 @@ def main() -> int:
         body={"patientProfileId": second, "channel": "PHONE", "callbackPhone": sb.phone()},
     )
     second_ticket = json.loads(second_raw) if second_status == 201 else {}
-    arrive_status, _ = sb.call(
-        f"{base}/appointments/{first.get('appointmentId')}/arrive", desk, method="POST"
+    # The walk-in is here already; the one who phoned comes in now.
+    arrive_status, arrive_raw = sb.call(
+        f"{base}/appointments/{second_ticket.get('appointmentId')}/arrive", desk, method="POST"
     )
+    if arrive_status != 200:
+        print("arrive", arrive_status, arrive_raw)
     next_status, next_raw = sb.call(f"{base}/sessions/{sid}/next", doctor, method="POST")
     called = json.loads(next_raw) if next_status == 200 else {}
     done_status, _ = sb.call(
@@ -139,7 +143,15 @@ def main() -> int:
     )
     queue_status, queue_raw = sb.call(f"{base}/sessions/{sid}/queue", desk)
     live = json.loads(queue_raw) if queue_status == 200 else {}
+    # A session cannot close on somebody who is here, so the second is seen first.
+    early_status, _ = sb.call(f"{base}/sessions/{sid}/close", manager, method="POST")
+    sb.call(f"{base}/sessions/{sid}/next", doctor, method="POST")
+    sb.call(
+        f"{base}/appointments/{second_ticket.get('appointmentId')}/complete", doctor, method="POST"
+    )
     close_status, close_raw = sb.call(f"{base}/sessions/{sid}/close", manager, method="POST")
+    if close_status != 200:
+        print("close", close_status, close_raw)
     closed = json.loads(close_raw) if close_status == 200 else {}
 
     checks = {
@@ -153,11 +165,13 @@ def main() -> int:
         == (1, 2),
         "no doctor before check-in": first.get("clinicianProfileId") is None
         and bool(first.get("arrivalWindowStart")),
+        "a walk-in is here from the start": first.get("state") == "ARRIVED",
         "arrival is recorded": arrive_status == 200,
         "the doctor is assigned when called": next_status == 200
         and called.get("clinicianProfileId") == gp["staffId"],
         "and closes the consultation": done_status == 200,
-        "the desk sees one seen, one waiting": (live.get("seen"), live.get("waiting")) == (1, 1),
+        "the desk sees one seen, one here": (live.get("seen"), live.get("arrived")) == (1, 1),
+        "a session does not close on somebody who is here": early_status == 409,
         "closing records the pace": close_status == 200
         and closed.get("actualThroughputPerHour") is not None,
     }

@@ -553,7 +553,24 @@ class TestApiStack:
             assert held["RequestValidatorId"] == {"Ref": validator}
             route = (held["HttpMethod"], paths[held["ResourceId"]["Ref"]])
             shaped[route] = named[held["RequestModels"]["application/json"]["Ref"]]
-        assert shaped == request_shapes.BODIES
+        needed = {
+            route: name
+            for route, name in request_shapes.BODIES.items()
+            if route not in request_shapes.BODY_OPTIONAL
+        }
+        assert shaped == needed
+
+    def test_what_may_be_done_without_a_body_is_not_refused_for_having_none(self, synthesised):
+        """API Gateway refuses a request with no body wherever it checks one."""
+        assert set(request_shapes.BODIES) >= request_shapes.BODY_OPTIONAL
+        template = template_for(synthesised, "api")
+        paths = resource_paths(template)
+        for method in template.find_resources("AWS::ApiGateway::Method").values():
+            held = method["Properties"]
+            parent = held["ResourceId"]
+            route = (held["HttpMethod"], paths.get(parent.get("Ref", "")))
+            if route in request_shapes.BODY_OPTIONAL | request_shapes.NO_BODY:
+                assert "RequestValidatorId" not in held, route
 
     def test_every_write_says_what_body_it_takes(self, synthesised):
         writes = {

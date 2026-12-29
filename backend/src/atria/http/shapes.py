@@ -35,15 +35,13 @@ WORDS = {
 
 
 def hold(event: dict[str, Any]) -> None:
-    """Refuse a body that is too large, or not of the kind this route takes."""
+    """Refuse a body that is too large, missing, or not of the kind this route takes."""
     raw = event.get("body")
-    if not raw:
-        return
-    if len(str(raw).encode()) > spec.MAX_BODY_BYTES:
+    if len(str(raw or "").encode()) > spec.MAX_BODY_BYTES:
         raise Invalid("the request is too large")
     route = (str(event.get("httpMethod", "")).upper(), str(event.get("resource", "")))
     name = spec.BODIES.get(route)
-    if name is not None:
+    if name is not None and (raw or route not in spec.BODY_OPTIONAL):
         check(requests.json_body(event), spec.SHAPES[name])
 
 

@@ -88,3 +88,14 @@ def words(shape):
 def test_the_shapes_use_only_what_both_checks_read():
     used = {w for shape in spec.SHAPES.values() for w in words(shape)}
     assert used <= {"type", "maxLength", "items", "properties", "additionalProperties", "required"}
+
+
+@pytest.mark.parametrize("route", sorted(spec.BODIES))
+def test_a_missing_body_is_refused_only_where_one_is_needed(route):
+    """An arrival, a queue place or a cancellation has nothing to add."""
+    event = sent(*route, "")
+    if route in spec.BODY_OPTIONAL:
+        shapes.hold(event)
+    else:
+        with pytest.raises(Invalid, match="a JSON body is required"):
+            shapes.hold(event)

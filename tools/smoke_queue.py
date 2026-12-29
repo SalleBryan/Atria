@@ -21,6 +21,8 @@ import smoke_booking as sb
 
 
 def main() -> int:
+    # A unit of its own: a session one run leaves open would refuse the next run's.
+    sb.CLINIC_ID = f"c-smoke-{sb.RUN}"
     idp = boto3.client("cognito-idp", region_name=sb.REGION)
     pool_id = sb.find_user_pool(idp)
     staff_client = sb.find_client(idp, pool_id, "staff")
@@ -124,7 +126,7 @@ def main() -> int:
         f"{base}/sessions/{sid}/tickets",
         desk,
         method="POST",
-        body={"patientProfileId": second, "channel": "PHONE"},
+        body={"patientProfileId": second, "channel": "PHONE", "callbackPhone": sb.phone()},
     )
     second_ticket = json.loads(second_raw) if second_status == 201 else {}
     arrive_status, _ = sb.call(

@@ -97,6 +97,22 @@ class DataStack(Stack):
                 projection_type=dynamodb.ProjectionType.ALL,
             )
 
+        # How many requests each person made this minute (backend atria.http.pace,
+        # ADR 0046). Not in the main table, whose every change goes to the messages.
+        self.calls_table = dynamodb.TableV2(
+            self,
+            "CallsTable",
+            table_name=f"{settings.prefix}-calls",
+            partition_key=dynamodb.Attribute(name="pk", type=dynamodb.AttributeType.STRING),
+            billing=dynamodb.Billing.on_demand(),
+            encryption=dynamodb.TableEncryptionV2.customer_managed_key(self.main_key),
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            time_to_live_attribute="expiresAt",
+            removal_policy=RemovalPolicy.DESTROY,
+        )
+
         self.care_context_table = dynamodb.TableV2(
             self,
             "CareContextTable",

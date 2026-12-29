@@ -66,6 +66,9 @@ def test_sandbox_routes_and_permissions() -> None:
         CHECK_MINUTES_ENV: "10,60,1440",
         CHECK_SCHEDULES_ENV: "atria-dev-payment-checks",
         CHECK_ROLE_ENV: Match.any_value(),
+        "CALLS_TABLE": Match.any_value(),
+        "CALLS_PER_MINUTE": Match.any_value(),
+        "WRITES_PER_MINUTE": Match.any_value(),
     }
     template.has_resource_properties(
         "AWS::Lambda::Function",
@@ -80,7 +83,11 @@ def test_sandbox_routes_and_permissions() -> None:
     )
     grants = sandbox_policy["Properties"]["PolicyDocument"]["Statement"]
     data_grants = [grant for grant in grants if "dynamodb:" in json.dumps(grant["Action"])]
-    assert len(data_grants) == 4
+    assert len(data_grants) == 5
+    # Its callers' requests are counted (NFR-SEC-05): added to, never read.
+    [count_grant] = [g for g in data_grants if "CallsTable" in json.dumps(g["Resource"])]
+    assert count_grant["Action"] == "dynamodb:UpdateItem"
+    data_grants.remove(count_grant)
     # The unresolved payments and what was taken are each read through an index of their own.
     [index_grant] = [g for g in data_grants if "/index/" in json.dumps(g["Resource"])]
     assert index_grant["Action"] == "dynamodb:Query"

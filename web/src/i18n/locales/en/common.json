@@ -114,6 +114,7 @@
     "offlineRead": "We could not reach Atria. Check your connection.",
     "timeout": "Atria did not answer in time, so we cannot tell whether it went through.",
     "server": "Atria is having trouble right now. Wait a moment and try again.",
+    "busy": "That was a lot in a short time. Wait a minute, then go on.",
     "other": "That did not go through."
   }
 }

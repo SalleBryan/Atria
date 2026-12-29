@@ -79,7 +79,10 @@ def error(exc: AtriaError, *, request_id: str | None = None) -> dict[str, Any]:
         body["detail"] = exc.detail
     if request_id:
         body["requestId"] = request_id
-    return response(exc.status, body)
+    wait = exc.detail.get("retryAfterSeconds")
+    return response(
+        exc.status, body, headers={"Retry-After": str(wait)} if wait is not None else None
+    )
 
 
 def internal_error(request_id: str | None = None) -> dict[str, Any]:

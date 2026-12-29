@@ -14,6 +14,7 @@ from __future__ import annotations
 import importlib
 import json
 import pathlib
+import re
 import sys
 from types import ModuleType
 from typing import Any
@@ -22,6 +23,7 @@ import aws_cdk as cdk
 import pytest
 import yaml  # type: ignore[import-untyped]
 from atria_spec import keys as keys_spec
+from atria_spec import requests as request_shapes
 from aws_cdk.assertions import Match, Template
 
 import app as application
@@ -47,8 +49,8 @@ def backend(module: str) -> ModuleType:
     return importlib.import_module(module)
 
 
-def routes(template: Template) -> set[tuple[str, str]]:
-    """Every (path, method) the API serves, as full paths.
+def resource_paths(template: Template) -> dict[str, str]:
+    """The full path of every resource of the API, by its logical id.
 
     Built by walking each resource up to the root rather than reading its own
     path part, because several resources are called "{id}": without the parents
@@ -75,18 +77,24 @@ def routes(template: Template) -> set[tuple[str, str]]:
             current = str(parent.get("Ref")) if isinstance(parent, dict) else None
         return "/" + "/".join(reversed(parts))
 
+    return {logical: path_of(logical) for logical in parents}
+
+
+def routes(template: Template) -> set[tuple[str, str]]:
+    """Every (path, method) the API serves, as full paths."""
+    paths = resource_paths(template)
     found: set[tuple[str, str]] = set()
     for method in template.find_resources("AWS::ApiGateway::Method").values():
         resource_id = method["Properties"].get("ResourceId")
         if not isinstance(resource_id, dict) or "Ref" not in resource_id:
             continue
-        found.add((path_of(str(resource_id["Ref"])), method["Properties"]["HttpMethod"]))
+        found.add((paths[str(resource_id["Ref"])], method["Properties"]["HttpMethod"]))
     return found
 
 
 class TestDataStack:
-    def test_one_main_table_and_one_care_context_table(self, synthesised):
-        template_for(synthesised, "data").resource_count_is("AWS::DynamoDB::GlobalTable", 2)
+    def test_the_main_table_care_context_and_the_counts(self, synthesised):
+        template_for(synthesised, "data").resource_count_is("AWS::DynamoDB::GlobalTable", 3)
 
     def test_the_main_table_carries_exactly_the_specified_indexes(self, synthesised):
         """The specification is the source, so this reads it rather than
@@ -111,13 +119,13 @@ class TestDataStack:
         schema = {entry["KeyType"]: entry["AttributeName"] for entry in directory["KeySchema"]}
         assert schema == {"HASH": "directoryKey", "RANGE": "directorySort"}
 
-    def test_both_tables_use_a_customer_managed_key(self, synthesised):
+    def test_every_table_uses_a_customer_managed_key(self, synthesised):
         template = template_for(synthesised, "data")
         for table in template.find_resources("AWS::DynamoDB::GlobalTable").values():
             replicas = table["Properties"]["Replicas"]
             assert all("SSESpecification" in replica for replica in replicas)
 
-    def test_both_tables_expire_on_the_same_attribute(self, synthesised):
+    def test_every_table_expires_on_the_same_attribute(self, synthesised):
         """ADR 0006 and ADR 0008. Expiry is per item, not per table: only an
         item carrying expiresAt is removed, which is a slot lock or an
         idempotency record and never an appointment, an event or a person. The
@@ -525,6 +533,90 @@ class TestApiStack:
         settings = stage["Properties"]["MethodSettings"][0]
         assert settings["ThrottlingRateLimit"] == 100
         assert settings["ThrottlingBurstLimit"] == 200
+
+    def test_a_body_of_the_wrong_shape_reaches_no_function(self, synthesised):
+        """NFR-SEC-05: every write that takes a body has its shape checked at the API."""
+        template = template_for(synthesised, "api")
+        validators = template.find_resources("AWS::ApiGateway::RequestValidator")
+        (validator,) = validators
+        assert validators[validator]["Properties"]["ValidateRequestBody"] is True
+        named = {
+            logical: model["Properties"]["Name"]
+            for logical, model in template.find_resources("AWS::ApiGateway::Model").items()
+        }
+        paths = resource_paths(template)
+        shaped = {}
+        for method in template.find_resources("AWS::ApiGateway::Method").values():
+            held = method["Properties"]
+            if "RequestModels" not in held:
+                continue
+            assert held["RequestValidatorId"] == {"Ref": validator}
+            route = (held["HttpMethod"], paths[held["ResourceId"]["Ref"]])
+            shaped[route] = named[held["RequestModels"]["application/json"]["Ref"]]
+        assert shaped == request_shapes.BODIES
+
+    def test_every_write_says_what_body_it_takes(self, synthesised):
+        writes = {
+            (method, "/" + path.lstrip("/"))
+            for path, method in routes(template_for(synthesised, "api"))
+            if method not in ("GET", "OPTIONS")
+        }
+        gateways = {r for r in writes if "/webhooks/" in r[1]}
+        assert writes - gateways - set(request_shapes.BODIES) - request_shapes.NO_BODY == set()
+
+    def test_the_api_has_room_for_its_shapes(self):
+        """API Gateway holds 60 models for an API unless AWS is asked for more."""
+        assert len(request_shapes.SHAPES) <= 55
+
+    def test_every_function_that_people_reach_counts_their_requests(self, synthesised):
+        """NFR-SEC-05: a limit of their own for each caller (backend atria.http.pace)."""
+        template = template_for(synthesised, "api")
+        counting = {
+            function["Properties"]["Handler"]
+            for function in template.find_resources("AWS::Lambda::Function").values()
+            if "CALLS_TABLE" in function["Properties"].get("Environment", {}).get("Variables", {})
+        }
+        assert counting == {
+            f"atria.services.{name}.handler"
+            for name in (
+                "identity.handler",
+                "identity.staff",
+                "booking.appointments",
+                "directory.clinicians",
+                "directory.availability",
+                "audit.log",
+                "patients.register",
+                "admin.settings",
+                "payment_sandbox.handler",
+            )
+        }
+
+    def test_a_count_is_all_they_may_write_in_its_table(self, synthesised):
+        """The right is to add to a count: nothing reads who asked for what."""
+        template = template_for(synthesised, "api")
+        actions = {
+            action
+            for policy in template.find_resources("AWS::IAM::Policy").values()
+            for statement in policy["Properties"]["PolicyDocument"]["Statement"]
+            if "CallsTable" in json.dumps(statement["Resource"])
+            for action in (
+                [statement["Action"]] if isinstance(statement["Action"], str) else statement["Action"]
+            )
+        }
+        assert actions == {"dynamodb:UpdateItem"}
+
+    def test_a_refusal_at_the_api_reads_like_any_other(self, synthesised):
+        """The clients read `code` and `message` whoever refuses."""
+        template = template_for(synthesised, "api")
+        said = {
+            answer["Properties"]["ResponseType"]: answer["Properties"]["ResponseTemplates"][
+                "application/json"
+            ]
+            for answer in template.find_resources("AWS::ApiGateway::GatewayResponse").values()
+        }
+        assert set(said) == {"BAD_REQUEST_BODY", "THROTTLED"}
+        for answer in said.values():
+            assert {"code", "message", "requestId"} <= set(json.loads(answer))
 
     def test_only_the_booking_service_reaches_care_context(self, synthesised):
         """The front desk, identity and every other path never read care context
@@ -997,7 +1089,8 @@ def test_no_function_can_change_or_remove_an_audit_entry(synthesised: cdk.App) -
             writes = any(
                 "dynamodb:UpdateItem" in json.dumps(st.get("Action"))
                 and st.get("Effect") == "Allow"
-                and "PaymentSandboxPayments" not in json.dumps(st.get("Resource"))
+                # Tables of their own, which hold no audit entry.
+                and not re.search("PaymentSandboxPayments|CallsTable", json.dumps(st.get("Resource")))
                 for st in statements
             )
             if not writes:

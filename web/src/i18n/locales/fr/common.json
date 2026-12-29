@@ -114,6 +114,7 @@
     "offlineRead": "Atria n'est pas joignable. Vérifiez votre connexion.",
     "timeout": "Atria n'a pas répondu à temps : nous ne savons pas si c'est passé.",
     "server": "Atria a un problème en ce moment. Patientez un peu et réessayez.",
+    "busy": "Cela fait beaucoup en peu de temps. Attendez une minute, puis continuez.",
     "other": "Cela n'a pas abouti."
   }
 }

@@ -29,11 +29,13 @@ from constructs import Construct
 from atria_infra.config import Environment
 from atria_infra.payment_sandbox import PaymentSandbox
 from atria_infra.phone_codes import grant_phone_codes, phone_codes_environment
+from atria_infra.request_shapes import check_bodies
 from atria_infra.smspro import SmsproReports
 from atria_infra.stacks.data import DataStack
 from atria_infra.stacks.identity import IdentityStack
 from atria_infra.stacks.platform import (
     PlatformStack,
+    count_callers,
     grant_audit_write,
     grant_table_write,
     grant_vapid,
@@ -738,6 +740,24 @@ class ApiStack(Stack):
                 environment=common_environment,
             )
             self.optional_services["smspro-reports"] = smspro.service
+
+        # Every function a person's request reaches counts it (NFR-SEC-05). The
+        # authoriser cannot: what it decides is remembered for five minutes.
+        for service in (
+            self.identity_service,
+            self.staff_service,
+            self.booking_service,
+            self.directory_service,
+            self.availability_service,
+            self.audit_service,
+            self.patient_service,
+            self.settings_service,
+            *([payment.service] if settings.fapshi_payments_enabled else []),
+        ):
+            count_callers(data.calls_table, service, settings)
+
+        # Last, when every route is known.
+        check_bodies(self, self.api)
 
     def _service(
         self,

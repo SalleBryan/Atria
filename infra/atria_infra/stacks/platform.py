@@ -158,6 +158,19 @@ def grant_audit_write(table: dynamodb.ITable, function: lambda_.IFunction) -> No
     )
 
 
+def count_callers(table: dynamodb.ITable, function: lambda_.Function, settings: Environment) -> None:
+    """Hold each caller of this function to their share of requests (backend atria.http.pace).
+
+    The function may add to a count, and nothing else.
+    """
+    function.add_environment("CALLS_TABLE", table.table_name)
+    function.add_environment("CALLS_PER_MINUTE", str(settings.calls_per_minute))
+    function.add_environment("WRITES_PER_MINUTE", str(settings.writes_per_minute))
+    function.add_to_role_policy(
+        iam.PolicyStatement(actions=["dynamodb:UpdateItem"], resources=[table.table_arn])
+    )
+
+
 def grant_vapid(scope: Construct, function: lambda_.IFunction, settings: Environment) -> None:
     """Read the Web Push VAPID key (a SecureString made by tools/vapid.py)."""
     stack = Stack.of(scope)

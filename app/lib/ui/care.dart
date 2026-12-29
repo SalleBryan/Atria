@@ -312,6 +312,7 @@ class CareRow extends StatelessWidget {
     this.semanticLabel,
     this.tall = false,
     this.fill,
+    this.on,
   });
   final String? icon;
   final bool tall;
@@ -324,6 +325,9 @@ class CareRow extends StatelessWidget {
 
   /// Another ground than the card's own, inside a pop-up. It has no shadow.
   final Color? fill;
+
+  /// The line around the one of several that is open beside them.
+  final Color? on;
 
   @override
   Widget build(BuildContext context) {
@@ -354,6 +358,7 @@ class CareRow extends StatelessWidget {
       onTap: onTap,
       semanticLabel: semanticLabel,
       color: fill,
+      on: on,
       lifted: fill == null,
       padding: EdgeInsets.fromLTRB(block == null ? 14 : 10, 10, 16, 10),
       child: ConstrainedBox(

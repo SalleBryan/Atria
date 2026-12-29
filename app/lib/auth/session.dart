@@ -52,6 +52,8 @@ class Session extends ChangeNotifier {
       }
       return _set(SignedIn(me, audience));
     } on ApiError catch (e) {
+      // Signed in already: a connection lost for a moment signs nobody out.
+      if (_state is SignedIn && e.passing) return _state;
       return _set(Unresolved(e.message));
     }
   }

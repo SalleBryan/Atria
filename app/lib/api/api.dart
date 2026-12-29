@@ -136,6 +136,9 @@ class Me {
   String? get staffId => raw['staffId'] as String?;
   String? get clinicId => raw['clinicId'] as String?;
   bool get phoneVerified => raw['phoneVerified'] == true;
+
+  /// Whether a code can be texted to confirm the number (FR-ACC-15).
+  bool get phoneCodes => raw['phoneCodes'] == true;
   bool get secondFactorRequired => raw['secondFactorRequired'] == true;
   String? get phoneE164 => raw['phoneE164'] as String?;
   String? get dateOfBirth => raw['dateOfBirth'] as String?;

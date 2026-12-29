@@ -1,26 +1,19 @@
-import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api.dart';
-import '../auth/forms.dart';
 import '../auth/session.dart';
 import '../config.dart';
 import '../patient/data.dart';
-import '../theme/theme.dart';
-import '../theme/tokens.dart';
-import '../ui/expressive.dart';
-import '../ui/form_parts.dart';
-import '../ui/glass.dart';
-import '../ui/icons.dart';
-import '../ui/loading.dart';
-import '../ui/sheets.dart';
-import '../ui/widgets.dart';
-import 'account_flows.dart' show BirthCalendarButton;
+import '../theme/look.dart';
+import '../ui/care.dart';
+import '../ui/care_page.dart';
+import '../ui/layout.dart';
+import '../ui/widgets.dart' show Rise;
+import 'account_changes.dart';
+import 'units.dart';
 
 const _months = [
   'January',
@@ -37,18 +30,6 @@ const _months = [
   'December',
 ];
 
-String languageName(String? code) => code == 'fr' ? 'Français' : 'English';
-
-/// "+237 6 70 •• •• 42": the mobile with its middle hidden, as the web shows it.
-String maskedPhone(String? e164) {
-  if (e164 == null || e164.length < 8) return 'Not given';
-  final last = e164.substring(e164.length - 2);
-  // A Cameroonian mobile as the desk reads it: +237 6 70 •• •• 42.
-  final cm = RegExp(r'^\+237(\d)(\d{2})\d{4}(\d{2})$').firstMatch(e164);
-  if (cm != null) return '+237 ${cm[1]} ${cm[2]} •• •• ${cm[3]}';
-  return '${e164.substring(0, e164.length - 6)} •• •• $last';
-}
-
 /// "14 March 1994 · 32 years".
 String bornLine(String? iso) {
   final born = DateTime.tryParse(iso ?? '');
@@ -59,1146 +40,443 @@ String bornLine(String? iso) {
   return '${born.day} ${_months[born.month - 1]} ${born.year} · $years years';
 }
 
-// ------------------------------------------------------------------ account
+/// The parts of an account, as the web has them (AccountPage.tsx).
+enum AccountSection {
+  details('Personal details', 'Your name, mobile and date of birth', 'user'),
+  notifications('Notifications', 'Reminders and receipts', 'bell'),
+  units('Units', 'Where each one is, and its hours', 'pin');
 
-/// "Mobile · Account" (Figma 41:2), with what the web's Account does
-/// (2026-09-28/30): the name, mobile, date of birth and language changed here, the units on
-/// the hospital's map, the account deleted with 30 days to take it back.
-class AccountScreen extends StatelessWidget {
-  const AccountScreen({super.key, required this.session, required this.store});
-  final Session session;
-  final PatientStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      // The session too: a changed name or number shows at once.
-      listenable: Listenable.merge([session, store]),
-      builder: (context, _) {
-        final state = session.state;
-        if (state is! SignedIn) return const SizedBox.shrink();
-        final me = state.me;
-        final data = store.state is DataReady ? (store.state as DataReady).data : null;
-        final ahead = data == null ? null : upcoming(data.appointments).length;
-        final done = data?.appointments.where((a) => a.state == 'COMPLETED').length;
-        final units = data?.clinics.length;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 124),
-          children: [
-            Rise(
-              child: Row(
-                children: [
-                  Expanded(child: Text('Account', style: AtriaType.display(size: 27).copyWith(letterSpacing: -.675))),
-                  PressableSurface(
-                    semanticLabel: 'Change your details',
-                    radius: 15,
-                    width: 44,
-                    height: 44,
-                    border: Border.all(color: Colors.white),
-                    gradient: cssGradient(140, const [Color(0xF0FFFFFF), Color(0xA8FFFFFF)], [.145, .855]),
-                    shadow: const BoxShadow(offset: Offset(0, 2), blurRadius: 8, color: Color(0x140F295E)),
-                    ink: AtriaColors.blue700,
-                    onTap: () => context.go('/account/details'),
-                    child: const AtriaIcon('pencil', size: 18, color: AtriaColors.ink900),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Rise(
-              index: 1,
-              child: _Hero(me: me, upcoming: ahead, completed: done, units: units),
-            ),
-            const SizedBox(height: 16),
-            Rise(
-              index: 2,
-              child: _Section(
-                title: 'PERSONAL',
-                rows: [
-                  _RowData(
-                    'user',
-                    AtriaColors.blue600,
-                    'Personal details',
-                    '${me.name} · ${languageName(me.preferredLanguage ?? (me.languages.isEmpty ? null : me.languages.first))}',
-                    onTap: () => context.go('/account/details'),
-                  ),
-                  // The email is what the account signs in with: shown here,
-                  // not changed.
-                  _RowData('mail', AtriaColors.blue600, 'Email', me.email ?? 'Not given'),
-                  _RowData(
-                    'phone',
-                    AtriaColors.confirmed,
-                    'Mobile',
-                    '${maskedPhone(me.phoneE164)} · ${me.phoneVerified ? 'verified' : 'not verified yet'}',
-                    onTap: () => context.go('/account/details'),
-                  ),
-                  _RowData(
-                    'calendar',
-                    AtriaColors.confirmed,
-                    'Date of birth',
-                    bornLine(me.dateOfBirth),
-                    onTap: () => context.go('/account/details'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Rise(
-              index: 3,
-              child: _Section(
-                title: 'PREFERENCES',
-                rows: [
-                  const _RowData(
-                    'bell',
-                    AtriaColors.awaiting,
-                    'Notifications',
-                    'Reminders, confirmations',
-                    end: 'SMS + email',
-                  ),
-                  const _RowData(
-                    'clock',
-                    AtriaColors.blue600,
-                    'Reminder timing',
-                    'How far ahead we text you',
-                    end: '24 hours',
-                  ),
-                  _RowData(
-                    'pin',
-                    AtriaColors.blue600,
-                    'Units',
-                    'Where each one is, and the way to its door',
-                    end: units == null ? null : '$units',
-                    onTap: () => context.go('/account/units'),
-                  ),
-                  _RowData(
-                    'shield',
-                    AtriaColors.inkSoft,
-                    'Privacy and data',
-                    'Who can see your records',
-                    onTap: () => _privacy(context),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Rise(
-              index: 4,
-              child: _Section(
-                title: 'ACCOUNT',
-                rows: [
-                  _RowData(
-                    'close',
-                    AtriaColors.cancelled,
-                    'Delete your account',
-                    'Upcoming visits are cancelled. You have 30 days to change your mind.',
-                    danger: true,
-                    onTap: () => _delete(context),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Rise(
-              index: 5,
-              child: PressableSurface(
-                color: Colors.white,
-                border: Border.all(color: const Color(0xFFC33C4E), width: 1.5),
-                radius: 18,
-                height: 54,
-                ink: AtriaColors.cancelled,
-                onTap: () => _signOut(context),
-                child: Text(
-                  'Sign out',
-                  style: AtriaType.body(size: 13.5, weight: FontWeight.w600, color: const Color(0xFFC33C4E)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Atria 1.0.0 · ${AtriaConfig.hospital}',
-              textAlign: TextAlign.center,
-              style: AtriaType.body(size: 11, weight: FontWeight.w600, color: AtriaColors.inkSoft),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _privacy(BuildContext context) => showGlassSheet(
-    context,
-    title: 'Who can see your record',
-    children: [
-      Text(
-        'Only ${AtriaConfig.hospital} and you. The staff who book and see you read what they need for your visit, '
-        'and every time someone opens your record it is written in the hospital\'s audit log. '
-        'Atria never shares your details with anyone else.',
-        style: AtriaType.body(size: 13.5, color: AtriaColors.ink700),
-      ),
-    ],
-  );
-
-  void _signOut(BuildContext context) => showGlassSheet(
-    context,
-    title: 'Sign out',
-    children: [
-      SheetChoice(
-        icon: 'signOut',
-        title: 'This device',
-        sub: 'Your other devices stay signed in',
-        onTap: () {
-          Navigator.of(context, rootNavigator: true).pop();
-          session.signOut();
-        },
-      ),
-      const SizedBox(height: 10),
-      SheetChoice(
-        icon: 'globe',
-        title: 'All devices',
-        sub: 'Others lose access within the hour',
-        onTap: () {
-          Navigator.of(context, rootNavigator: true).pop();
-          session.signOut(everywhere: true);
-        },
-      ),
-    ],
-  );
-
-  void _delete(BuildContext context) => showModalBottomSheet<void>(
-    useRootNavigator: true,
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: const Color(0x660B1B3A),
-    builder: (_) => _DeleteSheet(session: session),
-  );
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.me, required this.upcoming, required this.completed, required this.units});
-  final Me me;
-  final int? upcoming;
-  final int? completed;
-  final int? units;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: cssGradient(
-          155,
-          const [AtriaColors.blue500, AtriaColors.blue600, Color(0xFF1E52C4)],
-          [.144, .486, .856],
-        ),
-        boxShadow: const [BoxShadow(offset: Offset(0, 14), blurRadius: 32, color: Color(0x521E52C4))],
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // The specular light at the card's top right (41:12).
-          Positioned(
-            right: -80,
-            top: -92,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .16)),
-              ),
-            ),
-          ),
-          Column(
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 70,
-                    height: 70,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
-                      gradient: cssGradient(150, const [Color(0xF2FFFFFF), Color(0xBDFFFFFF)], [.134, .866]),
-                      boxShadow: const [BoxShadow(offset: Offset(0, 8), blurRadius: 18, color: Color(0x380A2460))],
-                    ),
-                    child: Text(
-                      initials(me.givenName, me.familyName),
-                      style: AtriaType.display(size: 22, color: const Color(0xFF1E52C4)),
-                    ),
-                  ),
-                  const SizedBox(width: 15),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          me.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AtriaType.display(size: 20, weight: FontWeight.w600, color: Colors.white),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          me.email ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AtriaType.body(size: 12.5, color: Colors.white),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            color: Colors.white.withValues(alpha: .16),
-                            border: Border.all(color: Colors.white.withValues(alpha: .6)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const AtriaIcon('checkMark', size: 11, color: Colors.white),
-                              const SizedBox(width: 6),
-                              Text(
-                                'PATIENT ACCOUNT',
-                                style: AtriaType.body(
-                                  size: 10,
-                                  weight: FontWeight.w700,
-                                  color: Colors.white,
-                                ).copyWith(letterSpacing: .3),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Container(
-                decoration: glassOnAccent(20),
-                child: Row(
-                  children: [
-                    for (final (n, label) in [(upcoming, 'Upcoming'), (completed, 'Completed'), (units, 'Units')])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 6),
-                          child: Column(
-                            children: [
-                              Pop(
-                                value: n ?? -1,
-                                child: Text(
-                                  n == null ? '–' : '$n',
-                                  style: AtriaType.display(size: 19, color: Colors.white).copyWith(height: 1.2),
-                                ),
-                              ),
-                              Text(
-                                label,
-                                style: AtriaType.body(size: 10, weight: FontWeight.w600, color: Colors.white),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RowData {
-  const _RowData(this.icon, this.tone, this.title, this.sub, {this.end, this.onTap, this.danger = false});
+  const AccountSection(this.title, this.about, this.icon);
+  final String title;
+  final String about;
   final String icon;
-  final Color tone;
-  final String title;
-  final String sub;
-  final String? end;
-  final VoidCallback? onTap;
-  final bool danger;
+
+  static AccountSection? named(String? name) => values.where((s) => s.name == name).firstOrNull;
 }
 
-/// A labelled group of rows on glass (41:37): a solid icon tile, the title and
-/// its line, then a value or a chevron. A row that opens something presses.
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.rows});
-  final String title;
-  final List<_RowData> rows;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-        child: Text(
-          title,
-          style: AtriaType.body(
-            size: 11,
-            weight: FontWeight.w700,
-            color: AtriaColors.inkSoft,
-          ).copyWith(letterSpacing: 1.1),
-        ),
-      ),
-      Glass(
-        radius: 26,
-        child: Column(
-          children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const Divider(height: 1, thickness: 1, color: AtriaColors.surfaceGround),
-              _Row(row: rows[i], first: i == 0, last: i == rows.length - 1),
-            ],
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.row, required this.first, required this.last});
-  final _RowData row;
-  final bool first;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(color: row.tone, borderRadius: BorderRadius.circular(13)),
-            child: Center(child: AtriaIcon(row.icon, size: 18, color: Colors.white)),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  row.title,
-                  style: AtriaType.body(
-                    size: 13.5,
-                    weight: FontWeight.w600,
-                    color: row.danger ? AtriaColors.cancelledInk : AtriaColors.inkPrimary,
-                    height: 1.3,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(row.sub, style: AtriaType.body(size: 11.5, color: AtriaColors.inkSoft, height: 1.35)),
-              ],
-            ),
-          ),
-          if (row.end != null) ...[
-            const SizedBox(width: 10),
-            Text(
-              row.end!,
-              style: AtriaType.body(size: 12, weight: FontWeight.w600, color: AtriaColors.inkSoft),
-            ),
-          ],
-          if (row.onTap != null) ...[
-            const SizedBox(width: 8),
-            const AtriaIcon('chevronRight', size: 16, color: AtriaColors.ink400),
-          ],
-        ],
-      ),
-    );
-    if (row.onTap == null) return Semantics(container: true, child: content);
-    return Pressable(
-      onTap: row.onTap,
-      radius: 0,
-      scale: .985,
-      ink: row.danger ? AtriaColors.cancelled : AtriaColors.blue700,
-      semanticLabel: '${row.title}, ${row.sub}',
-      builder: (context, _) => ExcludeSemantics(child: content),
-    );
-  }
-}
-
-/// Deleting one's own account (2026-09-29), as the web's dialog says it:
-/// what happens at once, and that nothing is erased for 30 days.
-class _DeleteSheet extends StatefulWidget {
-  const _DeleteSheet({required this.session});
+/// Account: who is signed in, and a list to go on from. Each part opens on a
+/// page of its own on a phone, and beside the list on a tablet, where the
+/// first is open already.
+class AccountScreen extends StatelessWidget {
+  const AccountScreen({super.key, required this.session, required this.store, this.open});
   final Session session;
-
-  @override
-  State<_DeleteSheet> createState() => _DeleteSheetState();
-}
-
-class _DeleteSheetState extends State<_DeleteSheet> {
-  bool busy = false;
-  String? failure;
-
-  Future<void> delete() async {
-    setState(() {
-      busy = true;
-      failure = null;
-    });
-    try {
-      await widget.session.api.send('DELETE', '/me');
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      await widget.session.signOut();
-    } on ApiError catch (e) {
-      if (mounted) setState(() => failure = e.message);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => GlassSheet(
-    title: 'Delete your Atria account?',
-    icon: Container(
-      width: 46,
-      height: 46,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: cssGradient(160, const [Color(0xFFE8606F), Color(0xFFC33C4E)]),
-      ),
-      child: const Center(child: AtriaIcon('close', size: 20, color: Colors.white)),
-    ),
-    children: [
-      Text(
-        'You will be signed out, and ${AtriaConfig.hospital} stops holding your appointments.',
-        style: AtriaType.body(size: 13.5, color: AtriaColors.ink700),
-      ),
-      const SizedBox(height: 12),
-      for (final point in const [
-        'Your upcoming visits and queue places are cancelled and their times given back.',
-        'Sign in again within 30 days to restore your account.',
-        'After 30 days your details are erased for good.',
-      ])
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 7, right: 10),
-                child: Container(
-                  width: 5,
-                  height: 5,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AtriaColors.inkSoft),
-                ),
-              ),
-              Expanded(
-                child: Text(point, style: AtriaType.body(size: 13, color: AtriaColors.ink700)),
-              ),
-            ],
-          ),
-        ),
-      const SizedBox(height: 8),
-      const Notice('Nothing is erased for 30 days. Until then the account can be restored exactly as it was.'),
-      if (failure != null) ...[const SizedBox(height: 12), Notice(failure!, tone: NoticeTone.error)],
-      const SizedBox(height: 16),
-      Row(
-        children: [
-          Expanded(
-            child: SecondaryButton(label: 'Keep it', onPressed: busy ? null : () => Navigator.of(context).pop()),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: PrimaryButton(label: 'Delete', danger: true, busy: busy, onPressed: delete),
-          ),
-        ],
-      ),
-    ],
-  );
-}
-
-// ------------------------------------------------------------ edit details
-
-/// A frame for the account's sub-screens: back, a title, glass content.
-class _SubPage extends StatelessWidget {
-  const _SubPage({required this.title, required this.lede, required this.children});
-  final String title;
-  final String lede;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: PageBackground(
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-          children: [
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Rise(child: BackSquare()),
-            ),
-            const SizedBox(height: 18),
-            Rise(index: 1, child: Text(title, style: AtriaType.display(size: 27).copyWith(letterSpacing: -.675))),
-            const SizedBox(height: 6),
-            Rise(
-              index: 1,
-              child: Text(lede, style: AtriaType.body(size: 13.5, color: const Color(0xFF54658A), height: 1.45)),
-            ),
-            const SizedBox(height: 18),
-            Rise(
-              index: 2,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// The name, the mobile, the date of birth and the language, through
-/// PATCH /me (as the web's EditDetails). The email is the sign-in name and is
-/// not changed here. A verified mobile changes only with a code, which the
-/// API does not send yet, so it is shown but held.
-class EditDetailsScreen extends StatefulWidget {
-  const EditDetailsScreen({super.key, required this.session});
-  final Session session;
-
-  @override
-  State<EditDetailsScreen> createState() => _EditDetailsScreenState();
-}
-
-/// "+237670000142" as "6 70 00 01 42", for the field after its +237 prefix.
-String localMobile(String? e164) {
-  if (e164 == null) return '';
-  final cm = RegExp(r'^\+237(\d)(\d{2})(\d{2})(\d{2})(\d{2})$').firstMatch(e164);
-  if (cm == null) return e164;
-  return [cm[1], cm[2], cm[3], cm[4], cm[5]].join(' ');
-}
-
-class _EditDetailsScreenState extends State<EditDetailsScreen> {
-  late final Me me = (widget.session.state as SignedIn).me;
-  late final given = TextEditingController(text: me.givenName ?? '');
-  late final family = TextEditingController(text: me.familyName ?? '');
-  late final phone = TextEditingController(text: localMobile(me.phoneE164));
-  late final born = TextEditingController(
-    text: DateTime.tryParse(me.dateOfBirth ?? '') == null ? '' : maskedDate(DateTime.parse(me.dateOfBirth!)),
-  );
-  late String language = me.preferredLanguage ?? (me.languages.isEmpty ? 'en' : me.languages.first);
-  bool busy = false;
-  String? failure;
-  String? said;
-  Map<String, String> errors = const {};
-
-  bool get phoneHeld => me.phoneVerified && (me.phoneE164 ?? '').isNotEmpty;
-
-  @override
-  void dispose() {
-    given.dispose();
-    family.dispose();
-    phone.dispose();
-    born.dispose();
-    super.dispose();
-  }
-
-  Future<void> save() async {
-    final number = normalisePhone(phone.text);
-    final date = birthDate(born.text);
-    final wrong = <String, String>{
-      if (given.text.trim().isEmpty) 'given': 'Enter your given name.',
-      if (family.text.trim().isEmpty) 'family': 'Enter your family name.',
-      if (!phoneHeld && !isMobile(number)) 'phone': 'Enter a Cameroonian mobile, such as 6 70 00 01 42.',
-      if (date == null) 'born': 'Enter your date of birth as DD/MM/YYYY.',
-    };
-    setState(() {
-      errors = wrong;
-      failure = null;
-      said = null;
-    });
-    if (wrong.isNotEmpty) return;
-    setState(() => busy = true);
-    try {
-      await widget.session.api.send('PATCH', '/me', {
-        'givenName': given.text.trim(),
-        'familyName': family.text.trim(),
-        'preferredLanguage': language,
-        if (date != me.dateOfBirth) 'dateOfBirth': date,
-        if (!phoneHeld && number != me.phoneE164) 'phoneE164': number,
-      });
-      await widget.session.refresh();
-      if (mounted) setState(() => said = 'Saved. The front desk sees your details as you have them now.');
-    } on ApiError catch (e) {
-      if (mounted) setState(() => failure = sentence(e.message));
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => _SubPage(
-    title: 'Personal details',
-    lede: 'Your name, mobile, date of birth and the language messages come in.',
-    children: [
-      FormCard(
-        children: [
-          if (failure != null) ...[Notice(failure!, tone: NoticeTone.error), const SizedBox(height: 14)],
-          if (said != null) ...[Notice(said!, tone: NoticeTone.success), const SizedBox(height: 14)],
-          AtriaField(
-            label: 'Given name',
-            icon: 'user',
-            controller: given,
-            capitalization: TextCapitalization.words,
-            error: errors['given'],
-          ),
-          const SizedBox(height: 12),
-          AtriaField(
-            label: 'Family name',
-            icon: 'user',
-            controller: family,
-            capitalization: TextCapitalization.words,
-            error: errors['family'],
-          ),
-          const SizedBox(height: 12),
-          AtriaField(
-            label: 'Mobile number',
-            icon: 'phone',
-            controller: phone,
-            hint: '6 70 00 00 00',
-            keyboard: TextInputType.phone,
-            prefixText: '$homeDialCode ',
-            formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]'))],
-            autofill: const [AutofillHints.telephoneNumber],
-            readOnly: phoneHeld,
-            error: errors['phone'],
-            help: phoneHeld
-                ? 'Verified. To change a verified number, ask the front desk.'
-                : 'Reminders are texted here.',
-          ),
-          const SizedBox(height: 12),
-          AtriaField(
-            label: 'Date of birth',
-            icon: 'pencil',
-            controller: born,
-            hint: 'DD/MM/YYYY',
-            keyboard: TextInputType.number,
-            formatters: [DateMask()],
-            trailing: BirthCalendarButton(controller: born),
-            autofill: const [AutofillHints.birthday],
-            error: errors['born'],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Language',
-            style: AtriaType.body(size: 12, weight: FontWeight.w600, color: AtriaColors.inkSoft),
-          ),
-          const SizedBox(height: 7),
-          Segmented(
-            labels: const ['English', 'Français'],
-            selected: language == 'fr' ? 1 : 0,
-            onChanged: (i) => setState(() => language = i == 1 ? 'fr' : 'en'),
-          ),
-          const SizedBox(height: 18),
-          PrimaryButton(label: 'Save', busy: busy, onPressed: save),
-        ],
-      ),
-    ],
-  );
-}
-
-// ------------------------------------------------------------------ units
-
-/// The hospital's units on a map of the site (2026-09-28), as the web draws
-/// it: each placed unit a pin; choosing one, from its pin or the list, shows
-/// where it is inside, its hours, and walking directions to its own door.
-class UnitsScreen extends StatefulWidget {
-  const UnitsScreen({super.key, required this.store});
   final PatientStore store;
-
-  @override
-  State<UnitsScreen> createState() => _UnitsScreenState();
-}
-
-class _UnitsScreenState extends State<UnitsScreen> {
-  String? chosen;
+  final AccountSection? open;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.store,
+    listenable: session,
     builder: (context, _) {
-      final state = widget.store.state;
-      if (state is! DataReady) {
-        return const _SubPage(
-          title: 'Units',
-          lede: '',
-          children: [LoadingPane(label: 'Loading the units')],
-        );
-      }
-      final clinics = state.data.clinics;
-      final pick = clinics.where((c) => c.id == chosen).firstOrNull ?? clinics.firstOrNull;
-      return _SubPage(
-        title: 'Units',
-        lede: 'The units of ${AtriaConfig.hospital} you can book: where each one is, and the way to its door.',
-        children: [
-          _SiteMap(clinics: clinics, chosen: pick?.id, onChoose: (id) => setState(() => chosen = id)),
-          const SizedBox(height: 14),
-          if (pick != null) _UnitDetail(clinic: pick),
-          const SizedBox(height: 14),
-          Glass(
-            radius: 24,
-            child: Column(
-              children: [
-                for (var i = 0; i < clinics.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, thickness: 1, color: AtriaColors.surfaceGround),
-                  Pressable(
-                    radius: 0,
-                    scale: .985,
-                    ink: AtriaColors.blue700,
-                    semanticLabel: clinics[i].name,
-                    onTap: () => setState(() => chosen = clinics[i].id),
-                    builder: (context, _) => AnimatedContainer(
-                      duration: AtriaMotion.effectsDefaultDuration,
-                      color: clinics[i].id == pick?.id ? AtriaColors.blue100.withValues(alpha: .6) : Colors.transparent,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  clinics[i].name,
-                                  style: AtriaType.body(
-                                    size: 13.5,
-                                    weight: FontWeight.w600,
-                                    color: AtriaColors.inkPrimary,
-                                  ),
-                                ),
-                                if (clinics[i].whereInside.isNotEmpty)
-                                  Text(
-                                    clinics[i].whereInside,
-                                    style: AtriaType.body(size: 11.5, color: AtriaColors.inkSoft),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const AtriaIcon('chevronRight', size: 16, color: AtriaColors.ink400),
-                        ],
-                      ),
-                    ),
+      final state = session.state;
+      if (state is! SignedIn) return const SizedBox.shrink();
+      if (!context.isTablet) return _list(context, state.me, null);
+      final shown = open ?? AccountSection.details;
+      return LayoutBuilder(
+        builder: (context, box) => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: (box.maxWidth * .42).clamp(290.0, 380.0), child: _list(context, state.me, shown)),
+            Expanded(
+              child: ListView(
+                key: ValueKey(shown),
+                padding: const EdgeInsets.fromLTRB(4, 20, 24, 40),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 14),
+                    child: Semantics(header: true, child: Text(shown.title, style: Words.title(context.look.title))),
                   ),
+                  AccountPart(part: shown, session: session, store: store),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     },
   );
+
+  Widget _list(BuildContext context, Me me, AccountSection? shown) {
+    final look = context.look;
+    final tablet = context.isTablet;
+    final side = tablet ? 18.0 : 16.0;
+    void go(AccountSection part) => context.go(tablet ? '/account?section=${part.name}' : '/account/${part.name}');
+    final rows = <Widget>[
+      for (final part in AccountSection.values)
+        CareRow(
+          icon: part.icon,
+          title: part.title,
+          detail: part.about,
+          on: part == shown ? look.nextInk : null,
+          onTap: () => go(part),
+        ),
+      CareRow(
+        icon: 'globe',
+        title: 'Language of messages',
+        detail: messageLanguages[me.preferredLanguage] ?? 'English',
+        onTap: () => unawaited(changeLanguage(context, session, me)),
+      ),
+      CareRow(icon: 'shield', title: 'Terms and privacy', onTap: () => unawaited(context.push('/legal'))),
+      CareRow(icon: 'signOut', title: 'Sign out', onTap: () => unawaited(askSignOut(context, session))),
+    ];
+    return ListView(
+      padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 18, side, tablet ? 40 : 120),
+      children: [
+        Rise(child: _Who(me: me)),
+        const SizedBox(height: 14),
+        for (final (i, row) in rows.indexed) ...[Rise(index: 1 + i ~/ 2, child: row), const SizedBox(height: 10)],
+        const SizedBox(height: 8),
+        Text('Atria 1.0.0 · ${AtriaConfig.hospital}', textAlign: TextAlign.center, style: Words.small(look.detail)),
+      ],
+    );
+  }
 }
 
-class _UnitDetail extends StatelessWidget {
-  const _UnitDetail({required this.clinic});
-  final Clinic clinic;
-
-  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/// Who is signed in, on the statement's blue.
+class _Who extends StatelessWidget {
+  const _Who({required this.me});
+  final Me me;
 
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: AtriaMotion.spatialDefaultDuration,
-    transitionBuilder: (child, animation) => FadeTransition(
-      opacity: animation,
-      child: SlideTransition(
-        position: Tween(
-          begin: const Offset(0, .04),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: AtriaMotion.spatialDefault)),
-        child: child,
-      ),
-    ),
-    child: Glass(
-      key: ValueKey(clinic.id),
-      radius: 24,
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(clinic.name, style: AtriaType.display(size: 17, weight: FontWeight.w600)),
-          Text(
-            [clinic.whereInside, clinic.address].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-            style: AtriaType.body(size: 12, color: AtriaColors.inkSoft),
-          ),
-          if (clinic.walkingDirections != null) ...[
-            const SizedBox(height: 10),
-            Text(clinic.walkingDirections!, style: AtriaType.body(size: 13, color: AtriaColors.ink700)),
-          ],
-          const SizedBox(height: 10),
-          for (var d = 0; d < 7; d++)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AtriaColors.lineHairline)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(_days[d], style: AtriaType.body(size: 12.5, color: AtriaColors.inkSoft)),
-                  ),
-                  Text(switch (clinic.openingHours?['$d']) {
-                    {'start': final String a, 'end': final String b} => '$a to $b',
-                    _ => 'Closed',
-                  }, style: AtriaType.body(size: 12.5, weight: FontWeight.w600, color: AtriaColors.inkPrimary)),
-                ],
-              ),
-            ),
-          const SizedBox(height: 12),
-          PressableSurface(
-            gradient: cssGradient(171, const [AtriaColors.blue500, AtriaColors.blue700], [.145, .855]),
-            shadow: const BoxShadow(offset: Offset(0, 10), blurRadius: 22, color: Color(0x572461DB)),
-            radius: 19,
-            height: 52,
-            ink: Colors.white,
-            onTap: () => launchUrl(clinic.directions, mode: LaunchMode.externalApplication),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const AtriaIcon('pin', size: 17, color: Colors.white),
-                const SizedBox(width: 8),
-                Text(
-                  clinic.entrance == null ? 'Directions to the hospital' : 'Directions to this unit',
-                  style: AtriaType.body(size: 14.5, weight: FontWeight.w600, color: Colors.white),
+  Widget build(BuildContext context) {
+    final face = CareFace(
+      words: initials(me.givenName, me.familyName),
+      size: 72,
+      fill: onStatement.withValues(alpha: .16),
+      ink: onStatement,
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Patient', style: Words.detail(quietOnStatement, weight: 700)),
+        const SizedBox(height: 2),
+        Semantics(
+          header: true,
+          child: Text(me.name.isEmpty ? 'Your account' : me.name, style: Words.title(onStatement)),
+        ),
+        const SizedBox(height: 4),
+        Text(me.email ?? 'No email on record', style: Words.detail(quietOnStatement)),
+      ],
+    );
+    return CareCard(
+      radius: 32,
+      gradient: context.look.statement,
+      padding: const EdgeInsets.all(20),
+      child: MergeSemantics(
+        child: LayoutBuilder(
+          // Side by side only where the name and email keep their lines.
+          builder: (context, box) => box.maxWidth < 90 + MediaQuery.textScalerOf(context).scale(190)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(alignment: Alignment.centerLeft, child: face),
+                    const SizedBox(height: 16),
+                    words,
+                  ],
+                )
+              : Row(
+                  children: [
+                    face,
+                    const SizedBox(width: 18),
+                    Expanded(child: words),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// One part of the account on a page of its own, on a phone.
+class AccountPartScreen extends StatelessWidget {
+  const AccountPartScreen({super.key, required this.part, required this.session, required this.store});
+  final AccountSection part;
+  final Session session;
+  final PatientStore store;
+
+  @override
+  Widget build(BuildContext context) => CarePage(
+    top: CareTop(
+      part.title,
+      back: 'Back to your account',
+      onBack: () => context.canPop() ? context.pop() : context.go('/account'),
+    ),
+    child: ListView(
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 28 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        ListenableBuilder(
+          listenable: session,
+          builder: (context, _) => AccountPart(part: part, session: session, store: store),
+        ),
+      ],
     ),
   );
 }
 
-/// The placed entrances drawn relative to one another, a route from the gate
-/// to the chosen one (drawn, not a live map: nothing is sent anywhere).
-class _SiteMap extends StatelessWidget {
-  const _SiteMap({required this.clinics, required this.chosen, required this.onChoose});
-  final List<Clinic> clinics;
-  final String? chosen;
-  final ValueChanged<String> onChoose;
+class AccountPart extends StatelessWidget {
+  const AccountPart({super.key, required this.part, required this.session, required this.store});
+  final AccountSection part;
+  final Session session;
+  final PatientStore store;
 
   @override
   Widget build(BuildContext context) {
-    final placed = [
-      for (final c in clinics)
-        if (c.entrance != null) (clinic: c, door: c.entrance!),
-    ];
-    if (placed.isEmpty) {
-      return Glass(
-        radius: 24,
-        padding: const EdgeInsets.all(16),
+    final state = session.state;
+    if (state is! SignedIn) return const SizedBox.shrink();
+    if (part == AccountSection.details) return _Details(session: session, me: state.me);
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => switch (store.state) {
+        DataReady(:final data) =>
+          part == AccountSection.units
+              ? HospitalUnits(clinics: data.clinics)
+              : _Notifications(data: data, me: state.me),
+        DataFailed(:final message) => CareEmpty(
+          icon: 'alert',
+          title: 'This could not be read',
+          line: message,
+          action: 'Try again',
+          onAction: () => unawaited(store.reload()),
+        ),
+        DataLoading() => const CareLoading('Loading', height: 320),
+      },
+    );
+  }
+}
+
+/// A name over what it says, with something to do about it at the end.
+class _Fact extends StatelessWidget {
+  const _Fact(this.name, this.says, {this.chip, this.action, this.actionLabel, this.onAction});
+  final String name;
+  final String says;
+  final Widget? chip;
+  final String? action;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    return CareCard(
+      padding: const EdgeInsets.fromLTRB(20, 12, 14, 12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           children: [
-            const AtriaIcon('pin', size: 20, color: AtriaColors.blue600),
-            const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                '${AtriaConfig.hospital} has not placed its units on the map yet. Directions lead to the hospital, and the front desk can show you the way.',
-                style: AtriaType.body(size: 12.5, color: AtriaColors.ink700),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(name, style: Words.detail(look.detail)),
+                      ?chip,
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(says, style: Words.body(look.title, weight: 700)),
+                ],
               ),
             ),
+            if (action != null) ...[
+              const SizedBox(width: 12),
+              CareLink(action!, semanticLabel: actionLabel ?? action!, onTap: onAction),
+            ],
           ],
-        ),
-      );
-    }
-    return Glass(
-      radius: 24,
-      child: AspectRatio(
-        aspectRatio: 400 / 220,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final lats = placed.map((p) => p.door.lat);
-            final lngs = placed.map((p) => p.door.lng);
-            final minLat = lats.reduce(math.min), maxLat = lats.reduce(math.max);
-            final minLng = lngs.reduce(math.min), maxLng = lngs.reduce(math.max);
-            const pad = 30.0;
-            final span = math.max(math.max(maxLat - minLat, maxLng - minLng), .0004);
-            final scale = math.min(box.maxWidth - 2 * pad, box.maxHeight - 2 * pad - 16) / span;
-            final ox = (box.maxWidth - (maxLng - minLng) * scale) / 2;
-            final oy = (box.maxHeight - 16 - (maxLat - minLat) * scale) / 2;
-            Offset at(({double lat, double lng}) d) =>
-                Offset(ox + (d.lng - minLng) * scale, box.maxHeight - 16 - (oy + (d.lat - minLat) * scale));
-            final gate = Offset(box.maxWidth / 2, box.maxHeight - 14);
-            final pick = placed.where((p) => p.clinic.id == chosen).firstOrNull;
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey(chosen),
-                    tween: Tween(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 900),
-                    curve: AtriaMotion.effects,
-                    builder: (context, t, _) => CustomPaint(
-                      painter: _SitePainter(gate: gate, to: pick == null ? null : at(pick.door), drawn: t),
-                    ),
-                  ),
-                ),
-                for (final p in placed)
-                  Positioned(
-                    left: at(p.door).dx - 22,
-                    top: at(p.door).dy - 22,
-                    child: Semantics(
-                      button: true,
-                      selected: p.clinic.id == chosen,
-                      label: p.clinic.name,
-                      child: GestureDetector(
-                        onTap: () => onChoose(p.clinic.id),
-                        child: SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Center(
-                            child: AnimatedContainer(
-                              duration: AtriaMotion.spatialFastDuration,
-                              curve: AtriaMotion.spatialFast,
-                              width: p.clinic.id == chosen ? 22 : 14,
-                              height: p.clinic.id == chosen ? 22 : 14,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: p.clinic.id == chosen ? AtriaColors.blue600 : Colors.white,
-                                border: Border.all(
-                                  color: p.clinic.id == chosen ? Colors.white : AtriaColors.blue600,
-                                  width: p.clinic.id == chosen ? 3 : 2.5,
-                                ),
-                                boxShadow: p.clinic.id == chosen
-                                    ? const [BoxShadow(offset: Offset(0, 4), blurRadius: 8, color: Color(0x732461DB))]
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (pick != null)
-                  Positioned.fromRect(
-                    rect: _labelSpot(pick.clinic.name, MediaQuery.textScalerOf(context), at(pick.door), gate, [
-                      for (final p in placed)
-                        if (p.clinic.id != chosen) at(p.door),
-                    ], Size(box.maxWidth, box.maxHeight - 24)),
-                    child: IgnorePointer(
-                      child: Container(
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AtriaColors.lineHairline),
-                          boxShadow: const [BoxShadow(offset: Offset(0, 4), blurRadius: 10, color: Color(0x1F102A5E))],
-                        ),
-                        child: Text(
-                          pick.clinic.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: _labelStyle,
-                        ),
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  left: gate.dx - 22,
-                  top: gate.dy - 9,
-                  child: Container(
-                    width: 44,
-                    height: 18,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: AtriaColors.ink800, borderRadius: BorderRadius.circular(9)),
-                    child: Text(
-                      'Gate',
-                      style: AtriaType.body(size: 10, weight: FontWeight.w600, color: Colors.white, height: 1),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
         ),
       ),
     );
   }
 }
 
-final _labelStyle = AtriaType.body(size: 11, weight: FontWeight.w600, color: AtriaColors.inkPrimary);
+/// What the hospital holds about its patient, each changed on its own. The
+/// email is the sign-in name, so it is shown and not changed. A confirmed
+/// mobile changes only by a code to the new one.
+class _Details extends StatelessWidget {
+  const _Details({required this.session, required this.me});
+  final Session session;
+  final Me me;
 
-/// Where the chosen unit's name sits: of the spots around its pin, the one
-/// that hides no other pin and as little of the route from the gate as it can,
-/// inside the map.
-Rect _labelSpot(String name, TextScaler scaler, Offset pin, Offset gate, List<Offset> others, Size map) {
-  final text = TextPainter(
-    text: TextSpan(text: name, style: _labelStyle),
-    maxLines: 1,
-    textScaler: scaler,
-    textDirection: TextDirection.ltr,
-  )..layout();
-  final w = math.min(text.width + 24, map.width - 16), gap = 16.0;
-  const h = 28.0;
-  Rect clampIn(Rect r) => Rect.fromLTWH(r.left.clamp(8.0, map.width - w - 8), r.top.clamp(6.0, map.height - h), w, h);
-  final tries = [
-    Rect.fromLTWH(pin.dx - w / 2, pin.dy - gap - h, w, h),
-    Rect.fromLTWH(pin.dx + gap / 2, pin.dy - gap - h, w, h),
-    Rect.fromLTWH(pin.dx - w - gap / 2, pin.dy - gap - h, w, h),
-    Rect.fromLTWH(pin.dx - w / 2, pin.dy + gap, w, h),
-    Rect.fromLTWH(pin.dx + gap / 2, pin.dy + gap, w, h),
-    Rect.fromLTWH(pin.dx - w - gap / 2, pin.dy + gap, w, h),
-    Rect.fromLTWH(pin.dx + gap, pin.dy - h / 2, w, h),
-    Rect.fromLTWH(pin.dx - gap - w, pin.dy - h / 2, w, h),
-  ].map(clampIn).toList();
-  // The route runs up from the gate, then across to the pin.
-  final route = [
-    for (var t = 0.0; t <= 1; t += .05) Offset(gate.dx, gate.dy + (pin.dy - gate.dy) * t),
-    for (var t = 0.0; t <= 1; t += .05) Offset(gate.dx + (pin.dx - gate.dx) * t, pin.dy),
-  ];
-  double cost(Rect r) =>
-      (r.inflate(4).contains(pin) ? 1000.0 : 0.0) +
-      100 * others.where((o) => r.inflate(14).contains(o)).length +
-      route.where((o) => r.inflate(3).contains(o)).length;
-  return tries.reduce((best, r) => cost(r) < cost(best) ? r : best);
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    final number = me.phoneE164 ?? '';
+    final confirms = me.phoneCodes && !me.phoneVerified && number.isNotEmpty;
+    void change(Changing what) => unawaited(changeDetail(context, session, me, what));
+    final cards = [
+      _Fact(
+        'Name',
+        me.name.isEmpty ? 'Not given' : me.name,
+        action: 'Change',
+        actionLabel: 'Change your name',
+        onAction: () => change(Changing.name),
+      ),
+      _Fact('Email', me.email ?? 'Not given'),
+      _Fact(
+        'Mobile',
+        maskedPhone(number),
+        chip: number.isEmpty
+            ? null
+            : CareChip(
+                me.phoneVerified ? 'Verified' : 'Not verified yet',
+                tone: me.phoneVerified ? Tone.confirmed : Tone.awaiting,
+              ),
+        action: !me.phoneVerified || me.phoneCodes ? 'Change' : null,
+        actionLabel: 'Change your mobile',
+        onAction: () => change(Changing.phone),
+      ),
+      if (confirms)
+        CarePill(
+          'Confirm this number',
+          icon: 'checkMark',
+          kind: PillKind.soft,
+          onTap: () => unawaited(confirmPhone(context, session, number)),
+        ),
+      _Fact(
+        'Date of birth',
+        bornLine(me.dateOfBirth),
+        action: 'Change',
+        actionLabel: 'Change your date of birth',
+        onAction: () => change(Changing.born),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, card) in cards.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Rise(index: i ~/ 2, child: card),
+        ],
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            'Your email is how you sign in. The front desk at ${AtriaConfig.hospital} can help you if it changes.',
+            style: Words.detail(look.detail),
+          ),
+        ),
+        const SizedBox(height: 22),
+        CareRow(
+          icon: 'shield',
+          title: 'Who can see your record',
+          detail: 'Only your hospital and you',
+          onTap: () => unawaited(context.push('/legal?doc=privacy')),
+        ),
+        const SizedBox(height: 10),
+        CareRow(
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: CareFace(icon: 'close', size: 46, fill: look.badSoft, ink: look.bad),
+          ),
+          title: 'Delete your account',
+          detail: 'Your upcoming visits are cancelled. You have 30 days to change your mind.',
+          onTap: () => unawaited(askDelete(context, session)),
+        ),
+      ],
+    );
+  }
 }
 
-class _SitePainter extends CustomPainter {
-  _SitePainter({required this.gate, required this.to, required this.drawn});
-  final Offset gate;
-  final Offset? to;
-  final double drawn;
+/// How Atria reaches its patient. Which messages and how long before a visit
+/// are not theirs to set yet, so this states what is sent and offers no
+/// switch that would change nothing.
+class _Notifications extends StatelessWidget {
+  const _Notifications({required this.data, required this.me});
+  final PatientData data;
+  final Me me;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final ground = RRect.fromRectAndRadius(
-      Rect.fromLTWH(10, 10, size.width - 20, size.height - 20),
-      const Radius.circular(18),
+  Widget build(BuildContext context) {
+    final look = context.look;
+    final lead = data.reminderLeadHours;
+    // A visit a reminder is sent for: a set time with a named clinician.
+    final next = upcoming(data.appointments)
+        .where((a) => a.clinicianId != null && reminderAt(a, lead) != null)
+        .firstOrNull;
+    final at = next == null ? null : reminderAt(next, lead);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (icon, title, line)) in [
+          ('bell', 'SMS reminders', 'A text $lead ${lead == 1 ? 'hour' : 'hours'} before every visit'),
+          ('clock', 'Short-notice bookings', 'A confirmation text straight away instead'),
+          ('mail', 'Email confirmations', 'Booking and cancellation receipts'),
+        ].indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Rise(
+            index: i,
+            child: CareCard(
+              padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
+              child: MergeSemantics(
+                child: Row(
+                  children: [
+                    CareDot(icon),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: Words.name(look.title)),
+                          const SizedBox(height: 2),
+                          Text(line, style: Words.detail(look.detail)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const CareChip('On', tone: Tone.confirmed),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        if (next == null || at == null)
+          CareEmpty(
+            icon: 'bell',
+            title: 'No reminder is planned',
+            line: 'Once you book a visit, the text you will get is shown here.',
+            action: 'Find care',
+            onAction: () => context.go('/find-care'),
+          )
+        else ...[
+          const SizedBox(height: 8),
+          CarePart('Your next text, ${ClinicClock.near(at).toLowerCase()} at ${ClinicClock.time(at)}'),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 480),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(
+                color: look.soft,
+                borderRadius: const BorderRadius.all(Radius.circular(24))
+                    .copyWith(bottomLeft: const Radius.circular(6)),
+              ),
+              child: Text(_text(next), style: Words.body(look.title)),
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            'Booking receipts always go to your email, because they are your record of the visit.',
+            style: Words.detail(look.detail),
+          ),
+        ),
+      ],
     );
-    canvas.drawRRect(ground, Paint()..color = const Color(0x8CFFFFFF));
-    final road = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(0, gate.dy), Offset(size.width, gate.dy), road);
-    if (to == null) return;
-    final path = Path()
-      ..moveTo(gate.dx, gate.dy)
-      ..lineTo(gate.dx, to!.dy)
-      ..lineTo(to!.dx, to!.dy);
-    // The route draws itself from the gate, as the web's does.
-    for (final metric in path.computeMetrics()) {
-      canvas.drawPath(
-        metric.extractPath(0, metric.length * drawn),
-        Paint()
-          ..color = AtriaColors.blue600
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round,
-      );
-    }
   }
 
-  @override
-  bool shouldRepaint(_SitePainter old) => old.drawn != drawn || old.to != to;
+  /// The reminder as it will be sent, dated as texts are: day, month, year.
+  String _text(Appointment visit) {
+    final date = ClinicClock.isoDate(visit.startAt).split('-').reversed.join('/');
+    return 'Atria reminder: appointment $date at ${ClinicClock.time(visit.startAt)}, '
+        '${data.clinicOf(visit)?.name ?? 'the clinic'}, ${data.clinicianOf(visit)?.name ?? ''}. '
+        'Ref ${visit.reference}. To cancel: Atria app.';
+  }
 }

@@ -37,6 +37,9 @@ class Line implements Api {
   final DemoApi api;
   bool down = false;
 
+  /// How often the next readings of who is signed in are lost.
+  int noMe = 0;
+
   /// Answers given to the next changes, in turn, before the demo's own.
   final refusals = <ApiError>[];
 
@@ -47,6 +50,10 @@ class Line implements Api {
   @override
   Future<Map<String, dynamic>> get(String path) async {
     _check(path);
+    if (path == '/me' && noMe > 0) {
+      noMe--;
+      throw ApiError(0, 'No connection. Check it and try again.');
+    }
     return api.get(path);
   }
 

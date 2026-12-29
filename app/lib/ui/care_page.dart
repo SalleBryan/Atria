@@ -886,7 +886,8 @@ class CareLoading extends StatelessWidget {
   );
 }
 
-/// The calendar, in the app's own colours. [open] says which days can be chosen.
+/// The calendar, in the app's own colours. [open] says which days can be
+/// chosen; [years] starts from the year, for a date long past.
 Future<String?> pickCareDate(
   BuildContext context, {
   required String value,
@@ -894,6 +895,7 @@ Future<String?> pickCareDate(
   required String last,
   required String title,
   bool Function(String date)? open,
+  bool years = false,
 }) async {
   final look = context.look;
   String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -904,6 +906,7 @@ Future<String?> pickCareDate(
     lastDate: DateTime.parse(last),
     helpText: title,
     initialEntryMode: DatePickerEntryMode.calendarOnly,
+    initialDatePickerMode: years ? DatePickerMode.year : DatePickerMode.day,
     selectableDayPredicate: open == null ? null : (day) => iso(day) == value || open(iso(day)),
     builder: (context, child) => Theme(
       data: Theme.of(context).copyWith(

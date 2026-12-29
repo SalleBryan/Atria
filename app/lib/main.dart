@@ -19,6 +19,7 @@ import 'staff/visit.dart';
 import 'prefs.dart';
 import 'screens/account.dart';
 import 'screens/account_flows.dart';
+import 'screens/legal.dart';
 import 'screens/find_care.dart';
 import 'screens/onboarding.dart';
 import 'screens/booked.dart';
@@ -149,6 +150,8 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       if (session.state is! SignedIn && at != '/' && !open.contains(at) && _linkable(at)) {
         linked = state.uri.toString();
       }
+      // The terms can be read by anybody, signed in or not.
+      if (at == '/legal') return null;
       return switch (session.state) {
         Loading() => at == '/' ? null : '/',
         SignedIn(:final me, :final audience) => switch (_gate(me, audience)) {
@@ -352,19 +355,39 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       ),
       GoRoute(
         path: '/account',
-        pageBuilder: (context, state) => patientTab(state, AccountScreen(session: session, store: storeFor())),
+        // On a phone a part of the account is a page of its own, over the list.
+        redirect: (context, state) {
+          final part = AccountSection.named(state.uri.queryParameters['section']);
+          return part == null || context.isTablet ? null : '/account/${part.name}';
+        },
+        pageBuilder: (context, state) => patientTab(
+          state,
+          AccountScreen(
+            session: session,
+            store: storeFor(),
+            open: AccountSection.named(state.uri.queryParameters['section']),
+          ),
+        ),
         routes: [
           GoRoute(
-            path: 'details',
+            path: ':part',
             parentNavigatorKey: rootKey,
-            builder: (_, _) => EditDetailsScreen(session: session),
-          ),
-          GoRoute(
-            path: 'units',
-            parentNavigatorKey: rootKey,
-            builder: (_, _) => UnitsScreen(store: storeFor()),
+            redirect: (context, state) {
+              final part = AccountSection.named(state.pathParameters['part']);
+              if (part == null) return '/account';
+              return context.isTablet ? '/account?section=${part.name}' : null;
+            },
+            builder: (_, state) => AccountPartScreen(
+              part: AccountSection.named(state.pathParameters['part'])!,
+              session: session,
+              store: storeFor(),
+            ),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/legal',
+        builder: (_, state) => LegalScreen(privacy: state.uri.queryParameters['doc'] == 'privacy'),
       ),
       GoRoute(
         path: '/visits',

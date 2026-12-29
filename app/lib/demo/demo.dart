@@ -251,6 +251,10 @@ class DemoApi implements Api {
       me.deletion = null;
     } else if (path == '/me/email') {
       return {};
+    } else if (path == '/me/phone/code') {
+      return me.sendCode((body as Map?)?['phoneE164'] as String?);
+    } else if (path == '/me/phone/verify') {
+      me.verify('${(body as Map)['code']}');
     }
     if (path == '/me' || path.startsWith('/me/')) {
       if (staff != null) {
@@ -281,7 +285,8 @@ class DemoApi implements Api {
         'patientProfileId': 'pp-preview',
         'staffId': null,
         'clinicId': null,
-        'phoneVerified': me.phone != null,
+        'phoneVerified': me.phone != null && me.verified,
+        'phoneCodes': me.phone != null,
         'languages': [me.language],
         'permissions': <String, String>{},
         'landing': ['Upcoming visits'],
@@ -308,6 +313,7 @@ class DemoProfile {
   String? dateOfBirth = '1994-03-14';
   bool termsAccepted = true;
   String language = 'en';
+  bool verified = true;
   Map<String, dynamic>? deletion;
 
   List<String> get missing => [
@@ -334,10 +340,37 @@ class DemoProfile {
   void patch(Map body) {
     givenName = body['givenName'] as String? ?? givenName;
     familyName = body['familyName'] as String? ?? familyName;
-    phone = body['phoneE164'] as String? ?? phone;
+    if (body['phoneE164'] case final String number when number != phone) {
+      phone = number;
+      verified = false;
+    }
     dateOfBirth = body['dateOfBirth'] as String? ?? dateOfBirth;
     language = body['preferredLanguage'] as String? ?? language;
     if (body['acceptTerms'] == true) termsAccepted = true;
+  }
+
+  /// The number a code was sent to, and how many tries it has left.
+  String? _asked;
+  int _tries = 5;
+
+  Map<String, dynamic> sendCode(String? number) {
+    _asked = number ?? phone;
+    _tries = 5;
+    return {'nextAt': iso(DateTime.now().toUtc().add(const Duration(seconds: 60)))};
+  }
+
+  /// Any six digits will do, apart from six noughts.
+  void verify(String code) {
+    if (_asked == null || _tries == 0) {
+      throw ApiError(409, 'that code is no longer good', 'CONFLICT', {'rule': 'CODE_OVER'});
+    }
+    if (code == '000000') {
+      _tries--;
+      throw ApiError(409, 'that is not the code', 'CONFLICT', {'rule': 'CODE_WRONG', 'left': _tries});
+    }
+    phone = _asked;
+    verified = true;
+    _asked = null;
   }
 
   Map<String, dynamic> delete(MockHospital hospital) {

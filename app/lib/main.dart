@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,14 +10,16 @@ import 'config.dart';
 import 'demo/demo.dart';
 import 'patient/data.dart';
 import 'patient/shell.dart';
+import 'staff/account.dart';
 import 'staff/data.dart';
+import 'staff/day_screen.dart';
 import 'staff/oversight.dart';
 import 'staff/queue.dart';
 import 'staff/roster.dart';
 import 'staff/patients.dart';
-import 'staff/schedule.dart';
 import 'staff/shell.dart';
 import 'staff/visit.dart';
+import 'staff/week.dart';
 import 'prefs.dart';
 import 'screens/account.dart';
 import 'screens/finish_account.dart';
@@ -88,10 +92,20 @@ final rootKey = GlobalKey<NavigatorState>();
 GoRouter routerFor(Session session, AppPrefs prefs) {
   PatientStore? store;
   PatientStore storeFor() => store ??= (PatientStore(session.api)..reload());
+  late final GoRouter router;
   StaffStore? staff;
   StaffStore staffFor() {
     final me = (session.state as SignedIn).me;
-    return staff ??= (StaffStore(session.api, me)..load());
+    if (staff case final StaffStore known) return known;
+    final opened = staff = StaffStore(session.api, me);
+    // A general practitioner's day is the queue, so they land there. Known only once the unit's types are read.
+    unawaited(
+      opened.load().then((_) {
+        final here = staff == opened && router.state.uri.toString() == '/console';
+        if (here && opened.queueFirst) router.go('/console/queue');
+      }),
+    );
+    return opened;
   }
 
   Me? meNow() => switch (session.state) {
@@ -104,7 +118,7 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
   // (A ShellRoute's own navigator was built twice during some transitions.)
   Page<void> staffTab(GoRouterState state, Widget child) => NoTransitionPage(
     key: const ValueKey('staff-tabs'),
-    child: StaffShell(store: staffFor(), session: session, location: state.uri.toString(), child: child),
+    child: StaffShell(store: staffFor(), location: state.matchedLocation, child: child),
   );
   Page<void> patientTab(GoRouterState state, Widget child) => NoTransitionPage(
     key: const ValueKey('patient-tabs'),
@@ -130,7 +144,7 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
   // is still loading or signed out: kept, and followed once the patient is in.
   String? linked;
 
-  return GoRouter(
+  return router = GoRouter(
     navigatorKey: rootKey,
     // Only where a person belongs moves the router, not every change to who
     // they are: re-reading GET /me after a name or email change must not
@@ -258,13 +272,11 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
         path: '/console',
         pageBuilder: (context, state) => staffTab(
           state,
-          ListenableBuilder(
-            listenable: staffFor(),
-            builder: (_, _) => DayScheduleScreen(
-              key: ValueKey(state.uri.queryParameters['date']),
-              store: staffFor(),
-              date: state.uri.queryParameters['date'],
-            ),
+          StaffDayScreen(
+            key: ValueKey(state.uri.toString()),
+            store: staffFor(),
+            date: state.uri.queryParameters['date'],
+            clinician: state.uri.queryParameters['clinician'],
           ),
         ),
         routes: [
@@ -325,10 +337,44 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
         pageBuilder: (context, state) => staffTab(state, AuditScreen(store: staffFor())),
       ),
       GoRoute(
+        path: '/console/account',
+        // On a phone a part of the account is a page of its own, over the list.
+        redirect: (context, state) {
+          final part = StaffAccountSection.named(state.uri.queryParameters['section']);
+          return part == null || context.isTablet ? null : '/console/account/${part.name}';
+        },
+        pageBuilder: (context, state) => staffTab(
+          state,
+          StaffAccountScreen(
+            session: session,
+            store: staffFor(),
+            open: StaffAccountSection.named(state.uri.queryParameters['section']),
+          ),
+        ),
+        routes: [
+          GoRoute(
+            path: ':part',
+            parentNavigatorKey: rootKey,
+            redirect: (_, state) =>
+                StaffAccountSection.named(state.pathParameters['part']) == null ? '/console/account' : null,
+            builder: (_, state) => StaffAccountPartScreen(
+              part: StaffAccountSection.named(state.pathParameters['part'])!,
+              session: session,
+              store: staffFor(),
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
         path: '/console/week',
         pageBuilder: (context, state) => staffTab(
           state,
-          WeekScreen(key: ValueKey(state.uri.toString()), store: staffFor(), date: state.uri.queryParameters['date']),
+          StaffWeekScreen(
+            key: ValueKey(state.uri.toString()),
+            store: staffFor(),
+            date: state.uri.queryParameters['date'],
+            clinician: state.uri.queryParameters['clinician'],
+          ),
         ),
       ),
       GoRoute(

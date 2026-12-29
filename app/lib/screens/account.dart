@@ -121,7 +121,9 @@ class AccountScreen extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 18, side, tablet ? 40 : 120),
       children: [
-        Rise(child: _Who(me: me)),
+        Rise(
+          child: AccountWho(me: me, kind: 'Patient'),
+        ),
         const SizedBox(height: 14),
         for (final (i, row) in rows.indexed) ...[Rise(index: 1 + i ~/ 2, child: row), const SizedBox(height: 10)],
         const SizedBox(height: 8),
@@ -132,9 +134,12 @@ class AccountScreen extends StatelessWidget {
 }
 
 /// Who is signed in, on the statement's blue.
-class _Who extends StatelessWidget {
-  const _Who({required this.me});
+class AccountWho extends StatelessWidget {
+  const AccountWho({super.key, required this.me, required this.kind});
   final Me me;
+
+  /// What they are here: a patient, or their role in the hospital.
+  final String kind;
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +152,7 @@ class _Who extends StatelessWidget {
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Patient', style: Words.detail(quietOnStatement, weight: 700)),
+        Text(kind, style: Words.detail(quietOnStatement, weight: 700)),
         const SizedBox(height: 2),
         Semantics(
           header: true,
@@ -244,8 +249,8 @@ class AccountPart extends StatelessWidget {
 }
 
 /// A name over what it says, with something to do about it at the end.
-class _Fact extends StatelessWidget {
-  const _Fact(this.name, this.says, {this.chip, this.action, this.actionLabel, this.onAction});
+class AccountFact extends StatelessWidget {
+  const AccountFact(this.name, this.says, {super.key, this.chip, this.action, this.actionLabel, this.onAction});
   final String name;
   final String says;
   final Widget? chip;
@@ -307,15 +312,15 @@ class _Details extends StatelessWidget {
     final confirms = me.phoneCodes && !me.phoneVerified && number.isNotEmpty;
     void change(Changing what) => unawaited(changeDetail(context, session, me, what));
     final cards = [
-      _Fact(
+      AccountFact(
         'Name',
         me.name.isEmpty ? 'Not given' : me.name,
         action: 'Change',
         actionLabel: 'Change your name',
         onAction: () => change(Changing.name),
       ),
-      _Fact('Email', me.email ?? 'Not given'),
-      _Fact(
+      AccountFact('Email', me.email ?? 'Not given'),
+      AccountFact(
         'Mobile',
         maskedPhone(number),
         chip: number.isEmpty
@@ -335,7 +340,7 @@ class _Details extends StatelessWidget {
           kind: PillKind.soft,
           onTap: () => unawaited(confirmPhone(context, session, number)),
         ),
-      _Fact(
+      AccountFact(
         'Date of birth',
         bornLine(me.dateOfBirth),
         action: 'Change',

@@ -73,8 +73,9 @@ class CareCard extends StatelessWidget {
 }
 
 /// How loudly a [CarePill] asks: the one thing to do, or something beside it.
-/// [danger] takes something away, and [quiet] stands beside what waits for an answer.
-enum PillKind { main, soft, onStatement, danger, quiet }
+/// [danger] takes something away, [quiet] stands beside what waits for an
+/// answer, and [quietOnStatement] beside the one thing to do on the blue.
+enum PillKind { main, soft, onStatement, quietOnStatement, danger, quiet }
 
 /// A pill to press, 48 high. Full width unless [expand] is off.
 class CarePill extends StatelessWidget {
@@ -103,6 +104,7 @@ class CarePill extends StatelessWidget {
       PillKind.main => (look.next, look.onNext),
       PillKind.soft => (look.soft, look.onSoft),
       PillKind.onStatement => (const Color(0xFFFFFFFF), Look.day.onSoft),
+      PillKind.quietOnStatement => (const Color(0x2EFFFFFF), const Color(0xFFFFFFFF)),
       PillKind.danger => (look.badMark, look.onNext),
       PillKind.quiet => (look.waitFill, look.wait),
     };

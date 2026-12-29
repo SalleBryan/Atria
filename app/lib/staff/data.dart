@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 
 import '../api/api.dart';
 import '../patient/data.dart';
@@ -7,10 +9,13 @@ import '../patient/data.dart';
 /// units and appointment types once for the console; a day or a week by the
 /// screen that shows it. Who sees what is the API's decision (FR-STF-01).
 class StaffDirectory {
-  StaffDirectory({required this.clinicians, required this.clinics, required this.types});
+  StaffDirectory({required this.clinicians, required this.clinics, required this.types, this.reminderLeadHours = 24});
   final List<Clinician> clinicians;
   final List<Clinic> clinics;
   final List<AppointmentType> types;
+
+  /// How long before a visit its reminder goes: the hospital's own setting (FR-REM-01).
+  final int reminderLeadHours;
 
   Clinician? clinician(String? id) => clinicians.where((c) => c.id == id).firstOrNull;
   Clinic? clinic(String? id) => clinics.where((c) => c.id == id).firstOrNull;
@@ -37,11 +42,13 @@ class StaffStore extends ChangeNotifier {
         all(api, '/clinicians', 'clinicians'),
         all(api, '/clinics', 'clinics'),
         all(api, '/appointment-types', 'appointmentTypes'),
+        api.get('/appointment-types').then((r) => [r]),
       ]);
       directory = StaffDirectory(
         clinicians: r[0].map(Clinician.new).toList(),
         clinics: r[1].map(Clinic.new).toList(),
         types: r[2].map(AppointmentType.new).toList(),
+        reminderLeadHours: r[3].first['reminderLeadHours'] as int? ?? 24,
       );
       failure = null;
     } on ApiError catch (e) {
@@ -56,30 +63,49 @@ class StaffStore extends ChangeNotifier {
   /// The unit the console works in: the staff member's own.
   String? get clinicId => me.clinicId ?? directory?.clinics.firstOrNull?.id;
 
-  /// Whether the unit runs the outpatient queue (FR-BKG-13).
-  bool get runsQueue => directory?.types.any((t) => t.serviceLine == 'GENERAL' && t.offeredAt(me.clinicId)) ?? false;
+  /// Whether the unit runs the outpatient queue (FR-BKG-13). An administrator
+  /// is in no unit, so runs none.
+  bool get runsQueue =>
+      role != StaffRole.admin &&
+      (directory?.types.any((t) => t.serviceLine == 'GENERAL' && t.offeredAt(me.clinicId)) ?? false);
 
-  /// Where the list for a span of dates comes from, for the caller's role.
-  String? scheduleUrl(String from, [String? to]) {
-    if (ownCalendar) return '/clinicians/${me.staffId}/calendar?from=$from&to=${to ?? from}';
-    if (to == null || to == from) return '/clinics/$clinicId/day?date=$from';
-    return null;
-  }
+  /// The queue is a general practitioner's day, so it comes first for them.
+  bool get queueFirst => runsQueue && ownCalendar;
 
-  /// A schedule: one day, or several merged (a clinic's week is its days).
-  Future<Schedule> schedule(String from, [String? to]) async {
-    final url = scheduleUrl(from, to);
-    final urls = url != null
-        ? [url]
-        : [for (var d = from; d.compareTo(to!) <= 0; d = ClinicClock.shiftDate(d, 1)) scheduleUrl(d)!];
-    final parts = await Future.wait(urls.map((u) => _page(u)));
-    final seen = <String>{};
-    final appointments = [
-      for (final p in parts)
-        for (final a in p.appointments)
-          if (seen.add(a.id)) a,
-    ]..sort((a, b) => a.startAt.compareTo(b.startAt));
-    return Schedule(appointments, {for (final p in parts) ...p.patients});
+  /// Whether the person books visits at all. An administrator books none
+  /// (spec/roles.py), and a clinician books only with themselves: one whose
+  /// unit offers nothing but the queue has nothing to book.
+  bool get books => switch (role) {
+    StaffRole.admin => false,
+    StaffRole.clinician =>
+      directory?.types.any(
+            (t) =>
+                t.serviceLine != 'GENERAL' &&
+                t.durationUnits != null &&
+                t.bookableBy != 'PATIENT' &&
+                t.offeredAt(me.clinicId),
+          ) ??
+          false,
+    _ => true,
+  };
+
+  /// Whether the person records who came: everyone in a unit, and no administrator.
+  bool get records => role != StaffRole.admin;
+
+  /// The clinicians the person deals with: their unit's, or all of them.
+  List<Clinician> get clinicians => [
+    for (final c in directory?.clinicians ?? const <Clinician>[])
+      if (me.clinicId == null || c.clinicId == me.clinicId) c,
+  ];
+
+  /// The visits of one day, or of several, that this person may see (FR-STF-01).
+  Future<Schedule> schedule(String from, {String? to}) {
+    final span = to == null || to == from ? 'date=$from' : 'from=$from&to=$to';
+    return _page(
+      ownCalendar
+          ? '/clinicians/${me.staffId}/calendar?from=$from&to=${to ?? from}'
+          : '/clinics/${Uri.encodeComponent(clinicId ?? '')}/day?$span',
+    );
   }
 
   Future<Schedule> _page(String url) async {
@@ -132,7 +158,7 @@ StaffRole roleOf(Me me) {
 }
 
 const roleLabel = {
-  StaffRole.receptionist: 'Front desk',
+  StaffRole.receptionist: 'Receptionist',
   StaffRole.clinician: 'Clinician',
   StaffRole.manager: 'Unit manager',
   StaffRole.admin: 'Administrator',
@@ -150,7 +176,7 @@ enum StaffTone { booked, confirmed, awaiting, cancelled, neutral }
   'BOOKED' => ('Confirmed', StaffTone.booked),
   'CONFIRMED' => ('Patient confirmed', StaffTone.booked),
   'RESCHEDULED' => ('Rescheduled', StaffTone.booked),
-  'DISRUPTED' => ('Needs new time', StaffTone.awaiting),
+  'DISRUPTED' => ('New time needed', StaffTone.awaiting),
   'ARRIVED' => ('Arrived', StaffTone.confirmed),
   'IN_CONSULTATION' => ('In consultation', StaffTone.confirmed),
   'COMPLETED' || 'AWAITING_FEEDBACK' => ('Attended', StaffTone.neutral),
@@ -162,7 +188,7 @@ enum StaffTone { booked, confirmed, awaiting, cancelled, neutral }
 
 const bookedBy = {
   'PATIENT': 'Booked by the patient',
-  'RECEPTIONIST': 'Booked by the front desk',
+  'RECEPTIONIST': 'Booked by a receptionist',
   'CLINICIAN': 'Booked by a clinician',
   'CLINIC_MANAGER': 'Booked by the unit manager',
 };
@@ -197,4 +223,66 @@ bool noShowDue(Appointment a, [DateTime? now]) =>
 String mondayOf(String date) {
   final d = DateTime.parse(date);
   return ClinicClock.shiftDate(date, -(d.weekday - 1));
+}
+
+/// How often the console reads what is on screen again: more than one person records on it.
+const refreshEvery = Duration(seconds: 60);
+
+/// Something on screen that others change too: read now, every minute while
+/// the app is in front, and when it comes back. A reading that fails leaves
+/// what was there, so the work goes on; [failure] is said only with nothing to show.
+class LiveRead<T> extends ChangeNotifier {
+  LiveRead(this.api, this._read, {this.every = refreshEvery}) {
+    _seen = AppLifecycleListener(onResume: _start, onHide: () => _timer?.cancel());
+    _start();
+  }
+  final Api api;
+  final Future<T> Function() _read;
+  final Duration every;
+  late final AppLifecycleListener _seen;
+  Timer? _timer;
+  bool _gone = false;
+
+  /// The reading asked for last: an answer to an earlier one is dropped.
+  int _asked = 0;
+
+  T? value;
+  String? failure;
+  bool get loading => value == null && failure == null;
+
+  void _start() {
+    _timer?.cancel();
+    unawaited(read());
+    _timer = Timer.periodic(every, (_) => unawaited(read()));
+  }
+
+  /// From nothing: another day, or another try.
+  void again() {
+    value = null;
+    failure = null;
+    notifyListeners();
+    _start();
+  }
+
+  Future<void> read() async {
+    final mine = ++_asked;
+    try {
+      final found = await _read();
+      if (_gone || mine != _asked) return;
+      value = found;
+      failure = null;
+    } on ApiError catch (e) {
+      if (_gone || mine != _asked) return;
+      failure = e.message;
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    _timer?.cancel();
+    _seen.dispose();
+    super.dispose();
+  }
 }

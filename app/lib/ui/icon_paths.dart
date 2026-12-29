@@ -86,4 +86,13 @@ const atriaIconPaths = <String, (String, double?)>{
     1.75,
   ),
   'chart': ('<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8" />', 1.75),
+  'more': (
+    '<rect x="4" y="4" width="6.5" height="6.5" rx="2" /> <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" /> <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" /> <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" />',
+    1.75,
+  ),
+  'wallet': (
+    '<path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 17.5 8H6a2 2 0 0 1 0-4h10.5v4" /> <path d="M16 14h.01" />',
+    null,
+  ),
+  'undo': ('<path d="M9 14 4.5 9.5 9 5M4.5 9.5h9.75a5.25 5.25 0 0 1 0 10.5H10" />', 1.75),
 };

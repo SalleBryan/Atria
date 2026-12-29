@@ -42,6 +42,14 @@ class IntakeForm {
   static IntakeForm? of(Object? raw) => raw is Map<String, dynamic> ? IntakeForm(raw) : null;
 }
 
+/// An answer as it is read: "Yes", a choice by its name, or what was typed.
+String answerText(IntakeField field, Object? answer) => switch (answer) {
+  null || '' => 'Not answered',
+  true => 'Yes',
+  false => 'No',
+  _ => field.kind == 'choice' ? field.options.where((o) => o.$1 == '$answer').firstOrNull?.$2 ?? '$answer' : '$answer',
+};
+
 /// The needed questions left unanswered.
 List<IntakeField> missingAnswers(IntakeForm form, Map<String, Object?> answers) =>
     form.fields.where((f) => f.required && (answers[f.id] == null || answers[f.id] == '')).toList();
@@ -368,12 +376,6 @@ class _BeforeVisitCardState extends State<BeforeVisitCard> {
     },
   );
 
-  static String shown(IntakeField f, Object? v) => switch (v) {
-    true => 'Yes',
-    false => 'No',
-    _ => f.kind == 'choice' ? f.options.where((o) => o.$1 == '$v').firstOrNull?.$2 ?? '$v' : '$v',
-  };
-
   @override
   Widget build(BuildContext context) {
     final look = context.look;
@@ -406,7 +408,7 @@ class _BeforeVisitCardState extends State<BeforeVisitCard> {
                 for (final f in form.fields.where((f) => answers![f.id] != null)) ...[
                   Text(f.label, style: Words.detail(look.detail)),
                   const SizedBox(height: 2),
-                  Text(shown(f, answers![f.id]), style: Words.body(look.title, weight: 600)),
+                  Text(answerText(f, answers![f.id]), style: Words.body(look.title, weight: 600)),
                   const SizedBox(height: 14),
                 ]
               else ...[

@@ -112,6 +112,9 @@ class MockHospital {
   var _registerNext = 300;
   final List<Map<String, dynamic>> sessions = [];
   final List<Map<String, dynamic>> _todayQueue = [];
+
+  /// Changes to the signed-in doctor's hours they have not read yet.
+  final List<Map<String, dynamic>> hoursChanges = [];
   final List<Map<String, dynamic>> appointments = [];
   final Map<String, Map<String, dynamic>> _availability = {};
   var _sequence = 4821;
@@ -482,7 +485,7 @@ class MockHospital {
       final unit = day.group(1);
       if (q['from'] != null) {
         final from = q['from']!, to = q['to'] ?? from;
-        final found = appointments.where((a) {
+        final found = [...appointments, ..._todayQueue].where((a) {
           final d = clinicDate(a['startAt'] as String);
           return a['clinicId'] == unit && d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
         }).toList()..sort(_byStart);
@@ -514,7 +517,7 @@ class MockHospital {
     if (method == 'GET' && calendar != null) {
       final id = calendar.group(1);
       final from = q['from'] ?? clinicDate(DateTime.now()), to = q['to'] ?? from;
-      final found = appointments.where((a) {
+      final found = [...appointments, ..._todayQueue].where((a) {
         final d = clinicDate(a['startAt'] as String);
         return a['clinicianProfileId'] == id && d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
       }).toList()..sort(_byStart);
@@ -528,6 +531,16 @@ class MockHospital {
         'appointments': found,
         'patients': _named(found),
       };
+    }
+
+    // What a manager changed in a doctor's hours (ADR 0040), until they say they read it.
+    final changes = match(r'^/clinicians/([^/]+)/changes(/seen)?$');
+    if (changes != null) {
+      if (method == 'POST') {
+        hoursChanges.clear();
+        return {'upTo': b['upTo']};
+      }
+      return {'changes': hoursChanges, 'upTo': hoursChanges.lastOrNull?['at']};
     }
 
     final slots = match(r'^/clinicians/([^/]+)/slots$');
@@ -564,7 +577,7 @@ class MockHospital {
     final care = match(r'^/appointments/([^/]+)/care-context$');
     if (care != null) {
       final id = care.group(1)!;
-      final found = appointments.where((a) => a['appointmentId'] == id).firstOrNull;
+      final found = [...appointments, ..._todayQueue].where((a) => a['appointmentId'] == id).firstOrNull;
       if (found == null) _fail(404, 'not_found', 'no such appointment');
       if (!patientSide && !staffRoles.contains('CLINICIAN')) {
         _fail(403, 'forbidden', 'that action is not permitted for this account');

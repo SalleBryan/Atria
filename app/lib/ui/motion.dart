@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
-import '../ui/expressive.dart';
+import 'expressive.dart';
 
 /// Words that rise into place one after another on the default spatial
 /// spring, as the landing page's headlines do (web: Rise in LandingMore.tsx).
@@ -88,53 +88,6 @@ Path blobPath(Size size, double at, List<(int, double)> shapes, double turn) {
     k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
   }
   return path..close();
-}
-
-class BlobClipper extends CustomClipper<Path> {
-  BlobClipper(this.at, this.shapes, this.turn);
-  final double at;
-  final List<(int, double)> shapes;
-  final double turn;
-
-  @override
-  Path getClip(Size size) => blobPath(size, at, shapes, turn);
-
-  @override
-  bool shouldReclip(BlobClipper old) => old.at != at || old.turn != turn;
-}
-
-/// A slow endless turn, for shapes that should never be quite still.
-class Turning extends StatefulWidget {
-  const Turning({super.key, required this.builder, this.period = const Duration(seconds: 30)});
-  final Widget Function(BuildContext context, double turn) builder;
-  final Duration period;
-
-  @override
-  State<Turning> createState() => _TurningState();
-}
-
-class _TurningState extends State<Turning> with SingleTickerProviderStateMixin {
-  late final AnimationController loop = AnimationController(vsync: this, duration: widget.period);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (reduceMotion(context)) {
-      loop.stop();
-    } else if (!loop.isAnimating) {
-      loop.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    loop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      AnimatedBuilder(animation: loop, builder: (context, _) => widget.builder(context, loop.value * 2 * math.pi));
 }
 
 /// Springs in from below and a little small: for cards arriving in a scene.

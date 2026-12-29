@@ -85,7 +85,11 @@ class _PressableState extends State<Pressable> {
             // The content keeps the constraints it was given: a tab fills its slot.
             fit: StackFit.passthrough,
             children: [
-              widget.builder(context, pressed && !still),
+              // A label says what is inside, so what is inside is not read again.
+              ExcludeSemantics(
+                excluding: widget.semanticLabel != null,
+                child: widget.builder(context, pressed && !still),
+              ),
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedContainer(

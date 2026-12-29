@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api.dart';
 import '../patient/data.dart';
+import '../patient/queue_today.dart';
 import '../ui/sheets.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
@@ -31,27 +32,6 @@ const _monthNames = [
   'November',
   'December',
 ];
-
-/// A published session of the outpatient queue (GET /clinics/{id}/sessions).
-class QueueSession {
-  QueueSession(this.raw);
-  final Map<String, dynamic> raw;
-  String get id => raw['sessionId'] as String;
-  String get date => raw['sessionDate'] as String;
-  String get start => raw['startTime'] as String;
-  String get end => raw['endTime'] as String;
-  int get capacity => (raw['capacity'] as num?)?.toInt() ?? 0;
-  int get remaining => (raw['remaining'] as num?)?.toInt() ?? 0;
-  int get issued => (raw['issuedTickets'] as num?)?.toInt() ?? capacity - remaining;
-  int get clinicians => (raw['rosteredClinicianCount'] as num?)?.toInt() ?? 1;
-  String get part => switch (raw['partOfDay']) {
-    'MORNING' => 'Morning session',
-    'AFTERNOON' => 'Afternoon session',
-    'EVENING' => 'Evening session',
-    _ => 'Session',
-  };
-  DateTime get day => DateTime.parse('${date}T12:00:00Z');
-}
 
 /// The unit that runs the day's queue: the one the general consultation is offered at.
 Clinic? queueUnit(PatientData data) {
@@ -552,8 +532,6 @@ class _QueueTicketScreenState extends State<QueueTicketScreen> {
                         index: 2,
                         child: Glass(
                           radius: 26,
-                          from: .98,
-                          to: .9,
                           padding: const EdgeInsets.all(20),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -810,8 +788,6 @@ class _Dock extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
     child: Glass(
       radius: 26,
-      from: .96,
-      to: .86,
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       child: Row(
         children: [

@@ -1,14 +1,13 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
+import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'expressive.dart';
 
-/// Glass, as the web's `.glass` draws it (web/src/styles/patient.css): white
-/// from 93% to 70% on a slant, a white hairline, a bright inner top edge, a
-/// soft blue-cast shadow, and the page behind blurred by 26. Pressable glass
-/// shrinks and tightens its corners while held and springs back (Pressable).
+/// A card: white, with no outline and a soft shadow drawn in under it, as
+/// every card has been since the December 2026 redesign (theme/look.dart). It
+/// keeps its old name while the screens that use it are rebuilt one by one
+/// from ui/care.dart. Pressed, it draws its corners in and springs back.
 class Glass extends StatelessWidget {
   const Glass({
     super.key,
@@ -16,68 +15,31 @@ class Glass extends StatelessWidget {
     this.radius = 24,
     this.padding = EdgeInsets.zero,
     this.onTap,
-    this.from = 0.93,
-    this.to = 0.70,
     this.height,
     this.semanticLabel,
-    this.blur = 26,
   });
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
-  final double from;
-  final double to;
   final double? height;
   final String? semanticLabel;
-  final double blur;
-
-  Widget _surface(double r) {
-    final shape = BorderRadius.circular(r);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: shape,
-        boxShadow: const [BoxShadow(offset: Offset(0, 4), blurRadius: 22, color: Color(0x1A102A5E))],
-      ),
-      child: ClipRRect(
-        borderRadius: shape,
-        // Grouped: every card on a screen shares one backdrop pass
-        // (PageBackground's BackdropGroup) instead of blurring on its own.
-        child: BackdropFilter.grouped(
-          filter: ImageFilter.blur(sigmaX: blur / 2, sigmaY: blur / 2),
-          child: Container(
-            height: height,
-            padding: padding,
-            decoration: BoxDecoration(
-              gradient: cssGradient(150, [Colors.white.withValues(alpha: from), Colors.white.withValues(alpha: to)]),
-              borderRadius: shape,
-              border: Border.all(color: Colors.white),
-            ),
-            foregroundDecoration: BoxDecoration(
-              borderRadius: shape,
-              // The inner top edge: inset 0 1px 0 rgba(255,255,255,.97).
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x80FFFFFF), Color(0x00FFFFFF)],
-                stops: [0, .04],
-              ),
-            ),
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    if (onTap == null) return _surface(radius);
+    final look = context.look;
+    Widget surface(double r) => Container(
+      height: height,
+      padding: padding,
+      decoration: BoxDecoration(color: look.card, borderRadius: BorderRadius.circular(r), boxShadow: look.lift),
+      child: child,
+    );
+    if (onTap == null) return surface(radius);
     return Pressable(
       onTap: onTap,
       radius: radius,
       semanticLabel: semanticLabel,
-      builder: (context, pressed) => AnimatedRadius(radius: pressed ? radius * .66 : radius, builder: _surface),
+      builder: (context, pressed) => AnimatedRadius(radius: pressed ? radius * .66 : radius, builder: surface),
     );
   }
 }

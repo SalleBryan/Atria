@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/look.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'expressive.dart';
@@ -44,37 +45,17 @@ class Rise extends StatelessWidget {
   }
 }
 
-/// The blue field every mobile frame sits on: the page gradient and three
-/// blurred orbs (Mobile · Sign in, 32:3 to 32:5).
+/// The page every signed-in screen sits on: a wash of blue shading into the
+/// pale ground, as the web's `.care-app`.
 class PageBackground extends StatelessWidget {
   const PageBackground({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: cssGradient(163, const [Color(0xFFDDE9FE), Color(0xFFF2F6FE), Color(0xFFE4EDFD)], [.057, .465, .943]),
-      ),
-      child: Stack(
-        children: [
-          // The three orbs of 32:3 to 32:5, drifting slowly behind the glass.
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, box) => DriftingLight(
-                orbs: [
-                  const Orb(left: -100, top: -110, size: 300, color: Color(0x996098FF)),
-                  Orb(left: box.maxWidth - 160, top: 230, size: 260, color: const Color(0x998CB6FF), drift: 34),
-                  Orb(left: -40, top: box.maxHeight - 160, size: 320, color: const Color(0x426EA0FA)),
-                ],
-              ),
-            ),
-          ),
-          Positioned.fill(child: BackdropGroup(child: child)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(gradient: context.look.page),
+    child: SizedBox.expand(child: child),
+  );
 }
 
 /// The Atria mark (32:8): the pulse on the blue gradient, 56 square.

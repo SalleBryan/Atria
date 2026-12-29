@@ -147,10 +147,14 @@ class PatientData {
     required this.clinics,
     required this.types,
     this.gridUnitMinutes = 10,
+    this.reminderLeadHours = 24,
   }) : bookable = clinicians.where((c) => specialistTypes(types, c.clinicId).isNotEmpty).toList();
 
   /// The tenant's booking grid; a type's length is its units times this.
   final int gridUnitMinutes;
+
+  /// How long before a visit its text reminder goes out.
+  final int reminderLeadHours;
 
   final List<Appointment> appointments;
   final List<Clinician> clinicians;
@@ -218,6 +222,7 @@ class PatientStore extends ChangeNotifier {
           clinics: results[2].map(Clinic.new).toList(),
           types: results[3].map(AppointmentType.new).toList(),
           gridUnitMinutes: results[4].first['gridUnitMinutes'] as int? ?? 10,
+          reminderLeadHours: results[4].first['reminderLeadHours'] as int? ?? 24,
         ),
       );
     } on ApiError catch (e) {
@@ -245,6 +250,20 @@ List<Appointment> past(List<Appointment> all, [DateTime? now]) {
   final at = now ?? DateTime.now();
   return all.where((a) => !isAhead(a, at)).toList()..sort((a, b) => b.startAt.compareTo(a.startAt));
 }
+
+/// When a visit's text reminder goes out, or null when it was booked too late for one.
+DateTime? reminderAt(Appointment a, [int leadHours = 24]) {
+  final fires = a.startAt.subtract(Duration(hours: leadHours));
+  return a.createdAt.isAfter(fires) ? null : fires;
+}
+
+/// Visits whose time no longer works, soonest first, including one whose old
+/// time went by today: a new one can still be chosen (FR-STF-10).
+List<Appointment> needingNewTime(List<Appointment> all) =>
+    all.where((a) => a.state == 'DISRUPTED').toList()..sort((a, b) => a.startAt.compareTo(b.startAt));
+
+/// Whether the patient may choose this visit's time themselves; otherwise the unit sets it.
+bool choosesOwnTime(AppointmentType? type) => type?.bookableBy != 'STAFF';
 
 /// The clinic's clock: the region pack's timezone, Africa/Douala, which is
 /// UTC+1 all year. A patient abroad still sees the time the clinic expects.
@@ -308,9 +327,14 @@ abstract final class ClinicClock {
 
   static String shiftDate(String date, int days) => isoDate(onDate(date).add(Duration(days: days)));
 
-  static String greeting([DateTime? now]) {
-    final hour = local(now ?? DateTime.now()).hour;
-    return hour < 12 ? 'Good morning' : (hour < 18 ? 'Good afternoon' : 'Good evening');
+  /// The day in as few words as it takes: "Today", "Tomorrow", else "Fri 25 Dec".
+  static String near(DateTime i, [DateTime? now]) {
+    DateTime midnight(DateTime d) => DateTime.parse('${isoDate(d)}T00:00:00Z');
+    return switch (midnight(i).difference(midnight(now ?? DateTime.now())).inDays) {
+      0 => 'Today',
+      1 => 'Tomorrow',
+      _ => day(i),
+    };
   }
 }
 

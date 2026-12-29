@@ -50,6 +50,11 @@ class Session extends ChangeNotifier {
         await auth.signOut();
         return _set(const Unresolved('Administrators use the Atria console on the web.'));
       }
+      if (audience == Audience.staff && !me.isStaff) {
+        // A patient through the staff door has no console to open.
+        await auth.signOut();
+        return _set(const Unresolved('That is a patient account. Use Patient sign-in instead.'));
+      }
       return _set(SignedIn(me, audience));
     } on ApiError catch (e) {
       // Signed in already: a connection lost for a moment signs nobody out.

@@ -152,7 +152,10 @@ class DemoAuth implements Auth {
   Future<void> signUp(NewAccount account) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     if (account.email.startsWith('taken')) {
-      throw AuthFailure('An account already uses that email. Sign in instead, or reset the password.');
+      throw AuthFailure(
+        'An account already uses that email. Sign in instead, or reset the password.',
+        'UsernameExistsException',
+      );
     }
     _pendingSignUps[account.email.trim()] = account;
   }
@@ -160,7 +163,9 @@ class DemoAuth implements Auth {
   @override
   Future<void> confirmSignUp(String email, String code) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    if (code.trim() != demoCode) throw AuthFailure('That code is not right. Check the latest email and try again.');
+    if (code.trim() != demoCode) {
+      throw AuthFailure('That code is not right. Check the latest email and try again.', 'CodeMismatchException');
+    }
     final account = _pendingSignUps.remove(email.trim());
     if (account != null) profile.fromSignUp(account);
   }
@@ -175,7 +180,9 @@ class DemoAuth implements Auth {
   @override
   Future<void> confirmNewPassword(Audience audience, String email, String code, String password) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    if (code.trim() != demoCode) throw AuthFailure('That code is not right. Check the latest email and try again.');
+    if (code.trim() != demoCode) {
+      throw AuthFailure('That code is not right. Check the latest email and try again.', 'CodeMismatchException');
+    }
   }
 
   String? _newEmail;
@@ -189,7 +196,9 @@ class DemoAuth implements Auth {
   @override
   Future<void> confirmEmailChange(String code) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    if (code.trim() != demoCode) throw AuthFailure('That code is not right. Check the latest email and try again.');
+    if (code.trim() != demoCode) {
+      throw AuthFailure('That code is not right. Check the latest email and try again.', 'CodeMismatchException');
+    }
     if (_newEmail != null) profile.email = _newEmail!;
   }
 

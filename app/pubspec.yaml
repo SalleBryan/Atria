@@ -84,6 +84,7 @@ flutter:
 
   assets:
     - assets/onboarding/
+    - assets/entry/
     # The web's own words, which test/account_test.dart holds this copy to.
     - assets/legal/
     - assets/calendar/

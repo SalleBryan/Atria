@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../auth/auth.dart';
 import '../auth/session.dart';
-import '../theme/theme.dart';
-import '../ui/loading.dart';
-import '../ui/widgets.dart';
+import '../ui/care_page.dart';
+import '../ui/entry.dart';
 
 /// Continue with Google from sign-in or sign-up: the browser, then the
 /// tokens, then GET /me. [returned] fires as the browser hands back, so the
@@ -27,44 +26,15 @@ Future<String?> continueWithGoogle(Session session, {required void Function() re
   }
 }
 
-/// While Atria finishes with Google (the web's AuthCallback screen): the
-/// brand, "Signing you in.", and the loader, centred.
+/// While Atria finishes with Google (the web's AuthCallback).
 class SigningIn extends StatelessWidget {
   const SigningIn({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: PageBackground(
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(26, 42, 26, 26),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Rise(child: BrandMark()),
-              const SizedBox(height: 18),
-              Rise(
-                index: 1,
-                child: Text(
-                  'Signing you in.',
-                  style: AtriaType.display(size: 30).copyWith(height: 33 / 30, letterSpacing: -0.75),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Rise(
-                index: 2,
-                child: Text(
-                  'One moment while Atria finishes with Google.',
-                  style: AtriaType.body(color: const Color(0xFF54658A), height: 20.3 / 14),
-                ),
-              ),
-              const Expanded(
-                child: Center(child: LoadingIndicator(size: 52, label: 'Signing you in')),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => const EntryPage(
+    title: 'Signing you in',
+    lede: Text('One moment while Google confirms it is you.'),
+    dock: [],
+    children: [CareLoading('Signing you in', height: 260)],
   );
 }

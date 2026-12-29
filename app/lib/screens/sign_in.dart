@@ -1,96 +1,129 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../auth/auth.dart';
+import '../auth/forms.dart';
 import '../auth/session.dart';
-import '../theme/theme.dart';
-import '../theme/tokens.dart';
-import '../ui/widgets.dart';
+import '../config.dart';
+import '../ui/care.dart';
+import '../ui/care_field.dart';
+import '../ui/care_form.dart';
+import '../ui/care_page.dart';
+import '../ui/entry.dart';
 import 'google_return.dart';
 
-/// "Mobile · Sign in" (Figma 32:2). The switch picks the Cognito client:
-/// patients through theirs, clinic staff through the staff client, which
-/// offers no Google and no sign-up (FR-ACC-03, ADR 0021).
+/// Signing in, for patients and for staff: each has a door of its own, since
+/// they are two Cognito clients (FR-ACC-03). Staff have no Google and no
+/// account to create: their administrator gives them one.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.session, this.audience = Audience.patient});
+  const SignInScreen({super.key, required this.session, this.audience = Audience.patient, this.email, this.notice});
   final Session session;
   final Audience audience;
+
+  /// What another page says when it sends somebody here.
+  final String? email;
+  final String? notice;
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final email = TextEditingController();
+  late final name = TextEditingController(text: widget.email ?? '');
   final password = TextEditingController();
-  bool busy = false;
-  bool googleBusy = false;
+  late final form = CareForm({
+    'name': () {
+      final typed = _name;
+      if (typed.isEmpty) return staff ? 'Enter your work email or mobile' : 'Enter your email address';
+      if (isEmail(typed) || (staff && isMobile(typed))) return null;
+      return staff
+          ? 'Enter a full email address or mobile number'
+          : 'Enter a full email address, like name@example.com';
+    },
+    'password': () => password.text.isEmpty ? 'Enter your password' : null,
+  });
+  Going phase = Going.idle;
+  bool google = false;
   bool finishing = false;
-  String? error;
+  String? failure;
 
   bool get staff => widget.audience == Audience.staff;
+  String get _name => staff ? staffSignInName(name.text) : name.text.trim();
 
   @override
   void initState() {
     super.initState();
-    email.addListener(_changed);
-    password.addListener(_changed);
+    // Why a sign-in that Cognito took did not hold, said by the page before.
+    if (widget.session.state case Unresolved(:final message)) failure = message;
   }
-
-  void _changed() => setState(() {});
 
   @override
   void dispose() {
-    email.dispose();
+    name.dispose();
     password.dispose();
+    form.dispose();
     super.dispose();
   }
 
-  Future<void> submit() async {
-    if (email.text.trim().isEmpty || password.text.isEmpty || busy) return;
-    FocusScope.of(context).unfocus();
+  void _typed(String _) => setState(() => failure = null);
+
+  void _fail(String why) {
+    if (!mounted) return;
     setState(() {
-      busy = true;
-      error = null;
+      failure = why;
+      phase = Going.idle;
     });
+    form.refuse();
+  }
+
+  Future<void> submit() async {
+    if (phase != Going.idle || google) return;
+    setState(() => failure = null);
+    if (!form.ready()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => phase = Going.working);
     try {
-      final step = await widget.session.auth.signIn(widget.audience, email.text, password.text);
+      final step = await widget.session.auth.signIn(widget.audience, _name, password.text);
       if (!mounted) return;
       switch (step) {
         case SignInStep.authenticatorCode:
           // Only an administrator has an authenticator, and administration is
           // the web console's alone.
           await widget.session.auth.signOut();
-          setState(() => error = 'Administrators use the Atria console on the web.');
+          _fail('Administrators use the Atria console on the web.');
         case SignInStep.newPassword:
-          // First sign-in with the temporary password: choose your own.
-          context.push('/staff/new-password');
+          setState(() => phase = Going.idle);
+          await context.push('/staff/new-password', extra: password.text);
         case SignInStep.confirmEmail:
-          context.push('/verify-email?email=${Uri.encodeQueryComponent(email.text.trim())}');
+          setState(() => phase = Going.idle);
+          await context.push('/verify-email', extra: (_name, password.text, true));
         case SignInStep.done:
-          final state = await widget.session.refresh();
-          if (!mounted) return;
-          if (state is Unresolved) setState(() => error = state.message);
-          if (state is SignedOut) setState(() => error = 'Sign-in did not complete. Try again.');
+          setState(() => phase = Going.done);
+          unawaited(HapticFeedback.mediumImpact());
+          TextInput.finishAutofillContext();
+          switch (await widget.session.refresh()) {
+            case Unresolved(:final message):
+              _fail(message);
+            case SignedOut():
+              _fail('Sign-in did not complete. Try again.');
+            default:
+          }
       }
-    } on AuthFailure catch (e) {
-      setState(() => error = e.message);
     } on Object catch (e) {
-      // Anything else (a network or storage failure) still says so.
-      debugPrint('Sign-in failed: $e');
-      if (mounted) setState(() => error = 'Sign-in did not complete. Check your connection and try again.');
-    } finally {
-      if (mounted) setState(() => busy = false);
+      _fail(AuthFailure.said(e));
     }
   }
 
   /// Continue with Google (FR-ACC-02): the hosted sign-in in the browser,
   /// then GET /me as any sign-in; a new account then finishes its record.
-  Future<void> google() async {
-    if (busy || googleBusy) return;
+  Future<void> withGoogle() async {
+    if (phase != Going.idle || google) return;
     setState(() {
-      googleBusy = true;
-      error = null;
+      google = true;
+      failure = null;
     });
     final failed = await continueWithGoogle(
       widget.session,
@@ -102,192 +135,92 @@ class _SignInScreenState extends State<SignInScreen> {
     // Signed in, the router takes over from the loader; otherwise back to
     // the form, with the reason.
     setState(() {
-      googleBusy = false;
+      google = false;
       finishing = finishing && failed == null;
-      error = failed;
+      failure = failed;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final ready = email.text.trim().isNotEmpty && password.text.isNotEmpty;
     if (finishing) return const SigningIn();
-    return Scaffold(
-      body: PageBackground(
-        child: SafeArea(
-          child: AutofillGroup(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(26, 42, 26, 26),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight - 68),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Rise(child: BrandMark()),
-                          const SizedBox(height: 18),
-                          Rise(
-                            index: 1,
-                            child: Text(
-                              'Welcome back.',
-                              style: AtriaType.display(size: 30).copyWith(height: 33 / 30, letterSpacing: -0.75),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Rise(
-                            index: 2,
-                            child: SizedBox(
-                              width: 280,
-                              child: Text(
-                                staff
-                                    ? 'Use the credentials your practice administrator issued you.'
-                                    : 'Pick up where you left off, or create an account in under a minute.',
-                                style: AtriaType.body(color: const Color(0xFF54658A), height: 20.3 / 14),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Rise(
-                            index: 3,
-                            child: Segmented(
-                              labels: const ['Patient', 'Clinic staff'],
-                              selected: staff ? 1 : 0,
-                              onChanged: (i) => context.go(i == 1 ? '/staff/sign-in' : '/sign-in'),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Rise(index: 4, child: _form(ready)),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      Rise(index: 5, child: _foot()),
-                    ],
-                  ),
+    final busy = phase != Going.idle || google;
+    return ListenableBuilder(
+      listenable: form,
+      builder: (context, _) => EntryPage(
+        staff: staff,
+        title: staff ? 'Staff sign-in' : 'Sign in',
+        lede: Text(
+          staff
+              ? 'With the account your administrator gave you.'
+              : 'Your visits, your place in the queue and your reminders.',
+        ),
+        link: staff ? 'Patient sign-in' : 'Staff sign-in',
+        onLink: busy ? null : () => context.go(staff ? '/sign-in' : '/staff/sign-in'),
+        help: staff
+            ? 'First time here? Use your temporary password, then choose your own. What you change is logged.'
+            : 'The front desk at ${AtriaConfig.hospital} can confirm the email on your record.',
+        dock: [
+          CareGo('Sign in', phase: phase, going: 'Signing in', done: 'Signed in', onTap: google ? null : submit),
+          if (!staff) ...[
+            const EntryOr(),
+            GoogleGo(busy: google, onTap: phase == Going.idle ? withGoogle : null),
+            const SizedBox(height: 8),
+            EntryElse('New here?', 'Create an account', onTap: busy ? null : () => context.push('/create-account')),
+          ],
+        ],
+        children: [
+          if (failure != null)
+            EntrySays(failure!)
+          else if (widget.notice != null)
+            EntrySays(widget.notice!, tone: CareTone.told),
+          CareShake(
+            times: form.refusals,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CareField(
+                  key: form.place('name'),
+                  label: staff ? 'Work email or mobile' : 'Email address',
+                  icon: 'mail',
+                  controller: name,
+                  focus: form.node('name'),
+                  keyboard: TextInputType.emailAddress,
+                  autofill: const [AutofillHints.username, AutofillHints.email],
+                  action: TextInputAction.next,
+                  enabled: !busy,
+                  wrong: form.said('name'),
+                  onChanged: _typed,
                 ),
-              ),
+                const SizedBox(height: 16),
+                CareField(
+                  key: form.place('password'),
+                  label: 'Password',
+                  icon: 'lock',
+                  controller: password,
+                  focus: form.node('password'),
+                  secret: true,
+                  autofill: const [AutofillHints.password],
+                  action: TextInputAction.done,
+                  enabled: !busy,
+                  wrong: form.said('password'),
+                  onChanged: _typed,
+                  onDone: submit,
+                ),
+              ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _form(bool ready) {
-    return FormCard(
-      children: [
-        if (error != null) ...[Notice(error!, tone: NoticeTone.error), const SizedBox(height: 14)],
-        AtriaField(
-          label: staff ? 'Work email' : 'Email address',
-          icon: 'mail',
-          controller: email,
-          hint: staff ? 'you@hospital.cm' : 'you@example.com',
-          keyboard: TextInputType.emailAddress,
-          autofill: const [AutofillHints.username, AutofillHints.email],
-          action: TextInputAction.next,
-        ),
-        const SizedBox(height: 13),
-        AtriaField(
-          label: 'Password',
-          icon: 'lock',
-          controller: password,
-          hint: 'Your password',
-          obscure: true,
-          autofill: const [AutofillHints.password],
-          action: TextInputAction.done,
-          onSubmitted: (_) => submit(),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () => context.push(staff ? '/staff/forgot-password' : '/forgot-password'),
-            child: Text(
+          Align(
+            alignment: Alignment.centerRight,
+            child: CareLink(
               'Forgot password?',
-              style: AtriaType.body(size: 12.5, weight: FontWeight.w700, color: AtriaColors.blue600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        PrimaryButton(label: 'Sign in', busy: busy, onPressed: ready && !googleBusy ? submit : null),
-        if (!staff) ...[
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              const Expanded(child: Divider(color: AtriaColors.lineHairline, height: 1)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  'OR',
-                  style: AtriaType.body(
-                    size: 11.5,
-                    weight: FontWeight.w600,
-                    color: AtriaColors.inkSoft,
-                  ).copyWith(letterSpacing: 0.69),
-                ),
-              ),
-              const Expanded(child: Divider(color: AtriaColors.lineHairline, height: 1)),
-            ],
-          ),
-          const SizedBox(height: 18),
-          SecondaryButton(
-            label: googleBusy ? 'Opening Google' : 'Continue with Google',
-            onPressed: busy || googleBusy ? null : google,
-            leading: Container(
-              width: 26,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AtriaColors.surfaceField,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: AtriaColors.lineHairline),
-              ),
-              child: Text('G', style: AtriaType.display(size: 13, color: AtriaColors.inkMuted)),
+              onTap: busy
+                  ? null
+                  : () => context.push(staff ? '/staff/forgot-password' : '/forgot-password', extra: name.text),
             ),
           ),
         ],
-      ],
-    );
-  }
-
-  Widget _foot() {
-    final small = AtriaType.body(size: 11, color: AtriaColors.inkSoft, height: 16.5 / 11);
-    return Column(
-      children: [
-        if (staff)
-          Text(
-            'Staff accounts are issued by your practice administrator.',
-            textAlign: TextAlign.center,
-            style: AtriaType.body(size: 13.5, color: const Color(0xFF6B7C9C)),
-          )
-        else
-          GestureDetector(
-            onTap: () => context.push('/create-account'),
-            child: Text.rich(
-              TextSpan(
-                text: 'New to Atria? ',
-                children: [
-                  TextSpan(
-                    text: 'Create an account',
-                    style: AtriaType.body(size: 13.5, weight: FontWeight.w700, color: AtriaColors.blue600),
-                  ),
-                ],
-              ),
-              textAlign: TextAlign.center,
-              style: AtriaType.body(size: 13.5, color: const Color(0xFF6B7C9C)),
-            ),
-          ),
-        const SizedBox(height: 14),
-        Text(
-          staff
-              ? 'Access is logged for audit.'
-              : "By continuing you agree to the Atria terms of use\nand the clinic's privacy notice.",
-          textAlign: TextAlign.center,
-          style: small,
-        ),
-      ],
+      ),
     );
   }
 }

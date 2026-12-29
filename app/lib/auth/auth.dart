@@ -1,6 +1,7 @@
 import 'package:amazon_cognito_identity_dart_2/cognito.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../api/api.dart' show ApiError;
 import '../config.dart';
 import 'google.dart' as google;
 import 'google.dart' show GoogleTokens;
@@ -16,8 +17,23 @@ enum Audience { patient, staff }
 enum SignInStep { done, newPassword, authenticatorCode, confirmEmail }
 
 class AuthFailure implements Exception {
-  AuthFailure(this.message);
+  AuthFailure(this.message, [this.code]);
   final String message;
+
+  /// Cognito's own name for it, where it gave one.
+  final String? code;
+
+  /// It was the code that was refused, and not the password sent with it.
+  bool get wrongCode => code == 'CodeMismatchException' || code == 'ExpiredCodeException';
+
+  /// Whatever went wrong while signing in, in words. What Cognito's library
+  /// does not name is a connection that failed.
+  static String said(Object failure) => switch (failure) {
+    AuthFailure(:final message) => message,
+    ApiError(:final message) => message,
+    _ => 'Atria could not be reached. Check the connection and try again.',
+  };
+
   @override
   String toString() => message;
 }
@@ -129,7 +145,7 @@ class CognitoAuth implements Auth {
     } on CognitoUserConfirmationNecessaryException {
       return SignInStep.confirmEmail;
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -148,7 +164,7 @@ class CognitoAuth implements Auth {
         ],
       );
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -162,7 +178,7 @@ class CognitoAuth implements Auth {
     try {
       await _patient(email).confirmRegistration(code.trim());
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -171,7 +187,7 @@ class CognitoAuth implements Auth {
     try {
       await _patient(email).resendConfirmationCode();
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -181,7 +197,7 @@ class CognitoAuth implements Auth {
     try {
       await CognitoUser(email.trim(), pool, storage: pool.storage).forgotPassword();
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -191,7 +207,7 @@ class CognitoAuth implements Auth {
     try {
       await CognitoUser(email.trim(), pool, storage: pool.storage).confirmPassword(code.trim(), password);
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -239,7 +255,7 @@ class CognitoAuth implements Auth {
       final user = await _signedIn();
       await user.updateAttributes([CognitoUserAttribute(name: 'email', value: email.trim())]);
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -249,7 +265,7 @@ class CognitoAuth implements Auth {
       final user = await _signedIn();
       await user.verifyAttribute('email', code.trim());
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -261,7 +277,7 @@ class CognitoAuth implements Auth {
       await user.sendMFACode(code, 'SOFTWARE_TOKEN_MFA');
       return SignInStep.done;
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -273,7 +289,7 @@ class CognitoAuth implements Auth {
       await user.sendNewPasswordRequiredAnswer(password);
       return SignInStep.done;
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -330,9 +346,9 @@ String messageFor(String? code, String? fallback) {
     case 'UserNotFoundException':
       return 'That email and password do not match.';
     case 'CodeMismatchException':
-      return 'That code is not right. Check the app and try again.';
+      return 'That code is not right. Check the latest email and try again.';
     case 'ExpiredCodeException':
-      return 'That code has expired. Use the one showing now.';
+      return 'That code has expired. Ask for a new one.';
     case 'TooManyRequestsException':
     case 'LimitExceededException':
       return 'Too many attempts. Wait a minute, then try again.';

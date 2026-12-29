@@ -18,8 +18,10 @@ import 'staff/shell.dart';
 import 'staff/visit.dart';
 import 'prefs.dart';
 import 'screens/account.dart';
-import 'screens/account_flows.dart';
+import 'screens/finish_account.dart';
 import 'screens/legal.dart';
+import 'screens/passwords.dart';
+import 'screens/sign_up.dart';
 import 'screens/find_care.dart';
 import 'screens/onboarding.dart';
 import 'screens/booked.dart';
@@ -185,7 +187,10 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       ),
       GoRoute(
         path: '/sign-in',
-        builder: (_, _) => SignInScreen(session: session),
+        builder: (_, state) {
+          final (email, notice) = _sentWith(state);
+          return SignInScreen(session: session, email: email, notice: notice);
+        },
       ),
       GoRoute(
         path: '/create-account',
@@ -194,20 +199,21 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       GoRoute(
         path: '/verify-email',
         builder: (_, state) {
-          final (email, password) = switch (state.extra) {
-            (String e, String p) => (e, p as String?),
-            _ => (state.uri.queryParameters['email'] ?? '', null),
+          final (email, password, earlier) = switch (state.extra) {
+            (final String email, final String password, final bool earlier) => (email, password, earlier),
+            _ => (state.uri.queryParameters['email'] ?? '', null, true),
           };
-          return VerifyEmailScreen(session: session, email: email, password: password);
+          return VerifyEmailScreen(session: session, email: email, password: password, earlier: earlier);
         },
       ),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, _) => ForgotPasswordScreen(session: session),
+        builder: (_, state) => ForgotPasswordScreen(session: session, email: state.extra as String?),
       ),
       GoRoute(
         path: '/staff/forgot-password',
-        builder: (_, _) => ForgotPasswordScreen(session: session, audience: Audience.staff),
+        builder: (_, state) =>
+            ForgotPasswordScreen(session: session, audience: Audience.staff, email: state.extra as String?),
       ),
       GoRoute(
         path: '/finish-account',
@@ -225,11 +231,14 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       ),
       GoRoute(
         path: '/staff/new-password',
-        builder: (_, _) => NewStaffPasswordScreen(session: session),
+        builder: (_, state) => NewStaffPasswordScreen(session: session, temporary: state.extra as String?),
       ),
       GoRoute(
         path: '/staff/sign-in',
-        builder: (_, _) => SignInScreen(session: session, audience: Audience.staff),
+        builder: (_, state) {
+          final (email, notice) = _sentWith(state);
+          return SignInScreen(session: session, audience: Audience.staff, email: email, notice: notice);
+        },
       ),
       GoRoute(
         path: '/queue',
@@ -444,4 +453,10 @@ class _AtriaAppState extends State<AtriaApp> {
 bool _cancels(GoRouterState state) => state.uri.queryParameters['cancel'] == '1';
 
 /// Where a link from outside may lead: a patient's own screens.
+/// An email and a word from the page that sent somebody to sign in.
+(String?, String?) _sentWith(GoRouterState state) => switch (state.extra) {
+  (final String email, final String notice) => (email, notice),
+  _ => (null, null),
+};
+
 bool _linkable(String at) => const ['/visits', '/queue', '/home', '/find-care', '/account'].any(at.startsWith);

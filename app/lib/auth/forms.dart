@@ -63,6 +63,15 @@ String? birthDate(String text, {DateTime? today}) {
   return (words.first, words.skip(1).join(' '));
 }
 
+/// A name of at most 60 letters, in any script, as the web takes it.
+bool isName(String text) => RegExp(r'^[^\d@#<>]{1,60}$').hasMatch(text.trim());
+
+/// What staff sign in with: a work email as it is, or a mobile in full.
+String staffSignInName(String raw) {
+  final text = raw.trim();
+  return text.isEmpty || RegExp('[@a-z]', caseSensitive: false).hasMatch(text) ? text : normalisePhone(text);
+}
+
 bool isEmail(String text) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text.trim());
 
 /// Types a date as DD/MM/YYYY, putting the slashes in as the digits arrive.

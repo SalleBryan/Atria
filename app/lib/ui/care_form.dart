@@ -11,6 +11,7 @@ import 'care.dart';
 import 'care_field.dart';
 import 'care_page.dart';
 import 'expressive.dart';
+import 'icons.dart';
 
 /// What is wrong with a form, and when to say so: once a field has been left,
 /// or the form was sent, and no longer the moment it is right. A form sent
@@ -139,6 +140,7 @@ class CareBornField extends StatelessWidget {
     this.enabled = true,
     this.action,
     this.onChanged,
+    this.help = 'Day, month and year, such as 02/04/1990.',
     this.yearsBack = 30,
   });
   final TextEditingController controller;
@@ -148,6 +150,8 @@ class CareBornField extends StatelessWidget {
   final bool enabled;
   final TextInputAction? action;
   final ValueChanged<String>? onChanged;
+
+  final String help;
 
   /// Where the calendar opens while nothing is written.
   final int yearsBack;
@@ -180,7 +184,7 @@ class CareBornField extends StatelessWidget {
     action: action,
     enabled: enabled,
     wrong: wrong,
-    help: 'Day, month and year, such as 02/04/1990.',
+    help: help,
     onChanged: onChanged,
     end: CareIconButton(
       'calendar',
@@ -301,4 +305,165 @@ class _CareCodeState extends State<CareCode> {
       ],
     );
   }
+}
+
+/// A password and the same again, with the rules it has to meet ticked off as
+/// they are met. The form around it has the rules 'password' and 'again'.
+class CarePasswords extends StatelessWidget {
+  const CarePasswords({
+    super.key,
+    required this.form,
+    required this.password,
+    required this.again,
+    required this.onChanged,
+    this.label = 'Password',
+    this.enabled = true,
+    this.onDone,
+  });
+  final CareForm form;
+  final TextEditingController password;
+  final TextEditingController again;
+  final ValueChanged<String> onChanged;
+  final String label;
+  final bool enabled;
+  final VoidCallback? onDone;
+
+  /// What is wrong with the two of them, for [CareForm].
+  static Map<String, String? Function()> rules(TextEditingController password, TextEditingController again) => {
+    'password': () => password.text.isEmpty
+        ? 'Choose a password'
+        : (passwordRules(password.text).every((rule) => rule.met) ? null : 'Meet every rule below'),
+    'again': () => again.text.isEmpty
+        ? 'Type the password again'
+        : (again.text == password.text ? null : 'The two passwords do not match'),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CareField(
+          key: form.place('password'),
+          label: label,
+          icon: 'lock',
+          controller: password,
+          focus: form.node('password'),
+          secret: true,
+          autofill: const [AutofillHints.newPassword],
+          action: TextInputAction.next,
+          enabled: enabled,
+          wrong: form.said('password'),
+          onChanged: onChanged,
+        ),
+        const SizedBox(height: 12),
+        for (final rule in passwordRules(password.text))
+          Semantics(
+            label: '${rule.label}, ${rule.met ? 'met' : 'not met yet'}',
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Row(
+                children: [
+                  AnimatedContainer(
+                    duration: AtriaMotion.spatialFastDuration,
+                    curve: AtriaMotion.spatialFast,
+                    width: 20,
+                    height: 20,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: rule.met ? look.goodSoft : look.soft,
+                      borderRadius: BorderRadius.circular(rule.met ? 10 : 7),
+                    ),
+                    child: rule.met ? AtriaIcon('checkMark', size: 12, color: look.good) : null,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(rule.label, style: Words.detail(rule.met ? look.title : look.detail))),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        CareField(
+          key: form.place('again'),
+          label: 'Confirm password',
+          icon: 'lock',
+          controller: again,
+          focus: form.node('again'),
+          secret: true,
+          autofill: const [AutofillHints.newPassword],
+          action: TextInputAction.done,
+          enabled: enabled,
+          wrong: form.said('again'),
+          onChanged: onChanged,
+          onDone: onDone,
+        ),
+      ],
+    );
+  }
+}
+
+/// Another code, once the last one has had a minute to arrive.
+class CareAgain extends StatefulWidget {
+  const CareAgain({super.key, required this.onTap, this.waiting = true});
+
+  /// Sends it. What it throws is said by the page, and no time is counted.
+  final Future<void> Function() onTap;
+
+  /// A code has just gone out already.
+  final bool waiting;
+  static const wait = 60;
+
+  @override
+  State<CareAgain> createState() => _CareAgainState();
+}
+
+class _CareAgainState extends State<CareAgain> {
+  late int left = widget.waiting ? CareAgain.wait : 0;
+  bool busy = false;
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (left > 0) _count();
+  }
+
+  void _count() {
+    timer?.cancel();
+    timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      setState(() => left--);
+      if (left <= 0) t.cancel();
+    });
+  }
+
+  Future<void> _send() async {
+    setState(() => busy = true);
+    try {
+      await widget.onTap();
+      left = CareAgain.wait;
+      if (mounted) _count();
+    } on Object catch (_) {
+      // Said by the page.
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => left > 0
+      ? Padding(
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          child: Text(
+            'New code in ${left ~/ 60}:${'${left % 60}'.padLeft(2, '0')}',
+            style: Words.detail(context.look.detail, weight: 700),
+          ),
+        )
+      : CareLink(busy ? 'Sending a new code' : 'Send a new code', onTap: busy ? null : () => unawaited(_send()));
 }

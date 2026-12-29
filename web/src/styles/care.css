@@ -944,8 +944,21 @@
     gap: 12px;
     padding: 8px 10px 8px 8px;
   }
-  .care-row .chip {
-    display: none;
+  /* What is not as planned is said under the name: beside it there is no room. */
+  .care-row:has(> .chip) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .care-row:has(> .chip) > :is(.care-date, svg) {
+    grid-row: 1 / span 2;
+  }
+  .care-row:has(> .chip) > svg {
+    grid-column: 3;
+  }
+  .care-row > .chip {
+    grid-area: 2 / 2;
+    justify-self: start;
   }
 
   /* Edge to edge under a thumb. */

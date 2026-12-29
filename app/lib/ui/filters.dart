@@ -1,15 +1,13 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-import '../theme/theme.dart';
+import '../theme/look.dart';
 import '../theme/tokens.dart';
+import 'care.dart';
 import 'expressive.dart';
-import 'glass.dart';
 import 'icons.dart';
 import 'layout.dart';
-import 'widgets.dart';
 
 /// Filters: the few most popular options inline, the rest in a menu
 /// (web/src/components/FilterMenu.tsx). A row shows "All", as many of the
@@ -64,7 +62,7 @@ List<FilterOption> byPopularity<T>(Iterable<T> items, String? Function(T) keyOf)
 }
 
 const _maxInline = 4;
-final _chipText = AtriaType.body(size: 13.5, weight: FontWeight.w600);
+final _chipText = Words.detail(const Color(0xFF000000), weight: 600);
 
 double _chipWidth(BuildContext context, String label, {bool dot = false, int? badge}) {
   final text = TextPainter(
@@ -76,8 +74,8 @@ double _chipWidth(BuildContext context, String label, {bool dot = false, int? ba
   return text.width + 36 + (dot ? 16 : 0) + (badge != null ? 26 : 0);
 }
 
-/// One chip: glass at rest, the accent when chosen, corners rounding up as it
-/// turns on (the web's `.chip` and `.chip-on`).
+/// One chip: white at rest, navy when chosen, its corners drawing in as it
+/// turns on.
 class FilterChipButton extends StatelessWidget {
   const FilterChipButton({
     super.key,
@@ -87,7 +85,7 @@ class FilterChipButton extends StatelessWidget {
     this.icon,
     this.dot,
     this.badge,
-    this.height = 42,
+    this.height = 44,
   });
   final String label;
   final bool on;
@@ -98,92 +96,79 @@ class FilterChipButton extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: on,
-    child: Pressable(
-      onTap: onTap,
-      radius: 16,
-      ink: AtriaColors.blue700,
-      semanticLabel: badge == null ? label : '$label, $badge set',
-      builder: (context, _) => AnimatedContainer(
-        duration: AtriaMotion.spatialFastDuration,
-        curve: AtriaMotion.spatialFast,
-        height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: BoxDecoration(
-          gradient: on
-              ? accentGradient()
-              : cssGradient(
-                  160,
-                  [Colors.white.withValues(alpha: .9), Colors.white.withValues(alpha: .58)],
-                  [.145, .855],
-                ),
-          borderRadius: BorderRadius.circular(on ? 22 : 15),
-          border: Border.all(color: Colors.white),
-          boxShadow: [
-            on
-                ? const BoxShadow(offset: Offset(0, 6), blurRadius: 16, color: Color(0x572F6BE4))
-                : const BoxShadow(offset: Offset(0, 1), blurRadius: 6, color: Color(0x0F0F295E)),
-          ],
-        ),
-        child: ExcludeSemantics(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (dot != null) ...[
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: dot,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(color: on ? const Color(0xD9FFFFFF) : const Color(0x00FFFFFF), spreadRadius: 2),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 7),
-              ],
-              if (icon != null) ...[
-                AtriaIcon(icon!, size: 15, color: on ? Colors.white : AtriaColors.ink700),
-                const SizedBox(width: 7),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _chipText.copyWith(color: on ? Colors.white : AtriaColors.ink700),
-                ),
-              ),
-              if (badge != null && badge! > 0) ...[
-                const SizedBox(width: 7),
-                Container(
-                  constraints: const BoxConstraints(minWidth: 18),
-                  height: 18,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: on ? Colors.white : AtriaColors.blue600,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    '$badge',
-                    style: AtriaType.body(
-                      size: 10.5,
-                      weight: FontWeight.w700,
-                      color: on ? AtriaColors.blue700 : Colors.white,
-                      height: 1,
+  Widget build(BuildContext context) {
+    final look = context.look;
+    return Semantics(
+      selected: on,
+      child: Pressable(
+        onTap: onTap,
+        radius: on ? 14 : 22,
+        ink: look.next,
+        semanticLabel: badge == null ? label : '$label, $badge set',
+        builder: (context, pressed) => AnimatedContainer(
+          duration: AtriaMotion.spatialFastDuration,
+          curve: AtriaMotion.spatialFast,
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: on ? look.navy : look.card,
+            borderRadius: BorderRadius.circular(on || pressed ? 14 : 22),
+            border: Border.all(color: on ? look.navy : look.off, width: 1.5),
+          ),
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (dot != null) ...[
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: dot,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(color: on ? const Color(0xD9FFFFFF) : const Color(0x00FFFFFF), spreadRadius: 2),
+                      ],
                     ),
                   ),
+                  const SizedBox(width: 7),
+                ],
+                if (icon != null) ...[
+                  AtriaIcon(icon!, size: 15, color: on ? look.card : look.title),
+                  const SizedBox(width: 7),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _chipText.copyWith(color: on ? look.card : look.title),
+                  ),
                 ),
+                if (badge != null && badge! > 0) ...[
+                  const SizedBox(width: 7),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 18),
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: on ? look.card : look.next,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      '$badge',
+                      style: Words.small(on ? look.navy : look.onNext, weight: 700).copyWith(fontSize: 11, height: 1),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The inline row: All, what fits of the four most popular, then More.
@@ -195,6 +180,7 @@ class ChipRow extends StatelessWidget {
     required this.onChange,
     this.allLabel = 'All',
     this.onMore,
+    this.moreKey,
     this.moreActive = 0,
     this.moreAlways = false,
     this.allDot,
@@ -207,6 +193,9 @@ class ChipRow extends StatelessWidget {
 
   /// Opens the menu. Without it, "More" is not offered.
   final VoidCallback? onMore;
+
+  /// Marks "More", for the menu to hang from on a tablet.
+  final GlobalKey? moreKey;
 
   /// How many filters are set in the menu but not visible in the row.
   final int moreActive;
@@ -232,10 +221,11 @@ class ChipRow extends StatelessWidget {
         fits++;
       }
       final shown = candidates.take(fits).toList();
+      FilterOption? swapped;
       // The chosen option always shows, in place of the last that fits.
       if (value != null && !shown.any((o) => o.id == value) && shown.isNotEmpty) {
         final chosen = options.where((o) => o.id == value).firstOrNull;
-        if (chosen != null) shown[shown.length - 1] = chosen;
+        if (chosen != null) shown[shown.length - 1] = swapped = chosen;
       }
       final hidden = options.length - shown.length;
       final setInMenu = moreActive + (value != null && !shown.any((o) => o.id == value) ? 1 : 0);
@@ -246,7 +236,9 @@ class ChipRow extends StatelessWidget {
             FilterChipButton(label: allLabel, dot: allDot, on: value == null, onTap: () => onChange(null)),
             for (final o in shown) ...[
               const SizedBox(width: gap),
+              // Measured to fit, all but a chosen one that took another's place.
               Flexible(
+                flex: swapped == o ? 1 : 0,
                 child: Pop(
                   value: o.id,
                   child: FilterChipButton(
@@ -261,6 +253,7 @@ class ChipRow extends StatelessWidget {
             if (onMore != null && (moreAlways || hidden > 0)) ...[
               const SizedBox(width: gap),
               FilterChipButton(
+                key: moreKey,
                 label: 'More',
                 icon: 'filter',
                 on: false,
@@ -305,7 +298,7 @@ Future<void> showFilterMenu(
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: const Color(0x52102A5E),
+      barrierColor: context.look.shade.withValues(alpha: .42),
       sheetAnimationStyle: const AnimationStyle(
         duration: AtriaMotion.spatialDefaultDuration,
         curve: AtriaMotion.spatialDefault,
@@ -378,22 +371,18 @@ class _FilterMenuBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final look = context.look;
     final any = sections.any((s) => s.value != null);
-    final radius = sheet ? const BorderRadius.vertical(top: Radius.circular(30)) : BorderRadius.circular(26);
+    final radius = sheet ? const BorderRadius.vertical(top: Radius.circular(32)) : BorderRadius.circular(28);
     var index = 0;
-    return Material(
-      type: MaterialType.transparency,
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 13, sigmaY: 13),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(color: Colors.white),
-              gradient: cssGradient(150, const [Color(0xF7FFFFFF), Color(0xE0FFFFFF)]),
-              boxShadow: const [BoxShadow(offset: Offset(0, 24), blurRadius: 60, color: Color(0x38102A5E))],
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: radius, boxShadow: look.float),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: ColoredBox(
+            color: look.card,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -401,10 +390,10 @@ class _FilterMenuBody extends StatelessWidget {
                 if (sheet)
                   Center(
                     child: Container(
-                      width: 40,
-                      height: 5,
+                      width: 36,
+                      height: 4,
                       margin: const EdgeInsets.only(top: 10),
-                      decoration: BoxDecoration(color: AtriaColors.lineSoft, borderRadius: BorderRadius.circular(99)),
+                      decoration: BoxDecoration(color: look.off, borderRadius: BorderRadius.circular(99)),
                     ),
                   ),
                 Padding(
@@ -412,16 +401,13 @@ class _FilterMenuBody extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(title, style: AtriaType.display(size: 17, weight: FontWeight.w700)),
-                        ),
+                        child: Semantics(header: true, child: Text(title, style: Words.heading(look.title))),
                       ),
-                      SquareIconButton(
-                        icon: 'close',
+                      CareIconButton(
+                        'close',
                         label: 'Close',
-                        size: 38,
-                        color: AtriaColors.ink700,
+                        size: 44,
+                        iconSize: 18,
                         onTap: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -433,24 +419,12 @@ class _FilterMenuBody extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
                     children: [
                       for (var s = 0; s < sections.length; s++)
-                        Container(
-                          padding: const EdgeInsets.only(top: 12, bottom: 14),
-                          decoration: BoxDecoration(
-                            border: s == sections.length - 1
-                                ? null
-                                : const Border(bottom: BorderSide(color: AtriaColors.lineHairline)),
-                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                sections[s].label.toUpperCase(),
-                                style: AtriaType.body(
-                                  size: 11,
-                                  weight: FontWeight.w700,
-                                  color: AtriaColors.inkMuted,
-                                ).copyWith(letterSpacing: .88),
-                              ),
+                              Text(sections[s].label, style: Words.body(look.title, weight: 700)),
                               const SizedBox(height: 10),
                               Wrap(
                                 spacing: 8,
@@ -487,25 +461,20 @@ class _FilterMenuBody extends StatelessWidget {
                     ],
                   ),
                 ),
-                Container(
-                  padding: EdgeInsets.fromLTRB(22, 14, 18, 18 + (sheet ? MediaQuery.paddingOf(context).bottom : 0)),
-                  decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: AtriaColors.lineHairline)),
-                  ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(18, 10, 18, 18 + (sheet ? MediaQuery.paddingOf(context).bottom : 0)),
                   child: Row(
                     children: [
-                      TextLink('Clear all', onTap: any ? onClear : null, size: 13.5),
+                      Opacity(
+                        opacity: any ? 1 : .45,
+                        child: CareLink('Clear all', onTap: any ? onClear : null),
+                      ),
                       const SizedBox(width: 12),
                       if (sheet)
-                        Expanded(
-                          child: PrimaryButton(label: results, onPressed: () => Navigator.of(context).pop()),
-                        )
+                        Expanded(child: CarePill(results, onTap: () => Navigator.of(context).pop()))
                       else ...[
                         const Spacer(),
-                        SizedBox(
-                          width: 190,
-                          child: PrimaryButton(label: results, onPressed: () => Navigator.of(context).pop()),
-                        ),
+                        SizedBox(width: 190, child: CarePill(results, onTap: () => Navigator.of(context).pop())),
                       ],
                     ],
                   ),
@@ -538,67 +507,48 @@ class _Option extends StatelessWidget {
   final Color? dot;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: on,
-    child: Pressable(
-      onTap: onTap,
-      radius: 14,
-      ink: AtriaColors.blue700,
-      semanticLabel: count == null ? label : '$label, $count',
-      builder: (context, _) => AnimatedContainer(
-        duration: AtriaMotion.spatialFastDuration,
-        curve: AtriaMotion.spatialFast,
-        height: sheet ? 42 : 36,
-        padding: EdgeInsets.symmetric(horizontal: sheet ? 16 : 13),
-        decoration: BoxDecoration(
-          color: on ? null : Colors.white,
-          gradient: on ? AtriaGradients.primary : null,
-          borderRadius: BorderRadius.circular(on ? 18 : (sheet ? 14 : 12)),
-          border: Border.all(color: on ? Colors.transparent : AtriaColors.lineHairline, width: 1.5),
-          // Faded, never removed: see PrimaryButton.
-          boxShadow: [
-            BoxShadow(
-              offset: const Offset(0, 6),
-              blurRadius: 14,
-              color: on ? const Color(0x4D2461DB) : const Color(0x002461DB),
-            ),
-          ],
-        ),
-        child: ExcludeSemantics(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (dot != null) ...[
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                label,
-                style: AtriaType.body(
-                  size: 12.5,
-                  weight: FontWeight.w600,
-                  color: on ? Colors.white : AtriaColors.ink700,
-                ),
-              ),
-              if (count != null) ...[
-                const SizedBox(width: 8),
-                Text(
-                  '$count',
-                  style: AtriaType.body(
-                    size: 11,
-                    weight: FontWeight.w700,
-                    color: on ? Colors.white.withValues(alpha: .8) : AtriaColors.inkMuted,
+  Widget build(BuildContext context) {
+    final look = context.look;
+    final ink = on ? look.card : look.title;
+    return Semantics(
+      selected: on,
+      child: Pressable(
+        onTap: onTap,
+        radius: on ? 14 : 22,
+        ink: look.next,
+        semanticLabel: count == null ? label : '$label, $count',
+        builder: (context, pressed) => AnimatedContainer(
+          duration: AtriaMotion.spatialFastDuration,
+          curve: AtriaMotion.spatialFast,
+          constraints: BoxConstraints(minHeight: sheet ? 44 : 40),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? look.navy : look.card,
+            borderRadius: BorderRadius.circular(on || pressed ? 14 : 22),
+            border: Border.all(color: on ? look.navy : look.off, width: 1.5),
+          ),
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (dot != null) ...[
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(child: Text(label, style: Words.detail(ink, weight: 600))),
+                if (count != null) ...[
+                  const SizedBox(width: 8),
+                  Text('$count', style: Words.small(on ? look.card : look.detail)),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

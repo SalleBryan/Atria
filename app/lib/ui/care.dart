@@ -7,6 +7,7 @@ import 'expressive.dart';
 import 'glass.dart' show AnimatedRadius;
 import 'icons.dart';
 import 'layout.dart' show TierContext;
+import 'loading.dart';
 
 /// The pieces of the December 2026 look, as web/src/styles/care.css has them:
 /// cards with room around each, pills that change shape under a finger, and
@@ -71,10 +72,14 @@ class CarePill extends StatelessWidget {
     this.icon,
     this.kind = PillKind.main,
     this.expand = true,
+    this.busy = false,
   });
   final String label;
   final VoidCallback? onTap;
   final String? icon;
+
+  /// At work: it keeps its colour, and the shape that turns stands before the words.
+  final bool busy;
   final PillKind kind;
   final bool expand;
 
@@ -87,7 +92,7 @@ class CarePill extends StatelessWidget {
       PillKind.onStatement => (const Color(0xFFFFFFFF), Look.day.onSoft),
     };
     return Opacity(
-      opacity: onTap == null ? .45 : 1,
+      opacity: onTap == null && !busy ? .45 : 1,
       child: Pressable(
         onTap: onTap,
         radius: 24,
@@ -104,7 +109,13 @@ class CarePill extends StatelessWidget {
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[AtriaIcon(icon!, size: 18, color: ink), const SizedBox(width: 9)],
+              if (busy) ...[
+                ExcludeSemantics(child: LoadingIndicator(size: 18, color: ink)),
+                const SizedBox(width: 9),
+              ] else if (icon != null) ...[
+                AtriaIcon(icon!, size: 18, color: ink),
+                const SizedBox(width: 9),
+              ],
               Flexible(
                 child: Text(label, textAlign: TextAlign.center, style: Words.body(ink, weight: 700)),
               ),
@@ -133,7 +144,7 @@ class CarePills extends StatelessWidget {
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
         )..layout();
-        final width = painter.width + 34 + (pill.icon == null ? 0 : 27);
+        final width = painter.width + 34 + (pill.icon == null && !pill.busy ? 0 : 27);
         painter.dispose();
         return width;
       }
@@ -388,20 +399,41 @@ class CareDate extends StatelessWidget {
   }
 }
 
+/// The soft uneven shape behind initials and signs.
+BorderRadius careShape(double size) => BorderRadius.only(
+  topLeft: Radius.elliptical(size * .58, size * .48),
+  topRight: Radius.elliptical(size * .42, size * .56),
+  bottomRight: Radius.elliptical(size * .48, size * .44),
+  bottomLeft: Radius.elliptical(size * .52, size * .52),
+);
+
 /// What an empty place will hold: a sign, a name, one line and the next step.
 /// Never a bare "nothing yet".
 class CareEmpty extends StatelessWidget {
-  const CareEmpty({super.key, required this.icon, required this.title, required this.line, this.action, this.onAction});
+  const CareEmpty({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.line,
+    this.action,
+    this.onAction,
+    this.inCard = false,
+  });
   final String icon;
   final String title;
   final String line;
   final String? action;
   final VoidCallback? onAction;
 
+  /// Inside a card already, so it stands on the ground's colour with no shadow.
+  final bool inCard;
+
   @override
   Widget build(BuildContext context) {
     final look = context.look;
     return CareCard(
+      color: inCard ? look.ground : null,
+      lifted: !inCard,
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -411,15 +443,7 @@ class CareEmpty extends StatelessWidget {
               width: 72,
               height: 72,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: look.soft,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.elliptical(42, 35),
-                  topRight: Radius.elliptical(30, 40),
-                  bottomRight: Radius.elliptical(35, 32),
-                  bottomLeft: Radius.elliptical(37, 37),
-                ),
-              ),
+              decoration: BoxDecoration(color: look.soft, borderRadius: careShape(72)),
               child: AtriaIcon(icon, size: 28, color: look.nextInk),
             ),
           ),

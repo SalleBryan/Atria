@@ -12,6 +12,7 @@ import '../patient/data.dart';
 import '../patient/queue_today.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
+import '../ui/care_page.dart';
 import '../ui/expressive.dart';
 import '../ui/icons.dart';
 import '../ui/layout.dart';
@@ -509,10 +510,10 @@ class _NextVisit extends StatelessWidget {
       );
     }
 
-    return _Statement(
+    return CareStatement(
       eyebrow: 'NEXT VISIT · ${state.toUpperCase()}',
       title: '$day, $time',
-      facts: facts(_onStatement, _quietOnStatement),
+      facts: facts(onStatement, quietOnStatement),
       actions: [
         Expanded(
           child: CarePill('View details', kind: PillKind.onStatement, onTap: open),
@@ -523,9 +524,6 @@ class _NextVisit extends StatelessWidget {
     );
   }
 }
-
-const _onStatement = Color(0xFFFFFFFF);
-const _quietOnStatement = Color(0xFFDCE8FD);
 
 class _RoundOnStatement extends StatelessWidget {
   const _RoundOnStatement(this.icon, this.label, this.onTap);
@@ -541,64 +539,12 @@ class _RoundOnStatement extends StatelessWidget {
       label: label,
       size: 48,
       iconSize: 18,
-      color: _onStatement,
-      fill: _onStatement.withValues(alpha: .12),
-      edge: _onStatement.withValues(alpha: .5),
+      color: onStatement,
+      fill: onStatement.withValues(alpha: .12),
+      edge: onStatement.withValues(alpha: .5),
       onTap: onTap,
     ),
   );
-}
-
-/// The one strong card: the landing's blue and its display type.
-class _Statement extends StatelessWidget {
-  const _Statement({required this.eyebrow, required this.title, required this.facts, required this.actions});
-  final String eyebrow;
-  final String title;
-  final List<Widget> facts;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final size = (MediaQuery.sizeOf(context).width * .091).clamp(30.0, 40.0);
-    return CareCard(
-      radius: 32,
-      gradient: context.look.statement,
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 26,
-                height: 2,
-                decoration: BoxDecoration(color: _quietOnStatement, borderRadius: BorderRadius.circular(2)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  eyebrow,
-                  style: Words.small(_quietOnStatement, weight: 700).copyWith(fontSize: 11, letterSpacing: 1.5),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: Words.title(_onStatement).copyWith(fontSize: size, height: 1.04, letterSpacing: -.04 * size),
-            ),
-          ),
-          const SizedBox(height: 10),
-          ...facts,
-          const SizedBox(height: 16),
-          Row(children: actions),
-        ],
-      ),
-    );
-  }
 }
 
 /// Nothing booked: what Atria does, and where to start.
@@ -606,13 +552,13 @@ class _NoVisit extends StatelessWidget {
   const _NoVisit();
 
   @override
-  Widget build(BuildContext context) => _Statement(
+  Widget build(BuildContext context) => CareStatement(
     eyebrow: 'NO VISIT BOOKED',
     title: 'Find a time that suits you.',
     facts: [
       Text(
         'Choose a clinician, pick a day and hold a time. A text reminds you before it.',
-        style: Words.body(_quietOnStatement),
+        style: Words.body(quietOnStatement),
       ),
     ],
     actions: [

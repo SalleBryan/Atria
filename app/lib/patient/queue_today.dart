@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../api/api.dart';
 import 'data.dart';
 
@@ -25,6 +27,14 @@ class QueueSession {
     'AFTERNOON' => 'Afternoon session',
     'EVENING' => 'Evening session',
     _ => 'Session',
+  };
+
+  /// "morning", for the middle of a sentence.
+  String get partWord => switch (raw['partOfDay']) {
+    'MORNING' => 'morning',
+    'AFTERNOON' => 'afternoon',
+    'EVENING' => 'evening',
+    _ => '$start to $end',
   };
   DateTime get day => DateTime.parse('${date}T12:00:00Z');
 }
@@ -57,6 +67,36 @@ Future<({List<QueueSession>? sessions, bool failed})> readSessions(Api api, List
   ]);
   final found = reads.nonNulls.toList();
   return (sessions: found.isEmpty ? null : found.expand((s) => s).toList(), failed: failed);
+}
+
+/// The soonest session with a place left.
+QueueSession? nextPlaces(List<QueueSession> sessions) =>
+    (sessions.where((s) => s.remaining > 0).toList()
+          ..sort((a, b) => '${a.date}${a.start}'.compareTo('${b.date}${b.start}')))
+        .firstOrNull;
+
+/// The units' sessions, for a screen to listen to. They stay through a failed
+/// refresh; [failed] says the last read did not work.
+class QueueSessions extends ChangeNotifier {
+  List<QueueSession>? found;
+  bool failed = false;
+  int _asked = 0;
+  bool _gone = false;
+
+  Future<void> read(Api api, List<Clinic> units) async {
+    final asked = ++_asked;
+    final read = units.isEmpty ? (sessions: <QueueSession>[], failed: false) : await readSessions(api, units);
+    if (_gone || asked != _asked) return;
+    found = read.sessions ?? found;
+    failed = read.failed;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    super.dispose();
+  }
 }
 
 sealed class QueueOffer {

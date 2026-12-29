@@ -1,9 +1,8 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-import '../theme/theme.dart';
+import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'expressive.dart';
 import 'icons.dart';
@@ -216,6 +215,7 @@ class _SearchSuggestState extends State<SearchSuggest> {
 
   @override
   Widget build(BuildContext context) {
+    final look = context.look;
     return CompositedTransformTarget(
       link: _link,
       child: OverlayPortal(
@@ -248,20 +248,17 @@ class _SearchSuggestState extends State<SearchSuggest> {
           onTapOutside: (_) => _focus.unfocus(),
           child: Container(
             key: _box,
-            height: widget.height,
-            padding: const EdgeInsets.only(left: 16, right: 6),
+            constraints: BoxConstraints(minHeight: widget.height),
+            padding: const EdgeInsets.only(left: 18, right: 6),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(widget.height * .34),
-              border: Border.all(color: _focus.hasFocus ? AtriaColors.blue500 : AtriaColors.lineHairline, width: 1.5),
-              boxShadow: [
-                if (_focus.hasFocus) const BoxShadow(color: Color(0x244A83F0), spreadRadius: 4),
-                const BoxShadow(offset: Offset(0, 4), blurRadius: 14, color: Color(0x0F102A5E)),
-              ],
+              color: look.card,
+              borderRadius: BorderRadius.circular(widget.height / 2),
+              border: Border.all(color: _focus.hasFocus ? look.nextInk : look.card, width: 2),
+              boxShadow: look.lift,
             ),
             child: Row(
               children: [
-                const AtriaIcon('search', size: 18, color: AtriaColors.blue600),
+                AtriaIcon('search', size: 18, color: look.nextInk),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
@@ -274,10 +271,10 @@ class _SearchSuggestState extends State<SearchSuggest> {
                       _portal.hide();
                       widget.onSubmit?.call(v);
                     },
-                    style: AtriaType.body(size: 14, weight: FontWeight.w500, color: AtriaColors.inkPrimary),
+                    style: Words.body(look.title).copyWith(fontSize: 16),
                     decoration: InputDecoration.collapsed(
                       hintText: widget.placeholder,
-                      hintStyle: AtriaType.body(size: 14, color: AtriaColors.inkMuted),
+                      hintStyle: Words.body(look.detail).copyWith(fontSize: 16),
                     ),
                   ),
                 ),
@@ -287,11 +284,11 @@ class _SearchSuggestState extends State<SearchSuggest> {
                       widget.controller.clear();
                       widget.onChanged?.call('');
                     },
-                    radius: 12,
+                    radius: 20,
                     semanticLabel: 'Clear the search',
-                    builder: (context, _) => const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: AtriaIcon('close', size: 16, color: AtriaColors.inkMuted),
+                    builder: (context, _) => Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: AtriaIcon('close', size: 16, color: look.detail),
                     ),
                   ),
                 if (widget.trailing != null) ...[const SizedBox(width: 4), widget.trailing!],
@@ -314,6 +311,7 @@ class _SuggestList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var index = 0;
+    final look = context.look;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: AtriaMotion.spatialFastDuration,
@@ -327,46 +325,24 @@ class _SuggestList extends StatelessWidget {
       ),
       child: Material(
         type: MaterialType.transparency,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 13, sigmaY: 13),
-            child: Container(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white),
-                gradient: cssGradient(150, const [Color(0xFAFFFFFF), Color(0xEBFFFFFF)]),
-                boxShadow: const [
-                  BoxShadow(offset: Offset(0, 20), blurRadius: 48, color: Color(0x33102A5E)),
-                  BoxShadow(offset: Offset(0, 3), blurRadius: 10, color: Color(0x14102A5E)),
-                ],
-              ),
-              child: ListView(
-                padding: const EdgeInsets.all(8),
-                shrinkWrap: true,
-                children: [
-                  for (var g = 0; g < groups.length; g++) ...[
-                    if (g > 0) const Divider(height: 9, color: AtriaColors.lineHairline),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-                      child: ExcludeSemantics(
-                        child: Text(
-                          groups[g].label.toUpperCase(),
-                          style: AtriaType.body(
-                            size: 10.5,
-                            weight: FontWeight.w700,
-                            color: AtriaColors.inkMuted,
-                          ).copyWith(letterSpacing: .84),
-                        ),
-                      ),
-                    ),
-                    for (final item in groups[g].items)
-                      _SuggestRow(item: item, icon: groups[g].icon, query: query, index: index++, onPick: onPick),
-                  ],
-                ],
-              ),
-            ),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: look.card, borderRadius: BorderRadius.circular(24), boxShadow: look.float),
+          child: ListView(
+            padding: const EdgeInsets.all(8),
+            shrinkWrap: true,
+            children: [
+              for (var g = 0; g < groups.length; g++) ...[
+                if (g > 0) const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+                  child: ExcludeSemantics(child: Text(groups[g].label, style: Words.small(look.detail, weight: 700))),
+                ),
+                for (final item in groups[g].items)
+                  _SuggestRow(item: item, icon: groups[g].icon, query: query, index: index++, onPick: onPick),
+              ],
+            ],
           ),
         ),
       ),
@@ -392,24 +368,25 @@ class _SuggestRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final word = fold(query).trim().split(RegExp(r'\s+')).first;
     final at = word.isEmpty ? -1 : fold(item.label).indexOf(word);
-    final main = AtriaType.body(size: 13.5, weight: FontWeight.w600, color: AtriaColors.inkPrimary);
+    final look = context.look;
+    final main = Words.body(look.title, weight: 600);
     return Pressable(
       onTap: () => onPick(item),
-      radius: 13,
-      ink: AtriaColors.blue600,
+      radius: 16,
+      ink: look.next,
       semanticLabel: [item.label, item.hint].whereType<String>().join(', '),
       builder: (context, pressed) => Container(
-        constraints: const BoxConstraints(minHeight: 46),
+        constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Row(
           children: [
             if (icon != null) ...[
               Container(
-                width: 30,
-                height: 30,
+                width: 34,
+                height: 34,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0x1A2F6BE4), borderRadius: BorderRadius.circular(10)),
-                child: AtriaIcon(icon!, size: 15, color: AtriaColors.blue600),
+                decoration: BoxDecoration(color: look.soft, shape: BoxShape.circle),
+                child: AtriaIcon(icon!, size: 16, color: look.onSoft),
               ),
               const SizedBox(width: 11),
             ],
@@ -426,7 +403,7 @@ class _SuggestRow extends StatelessWidget {
                               TextSpan(text: item.label.substring(0, at)),
                               TextSpan(
                                 text: item.label.substring(at, math.min(item.label.length, at + word.length)),
-                                style: main.copyWith(color: AtriaColors.blue600),
+                                style: main.copyWith(color: look.nextInk),
                               ),
                               TextSpan(text: item.label.substring(math.min(item.label.length, at + word.length))),
                             ],
@@ -436,12 +413,7 @@ class _SuggestRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (item.hint != null && item.hint!.isNotEmpty)
-                    Text(
-                      item.hint!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AtriaType.body(size: 11.5, weight: FontWeight.w500, color: AtriaColors.inkMuted),
-                    ),
+                    Text(item.hint!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Words.detail(look.detail)),
                 ],
               ),
             ),

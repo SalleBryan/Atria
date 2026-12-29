@@ -7,13 +7,22 @@ import '../config.dart';
 
 /// A refusal from the API, with the sentence it gave.
 class ApiError implements Exception {
-  ApiError(this.status, this.message, [this.code, this.detail]);
+  ApiError(this.status, this.message, [this.code, this.detail, this.outcomeUnknown = false]);
   final int status;
   final String message;
   final String? code;
 
   /// What the API adds to a refusal, such as the patients already on a number.
   final Map<String, dynamic>? detail;
+
+  /// A change that left the phone and was not answered: it may have been made
+  /// all the same. Never so for a read.
+  final bool outcomeUnknown;
+
+  /// No answer, or a server in trouble: nothing about the request was wrong,
+  /// and the same one can be sent again.
+  bool get passing => status == 0 || status == 429 || status >= 500;
+
   @override
   String toString() => message;
 }
@@ -64,22 +73,45 @@ class HttpApi implements Api {
     final http.Response response;
     try {
       response = await http.Response.fromStream(await _client.send(request));
-    } on Exception {
-      throw ApiError(0, 'No connection. Check your network and try again.');
+    } on Exception catch (e) {
+      throw ApiError(
+        0,
+        'No connection. Check your network and try again.',
+        null,
+        null,
+        method != 'GET' && !_neverLeft(e),
+      );
     }
-    final text = response.body;
-    final decoded = text.isEmpty ? <String, dynamic>{} : jsonDecode(text);
+    final decoded = _parsed(response.body);
     if (response.statusCode >= 400) {
       final map = decoded is Map<String, dynamic> ? decoded : const <String, dynamic>{};
       throw ApiError(
         response.statusCode,
         sentence(map['message'] as String? ?? 'Something went wrong.'),
         map['code'] as String?,
-        map['detail'] as Map<String, dynamic>?,
+        map['detail'] is Map<String, dynamic> ? map['detail'] as Map<String, dynamic> : null,
+        // A gateway that gave up on a change may have passed it on first.
+        method != 'GET' && (response.statusCode == 502 || response.statusCode == 504),
       );
     }
     return decoded is Map<String, dynamic> ? decoded : {'items': decoded};
   }
+}
+
+/// The body as JSON. A gateway's own page of HTML is no reason to stop.
+Object? _parsed(String text) {
+  if (text.isEmpty) return const <String, dynamic>{};
+  try {
+    return jsonDecode(text);
+  } on FormatException {
+    return const <String, dynamic>{};
+  }
+}
+
+/// Whether Atria could not even be reached, so that nothing was sent.
+bool _neverLeft(Exception e) {
+  final said = '$e'.toLowerCase();
+  return const ['failed host lookup', 'connection refused', 'network is unreachable'].any(said.contains);
 }
 
 /// The API speaks in lower case clauses; a screen shows a sentence.

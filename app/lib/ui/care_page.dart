@@ -762,3 +762,77 @@ class CareBleed extends StatelessWidget {
     ),
   );
 }
+
+/// A few lists behind one title, by name: the one shown is underlined, and the
+/// line slides to it.
+class CareTabs extends StatelessWidget {
+  const CareTabs({super.key, required this.labels, required this.at, required this.onPick});
+  final List<String> labels;
+  final int at;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    final scale = MediaQuery.textScalerOf(context);
+    double wide(String label) {
+      final text = TextPainter(
+        text: TextSpan(text: label, style: Words.body(look.title, weight: 700)),
+        textDirection: TextDirection.ltr,
+        textScaler: scale,
+      )..layout();
+      return text.width;
+    }
+
+    const gap = 26.0;
+    final widths = [for (final label in labels) wide(label)];
+    final before = widths.take(at).fold(0.0, (sum, w) => sum + w + gap);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Stack(
+          children: [
+            Row(
+              children: [
+                for (final (i, label) in labels.indexed) ...[
+                  if (i > 0) const SizedBox(width: gap),
+                  Semantics(
+                    selected: i == at,
+                    inMutuallyExclusiveGroup: true,
+                    child: Pressable(
+                      onTap: () => onPick(i),
+                      radius: 12,
+                      ink: look.next,
+                      semanticLabel: label,
+                      builder: (context, _) => Container(
+                        constraints: BoxConstraints(minHeight: 48, minWidth: widths[i]),
+                        alignment: Alignment.center,
+                        child: Text(
+                          label,
+                          softWrap: false,
+                          style: Words.body(i == at ? look.title : look.detail, weight: i == at ? 700 : 600),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            AnimatedPositioned(
+              duration: AtriaMotion.spatialDefaultDuration,
+              curve: AtriaMotion.spatialDefault,
+              left: before,
+              bottom: 3,
+              width: widths[at],
+              height: 3,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: look.nextInk, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

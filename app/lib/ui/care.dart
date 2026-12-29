@@ -376,23 +376,26 @@ class CareChip extends StatelessWidget {
 
 /// A day on a soft tile: the month over the date.
 class CareDate extends StatelessWidget {
-  const CareDate({super.key, required this.month, required this.date});
+  const CareDate({super.key, required this.month, required this.date, this.fill, this.ink});
   final String month;
   final String date;
+  final Color? fill;
+  final Color? ink;
 
   @override
   Widget build(BuildContext context) {
     final look = context.look;
+    final color = ink ?? look.onSoft;
     return Container(
       constraints: const BoxConstraints(minWidth: 54, minHeight: 54),
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(color: look.soft, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: fill ?? look.soft, borderRadius: BorderRadius.circular(20)),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(month, style: Words.small(look.onSoft).copyWith(fontFamily: 'Outfit', fontSize: 11, letterSpacing: .6)),
-          Text(date, style: Words.name(look.onSoft, weight: 700).copyWith(fontSize: 20, height: 1.1)),
+          Text(month, style: Words.small(color).copyWith(fontFamily: 'Outfit', fontSize: 11, letterSpacing: .6)),
+          Text(date, style: Words.name(color, weight: 700).copyWith(fontSize: 20, height: 1.1)),
         ],
       ),
     );

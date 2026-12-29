@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api.dart';
+import '../patient/answers.dart';
 import '../patient/calendar.dart';
 import '../patient/care_search.dart';
 import '../patient/data.dart';
@@ -154,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Book again suggests the clinician last seen, or else the one booked next:
     // never one whose visit was cancelled, nor one who takes no bookings.
     final again = [...past(data.appointments), ?next]
-        .where((a) => !a.state.endsWith('CANCELLED'))
+        .where((a) => !a.state.endsWith('CANCELLED') && a.state != 'DISRUPTED')
         .map((a) => data.bookable.where((c) => c.id == a.clinicianId).firstOrNull)
         .nonNulls
         .firstOrNull;
@@ -424,10 +425,6 @@ class _NewTimeNeeded extends StatelessWidget {
   }
 }
 
-/// Who or what a visit is with: a queue place reads as the queue and the place.
-String visitName(Appointment a, PatientData data) =>
-    a.sessionId != null ? 'Outpatient queue, place ${a.position ?? ''}' : clinicianName(data.clinicianOf(a));
-
 /// The next visit as one statement: when, with whom, and the ways to act on
 /// it. Calm, it is white, while another visit waits for a new time.
 class _NextVisit extends StatelessWidget {
@@ -580,14 +577,14 @@ class VisitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = context.look;
     final (state, tone) = stateLabel(visit.state);
-    final asPlanned = const ['BOOKED', 'CONFIRMED'].contains(visit.state);
+    final going = asPlanned.contains(visit.state);
     // A queue place has an arrival, not an appointed minute.
-    final time = visit.sessionId != null && asPlanned
+    final time = visit.sessionId != null && going
         ? 'arrive ${ClinicClock.time(visit.startAt)}'
         : ClinicClock.time(visit.startAt);
     final name = visitName(visit, data);
     final detail = [
-      if (!asPlanned) state,
+      if (!going) state,
       time,
       data.clinicOf(visit)?.name,
     ].nonNulls.where((s) => s.isNotEmpty).join(' · ');

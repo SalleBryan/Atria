@@ -1,17 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api.dart';
+import '../patient/answers.dart';
 import '../patient/calendar.dart';
 import '../patient/data.dart';
 import '../patient/intake.dart';
+import '../theme/look.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
+import '../ui/care.dart';
+import '../ui/care_page.dart';
+import '../ui/filters.dart';
 import '../ui/glass.dart';
 import '../ui/icons.dart';
-import '../ui/widgets.dart';
+import '../ui/layout.dart';
 import '../ui/loading.dart';
+import '../ui/search.dart';
+import '../ui/widgets.dart';
 import '../ui/expressive.dart';
 
 const _longDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -29,7 +38,6 @@ const _longMonths = [
   'November',
   'December',
 ];
-const _page = 10;
 
 /// To the unit's own door when the hospital has placed it (Clinic.directions).
 Future<void> openDirections(Clinic? clinic) async {
@@ -37,8 +45,16 @@ Future<void> openDirections(Clinic? clinic) async {
   await launchUrl(clinic.directions, mode: LaunchMode.externalApplication);
 }
 
-/// "Mobile · My visits" (Figma 36:4): upcoming and past visits, a card each,
-/// paged rather than scrolled on for ever (FR-VIS-01).
+/// Visits on one page before the rest are paged, and before a search is worth its room.
+const _rows = 50;
+const _searchFrom = 8;
+
+/// My visits: what waits for an answer, what is coming up and what is over
+/// (FR-VIS-01), as web/src/patient/Visits.tsx has it on a phone.
+///
+/// Each visit is its own card, and the one that waits for the patient comes
+/// first, whatever its date. Searching and filtering are offered once there
+/// are enough visits to look through.
 class VisitsScreen extends StatefulWidget {
   const VisitsScreen({super.key, required this.store, this.past = false});
   final PatientStore store;
@@ -50,337 +66,358 @@ class VisitsScreen extends StatefulWidget {
 
 class _VisitsScreenState extends State<VisitsScreen> {
   late bool showPast = widget.past;
+  final search = TextEditingController();
+  final filterKey = GlobalKey();
   int page = 0;
-  String? unit;
+  String? specialty;
+  String? clinicianId;
+  String? clinicId;
 
-  Future<void> filter(PatientData data) async {
-    final picked = await showModalBottomSheet<String>(
-      useRootNavigator: true,
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AtriaColors.surfacePanel,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          children: [
-            Text('Unit', style: AtriaType.display(size: 18, weight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            for (final c in [null, ...data.clinics.where((c) => data.appointments.any((a) => a.clinicId == c.id))])
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(c?.name ?? 'Every unit', style: AtriaType.body(size: 14.5, color: AtriaColors.ink900)),
-                trailing: c?.id == unit ? const AtriaIcon('checkMark', color: AtriaColors.blue600) : null,
-                onTap: () => Navigator.pop(context, c?.id ?? ''),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked != null) {
-      setState(() {
-        unit = picked.isEmpty ? null : picked;
-        page = 0;
-      });
-    }
+  @override
+  void initState() {
+    super.initState();
+    search.addListener(() => setState(() => page = 0));
+  }
+
+  // My visits stays alive in its tab, so a link to the past ones turns the
+  // page that is already there.
+  @override
+  void didUpdateWidget(VisitsScreen old) {
+    super.didUpdateWidget(old);
+    if (old.past != widget.past) showPast = widget.past;
   }
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.store,
-      builder: (context, _) {
-        final state = widget.store.state;
-        if (state is DataFailed) {
-          return Padding(
-            padding: const EdgeInsets.all(20),
-            child: Notice(state.message, tone: NoticeTone.error),
-          );
-        }
-        if (state is! DataReady) return const Center(child: LoadingIndicator());
-        final data = state.data;
-        final ahead = upcoming(data.appointments);
-        final behind = past(data.appointments);
-        final all = (showPast ? behind : ahead).where((a) => unit == null || a.clinicId == unit).toList();
-        final pages = (all.length / _page).ceil().clamp(1, 999);
-        final at = page.clamp(0, pages - 1);
-        final shown = all.skip(at * _page).take(_page).toList();
-        final attended = behind.where((a) => a.state == 'COMPLETED' || a.state == 'AWAITING_FEEDBACK').length;
-
-        return RefreshIndicator(
-          onRefresh: widget.store.reload,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 26, 20, 132),
-            children: [
-              Rise(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Your visits', style: AtriaType.display(size: 26)),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${ahead.length} upcoming · $attended completed',
-                            style: AtriaType.body(size: 13, color: AtriaColors.inkMuted, height: 1.3),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Glass(
-                      radius: 16,
-                      height: 46,
-                      semanticLabel: 'Filter by unit',
-                      onTap: () => filter(data),
-                      child: SizedBox(
-                        width: 46,
-                        child: Center(
-                          child: AtriaIcon(
-                            'filter',
-                            size: 19,
-                            color: unit == null ? AtriaColors.ink800 : AtriaColors.blue600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              Rise(
-                index: 1,
-                child: Segmented(
-                  labels: const ['Upcoming', 'Past visits'],
-                  selected: showPast ? 1 : 0,
-                  onChanged: (i) => setState(() {
-                    showPast = i == 1;
-                    page = 0;
-                  }),
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (shown.isEmpty)
-                Rise(
-                  index: 2,
-                  child: Glass(
-                    radius: 26,
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      showPast
-                          ? 'Visits you have been to will be listed here.'
-                          : 'Nothing booked yet. Find care to book a visit.',
-                      style: AtriaType.body(color: AtriaColors.inkMuted),
-                    ),
-                  ),
-                ),
-              for (var i = 0; i < shown.length; i++) ...[
-                if (i > 0) const SizedBox(height: 16),
-                Rise(
-                  index: i + 2,
-                  child: VisitCard(appointment: shown[i], data: data, store: widget.store),
-                ),
-              ],
-              if (pages > 1) ...[
-                const SizedBox(height: 16),
-                _Pager(
-                  page: at,
-                  pages: pages,
-                  first: at * _page + 1,
-                  last: at * _page + shown.length,
-                  total: all.length,
-                  onPage: (p) => setState(() => page = p),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
+  void dispose() {
+    search.dispose();
+    super.dispose();
   }
-}
 
-class _Pager extends StatelessWidget {
-  const _Pager({
-    required this.page,
-    required this.pages,
-    required this.first,
-    required this.last,
-    required this.total,
-    required this.onPage,
-  });
-  final int page;
-  final int pages;
-  final int first;
-  final int last;
-  final int total;
-  final ValueChanged<int> onPage;
+  void clear() {
+    setState(() {
+      specialty = clinicianId = clinicId = null;
+      page = 0;
+    });
+    search.clear();
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    Widget arrow(String icon, String label, bool enabled, int to) => Glass(
-      radius: 14,
-      height: 44,
-      semanticLabel: label,
-      onTap: enabled ? () => onPage(to) : null,
-      child: SizedBox(
-        width: 44,
-        child: Center(child: AtriaIcon(icon, color: enabled ? AtriaColors.ink800 : AtriaColors.ink400)),
-      ),
-    );
-    return Row(
-      children: [
-        Expanded(
-          child: Text('$first to $last of $total', style: AtriaType.body(size: 12.5, color: AtriaColors.inkMuted)),
-        ),
-        arrow('chevronLeft', 'Previous page', page > 0, page - 1),
-        const SizedBox(width: 8),
-        arrow('chevronRight', 'Next page', page < pages - 1, page + 1),
+  void show(int tab) {
+    clear();
+    setState(() => showPast = tab == 1);
+  }
+
+  int get filters => [specialty, clinicianId, clinicId].nonNulls.length;
+
+  List<Appointment> matching(List<Appointment> visits, PatientData data) {
+    final words = search.text.trim();
+    return [
+      for (final a in visits)
+        if ((specialty == null || data.clinicianOf(a)?.specialty == specialty) &&
+            (clinicianId == null || a.clinicianId == clinicianId) &&
+            (clinicId == null || a.clinicId == clinicId) &&
+            (words.isEmpty ||
+                rank(
+                      [
+                        visitName(a, data),
+                        data.clinicianOf(a)?.specialty,
+                        data.clinicOf(a)?.name,
+                        a.reference,
+                      ].nonNulls.join(' '),
+                      words,
+                    ) >
+                    0))
+          a,
+    ];
+  }
+
+  /// What this patient's visits have in them, most visited first.
+  ({List<FilterOption> specialties, List<FilterOption> clinicians, List<FilterOption> units}) _choices(
+    PatientData data,
+  ) {
+    final all = data.appointments;
+    return (
+      specialties: byPopularity(all, (a) => data.clinicianOf(a)?.specialty),
+      clinicians: [
+        for (final o in byPopularity(all, (a) => data.clinicianOf(a)?.id))
+          o.relabel(data.clinicians.firstWhere((c) => c.id == o.id).name),
+      ],
+      units: [
+        for (final o in byPopularity(all, (a) => data.clinicOf(a)?.id))
+          o.relabel(data.clinics.firstWhere((c) => c.id == o.id).name),
       ],
     );
   }
-}
 
-/// One visit on the list (36:5): the date tile, who and where, the time and
-/// its state, and what can be done about it.
-class VisitCard extends StatelessWidget {
-  const VisitCard({super.key, required this.appointment, required this.data, required this.store});
-  final Appointment appointment;
-  final PatientData data;
-  final PatientStore store;
+  SuggestionGroup _group(String id, String label, String icon, List<FilterOption> options, ValueChanged<String> pick) =>
+      SuggestionGroup(
+        id: id,
+        label: label,
+        icon: icon,
+        items: [
+          for (final o in options)
+            Suggestion(
+              id: o.id,
+              label: o.label,
+              hint: o.count == 1 ? '1 visit' : '${o.count} visits',
+              onPick: () {
+                search.clear();
+                setState(() => pick(o.id));
+              },
+            ),
+        ],
+      );
 
   @override
-  Widget build(BuildContext context) {
-    final a = appointment;
-    final clinician = data.clinicianOf(a);
-    final clinic = data.clinicOf(a);
-    final type = data.typeOf(a);
-    final (label, tone) = stateLabel(a.state);
-    final active = activeStates.contains(a.state) && isAhead(a, DateTime.now());
-    final title = clinician?.name ?? type?.name ?? 'Your visit';
-    // A queue place is titled by its consultation, so the line under it names only the unit.
-    final sub = a.sessionId != null
-        ? clinic?.name ?? ''
-        : [clinician?.specialty ?? type?.name, clinic?.name].whereType<String>().toSet().join(' · ');
-    final request = a.state == 'REQUESTED';
-
-    return Glass(
-      radius: 26,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DateTile(instant: a.startAt, muted: !active, blank: request),
-              const SizedBox(width: 16),
-              Expanded(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.store,
+    builder: (context, _) {
+      final tablet = context.isTablet;
+      final side = tablet ? 28.0 : 16.0;
+      return RefreshIndicator(
+        color: context.look.next,
+        onRefresh: () => widget.store.reload(quiet: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 18, side, tablet ? 40 : 120),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      title,
-                      overflow: TextOverflow.ellipsis,
-                      style: AtriaType.display(
-                        size: 17,
-                        weight: FontWeight.w600,
-                      ).copyWith(letterSpacing: 0, height: 1.3),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 6),
+                      child: Semantics(header: true, child: Text('My visits', style: Words.title(context.look.title))),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AtriaType.body(size: 13, color: AtriaColors.inkSoft, height: 1.3),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        if (!request)
-                          Pill(
-                            icon: 'clock',
-                            text: a.sessionId != null
-                                ? 'Arrive ${ClinicClock.time(a.startAt)}'
-                                : '${ClinicClock.time(a.startAt)} to ${ClinicClock.time(a.endAt)}',
-                            colour: AtriaColors.bookedInk,
-                          ),
-                        Pill(text: label, colour: toneColour(tone)),
+                    ...switch (widget.store.state) {
+                      DataLoading() => const [CareLoading('Loading your visits', height: 420)],
+                      DataFailed(:final message) => [
+                        const SizedBox(height: 8),
+                        CareEmpty(
+                          icon: 'alert',
+                          title: 'Your visits could not be read',
+                          line: message,
+                          action: 'Try again',
+                          onAction: () => unawaited(widget.store.reload()),
+                        ),
                       ],
-                    ),
+                      DataReady(:final data) => _content(data),
+                    },
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              if (active) ...[
-                Expanded(
-                  child: OutlineDanger(
-                    label: a.sessionId != null ? 'Give up place' : 'Cancel visit',
-                    onTap: () => cancelVisit(context, a, data, store),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  List<Widget> _content(PatientData data) {
+    Ask? ask(Appointment a) => askOf(a, data.typeOf(a));
+    final asking = data.appointments.where((a) => ask(a) != null).toList()
+      ..sort((a, b) => a.startAt.compareTo(b.startAt));
+    final inTab = showPast
+        ? past(data.appointments).where((a) => !asking.contains(a)).toList()
+        : [...asking, ...upcoming(data.appointments).where((a) => !asking.contains(a))];
+    final shown = matching(inTab, data);
+    final pages = Pages(shown, _rows, page);
+    final asked = pages.shown.where(asking.contains).toList();
+    final rest = pages.shown.where((a) => !asking.contains(a)).toList();
+    final choices = _choices(data);
+    var index = 0;
+    Iterable<Widget> cards(List<Appointment> visits) sync* {
+      for (final (i, visit) in visits.indexed) {
+        if (i > 0) yield const SizedBox(height: 12);
+        yield Rise(
+          key: ValueKey(visit.id),
+          index: index++,
+          child: VisitItem(visit: visit, data: data, ask: ask(visit)),
+        );
+      }
+    }
+
+    return [
+      CareTabs(labels: const ['Coming up', 'Past'], at: showPast ? 1 : 0, onPick: show),
+      if (data.appointments.length >= _searchFrom) ...[
+        const SizedBox(height: 12),
+        SearchSuggest(
+          controller: search,
+          placeholder: 'Doctor, specialty or reference',
+          groups: [
+            _group('clinicians', 'Doctors', 'user', choices.clinicians, (id) => clinicianId = id),
+            _group('specialties', 'Specialties', 'stethoscope', choices.specialties, (id) => specialty = id),
+            _group('units', 'Units', 'building', choices.units, (id) => clinicId = id),
+          ],
+          trailing: CareIconButton(
+            key: filterKey,
+            'filter',
+            label: filters == 0 ? 'Filters' : 'Filters, $filters set',
+            size: 44,
+            iconSize: 17,
+            fill: filters == 0 ? null : context.look.navy,
+            color: filters == 0 ? null : context.look.card,
+            onTap: () => unawaited(
+              showFilterMenu(
+                context,
+                title: 'Filter my visits',
+                anchor: filterKey,
+                results: () => switch (matching(inTab, data).length) {
+                  1 => 'Show 1 visit',
+                  final n => 'Show $n visits',
+                },
+                onClear: clear,
+                sections: () => [
+                  FilterSection(
+                    id: 'specialty',
+                    label: 'Specialty',
+                    options: choices.specialties,
+                    value: specialty,
+                    onChange: (v) => setState(() => specialty = v),
                   ),
-                ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: SmallPrimary(label: 'Details', onTap: () => context.go('/visits/${a.id}')),
+                  FilterSection(
+                    id: 'clinician',
+                    label: 'Doctor',
+                    allLabel: 'Any doctor',
+                    options: choices.clinicians,
+                    value: clinicianId,
+                    onChange: (v) => setState(() => clinicianId = v),
+                  ),
+                  FilterSection(
+                    id: 'unit',
+                    label: 'Unit',
+                    allLabel: 'Any unit',
+                    options: choices.units,
+                    value: clinicId,
+                    onChange: (v) => setState(() => clinicId = v),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ],
-      ),
-    );
+        ),
+      ],
+      const SizedBox(height: 16),
+      if (asked.isNotEmpty) ...[
+        const CarePart('Needs your answer'),
+        const SizedBox(height: 10),
+        ...cards(asked),
+        if (rest.isNotEmpty) ...[const SizedBox(height: 22), const CarePart('Coming up'), const SizedBox(height: 10)],
+      ],
+      ...cards(rest),
+      if (inTab.isEmpty)
+        Rise(
+          child: showPast
+              ? const CareEmpty(
+                  icon: 'clock',
+                  title: 'No past visits',
+                  line: 'Visits you have been to, and any that were cancelled, are kept here.',
+                )
+              : CareEmpty(
+                  icon: 'calendar',
+                  title: data.appointments.isEmpty ? 'No visits yet' : 'Nothing booked',
+                  line: data.appointments.isEmpty
+                      ? 'Book one and it shows here, with when to come and where to go.'
+                      : 'Your next visit shows here once you book it.',
+                  action: 'Find care',
+                  onAction: () => context.go('/find-care'),
+                ),
+        )
+      else if (shown.isEmpty)
+        CareEmpty(
+          icon: 'search',
+          title: 'No visit matches',
+          line: 'Try another name or reference, or clear the search.',
+          action: 'Clear search and filters',
+          onAction: clear,
+        ),
+      if (shown.length > _rows) ...[
+        const SizedBox(height: 12),
+        Pager.of(
+          pages,
+          onPrevious: () => setState(() => page = pages.page - 1),
+          onNext: () => setState(() => page = pages.page + 1),
+        ),
+      ],
+    ];
   }
 }
 
-/// The date on the brand gradient (36:6): month over day.
-class DateTile extends StatelessWidget {
-  const DateTile({super.key, required this.instant, this.muted = false, this.blank = false});
-  final DateTime instant;
-  final bool muted;
-  final bool blank;
+/// One visit in the list. The whole card opens it, and a label shows only when
+/// something is not as planned. One that waits for an answer is amber and says
+/// what it asks.
+class VisitItem extends StatelessWidget {
+  const VisitItem({super.key, required this.visit, required this.data, this.ask});
+  final Appointment visit;
+  final PatientData data;
+  final Ask? ask;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 58,
-      height: 58,
-      decoration: BoxDecoration(
-        gradient: muted
-            ? cssGradient(145, const [Color(0xFF9DB0D3), Color(0xFF7D93BD)])
-            : cssGradient(145, const [AtriaColors.blue500, Color(0xFF2159D2)], [.141, .859]),
-        borderRadius: BorderRadius.circular(17),
-        boxShadow: muted ? null : const [BoxShadow(offset: Offset(0, 6), blurRadius: 14, color: Color(0x472159D2))],
-      ),
-      child: blank
-          ? const Center(child: AtriaIcon('inbox', size: 22, color: Colors.white))
-          : Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  ClinicClock.month(instant),
-                  style: AtriaType.body(
-                    size: 10.5,
-                    weight: FontWeight.w700,
-                    color: Colors.white,
-                    height: 1.2,
-                  ).copyWith(letterSpacing: .6),
-                ),
-                Text(
-                  ClinicClock.date(instant),
-                  style: AtriaType.display(
-                    size: 23,
-                    weight: FontWeight.w700,
-                    color: Colors.white,
-                  ).copyWith(height: 1.1),
-                ),
-              ],
+    final look = context.look;
+    final name = visitName(visit, data);
+    final when = visitWhen(visit);
+    final where = [
+      data.clinicianOf(visit)?.specialty,
+      data.clinicOf(visit)?.name,
+    ].nonNulls.where((s) => s.isNotEmpty).join(' · ');
+    final (state, tone) = standingOf(visit, data);
+    final asks = ask == null ? null : askingWords(ask!, visit);
+    final labelled = asks == null && !asPlanned.contains(visit.state);
+    final day = isRequest(visit) ? visit.createdAt : visit.startAt;
+    return CareCard(
+      color: asks == null ? null : Color.alphaBlend(look.waitSoft.withValues(alpha: .62), look.card),
+      onTap: () => context.go('/visits/${visit.id}'),
+      semanticLabel: asks == null
+          ? [name, when, where, if (labelled) state].where((s) => s.isNotEmpty).join(', ')
+          : '$name, ${asks.$1}, ${asks.$2}',
+      padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Row(
+          children: [
+            CareDate(
+              month: ClinicClock.month(day),
+              date: ClinicClock.date(day),
+              fill: asks == null ? null : Color.alphaBlend(look.waitMark.withValues(alpha: .16), look.waitSoft),
+              ink: asks == null ? null : look.wait,
             ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: Words.name(look.title, weight: 700)),
+                  const SizedBox(height: 3),
+                  if (asks != null) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: AtriaIcon('alert', size: 15, color: look.wait),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text(asks.$1, style: Words.detail(look.wait, weight: 600))),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(asks.$2, style: Words.detail(look.onSoft, weight: 700)),
+                  ] else ...[
+                    Text(when, style: Words.detail(look.title, weight: 600)),
+                    if (where.isNotEmpty) ...[const SizedBox(height: 2), Text(where, style: Words.detail(look.detail))],
+                    if (labelled) ...[const SizedBox(height: 7), CareChip(state, tone: tone)],
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            AtriaIcon('chevronRight', size: 18, color: look.detail),
+          ],
+        ),
+      ),
     );
   }
 }

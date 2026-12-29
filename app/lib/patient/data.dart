@@ -275,10 +275,11 @@ List<Appointment> upcoming(List<Appointment> all, [DateTime? now]) {
     ..sort((a, b) => a.startAt.compareTo(b.startAt));
 }
 
-/// Everything already behind, most recent first.
+/// Everything over, most recent first: its time has gone, or it was cancelled
+/// or closed before it came.
 List<Appointment> past(List<Appointment> all, [DateTime? now]) {
-  final at = now ?? DateTime.now();
-  return all.where((a) => !isAhead(a, at)).toList()..sort((a, b) => b.startAt.compareTo(a.startAt));
+  final current = upcoming(all, now).toSet();
+  return all.where((a) => !current.contains(a)).toList()..sort((a, b) => b.startAt.compareTo(a.startAt));
 }
 
 /// When a visit's text reminder goes out, or null when it was booked too late for one.

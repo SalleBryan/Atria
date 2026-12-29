@@ -115,6 +115,7 @@
     "offlineRead": "We no fit reach Atria. Check yu connection.",
     "timeout": "Atria no answer for time, so we no sabi if e go through.",
     "server": "Atria get small problem now. Wait small and try again.",
+    "busy": "That one plenty for small time. Wait one minute, then continue.",
     "other": "E no go through."
   }
 }

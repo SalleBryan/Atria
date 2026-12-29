@@ -21,6 +21,12 @@ info:
     Scopes. own, clinic, tenant. They bound what a permission reaches, and are
     reported by GET /me so a client can hide what an account cannot do.
 
+    Limits. A body is held to its shape (spec/atria_spec/requests.py) before a
+    service reads it, and to 64 KB: 400 invalid_request. One person may make
+    300 requests a minute, of which 90 may change something: past that every
+    operation answers 429 too_many_requests, with Retry-After in seconds.
+    Nothing was done, so the same request may be sent again after the wait.
+
 servers:
   - url: https://api.dev.atria.example/dev
     description: Development. Synthetic data only.

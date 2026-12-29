@@ -21,17 +21,20 @@ export interface Failure {
   outcomeUnknown: boolean;
 }
 
-/** Sorts any thrown value: no connection, server trouble, a conflict, a refusal, or the rest. */
+const TOO_MANY = 429;
+
+/** Sorts any thrown value: no connection, server trouble or a server asking for a pause, a conflict, a refusal, or the rest. */
 export function failureKind(error: unknown): FailureKind {
   if (!(error instanceof ApiError)) return "other";
   if (error.status === 0) return "offline";
   if (error.status === 409) return "conflict";
   if (error.status === 401 || error.status === 403) return "refused";
-  if (error.status >= 500) return "server";
+  // Too many requests (429): nothing was done, and the same thing works in a minute.
+  if (error.status >= 500 || error.status === TOO_MANY) return "server";
   return "other";
 }
 
-type Said = "dropped" | "offlineWrite" | "offlineRead" | "timeout" | "server" | "other";
+type Said = "dropped" | "offlineWrite" | "offlineRead" | "timeout" | "server" | "busy" | "other";
 const say = (what: Said): string => i18next.t(`common:failure.${what}`);
 
 /**
@@ -54,7 +57,7 @@ export function describeFailure(error: unknown, options: { write?: boolean; fall
     return {
       kind,
       outcomeUnknown,
-      text: outcomeUnknown ? say("timeout") : say("server"),
+      text: say(outcomeUnknown ? "timeout" : (error as ApiError).status === TOO_MANY ? "busy" : "server"),
     };
   }
   const message = error instanceof Error && error.message ? error.message : fallback;
@@ -63,3 +66,22 @@ export function describeFailure(error: unknown, options: { write?: boolean; fall
 
 /** True when trying the same thing again later could succeed without the person changing anything. */
 export const isTransient = (error: unknown): boolean => ["offline", "server"].includes(failureKind(error));
+
+/** The longest a refusal may ask us to wait, whatever it says: its count starts again each minute. */
+const LONGEST_WAIT_SECONDS = 60;
+
+/**
+ * Work through many requests in a row, such as a list being imported: when Atria
+ * says that is too many at once, wait as long as it asks and send the same one
+ * again. Safe for a write, since a request refused this way did nothing.
+ */
+export async function atItsPace<T>(send: () => Promise<T>, waits = 3): Promise<T> {
+  try {
+    return await send();
+  } catch (error) {
+    if (waits === 0 || !(error instanceof ApiError) || error.status !== TOO_MANY) throw error;
+    const asked = Number((error.detail as { retryAfterSeconds?: number } | undefined)?.retryAfterSeconds) || 5;
+    await new Promise((resolve) => window.setTimeout(resolve, Math.min(asked, LONGEST_WAIT_SECONDS) * 1000));
+    return atItsPace(send, waits - 1);
+  }
+}

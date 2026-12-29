@@ -7,6 +7,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { atItsPace } from "../api/failure";
 import { Notice, RippleButton } from "../components/controls";
 import { CheckMark, Download, Upload, Users } from "../components/icons";
 import { LoadingIndicator } from "../components/LoadingIndicator";
@@ -82,7 +83,7 @@ export function ImportSheet<R extends Row, Made>({
     for (const [i, row] of good.entries()) {
       setAt(i + 1);
       try {
-        through.push({ row, made: await save(row) });
+        through.push({ row, made: await atItsPace(() => save(row)) });
       } catch (caught) {
         not.push({ row, reason: reasonOf(caught, t("people:unknown")) });
       }

@@ -40,6 +40,13 @@ class Environment:
     real text; how many is each hospital's own setting.
     """
 
+    calls_per_minute: int = 300
+    writes_per_minute: int = 90
+    """What one person may ask of the API in a minute, and how much of it may change
+    something (NFR-SEC-05). A desk at its busiest makes about 60 requests a minute; a
+    list being imported is the most that changes, one row after another.
+    """
+
     # Warn when the account's SMS spend this month passes this (AWS/SNS).
     sms_spend_alarm_usd: float = 5
 

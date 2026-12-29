@@ -36,6 +36,9 @@ class Line implements Api {
   final DemoApi api;
   bool down = false;
 
+  /// Answers given to the next changes, in turn, before the demo's own.
+  final refusals = <ApiError>[];
+
   void _check(String path) {
     if (down && !path.startsWith('/me')) throw ApiError(0, 'No connection. Check it and try again.');
   }
@@ -55,6 +58,7 @@ class Line implements Api {
   @override
   Future<Map<String, dynamic>> send(String method, String path, [Object? body, Map<String, String>? headers]) async {
     _check(path);
+    if (refusals.isNotEmpty) throw refusals.removeAt(0);
     return api.send(method, path, body, headers);
   }
 }

@@ -21,6 +21,9 @@ import 'screens/account.dart';
 import 'screens/account_flows.dart';
 import 'screens/find_care.dart';
 import 'screens/onboarding.dart';
+import 'screens/booked.dart';
+import 'screens/book_doctor.dart';
+import 'screens/join_queue.dart';
 import 'screens/queue.dart';
 import 'screens/home.dart';
 import 'screens/sign_in.dart';
@@ -86,6 +89,11 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
     final me = (session.state as SignedIn).me;
     return staff ??= (StaffStore(session.api, me)..load());
   }
+
+  Me? meNow() => switch (session.state) {
+    SignedIn(:final me) => me,
+    _ => null,
+  };
 
   // The tabs draw their frame themselves, all on one page: moving between
   // them updates that page in place, and a detail page stacks above it.
@@ -221,7 +229,12 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       ),
       GoRoute(
         path: '/queue',
-        builder: (_, _) => JoinQueueScreen(store: storeFor()),
+        builder: (_, state) => JoinQueueScreen(
+          key: ValueKey(state.uri.queryParameters['unit']),
+          store: storeFor(),
+          unit: state.uri.queryParameters['unit'],
+          phoneTexts: meNow()?.phoneE164?.isNotEmpty ?? false,
+        ),
       ),
       GoRoute(
         path: '/queue/:id',
@@ -319,24 +332,21 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
             specialty: state.uri.queryParameters['specialty'],
             clinic: state.uri.queryParameters['clinic'],
             language: state.uri.queryParameters['language'],
+            phoneTexts: meNow()?.phoneE164?.isNotEmpty ?? false,
           ),
         ),
         routes: [
           GoRoute(
-            path: ':id/taken',
-            parentNavigatorKey: rootKey,
-            builder: (_, state) => TakenScreen(
-              clinicianId: state.pathParameters['id']!,
-              at: DateTime.parse(state.uri.queryParameters['at']!),
-              store: storeFor(),
-            ),
-          ),
-          GoRoute(
             path: ':id',
             parentNavigatorKey: rootKey,
-            builder: (_, state) => ClinicianScreen(id: state.pathParameters['id']!, store: storeFor()),
+            builder: (_, state) => BookDoctorScreen(id: state.pathParameters['id']!, store: storeFor()),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/booked/:id',
+        pageBuilder: (context, state) =>
+            patientTab(state, BookedScreen(id: state.pathParameters['id']!, store: storeFor(), me: meNow())),
       ),
       GoRoute(
         path: '/account',
@@ -359,18 +369,6 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
         pageBuilder: (context, state) =>
             patientTab(state, VisitsScreen(store: storeFor(), past: state.uri.queryParameters['show'] == 'past')),
         routes: [
-          GoRoute(
-            path: 'booked/:id',
-            parentNavigatorKey: rootKey,
-            builder: (_, state) => BookedScreen(
-              id: state.pathParameters['id']!,
-              store: storeFor(),
-              email: switch (session.state) {
-                SignedIn(:final me) => me.email,
-                _ => null,
-              },
-            ),
-          ),
           GoRoute(
             path: ':id',
             parentNavigatorKey: rootKey,

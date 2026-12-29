@@ -454,7 +454,13 @@ class MockHospital {
     if (method == 'GET' && p == '/clinics') return {'clinics': clinics, 'count': clinics.length};
     if (method == 'GET' && p == '/appointment-types') {
       final withForms = [
-        for (final t in types) {...t, 'intakeForm': formOf(t['appointmentTypeId'])},
+        for (final t in types)
+          {
+            ...t,
+            'intakeForm': formOf(t['appointmentTypeId']),
+            'feeAmountMinor': feeBands.where((f) => f['feeBandId'] == t['feeBandId']).firstOrNull?['baseAmountMinor'],
+            'feeCurrency': 'XAF',
+          },
       ];
       return {'gridUnitMinutes': _grid, 'appointmentTypes': withForms, 'count': types.length};
     }

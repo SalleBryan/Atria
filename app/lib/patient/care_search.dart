@@ -25,7 +25,7 @@ CareChoices careChoices(List<Clinician> clinicians, List<Clinic> clinics) => Car
   ],
 );
 
-String _many(int? count) => count == 1 ? '1 clinician' : '${count ?? 0} clinicians';
+String _many(int? count) => count == 1 ? '1 doctor' : '${count ?? 0} doctors';
 
 List<SuggestionGroup> careSuggestions(
   List<Clinician> clinicians,
@@ -40,7 +40,7 @@ List<SuggestionGroup> careSuggestions(
   return [
     SuggestionGroup(
       id: 'clinicians',
-      label: 'Clinicians',
+      label: 'Doctors',
       icon: 'user',
       items: [
         for (final c in clinicians)
@@ -79,7 +79,7 @@ List<SuggestionGroup> careSuggestions(
     ),
     SuggestionGroup(
       id: 'languages',
-      label: 'Consults in',
+      label: 'Speaks',
       icon: 'globe',
       items: [
         for (final o in choices.languages)

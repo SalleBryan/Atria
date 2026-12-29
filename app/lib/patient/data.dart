@@ -49,6 +49,7 @@ class Clinician {
   String? get specialty => raw['specialty'] as String?;
   String get seniority => raw['seniorityBand'] as String? ?? 'ESTABLISHED';
   int? get registrationYear => raw['registrationYear'] as int?;
+  List<String> get qualifications => (raw['qualifications'] as List? ?? const []).cast<String>();
   List<String> get languages => (raw['languages'] as List? ?? const []).cast<String>();
   String get name => 'Dr ${[givenName, familyName].whereType<String>().join(' ')}';
 
@@ -122,6 +123,15 @@ class AppointmentType {
   int? get maxAdvanceDays => raw['maxAdvanceDays'] as int?;
   int? get cancellationWindowMinutes => raw['cancellationWindowMinutes'] as int?;
   String? get feeBandId => raw['feeBandId'] as String?;
+
+  /// "5,000 XAF", or null where the hospital has set no fee for it.
+  String? get fee {
+    final amount = (raw['feeAmountMinor'] as num?)?.toInt();
+    if (amount == null) return null;
+    final grouped = '$amount'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
+    return '$grouped ${raw['feeCurrency'] ?? 'XAF'}';
+  }
+
   List<String> get clinicIds => (raw['clinicIds'] as List? ?? const []).cast<String>();
 
   /// The questions this type asks before the visit (care context), if any.
@@ -163,6 +173,15 @@ class PatientData {
   final List<Clinician> bookable;
   final List<Clinic> clinics;
   final List<AppointmentType> types;
+
+  PatientData withAppointments(List<Appointment> appointments) => PatientData(
+    appointments: appointments,
+    clinicians: clinicians,
+    clinics: clinics,
+    types: types,
+    gridUnitMinutes: gridUnitMinutes,
+    reminderLeadHours: reminderLeadHours,
+  );
 
   Clinician? clinicianOf(Appointment a) => clinicians.where((c) => c.id == a.clinicianId).firstOrNull;
   Clinic? clinicOf(Appointment a) => clinics.where((c) => c.id == a.clinicId).firstOrNull;
@@ -206,7 +225,17 @@ class PatientStore extends ChangeNotifier {
   final Api api;
   DataState state = const DataLoading();
 
-  Future<void> reload() async {
+  /// A visit just made or changed, shown at once: the page after a booking
+  /// does not wait on every list being read again.
+  void put(Appointment visit) {
+    if (state case DataReady(:final data)) {
+      state = DataReady(data.withAppointments([...data.appointments.where((a) => a.id != visit.id), visit]));
+      notifyListeners();
+    }
+  }
+
+  /// Reads everything again. [quiet], what is on screen stays through a failure.
+  Future<void> reload({bool quiet = false}) async {
     try {
       final results = await Future.wait([
         all(api, '/patients/me/appointments?when=all', 'appointments'),
@@ -226,6 +255,7 @@ class PatientStore extends ChangeNotifier {
         ),
       );
     } on ApiError catch (e) {
+      if (quiet && state is DataReady) return;
       state = DataFailed(e.message);
     }
     notifyListeners();

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../theme/look.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
+import 'care.dart';
 import 'icons.dart';
 import 'expressive.dart';
 
@@ -99,16 +101,19 @@ class Pager extends StatelessWidget {
   final String? note;
   final String noun;
 
+  Widget _turn(String icon, String label, VoidCallback? onTap) => Opacity(
+    opacity: onTap == null ? .35 : 1,
+    child: CareIconButton(icon, label: label, size: 44, iconSize: 18, onTap: onTap),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final look = context.look;
     final more = hasNext ?? page < pages - 1;
     final count = busy && total == 0 ? '' : (total > 0 ? '$first to $last of $total' : 'No $noun to show');
     return Container(
       constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.fromLTRB(2, 10, 2, 4),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AtriaColors.lineHairline)),
-      ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -120,39 +125,20 @@ class Pager extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 text: count,
-                children: [
-                  if (note != null)
-                    TextSpan(
-                      text: ' · $note',
-                      style: AtriaType.body(size: 12.5, weight: FontWeight.w500, color: AtriaColors.inkMuted),
-                    ),
-                ],
+                children: [if (note != null) TextSpan(text: ' · $note', style: Words.detail(look.detail))],
               ),
-              style: AtriaType.body(size: 12.5, weight: FontWeight.w600, color: AtriaColors.ink700),
+              style: Words.detail(look.title, weight: 600),
             ),
           ),
           if (pages > 1 || (hasNext ?? false))
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'Page ${page + 1} of $pages',
-                  style: AtriaType.body(size: 12.5, weight: FontWeight.w600, color: AtriaColors.inkMuted),
-                ),
+                Text('Page ${page + 1} of $pages', style: Words.detail(look.detail, weight: 600)),
                 const SizedBox(width: 14),
-                SquareIconButton(
-                  icon: 'chevronLeft',
-                  label: 'Previous page',
-                  size: 36,
-                  onTap: page == 0 || busy ? null : onPrevious,
-                ),
+                _turn('chevronLeft', 'Previous page', page == 0 || busy ? null : onPrevious),
                 const SizedBox(width: 8),
-                SquareIconButton(
-                  icon: 'chevronRight',
-                  label: 'Next page',
-                  size: 36,
-                  onTap: !more || busy ? null : onNext,
-                ),
+                _turn('chevronRight', 'Next page', !more || busy ? null : onNext),
               ],
             ),
         ],

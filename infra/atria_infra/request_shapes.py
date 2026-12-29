@@ -24,8 +24,9 @@ def check_bodies(scope: Construct, api: apigateway.RestApi) -> None:
     )
     models: dict[str, apigateway.CfnModel] = {}
     for method in api.methods:
-        name = spec.BODIES.get((method.http_method, method.resource.path))
-        if name is None:
+        route = (method.http_method, method.resource.path)
+        name = spec.BODIES.get(route)
+        if name is None or route in spec.BODY_OPTIONAL:
             continue
         if name not in models:
             models[name] = apigateway.CfnModel(
@@ -47,7 +48,8 @@ def check_bodies(scope: Construct, api: apigateway.RestApi) -> None:
         resource.request_validator_id = validator.ref
     # A deployment is a snapshot, taken anew only when what names it changes.
     if api.latest_deployment is not None:
-        said = json.dumps([spec.SHAPES, sorted(map(str, spec.BODIES.items()))], sort_keys=True)
+        checked = sorted(str(item) for item in spec.BODIES.items() if item[0] not in spec.BODY_OPTIONAL)
+        said = json.dumps([spec.SHAPES, checked], sort_keys=True)
         api.latest_deployment.add_to_logical_id({"shapes": hashlib.sha256(said.encode()).hexdigest()})
 
     # In the words of every other refusal. What is wrong is for whoever writes

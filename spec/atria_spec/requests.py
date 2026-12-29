@@ -320,6 +320,21 @@ BODIES: dict[tuple[str, str], str] = {
     ("POST", "/me/export"): "WhoseData",
 }
 
+# Of those, the ones a person may also do with nothing to add: an arrival, a
+# place in the queue, a cancellation with no reason. API Gateway cannot say "a
+# body of this shape, or none": given a shape to check it refuses a request
+# without one. So it leaves these to the service, which checks what is sent.
+BODY_OPTIONAL: frozenset[tuple[str, str]] = frozenset(
+    {route for route, shape in BODIES.items() if shape == "VisitAction"}
+    | {
+        ("DELETE", "/appointments/{id}"),
+        ("POST", "/sessions/{id}/tickets"),
+        ("POST", "/sessions/{id}/next"),
+        ("POST", "/sessions/{id}/invites"),
+        ("POST", "/me/export"),
+    }
+)
+
 # Writes that take no body, and the one whose body is not Atria's to define.
 NO_BODY: frozenset[tuple[str, str]] = frozenset(
     {

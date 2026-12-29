@@ -55,14 +55,15 @@ void main() {
       final app = Shown(tester, size);
       await app.open('/visits', before: (api) => visits(api, some));
       expect(find.text('Needs your answer'), findsOneWidget);
-      expect(find.text('Choose a new time'), findsOneWidget);
+      // On a tablet the first of them is read beside the list as well.
+      expect(find.text('Choose a new time'), findsNWidgets(size.shortestSide >= 600 ? 2 : 1));
       expect(find.byType(VisitItem), findsNWidgets(3));
       expect(find.text('Moved'), findsOneWidget);
       expect(find.byType(TextField), findsNothing, reason: 'few visits are read at a glance');
       await app.shoot('visits-$name');
       await tester.tap(find.text('Past'));
       await app.settle();
-      expect(find.text('Cancelled by the hospital'), findsOneWidget, reason: 'over, though its day is ahead');
+      expect(find.text('Cancelled by the hospital'), findsWidgets, reason: 'over, though its day is ahead');
       expect(find.text('Missed'), findsOneWidget);
       expect(find.byType(VisitItem), findsNWidgets(3));
       await app.shoot('visits-past-$name');

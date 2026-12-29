@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
 import '../patient/intake.dart';
-import '../screens/visits.dart' show OutlineDanger;
 import '../ui/filters.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';

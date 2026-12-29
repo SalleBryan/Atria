@@ -130,6 +130,10 @@ class Look extends ThemeExtension<Look> {
   Gradient get statement =>
       cssGradient(150, [const Color(0xFF123A8C), next, Color.lerp(light, next, .55)!], const [0, .58, 1]);
 
+  /// The ground of what waits for an answer, and a deeper tone to stand on it.
+  Color get waitGround => Color.alphaBlend(waitSoft.withValues(alpha: .62), card);
+  Color get waitFill => Color.alphaBlend(waitMark.withValues(alpha: .16), waitSoft);
+
   /// The mark's own blue.
   Gradient get mark => cssGradient(140, [light, next]);
 

@@ -291,3 +291,26 @@ class VisitLine extends StatelessWidget {
     );
   }
 }
+
+class OutlineDanger extends StatelessWidget {
+  const OutlineDanger({super.key, required this.label, required this.onTap, this.height = 46});
+  final String label;
+  final VoidCallback? onTap;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressableSurface(
+      color: Colors.white,
+      border: Border.all(color: AtriaColors.cancelled, width: 1.5),
+      radius: 16,
+      height: height,
+      ink: AtriaColors.cancelled,
+      onTap: onTap,
+      child: Text(
+        label,
+        style: AtriaType.body(size: 13.5, weight: FontWeight.w600, color: AtriaColors.cancelledInk),
+      ),
+    );
+  }
+}

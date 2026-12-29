@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 
+import '../patient/data.dart' show ClinicClock;
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'care.dart';
@@ -108,9 +109,16 @@ class CareFace extends StatelessWidget {
 const onStatement = Color(0xFFFFFFFF);
 const quietOnStatement = Color(0xFFDCE8FD);
 
+/// How what a statement says stands, told by its colour before a word is read:
+/// going ahead, waiting for the patient, or over and off.
+enum Standing { on, ask, off }
+
 /// The one strong card on a screen: the landing's blue and its display type.
-/// [off], it is pale: nothing here is a time to come at.
+/// Amber, it waits for an answer; pale, nothing here is a time to come at.
 class CareStatement extends StatelessWidget {
+  /// Narrower than this, the words need all of it.
+  static const _faced = 440.0;
+
   const CareStatement({
     super.key,
     required this.eyebrow,
@@ -118,8 +126,9 @@ class CareStatement extends StatelessWidget {
     this.facts = const [],
     this.actions = const [],
     this.face,
-    this.off = false,
+    this.standing = Standing.on,
     this.compact = false,
+    this.titleSize,
   });
   final String eyebrow;
   final String title;
@@ -130,7 +139,8 @@ class CareStatement extends StatelessWidget {
 
   /// In the shape at the corner, where there is room for it.
   final Widget? face;
-  final bool off;
+  final Standing standing;
+  final double? titleSize;
 
   /// Over a page with something to do under it, so it leaves that in view.
   final bool compact;
@@ -140,8 +150,13 @@ class CareStatement extends StatelessWidget {
     final look = context.look;
     final wide = MediaQuery.sizeOf(context).width;
     final short = compact && MediaQuery.sizeOf(context).height < 700;
-    final size = compact ? (short ? 26.0 : (wide * .078).clamp(27.0, 36.0)) : (wide * .091).clamp(30.0, 40.0);
-    final (ink, quiet) = off ? (look.title, look.detail) : (onStatement, quietOnStatement);
+    final size =
+        titleSize ?? (compact ? (short ? 26.0 : (wide * .078).clamp(27.0, 36.0)) : (wide * .091).clamp(30.0, 40.0));
+    final (ink, quiet) = switch (standing) {
+      Standing.on => (onStatement, quietOnStatement),
+      Standing.ask => (look.title, look.wait),
+      Standing.off => (look.title, look.detail),
+    };
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -176,21 +191,29 @@ class CareStatement extends StatelessWidget {
     );
     return CareCard(
       radius: 32,
-      color: off ? look.hair : null,
-      gradient: off ? null : look.statement,
-      lifted: !off,
+      color: switch (standing) {
+        Standing.on => null,
+        Standing.ask => look.waitGround,
+        Standing.off => look.hair,
+      },
+      gradient: standing == Standing.on ? look.statement : null,
+      lifted: standing == Standing.on,
       padding: short ? const EdgeInsets.fromLTRB(20, 14, 20, 16) : const EdgeInsets.fromLTRB(22, 20, 22, 20),
       child: SizedBox(
         width: double.infinity,
         child: face == null
             ? words
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: words),
-                  const SizedBox(width: 14),
-                  face!,
-                ],
+            : LayoutBuilder(
+                builder: (context, box) => box.maxWidth < _faced
+                    ? words
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: words),
+                          const SizedBox(width: 14),
+                          face!,
+                        ],
+                      ),
               ),
       ),
     );
@@ -278,6 +301,67 @@ class CareChoice extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
     child: (ink, _) => Text(label, style: Words.detail(ink, weight: 600)),
   );
+}
+
+/// One visit, quietly, in a pop-up about it: its day, who it is with, and a line.
+class CareLine extends StatelessWidget {
+  const CareLine({super.key, required this.at, required this.name, required this.line});
+  final DateTime at;
+  final String name;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    return CareCard(
+      color: look.ground,
+      lifted: false,
+      radius: 24,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          CareDate(month: ClinicClock.month(at), date: ClinicClock.date(at), fill: look.card),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: Words.name(look.title)),
+                const SizedBox(height: 2),
+                Text(line, style: Words.detail(look.detail)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A line with a sign before it, inside a card or a statement.
+class CareSaid extends StatelessWidget {
+  const CareSaid(this.icon, this.text, {super.key, this.ink, this.mark, this.small = false});
+  final String icon;
+  final String text;
+  final Color? ink;
+  final Color? mark;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ink ?? context.look.detail;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: AtriaIcon(icon, size: small ? 15 : 17, color: mark ?? color),
+        ),
+        const SizedBox(width: 9),
+        Expanded(child: Text(text, style: small ? Words.detail(color) : Words.body(color))),
+      ],
+    );
+  }
 }
 
 /// How a [CareNotice] reads.
@@ -499,6 +583,161 @@ class CareFacts extends StatelessWidget {
   }
 }
 
+/// A box to tick, with what it means. The whole card is pressed.
+class CareTick extends StatelessWidget {
+  const CareTick({
+    super.key,
+    required this.title,
+    required this.on,
+    required this.onChanged,
+    this.line,
+    this.wrong,
+    this.fill,
+  });
+  final String title;
+  final String? line;
+  final bool on;
+  final String? wrong;
+  final Color? fill;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    final ground = fill ?? look.ground;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          checked: on,
+          child: Pressable(
+            onTap: onChanged == null ? null : () => onChanged!(!on),
+            radius: 24,
+            scale: .985,
+            ink: look.next,
+            semanticLabel: [title, line].nonNulls.join(' '),
+            builder: (context, pressed) => AnimatedContainer(
+              duration: AtriaMotion.effectsDefaultDuration,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: ground,
+                borderRadius: BorderRadius.circular(pressed ? 16 : 24),
+                border: Border.all(color: wrong == null ? ground : look.badMark, width: 1.5),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AnimatedContainer(
+                    duration: AtriaMotion.spatialFastDuration,
+                    curve: AtriaMotion.spatialFast,
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: on ? look.next : look.card,
+                      borderRadius: BorderRadius.circular(on ? 12 : 8),
+                      border: Border.all(color: on ? look.next : look.edge, width: 1.5),
+                    ),
+                    child: on ? AtriaIcon('checkMark', size: 14, color: look.onNext) : null,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: Words.body(look.title, weight: line == null ? 500 : 700)),
+                        if (line != null) ...[const SizedBox(height: 2), Text(line!, style: Words.detail(look.detail))],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (wrong != null) ...[
+          const SizedBox(height: 7),
+          Semantics(liveRegion: true, child: Text(wrong!, style: Words.detail(look.bad, weight: 600))),
+        ],
+      ],
+    );
+  }
+}
+
+/// How one step of a [CareTimeline] reads.
+enum Mark { good, told, wait, bad }
+
+/// What happened, step by step, on a line that joins the steps.
+class CareTimeline extends StatelessWidget {
+  const CareTimeline({super.key, required this.title, required this.steps});
+  final String title;
+  final List<({String icon, Mark mark, String title, String line})> steps;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    (Color, Color) colours(Mark mark) => switch (mark) {
+      Mark.good => (look.goodSoft, look.good),
+      Mark.told => (look.soft, look.onSoft),
+      Mark.wait => (look.waitSoft, look.wait),
+      Mark.bad => (look.badSoft, look.bad),
+    };
+    return CareCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: Text(title, style: Words.name(look.title))),
+          const SizedBox(height: 16),
+          for (final (i, step) in steps.indexed)
+            Stack(
+              children: [
+                if (i < steps.length - 1)
+                  Positioned(
+                    left: 15,
+                    top: 36,
+                    bottom: 4,
+                    width: 2,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: look.hair, borderRadius: BorderRadius.circular(1)),
+                    ),
+                  ),
+                Padding(
+                  padding: EdgeInsets.only(bottom: i == steps.length - 1 ? 0 : 18),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: colours(step.mark).$1, shape: BoxShape.circle),
+                        child: AtriaIcon(step.icon, size: 15, color: colours(step.mark).$2),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 32),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(step.title, style: Words.body(look.title, weight: 600)),
+                              if (step.line.isNotEmpty) Text(step.line, style: Words.detail(look.detail)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Two cards beside each other where there is room, or one under the other.
 class CareCards extends StatelessWidget {
   const CareCards({super.key, required this.children});
@@ -693,10 +932,13 @@ Future<String?> pickCareDate(
 
 /// Equal parts in rows, as many across as keep each at least [least] wide.
 class CareGrid extends StatelessWidget {
-  const CareGrid({super.key, required this.children, required this.least, this.gap = 9});
+  const CareGrid({super.key, required this.children, required this.least, this.gap = 9, this.fill = false});
   final List<Widget> children;
   final double least;
   final double gap;
+
+  /// A row that is not full shares its whole width.
+  final bool fill;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -711,7 +953,7 @@ class CareGrid extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var n = i; n < i + across; n++) ...[
+                  for (var n = i; n < (fill ? math.min(i + across, children.length) : i + across); n++) ...[
                     if (n > i) SizedBox(width: gap),
                     Expanded(child: n < children.length ? children[n] : const SizedBox.shrink()),
                   ],

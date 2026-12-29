@@ -150,7 +150,7 @@ class _JoinQueueState extends State<JoinQueue> {
       case Made(:final visit):
         widget.store.put(visit);
         unawaited(widget.store.reload(quiet: true));
-        context.go('/queue/${visit.id}');
+        context.go('/visits/${visit.id}');
       case Refused(:final why):
         _refused('$why No place was taken.');
       case Unsent(:final why, :final outcomeUnknown, :final passing):
@@ -191,7 +191,7 @@ class _JoinQueueState extends State<JoinQueue> {
   /// Nothing to take a place in: why, and what else there is.
   Widget _nothing(AppointmentType? type, String tag, String title, String line) => _Cards([
     CareStatement(
-      off: true,
+      standing: Standing.off,
       eyebrow: tag,
       title: title,
       facts: [Text(line, style: Words.body(context.look.detail))],

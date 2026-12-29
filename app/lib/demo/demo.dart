@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../api/api.dart';
 import '../auth/auth.dart';
 import 'mock_api.dart';
@@ -285,13 +287,15 @@ class DemoApi implements Api {
         'landing': ['Upcoming visits'],
       };
     }
-    return hospital.answer(
+    final answer = hospital.answer(
       method,
       path,
       body,
       patientSide: staff == null,
       staffRoles: [...(staff?['roles'] as List? ?? const [])].cast<String>(),
     );
+    // A copy, as over a real connection: what a screen holds never changes by itself.
+    return jsonDecode(jsonEncode(answer)) as Map<String, dynamic>;
   }
 }
 

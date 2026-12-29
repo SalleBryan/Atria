@@ -1,5 +1,5 @@
 import 'package:atria/patient/data.dart';
-import 'package:atria/screens/visits.dart' show refundWords;
+import 'package:atria/patient/visit_record.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Appointment visit(String id, {String? sessionId, String state = 'BOOKED'}) => Appointment({
@@ -25,12 +25,45 @@ void main() {
     expect(upcoming(list, now), isEmpty);
   });
 
-  test('cancelling says the refund, never "entitlement"', () {
-    expect(refundWords('FULL', 5000), 'Full refund: the visit fee of 5,000 XAF is recorded as not owed.');
+  test('a closed fee is a record, and the hospital makes the refund', () {
+    expect(feeFacts(null), isEmpty);
     expect(
-      refundWords('PARTIAL', 25000),
-      'Partial refund: cancelling this late, part of the visit fee of 25,000 XAF is recorded as owed.',
+      feeFacts({
+        'amountMinor': 25000,
+        'currency': 'XAF',
+        'practice': 'SPECIALIST',
+        'outcome': 'CANCELLED_LATE',
+        'entitlement': 'PARTIAL',
+      }),
+      [
+        ('Fee record', '25,000 XAF, specialist'),
+        ('Refund', 'Partial refund · Cancelled late. This is a record; the hospital makes any refund itself.'),
+      ],
     );
-    expect(refundWords('NONE', null), 'No refund: the visit fee is recorded as owed.');
+  });
+
+  test('what happened says who did it, and where it was before', () {
+    final moved = happened({
+      'kind': 'RESCHEDULED',
+      'actorRole': 'RECEPTIONIST',
+      'byYou': false,
+      'occurredAt': '2026-09-20T08:00:00Z',
+      'previousStartAt': '2026-09-24T11:50:00Z',
+      'reason': 'The doctor is away',
+    });
+    expect(moved.title, startsWith('Moved from Thu 24 Sep, 12:50 by a receptionist'));
+    expect(moved.line, 'Sun 20 Sep, 09:00 · The doctor is away');
+    expect(happened({'kind': 'CANCELLED', 'byYou': true}).title, 'Cancelled by you');
+    expect(happened({'kind': 'CANCELLED', 'toState': 'CLINIC_CANCELLED'}).title, 'Cancelled by the hospital');
+    expect(happened({'kind': 'SOMETHING_NEW'}).title, 'Something new');
+  });
+
+  test('a visit from before the record began still says it was booked', () {
+    final told = activity(visit('old'), null, emailed: true, leadHours: 24);
+    expect(told.map((t) => t.title), containsAll(['Booked in Atria', 'Confirmation email sent']));
+    expect(
+      activity(visit('gone', state: 'PATIENT_CANCELLED'), null, emailed: false, leadHours: 24).last.title,
+      contains('ancelled'),
+    );
   });
 }

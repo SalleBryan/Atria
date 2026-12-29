@@ -70,6 +70,14 @@ class MockHospital {
   ];
   final careContexts = <String, Map<String, dynamic>>{};
 
+  /// What happened to each visit since the demo opened, newest last.
+  final _happened = <String, List<Map<String, dynamic>>>{};
+
+  /// What was said of a visit, how its fee stands, and a doctor free sooner.
+  final feedback = <String, Map<String, dynamic>>{};
+  final payments = <String, Map<String, dynamic>>{};
+  final invites = <String, Map<String, dynamic>>{};
+
   Map<String, dynamic>? formOf(Object? typeId) {
     final id = types.where((t) => t['appointmentTypeId'] == typeId).firstOrNull?['intakeFormId'];
     return intakeForms.where((f) => f['intakeFormId'] == id).firstOrNull;
@@ -593,6 +601,77 @@ class MockHospital {
       };
     }
 
+    // What the patient says of a visit they were seen at, once (FR-DIR-09).
+    final told = match(r'^/appointments/([^/]+)/feedback$');
+    if (told != null) {
+      final id = told.group(1)!;
+      if (method == 'POST') {
+        if (feedback[id] != null) _fail(409, 'conflict', 'you have answered already');
+        feedback[id] = {...b, 'submittedAt': iso(DateTime.now())};
+      }
+      return {'appointmentId': id, 'until': iso(DateTime.now().add(const Duration(days: 9))), 'given': feedback[id]};
+    }
+
+    // The visit's fee by mobile money: asked for, then approved on the phone.
+    final fee = match(r'^/appointments/([^/]+)/payment$');
+    if (fee != null) {
+      final id = fee.group(1)!;
+      final found = appointments.where((a) => a['appointmentId'] == id).firstOrNull;
+      if (found == null) _fail(404, 'not_found', 'no such appointment');
+      final type = types.where((t) => t['appointmentTypeId'] == found['appointmentTypeId']).firstOrNull;
+      final band = feeBands.where((b) => b['feeBandId'] == type?['feeBandId']).firstOrNull;
+      final held = payments[id];
+      if (method == 'POST') {
+        final digits = '${b['phone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
+        if (!RegExp(r'^(237)?6\d{8}$').hasMatch(digits)) _fail(400, 'invalid_request', 'enter a mobile number');
+        payments[id] = {'status': 'PENDING', 'paid': false, 'payerPhone': '${b['phone']}', 'asked': DateTime.now()};
+      } else if (held?['status'] == 'PENDING' &&
+          DateTime.now().difference(held!['asked'] as DateTime) > const Duration(seconds: 8)) {
+        payments[id] = {'status': 'SUCCESSFUL', 'paid': true};
+      }
+      return {
+        'appointmentId': id,
+        'status': 'NONE',
+        'paid': false,
+        'amount': band?['baseAmountMinor'],
+        'currency': 'XAF',
+        ...?payments[id]?.map((k, v) => MapEntry(k, v is DateTime ? iso(v) : v)),
+      };
+    }
+
+    // A place in the queue as it stands now (FR-BKG-11).
+    final place = match(r'^/appointments/([^/]+)/(ticket|invite-reply)$');
+    if (place != null) {
+      final id = place.group(1)!;
+      final found = appointments.where((a) => a['appointmentId'] == id).firstOrNull;
+      final session = sessions.where((s) => s['sessionId'] == found?['sessionId']).firstOrNull;
+      if (found == null || session == null) _fail(404, 'not_found', 'no such place');
+      if (place.group(2) == 'invite-reply') {
+        final yes = b['answer'] == 'YES';
+        invites[id] = {
+          ...?invites[id],
+          'status': yes ? 'accepted' : 'declined',
+          'answer': b['answer'],
+          'eta': !yes ? null : invites[id]?['expiresAt'],
+        };
+        return {'invite': invites[id]};
+      }
+      final ahead = math.max(0, (found['position'] as int? ?? 1) - 1);
+      return {
+        'state': found['state'],
+        'position': found['position'],
+        'sessionStatus': session['status'],
+        'issuedTickets': session['issuedTickets'],
+        'arrivalWindowStart': found['arrivalWindowStart'],
+        'arrivalWindowEnd': found['arrivalWindowEnd'],
+        'ahead': ahead,
+        'next': ahead == 0,
+        'expectedStartAt': iso(DateTime.parse(found['startAt'] as String).add(const Duration(minutes: 10))),
+        'lateGraceMinutes': 15,
+        'invite': invites[id],
+      };
+    }
+
     final one = match(r'^/appointments/([^/]+)$');
     if (one != null) {
       final found = [...appointments, ..._todayQueue].where((a) => a['appointmentId'] == one.group(1)).firstOrNull;
@@ -607,6 +686,8 @@ class MockHospital {
         final state = found['state'];
         return {
           ...found,
+          'history': _historyOf(found),
+          'reminders': _remindersOf(found),
           'ledger': closed.contains(state)
               ? {
                   'feeBandId': band?['feeBandId'],
@@ -639,6 +720,7 @@ class MockHospital {
         final late = DateTime.parse(found['startAt'] as String).difference(DateTime.now()) < _day;
         final byClinic = '${b['cancelledBy'] ?? ''}'.toUpperCase() == 'CLINIC';
         found['state'] = byClinic ? 'CLINIC_CANCELLED' : 'PATIENT_CANCELLED';
+        _note(found, 'CANCELLED', staffRoles, reason: b['reason'] as String?);
         found['version'] = (found['version'] as int? ?? 1) + 1;
         if (found['sessionId'] != null) {
           final session = sessions.where((s) => s['sessionId'] == found['sessionId']).firstOrNull;
@@ -718,6 +800,7 @@ class MockHospital {
         'complete': 'COMPLETED',
         'no-show': 'NO_SHOW',
       };
+      final before = found['startAt'];
       if (acted.group(2) == 'reschedule') {
         final startAt = '${b['startAt'] ?? ''}';
         final length = DateTime.parse(found['endAt'] as String).difference(DateTime.parse(found['startAt'] as String));
@@ -725,6 +808,13 @@ class MockHospital {
         found['endAt'] = iso(DateTime.parse(startAt).add(length));
       }
       found['state'] = next[acted.group(2)];
+      _note(
+        found,
+        const {'ARRIVED': 'ARRIVED', 'IN_CONSULTATION': 'CONSULTATION_STARTED'}[found['state']] ?? '${found['state']}',
+        staffRoles,
+        reason: b['reason'] as String?,
+        before: found['state'] == 'RESCHEDULED' ? before : null,
+      );
       found['version'] = (found['version'] as int? ?? 1) + 1;
       return found;
     }
@@ -1148,6 +1238,67 @@ class MockHospital {
     if (p == '/admin/settings' && method == 'GET') return _settingsOverview();
 
     _fail(404, 'not_found', 'the demo has no $method $p');
+  }
+
+  /// One thing that happens to a visit now, kept for its history.
+  void _note(Map<String, dynamic> visit, String kind, List<String> staffRoles, {String? reason, Object? before}) =>
+      _happened
+          .putIfAbsent(visit['appointmentId'] as String, () => _begun(visit, beforeNow: true))
+          .add(_event(kind, DateTime.now(), staffRoles.firstOrNull, visit['state'], reason: reason, before: before));
+
+  Map<String, dynamic> _event(
+    String kind,
+    DateTime at,
+    String? role,
+    Object? state, {
+    String? reason,
+    Object? before,
+  }) => {
+    'appointmentEventId': 'ev-${_hex(8)}',
+    'kind': kind,
+    'toState': state,
+    'actorRole': role ?? 'PATIENT',
+    'byYou': role == null || role == 'PATIENT',
+    'occurredAt': iso(at),
+    'previousStartAt': before,
+    'reason': reason,
+  };
+
+  /// What a visit of the demo's own went through before the demo opened.
+  /// [beforeNow]: only that it was booked, as its state has just changed.
+  List<Map<String, dynamic>> _begun(Map<String, dynamic> visit, {bool beforeNow = false}) {
+    final start = DateTime.parse(visit['startAt'] as String);
+    final state = visit['state'] as String;
+    final desk = visit['bookedByRole'] as String?;
+    final ago = DateTime.parse(visit['createdAt'] as String);
+    final later = ago.add(const Duration(hours: 20));
+    return [
+      _event('BOOKED', ago, desk, 'BOOKED'),
+      if (!beforeNow)
+        ...switch (state) {
+          'DISRUPTED' => [_event('DISRUPTED', later, 'CLINIC_MANAGER', state)],
+          'CLINIC_CANCELLED' => [_event('CANCELLED', later, 'CLINIC_MANAGER', state)],
+          'PATIENT_CANCELLED' => [_event('CANCELLED', later, null, state, reason: 'Schedule clash')],
+          'COMPLETED' => [
+            _event('ARRIVED', start.subtract(const Duration(minutes: 9)), 'RECEPTIONIST', 'ARRIVED'),
+            _event('COMPLETED', start.add(const Duration(minutes: 28)), 'CLINICIAN', state),
+          ],
+          'NO_SHOW' => [_event('NO_SHOW', start.add(const Duration(hours: 1)), 'RECEPTIONIST', state)],
+          _ => const <Map<String, dynamic>>[],
+        },
+    ];
+  }
+
+  List<Map<String, dynamic>> _historyOf(Map<String, dynamic> visit) =>
+      _happened[visit['appointmentId']] ?? _begun(visit);
+
+  /// The text reminder of a visit that was seen: sent the day before, and delivered.
+  List<Map<String, dynamic>> _remindersOf(Map<String, dynamic> visit) {
+    if (visit['state'] != 'COMPLETED' && visit['state'] != 'NO_SHOW') return const [];
+    final sent = DateTime.parse(visit['startAt'] as String).subtract(const Duration(hours: 24));
+    return [
+      {'channel': 'SMS', 'deliveryState': 'DELIVERED', 'sentAt': iso(sent), 'settledAt': iso(sent)},
+    ];
   }
 
   /// The audit log as CSV (GET /audit/export), for saving to a file.

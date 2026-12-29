@@ -24,11 +24,12 @@ import 'screens/onboarding.dart';
 import 'screens/booked.dart';
 import 'screens/book_doctor.dart';
 import 'screens/join_queue.dart';
-import 'screens/queue.dart';
 import 'screens/home.dart';
 import 'screens/sign_in.dart';
+import 'screens/visit.dart';
 import 'screens/visits.dart';
 import 'theme/theme.dart';
+import 'ui/layout.dart';
 import 'ui/loading.dart';
 
 Future<void> main() async {
@@ -237,8 +238,9 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
         ),
       ),
       GoRoute(
+        // An older link to a place in the queue: a place is one of the visits.
         path: '/queue/:id',
-        builder: (_, state) => QueueTicketScreen(id: state.pathParameters['id']!, store: storeFor()),
+        redirect: (_, state) => '/visits/${state.pathParameters['id']}',
       ),
       GoRoute(
         path: '/console',
@@ -366,28 +368,31 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       ),
       GoRoute(
         path: '/visits',
-        pageBuilder: (context, state) =>
-            patientTab(state, VisitsScreen(store: storeFor(), past: state.uri.queryParameters['show'] == 'past')),
+        // On a phone a visit is a page of its own, over the list.
+        redirect: (context, state) {
+          final open = state.uri.queryParameters['open'];
+          return open == null || context.isTablet ? null : '/visits/$open${_cancels(state) ? '?cancel=1' : ''}';
+        },
+        pageBuilder: (context, state) => patientTab(
+          state,
+          VisitsScreen(
+            store: storeFor(),
+            me: meNow(),
+            past: state.uri.queryParameters['show'] == 'past',
+            open: state.uri.queryParameters['open'],
+            cancel: _cancels(state),
+          ),
+        ),
         routes: [
           GoRoute(
             path: ':id',
             parentNavigatorKey: rootKey,
-            // A queue place opens as its ticket (Figma 310:2), a visit as its details.
-            builder: (_, state) {
-              final id = state.pathParameters['id']!;
-              final store = storeFor();
-              return ListenableBuilder(
-                listenable: store,
-                builder: (_, _) {
-                  final data = store.state;
-                  final ticket =
-                      data is DataReady && data.data.appointments.any((a) => a.id == id && a.sessionId != null);
-                  return ticket
-                      ? QueueTicketScreen(id: id, store: store)
-                      : VisitDetailScreen(id: id, store: store, cancel: state.uri.queryParameters['cancel'] == '1');
-                },
-              );
-            },
+            // On a tablet it is read beside the list.
+            redirect: (context, state) => context.isTablet
+                ? '/visits?open=${state.pathParameters['id']}${_cancels(state) ? '&cancel=1' : ''}'
+                : null,
+            builder: (_, state) =>
+                VisitScreen(id: state.pathParameters['id']!, store: storeFor(), me: meNow(), cancel: _cancels(state)),
           ),
         ],
       ),
@@ -411,6 +416,9 @@ class _AtriaAppState extends State<AtriaApp> {
   Widget build(BuildContext context) =>
       MaterialApp.router(title: 'Atria', theme: atriaTheme(), routerConfig: router, debugShowCheckedModeBanner: false);
 }
+
+/// A link that asked to cancel the visit it leads to.
+bool _cancels(GoRouterState state) => state.uri.queryParameters['cancel'] == '1';
 
 /// Where a link from outside may lead: a patient's own screens.
 bool _linkable(String at) => const ['/visits', '/queue', '/home', '/find-care', '/account'].any(at.startsWith);

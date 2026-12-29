@@ -26,6 +26,7 @@ class CareCard extends StatelessWidget {
     this.gradient,
     this.lifted = true,
     this.semanticLabel,
+    this.on,
   });
   final Widget child;
   final VoidCallback? onTap;
@@ -36,9 +37,13 @@ class CareCard extends StatelessWidget {
   final bool lifted;
   final String? semanticLabel;
 
+  /// The line around the one of several that is open beside them.
+  final Color? on;
+
   @override
   Widget build(BuildContext context) {
     final look = context.look;
+    final line = on;
     Widget surface(double r) => DecoratedBox(
       decoration: BoxDecoration(
         color: gradient == null ? color ?? look.card : null,
@@ -46,7 +51,14 @@ class CareCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(r),
         boxShadow: lifted ? look.lift : null,
       ),
-      child: Padding(padding: padding, child: child),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(r),
+          border: line == null ? null : Border.all(color: line, width: 2.5),
+        ),
+        child: Padding(padding: padding, child: child),
+      ),
     );
     if (onTap == null) return surface(radius);
     return Pressable(
@@ -61,7 +73,8 @@ class CareCard extends StatelessWidget {
 }
 
 /// How loudly a [CarePill] asks: the one thing to do, or something beside it.
-enum PillKind { main, soft, onStatement }
+/// [danger] takes something away, and [quiet] stands beside what waits for an answer.
+enum PillKind { main, soft, onStatement, danger, quiet }
 
 /// A pill to press, 48 high. Full width unless [expand] is off.
 class CarePill extends StatelessWidget {
@@ -90,6 +103,8 @@ class CarePill extends StatelessWidget {
       PillKind.main => (look.next, look.onNext),
       PillKind.soft => (look.soft, look.onSoft),
       PillKind.onStatement => (const Color(0xFFFFFFFF), Look.day.onSoft),
+      PillKind.danger => (look.badMark, look.onNext),
+      PillKind.quiet => (look.waitFill, look.wait),
     };
     return Opacity(
       opacity: onTap == null && !busy ? .45 : 1,
@@ -296,6 +311,7 @@ class CareRow extends StatelessWidget {
     required this.onTap,
     this.semanticLabel,
     this.tall = false,
+    this.fill,
   });
   final String? icon;
   final bool tall;
@@ -305,6 +321,9 @@ class CareRow extends StatelessWidget {
   final Color? detailColor;
   final VoidCallback? onTap;
   final String? semanticLabel;
+
+  /// Another ground than the card's own, inside a pop-up. It has no shadow.
+  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +353,8 @@ class CareRow extends StatelessWidget {
     return CareCard(
       onTap: onTap,
       semanticLabel: semanticLabel,
+      color: fill,
+      lifted: fill == null,
       padding: EdgeInsets.fromLTRB(block == null ? 14 : 10, 10, 16, 10),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
@@ -353,9 +374,12 @@ class CareRow extends StatelessWidget {
 
 /// How a visit stands, in words on its own soft colour.
 class CareChip extends StatelessWidget {
-  const CareChip(this.text, {super.key, required this.tone});
+  const CareChip(this.text, {super.key, required this.tone, this.onTone = false});
   final String text;
   final Tone tone;
+
+  /// On a ground of its own colour, where the card's colour sets it apart.
+  final bool onTone;
 
   @override
   Widget build(BuildContext context) {
@@ -368,7 +392,7 @@ class CareChip extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(13)),
+      decoration: BoxDecoration(color: onTone ? look.card : fill, borderRadius: BorderRadius.circular(13)),
       child: Text(text, style: Words.small(ink, weight: 700)),
     );
   }

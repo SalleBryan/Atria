@@ -13,6 +13,17 @@ String newKey() {
   return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 }
 
+/// A version 4 UUID, which a payment is known by.
+String newUuid() {
+  final r = Random.secure();
+  final b = List.generate(16, (_) => r.nextInt(256));
+  b[6] = b[6] & 0x0f | 0x40;
+  b[8] = b[8] & 0x3f | 0x80;
+  final hex = b.map((n) => n.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
+      '${hex.substring(20)}';
+}
+
 /// An instant as the API writes it.
 String wire(DateTime at) => at.toUtc().toIso8601String().replaceFirst(RegExp(r'\.\d+Z$'), 'Z');
 
@@ -77,6 +88,8 @@ String? refusalText(ApiError e) {
       'You already have a visit at that time: ${d['reference'] ?? ''}, $when. '
           'Choose another time, or move that visit first.',
     'CLINICIAN_NOT_WORKING' => 'The doctor is not seeing patients at that time any more. Choose another time.',
+    'VISIT_STARTED' => 'This visit has already started, so it cannot be changed here. Speak to the desk.',
+    'INVITATION_CLOSED' => 'This invitation has closed. Your place has not changed: come at your arrival time.',
     'STILL_PROCESSING' => 'Your booking is still being made. Look in My visits in a moment before you try again.',
     'TURN_AFTER_CLOSING' => 'This session ends before your turn would come. Choose another session.',
     'SESSION_CLOSED' => 'This session has closed. Choose another session.',
@@ -99,6 +112,9 @@ String unsentText(ApiError e) => switch (e) {
   ApiError(passing: true) => 'Atria is having trouble right now. Wait a moment and try again.',
   _ => e.message,
 };
+
+/// Why a change to a visit did not go through, for the patient.
+String failureText(ApiError e) => refusalText(e) ?? unsentText(e);
 
 Asked _refused(ApiError e, {required bool conflictIsGone}) {
   final why = refusalText(e);

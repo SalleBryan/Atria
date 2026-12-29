@@ -142,7 +142,6 @@ class _IntakeSheetState extends State<_IntakeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final look = context.look;
     final booking = widget.at != null;
     final missing = tried ? {for (final f in missingAnswers(widget.form, answers)) f.id} : const <String>{};
     return CareSheet(
@@ -171,27 +170,7 @@ class _IntakeSheetState extends State<_IntakeSheet> {
       ],
       children: [
         if (widget.at case final DateTime at) ...[
-          CareCard(
-            color: look.ground,
-            lifted: false,
-            radius: 24,
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                CareDate(month: ClinicClock.month(at), date: ClinicClock.date(at)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.clinician, style: Words.name(look.title)),
-                      Text('${ClinicClock.day(at)}, ${ClinicClock.time(at)}', style: Words.detail(look.detail)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          CareLine(at: at, name: widget.clinician, line: '${ClinicClock.day(at)}, ${ClinicClock.time(at)}'),
           const SizedBox(height: 22),
         ],
         for (final field in widget.form.fields) ...[
@@ -207,11 +186,14 @@ class _IntakeSheetState extends State<_IntakeSheet> {
           ),
           const SizedBox(height: 22),
         ],
-        _Consent(
+        // Needed to send anything at all, and it says exactly who reads the answers (AD-06).
+        CareTick(
           key: _place('consent'),
-          clinician: widget.clinician,
+          title: 'Share my answers with ${widget.clinician}',
+          line:
+              "The desk and the hospital's administrators cannot read them. They are deleted 90 days after the visit.",
+          wrong: tried && !consent ? 'Tick the box to share your answers.' : null,
           on: consent,
-          wrong: tried && !consent,
           onChanged: (on) => setState(() {
             consent = on;
             failure = null;
@@ -332,84 +314,6 @@ class _QuestionState extends State<_Question> {
   }
 }
 
-/// Needed to send anything at all, and it says exactly who reads the answers (AD-06).
-class _Consent extends StatelessWidget {
-  const _Consent({super.key, required this.clinician, required this.on, required this.wrong, required this.onChanged});
-  final String clinician;
-  final bool on;
-  final bool wrong;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = context.look;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          checked: on,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              unawaited(HapticFeedback.selectionClick());
-              onChanged(!on);
-            },
-            child: AnimatedContainer(
-              duration: AtriaMotion.effectsDefaultDuration,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: look.ground,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: wrong ? look.badMark : look.ground, width: 1.5),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnimatedContainer(
-                    duration: AtriaMotion.spatialFastDuration,
-                    curve: AtriaMotion.spatialFast,
-                    width: 24,
-                    height: 24,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: on ? look.next : look.card,
-                      borderRadius: BorderRadius.circular(on ? 12 : 8),
-                      border: Border.all(color: on ? look.next : look.edge, width: 1.5),
-                    ),
-                    child: on ? AtriaIcon('checkMark', size: 14, color: look.onNext) : null,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Share my answers with $clinician', style: Words.body(look.title, weight: 700)),
-                        const SizedBox(height: 2),
-                        Text(
-                          "The desk and the hospital's administrators cannot read them. They are deleted 90 days "
-                          'after the visit.',
-                          style: Words.detail(look.detail),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (wrong) ...[
-          const SizedBox(height: 7),
-          Semantics(
-            liveRegion: true,
-            child: Text('Tick the box to share your answers.', style: Words.detail(look.bad, weight: 600)),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 /// "Before your visit" on the visit page (web/src/patient/BeforeVisit.tsx):
 /// the answers given and, while the visit is ahead, a way to add or change
 /// them (GET and PUT /appointments/{id}/care-context).
@@ -480,53 +384,58 @@ class _BeforeVisitCardState extends State<BeforeVisitCard> {
     final editable = data?['editable'] == true;
     // Over and never answered: there is nothing left to say about it.
     if (data != null && (form == null || (!answered && !editable))) return const SizedBox.shrink();
-    return CareCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(header: true, child: Text('Before your visit', style: Words.name(look.title))),
-          const SizedBox(height: 10),
-          if (failed)
-            CareNotice(
-              'The questions could not be read. Check your connection.',
-              tone: CareTone.bad,
-              action: 'Try again',
-              onAction: () => unawaited(read()),
-            )
-          else if (data == null || form == null)
-            const CareLoading('Loading the questions', height: 90)
-          else ...[
-            if (answered)
-              for (final f in form.fields.where((f) => answers![f.id] != null)) ...[
-                Text(f.label, style: Words.detail(look.detail)),
-                const SizedBox(height: 2),
-                Text(shown(f, answers![f.id]), style: Words.body(look.title, weight: 600)),
-                const SizedBox(height: 14),
-              ]
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: CareCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text('Before your visit', style: Words.name(look.title))),
+            const SizedBox(height: 10),
+            if (failed)
+              CareNotice(
+                'The questions could not be read. Check your connection.',
+                tone: CareTone.bad,
+                action: 'Try again',
+                onAction: () => unawaited(read()),
+              )
+            else if (data == null || form == null)
+              const CareLoading('Loading the questions', height: 90)
             else ...[
-              Text(
-                '${widget.clinician} asks a few questions ahead of the visit, so it starts where it should.',
-                style: Words.body(look.title),
-              ),
-              const SizedBox(height: 14),
-            ],
-            if (editable) ...[
-              CarePill(
-                answered ? 'Change my answers' : 'Answer now',
-                kind: PillKind.soft,
-                onTap: () => unawaited(edit(form, answers)),
-              ),
-              const SizedBox(height: 14),
-            ],
-            Row(
-              children: [
-                AtriaIcon('lock', size: 15, color: look.detail),
-                const SizedBox(width: 8),
-                Expanded(child: Text('Only you and ${widget.clinician} read these.', style: Words.detail(look.detail))),
+              if (answered)
+                for (final f in form.fields.where((f) => answers![f.id] != null)) ...[
+                  Text(f.label, style: Words.detail(look.detail)),
+                  const SizedBox(height: 2),
+                  Text(shown(f, answers![f.id]), style: Words.body(look.title, weight: 600)),
+                  const SizedBox(height: 14),
+                ]
+              else ...[
+                Text(
+                  '${widget.clinician} asks a few questions ahead of the visit, so it starts where it should.',
+                  style: Words.body(look.title),
+                ),
+                const SizedBox(height: 14),
               ],
-            ),
+              if (editable) ...[
+                CarePill(
+                  answered ? 'Change my answers' : 'Answer now',
+                  kind: PillKind.soft,
+                  onTap: () => unawaited(edit(form, answers)),
+                ),
+                const SizedBox(height: 14),
+              ],
+              Row(
+                children: [
+                  AtriaIcon('lock', size: 15, color: look.detail),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Only you and ${widget.clinician} read these.', style: Words.detail(look.detail)),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

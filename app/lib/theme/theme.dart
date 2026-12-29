@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ui/expressive.dart';
+import 'look.dart';
 import 'tokens.dart';
 
 /// Atria's type: Outfit for display, Plus Jakarta Sans for everything else,
@@ -50,6 +51,7 @@ ThemeData atriaTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
+    extensions: const [Look.day],
     scaffoldBackgroundColor: AtriaColors.surfaceGround,
     fontFamily: 'PlusJakartaSans',
     // The state layer and the press morph are Pressable's; no ink splash.

@@ -3,40 +3,40 @@ import 'dart:math' as math;
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
-/// Atria's design tokens, the same values as web/src/styles/tokens.css, which
-/// reads them from the Figma file "Atria - Product UI" (ZDPTMHC5AD5LgZH7lDx2lO).
-/// Rev A's look is signed off: change a value only when the design changes.
+/// Atria's colours by step, the same values as web/src/styles/tokens.css
+/// since the December 2026 redesign. A redesigned screen reads its colours by
+/// what they do instead (theme/look.dart); these serve the others until then.
 abstract final class AtriaColors {
-  static const blue100 = Color(0xFFE3EDFE);
+  static const blue100 = Color(0xFFDCE8FD);
   static const blue200 = Color(0xFFBFD5FE);
   static const blue500 = Color(0xFF4A83F0);
-  static const blue600 = Color(0xFF2F6BE4);
+  static const blue600 = Color(0xFF2461DB);
   static const blue700 = Color(0xFF2461DB);
   static const blue800 = Color(0xFF1B4FB8);
   static const blue900 = Color(0xFF0B2B6B);
 
   static const surfaceWhite = Color(0xFFFFFFFF);
-  static const surfaceGround = Color(0xFFE9F0FD);
-  static const surfacePanel = Color(0xFFF6F9FF);
+  static const surfaceGround = Color(0xFFEEF3FD);
+  static const surfacePanel = Color(0xFFFFFFFF);
   static const surfaceField = Color(0xFFEDF2FB);
 
   static const inkPrimary = Color(0xFF0D1B34);
   static const ink900 = Color(0xFF16233F);
   static const ink800 = Color(0xFF2C3D60);
-  static const ink700 = Color(0xFF41547C);
-  static const inkMuted = Color(0xFF5A6C8E);
-  static const inkSoft = Color(0xFF7181A0);
-  static const ink400 = Color(0xFF8B97AE);
+  static const ink700 = Color(0xFF4B5D80);
+  static const inkMuted = Color(0xFF4B5D80);
+  static const inkSoft = Color(0xFF4B5D80);
+  static const ink400 = Color(0xFF8A94A8);
 
   static const lineHairline = Color(0xFFE3EAF8);
   static const lineSoft = Color(0xFFC8D5EC);
 
   static const confirmed = Color(0xFF0E9C6B);
-  static const confirmedInk = Color(0xFF0B7A53);
+  static const confirmedInk = Color(0xFF0A6B45);
   static const awaiting = Color(0xFFD98324);
-  static const awaitingInk = Color(0xFF9B5E0E);
-  static const cancelled = Color(0xFFD6485A);
-  static const cancelledInk = Color(0xFFB93B4C);
+  static const awaitingInk = Color(0xFF8A4B00);
+  static const cancelled = Color(0xFFC0322A);
+  static const cancelledInk = Color(0xFF97201A);
   static const bookedInk = Color(0xFF2A5BC2);
 }
 

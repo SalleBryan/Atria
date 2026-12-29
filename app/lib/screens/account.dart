@@ -448,8 +448,6 @@ class _Section extends StatelessWidget {
       ),
       Glass(
         radius: 26,
-        from: .95,
-        to: .74,
         child: Column(
           children: [
             for (var i = 0; i < rows.length; i++) ...[

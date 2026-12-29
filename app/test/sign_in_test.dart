@@ -117,7 +117,7 @@ void main() {
       return SignInStep.done;
     });
     await signIn(tester);
-    expect(find.textContaining('Amina'), findsWidgets);
+    expect(find.text('Find a time that suits you.'), findsWidgets);
     expect(find.text('Welcome back.'), findsNothing);
   });
 

@@ -180,12 +180,6 @@ const channelLabel = {
 bool noShowDue(Appointment a, [DateTime? now]) =>
     scheduledStates.contains(a.state) && !(now ?? DateTime.now()).isBefore(a.endAt.add(const Duration(minutes: 30)));
 
-/// When the reminder goes (24 hours ahead), if the booking left room for one.
-DateTime? reminderAt(Appointment a) {
-  final fires = a.startAt.subtract(const Duration(hours: 24));
-  return a.createdAt.isAfter(fires) ? null : fires;
-}
-
 /// The four figures above the day.
 ({int booked, int ahead, int cancelled, int reminders}) tally(List<Appointment> list, [DateTime? now]) {
   final at = now ?? DateTime.now();

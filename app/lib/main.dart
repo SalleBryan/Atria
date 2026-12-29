@@ -306,16 +306,7 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       ),
       GoRoute(
         path: '/home',
-        pageBuilder: (context, state) => patientTab(
-          state,
-          ListenableBuilder(
-            listenable: session,
-            builder: (_, _) => switch (session.state) {
-              SignedIn(:final me) => HomeScreen(me: me, store: storeFor()),
-              _ => const SizedBox.shrink(),
-            },
-          ),
-        ),
+        pageBuilder: (context, state) => patientTab(state, HomeScreen(store: storeFor())),
       ),
       GoRoute(
         path: '/find-care',

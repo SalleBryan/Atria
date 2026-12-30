@@ -208,9 +208,13 @@ def local_time() -> dt.datetime:
 
 
 def let_midnight_pass() -> None:
-    """A journey that began just before midnight would end on another day."""
-    while (now := local_time()).hour == 23 and now.minute >= 35:
-        print(f"{now:%H:%M} in Douala: waiting for the new day", flush=True)
+    """A journey that began just before midnight would end on another day.
+
+    Just after it, the first arrival window of a queue that opens at midnight
+    would begin on the day before.
+    """
+    while (now := local_time()).time() >= dt.time(23, 45) or now.time() < dt.time(0, 10):
+        print(f"{now:%H:%M} in Douala: waiting for the new day to be under way", flush=True)
         time.sleep(30)
 
 

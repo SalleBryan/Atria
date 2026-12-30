@@ -133,7 +133,7 @@ jobs:
         run: flutter pub get
 
       - name: Format
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format --output=none --set-exit-if-changed lib test journeys
 
       - name: Analyse
         run: flutter analyze
@@ -187,3 +187,81 @@ jobs:
       # NFR-PERF-03: what a phone must download before the first page works.
       - name: Size of the first page
         run: npm run size
+
+  # Booking, queueing and cancelling from the patient's side to the desk's and
+  # the doctor's, on both clients (NFR-MNT-05). The services run in the job
+  # itself with invented people (tools/local_api.py): no AWS, no sign-in. The
+  # server lets midnight in Douala pass before it starts, hence the long limits.
+  journeys-web:
+    name: Whole journeys on the website
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install
+        run: |
+          pip install -e ./spec -e "./backend[dev]"
+          pnpm --dir web install --frozen-lockfile
+
+      - name: Journeys
+        working-directory: web
+        run: pnpm journeys
+
+      # Every step with its picture: npx playwright show-trace trace.zip
+      - name: Keep what was on the screen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journeys-web
+          path: web/out/journeys
+          retention-days: 7
+
+  journeys-app:
+    name: Whole journeys in the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.5"
+          cache: true
+
+      - name: Install
+        run: |
+          pip install -e ./spec -e "./backend[dev]"
+          cd app && flutter pub get
+
+      - name: Journeys
+        run: python tools/app_journeys.py
+
+      - name: Keep what was on the screen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journeys-app
+          path: app/build/journeys
+          retention-days: 7

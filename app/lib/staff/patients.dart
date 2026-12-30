@@ -3,53 +3,34 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
-import '../auth/forms.dart';
 import '../patient/data.dart';
-import '../theme/theme.dart';
-import '../theme/tokens.dart';
+import '../theme/look.dart';
+import '../ui/care.dart';
+import '../ui/care_page.dart';
+import '../ui/care_select.dart';
 import '../ui/expressive.dart';
-import '../ui/filters.dart';
-import '../ui/form_parts.dart';
-import '../ui/glass.dart';
 import '../ui/icons.dart';
 import '../ui/layout.dart';
-import '../ui/loading.dart';
 import '../ui/search.dart';
-import '../ui/widgets.dart';
+import '../ui/widgets.dart' show Rise;
 import 'data.dart';
-import 'parts.dart';
+import 'day.dart';
+import 'desk_notice.dart';
+import 'family.dart';
+import 'new_patient.dart';
+import 'register.dart';
+import 'visit.dart' show visitStanding;
 
-/// A patient in the register.
-class RegisterEntry {
-  RegisterEntry(this.raw);
-  final Map<String, dynamic> raw;
-  String get id => raw['patientProfileId'] as String;
-  String? get given => raw['givenName'] as String?;
-  String? get family => raw['familyName'] as String?;
-  String get name => [given, family].whereType<String>().join(' ').trim().isEmpty
-      ? 'Patient'
-      : [given, family].whereType<String>().join(' ');
-  String? get phone => raw['phoneE164'] as String?;
-  String? get number => raw['patientNumber'] as String?;
-  String? get born => raw['dateOfBirth'] as String?;
-}
+/// People on one page before the rest are paged.
+const _rows = 50;
 
-/// "34 years", from a date of birth.
-String? age(String? born) {
-  if (born == null) return null;
-  final d = DateTime.tryParse(born);
-  if (d == null) return null;
-  final now = DateTime.now();
-  var years = now.year - d.year;
-  if (now.month < d.month || (now.month == d.month && now.day < d.day)) years--;
-  return years < 1 ? 'Under 1 year' : '$years years';
-}
-
-/// The register (web: Patients.tsx, FR-STF-06): one search by name, mobile
-/// or patient number, answered as the desk types; a new patient is added
-/// with a minimal record and booked straight away.
+/// The register (FR-STF-06; web: Patients.tsx): one search by name, mobile or
+/// patient number, answered as the desk types, and a way to add somebody new.
+/// Deleting, importing and restoring are an administrator's, on the web.
 class PatientsScreen extends StatefulWidget {
   const PatientsScreen({super.key, required this.store});
   final StaffStore store;
@@ -59,381 +40,241 @@ class PatientsScreen extends StatefulWidget {
 }
 
 class _PatientsScreenState extends State<PatientsScreen> {
-  final query = TextEditingController();
-  List<RegisterEntry>? results;
-  String? failure;
+  StaffStore get store => widget.store;
+  late final search = RegisterSearch(store.api, everyone: true);
+  final words = TextEditingController();
+  final scroll = ScrollController();
   int page = 0;
-  Timer? wait;
-  int asked = 0;
+
+  /// How many are on the register at all, from the last time it was listed whole.
+  int? whole;
+
+  void _drawn() => setState(() {
+    if (search.found != null && search.of.isEmpty) whole = search.found!.length;
+  });
 
   @override
   void initState() {
     super.initState();
-    find('');
+    search.addListener(_drawn);
+    store.addListener(_drawn);
   }
 
   @override
   void dispose() {
-    wait?.cancel();
-    query.dispose();
+    store.removeListener(_drawn);
+    search.dispose();
+    words.dispose();
+    scroll.dispose();
     super.dispose();
   }
 
-  Future<void> find(String words) async {
-    final n = ++asked;
-    try {
-      final w = words.trim();
-      final found = w.isEmpty
-          ? await all(widget.store.api, '/patients', 'results')
-          : ((await widget.store.api.get('/patients?q=${Uri.encodeQueryComponent(w)}'))['results'] as List? ?? const [])
-                .cast<Map<String, dynamic>>();
-      if (mounted && n == asked) {
-        setState(() {
-          results = found.map(RegisterEntry.new).toList();
-          failure = null;
-          page = 0;
-        });
-      }
-    } on ApiError catch (e) {
-      if (mounted && n == asked) setState(() => failure = e.message);
-    }
+  void _type(String text) {
+    page = 0;
+    search.type(text);
   }
 
-  Future<void> register() async {
-    final made = await newPatient(context, widget.store.api, start: query.text);
+  void _clear() {
+    words.clear();
+    _type('');
+  }
+
+  void _turn(int to) {
+    setState(() => page = to);
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  Future<void> _add() async {
+    final books = store.books;
+    final made = await newPatient(context, store.api, start: words.text, books: books);
     if (made == null || !mounted) return;
-    context.go(made.$2 ? '/console/patients/${made.$1.id}/book' : '/console/patients/${made.$1.id}');
+    final (:patient, :added, :book) = made;
+    if (added) {
+      unawaited(HapticFeedback.mediumImpact());
+      say(context, tr('{0} is on the register as {1}.', [patient.name, patient.number]));
+      search.again();
+    }
+    unawaited(context.push(book ? '/console/book?patient=${patient.id}' : '/console/patients/${patient.id}'));
+  }
+
+  Future<void> _sort() async {
+    final picked = await pickCare<String>(
+      context,
+      title: tr('Sort by'),
+      icon: 'listOrdered',
+      value: search.order,
+      options: [for (final MapEntry(:key, :value) in registerOrders.entries) (value: key, label: value, hint: null)],
+    );
+    if (picked == null) return;
+    page = 0;
+    search.sort(picked.value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final list = results;
-    final pages = Pages(list ?? const <RegisterEntry>[], phonePage, page);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 130),
-      children: [
-        Rise(
-          child: StaffHeader(
-            title: 'Patients',
-            sub: 'Search by name, mobile or patient number',
-            trailing: SmallAdd(label: 'New patient', onTap: register),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Rise(
-          index: 1,
-          child: SearchSuggest(
-            controller: query,
-            groups: const [],
-            placeholder: 'Name, mobile or patient number',
-            onChanged: (v) {
-              wait?.cancel();
-              wait = Timer(const Duration(milliseconds: 300), () => find(v));
-            },
-          ),
-        ),
-        const SizedBox(height: 14),
-        if (failure != null)
-          Notice(failure!, tone: NoticeTone.error)
-        else if (list == null)
-          const Padding(
-            padding: EdgeInsets.all(40),
-            child: Center(child: LoadingIndicator(label: 'Searching')),
-          )
-        else if (list.isEmpty)
-          Glass(
-            radius: 22,
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              children: [
-                Text(
-                  query.text.trim().isEmpty ? 'No patients yet.' : 'No patient matches "${query.text.trim()}".',
-                  textAlign: TextAlign.center,
-                  style: AtriaType.body(color: AtriaColors.inkMuted),
-                ),
-                const SizedBox(height: 12),
-                PrimaryButton(label: 'Add them as a new patient', onPressed: register),
-              ],
+    final tablet = context.isTablet;
+    final side = tablet ? 24.0 : 16.0;
+    final isNew = whole == 0 && words.text.trim().isEmpty && search.failure == null;
+    return RefreshIndicator(
+      color: context.look.next,
+      onRefresh: () async => search.again(),
+      child: ListView(
+        controller: scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 14, side, tablet ? 40 : 124),
+        children: [
+          StaffTop(tr('Patients'), tools: [AddButton(tr('New patient'), onTap: () => unawaited(_add()))]),
+          if (!isNew) ...[
+            const SizedBox(height: 8),
+            SearchSuggest(
+              controller: words,
+              placeholder: tr('Name, mobile or patient number'),
+              onChanged: _type,
+              groups: const [],
             ),
-          )
-        else ...[
-          for (final (i, p) in pages.shown.indexed) ...[
-            if (i > 0) const SizedBox(height: 9),
-            Rise(
-              index: 2 + i,
-              child: Glass(
-                radius: 20,
-                onTap: () => context.go('/console/patients/${p.id}'),
-                semanticLabel: p.name,
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Initials(initials(p.given, p.family)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.name,
-                            style: AtriaType.body(size: 14.5, weight: FontWeight.w700, color: AtriaColors.ink900),
-                          ),
-                          Text(
-                            [p.number, p.phone, age(p.born)].whereType<String>().join(' · '),
-                            style: AtriaType.body(size: 12, color: AtriaColors.inkSoft, height: 1.3),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const AtriaIcon('chevronRight', size: 16, color: AtriaColors.ink400),
-                  ],
+          ],
+          const SizedBox(height: 14),
+          DayColumns(
+            // Where there is room, the register as a whole stands beside who is on it.
+            front: (beside) => [if (beside && !isNew && whole != null) _register()],
+            list: (_) => isNew ? [_nobody()] : _list(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _register() => CareStatement(
+    eyebrow: tr('The register'),
+    title: '$whole ${whole == 1 ? tr('patient') : tr('patients')}',
+    facts: [Text(tr('Every search and every record opened is in the audit log.'), style: Words.body(quietOnStatement))],
+    actions: [
+      if (store.books)
+        Expanded(
+          child: CarePill(
+            tr('Book a visit'),
+            kind: PillKind.onStatement,
+            icon: 'calendar',
+            onTap: () => unawaited(context.push('/console/book')),
+          ),
+        ),
+    ],
+  );
+
+  Widget _nobody() => CareEmpty(
+    icon: 'users',
+    title: tr('Patients will be listed here'),
+    line: tr('Each one appears with their patient number, mobile and age.'),
+    action: tr('New patient'),
+    onAction: () => unawaited(_add()),
+  );
+
+  List<Widget> _list() {
+    final look = context.look;
+    if (search.failure != null) {
+      return [
+        CareEmpty(
+          icon: 'users',
+          title: tr('The register could not be loaded'),
+          line: tr('Check your connection and try again.'),
+          action: tr('Try again'),
+          onAction: search.again,
+        ),
+      ];
+    }
+    if (search.tooShort) {
+      return [
+        CareEmpty(
+          icon: 'search',
+          title: tr('Type one more letter'),
+          line: tr('A search starts at two letters or digits.'),
+        ),
+      ];
+    }
+    final found = search.found;
+    if (found == null) return [CareLoading(tr('Loading the register'), height: 300)];
+    if (found.isEmpty) {
+      return [
+        CareEmpty(
+          icon: 'search',
+          title: tr('Nobody matches "{0}"', [search.of]),
+          line: tr('Check the spelling, or search by mobile number.'),
+          action: tr('Add as a new patient'),
+          onAction: () => unawaited(_add()),
+        ),
+        const SizedBox(height: 10),
+        CarePill(tr('Clear the search'), kind: PillKind.soft, onTap: _clear),
+      ];
+    }
+    final pages = Pages(found, _rows, page);
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  search.more
+                      ? tr('The first {0}. Type more to narrow it.', [found.length])
+                      : '${found.length} ${found.length == 1 ? tr('patient') : tr('patients')}',
+                  style: Words.body(look.detail),
                 ),
               ),
             ),
-          ],
-          const SizedBox(height: 10),
-          Pager.of(
-            pages,
-            noun: 'patients',
-            onPrevious: () => setState(() => page--),
-            onNext: () => setState(() => page++),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: CarePicked(
+                words: registerOrders[search.order]!,
+                hint: tr('Choose another order'),
+                onTap: () => unawaited(_sort()),
+              ),
+            ),
           ),
         ],
+      ),
+      const SizedBox(height: 4),
+      for (final (i, p) in pages.shown.indexed) ...[
+        if (i > 0) const SizedBox(height: 10),
+        Rise(
+          key: ValueKey(p.id),
+          index: i < 8 ? 1 + i ~/ 2 : 4,
+          child: PersonRow(p, inCard: false, onTap: () => unawaited(context.push('/console/patients/${p.id}'))),
+        ),
       ],
-    );
+      if (pages.pages > 1)
+        Pager.of(
+          pages,
+          noun: tr('patients'),
+          onPrevious: () => _turn(pages.page - 1),
+          onNext: () => _turn(pages.page + 1),
+        ),
+    ];
   }
 }
 
-/// A small blue "+ label" action in a header.
-class SmallAdd extends StatelessWidget {
-  const SmallAdd({super.key, required this.label, required this.onTap, this.icon = 'plus'});
-  final String label;
-  final VoidCallback onTap;
-  final String icon;
+const _hereNow = ['ARRIVED', 'IN_CONSULTATION'];
 
-  @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    radius: 16,
-    ink: Colors.white,
-    semanticLabel: label,
-    builder: (context, pressed) => AnimatedContainer(
-      duration: AtriaMotion.spatialFastDuration,
-      curve: AtriaMotion.spatialFast,
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        gradient: accentGradient(),
-        borderRadius: BorderRadius.circular(pressed ? 11 : 16),
-        boxShadow: const [BoxShadow(offset: Offset(0, 6), blurRadius: 14, color: Color(0x4D2F6BE4))],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AtriaIcon(icon, size: 16, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: AtriaType.body(size: 13, weight: FontWeight.w700, color: Colors.white),
-          ),
-        ],
-      ),
-    ),
+/// A patient's visits as their record shows them: coming ones nearest first,
+/// with whoever is here now, and the rest latest first.
+({List<Appointment> coming, List<Appointment> history}) visitsOf(List<Appointment> visits, [DateTime? now]) {
+  final at = now ?? DateTime.now();
+  bool open(Appointment v) => _hereNow.contains(v.state) || (scheduledStates.contains(v.state) && v.endAt.isAfter(at));
+  return (
+    coming: visits.where(open).toList()..sort((a, b) => a.startAt.compareTo(b.startAt)),
+    history: visits.where((v) => !open(v)).toList()..sort((a, b) => b.startAt.compareTo(a.startAt)),
   );
 }
 
-/// Add a patient (web: NewPatient): given and family name, mobile, date of
-/// birth if known, the language of their messages, and, when the number is
-/// already on the register, a confirmation that this is someone else.
-/// Returns the new entry and whether to book now.
-Future<(RegisterEntry, bool)?> newPatient(BuildContext context, Api api, {String start = ''}) =>
-    showModalBottomSheet<(RegisterEntry, bool)>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AtriaColors.surfacePanel,
-      builder: (_) => _NewPatient(api: api, start: start),
-    );
+enum _Show { coming, history, details }
 
-class _NewPatient extends StatefulWidget {
-  const _NewPatient({required this.api, required this.start});
-  final Api api;
-  final String start;
-
-  @override
-  State<_NewPatient> createState() => _NewPatientState();
-}
-
-class _NewPatientState extends State<_NewPatient> {
-  late final given = TextEditingController(text: splitName(widget.start)?.$1 ?? widget.start.trim());
-  late final family = TextEditingController(text: splitName(widget.start)?.$2 ?? '');
-  final phone = TextEditingController();
-  final born = TextEditingController();
-  String language = 'en';
-  List<RegisterEntry>? shared;
-  bool sameNumber = false;
-  bool busy = false;
-  String? failure;
-
-  @override
-  void initState() {
-    super.initState();
-    for (final c in [given, family, born]) {
-      c.addListener(() => setState(() {}));
-    }
-    phone.addListener(
-      () => setState(() {
-        shared = null;
-        sameNumber = false;
-      }),
-    );
-  }
-
-  @override
-  void dispose() {
-    for (final c in [given, family, phone, born]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> save(bool book) async {
-    setState(() {
-      busy = true;
-      failure = null;
-    });
-    try {
-      final made = await widget.api.send('POST', '/patients', {
-        'givenName': given.text.trim(),
-        'familyName': family.text.trim(),
-        'phoneE164': normalisePhone(phone.text),
-        if (birthDate(born.text) != null) 'dateOfBirth': birthDate(born.text),
-        'preferredLanguage': language,
-        if (sameNumber) 'sameNumberConfirmed': true,
-      });
-      if (mounted) Navigator.pop(context, (RegisterEntry(made), book));
-    } on ApiError catch (e) {
-      if (!mounted) return;
-      setState(() {
-        if (e.status == 409) {
-          shared = (e.detail?['patients'] as List? ?? const [])
-              .cast<Map<String, dynamic>>()
-              .map(RegisterEntry.new)
-              .toList();
-        } else {
-          failure = '${sentence(e.message)} Nothing was saved.';
-        }
-        busy = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bornWrong = born.text.trim().isNotEmpty && birthDate(born.text) == null;
-    final ready =
-        given.text.trim().isNotEmpty &&
-        family.text.trim().isNotEmpty &&
-        isMobile(normalisePhone(phone.text)) &&
-        !bornWrong &&
-        (shared == null || sameNumber);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .88),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
-            children: [
-              Text('New patient', style: AtriaType.display(size: 22)),
-              const SizedBox(height: 6),
-              Text(
-                'A minimal record, with a patient number, so they can be booked now. They can create an account later with the same mobile number.',
-                style: AtriaType.body(size: 13, color: AtriaColors.inkMuted),
-              ),
-              const SizedBox(height: 16),
-              AtriaField(
-                label: 'Given name',
-                icon: 'user',
-                controller: given,
-                capitalization: TextCapitalization.words,
-              ),
-              const SizedBox(height: 12),
-              AtriaField(
-                label: 'Family name',
-                icon: 'user',
-                controller: family,
-                capitalization: TextCapitalization.words,
-              ),
-              const SizedBox(height: 12),
-              AtriaField(
-                label: 'Mobile number',
-                icon: 'phone',
-                controller: phone,
-                hint: '6 70 00 00 00',
-                keyboard: TextInputType.phone,
-                prefixText: '$homeDialCode ',
-                formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]'))],
-                help: 'Reminders go here by SMS.',
-              ),
-              const SizedBox(height: 12),
-              AtriaField(
-                label: 'Date of birth, if known',
-                icon: 'pencil',
-                controller: born,
-                hint: 'DD/MM/YYYY',
-                keyboard: TextInputType.number,
-                formatters: [DateMask()],
-                error: bornWrong ? 'Enter a real date, such as 02/04/1990, or leave it empty.' : null,
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Messages in',
-                style: AtriaType.body(size: 12, weight: FontWeight.w600, color: AtriaColors.inkSoft),
-              ),
-              const SizedBox(height: 7),
-              Segmented(
-                labels: const ['English', 'French'],
-                selected: language == 'fr' ? 1 : 0,
-                onChanged: (i) => setState(() => language = i == 1 ? 'fr' : 'en'),
-              ),
-              if (shared != null) ...[
-                const SizedBox(height: 14),
-                Notice(
-                  '${shared!.length == 1 ? 'A patient already has' : '${shared!.length} patients already have'} this number. Families often share a phone; if this is one of them, open their record instead.',
-                ),
-                for (final p in shared!)
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      context.go('/console/patients/${p.id}');
-                    },
-                    child: Text('${p.name} · ${p.number ?? ''}'),
-                  ),
-                AtriaCheckbox(
-                  checked: sameNumber,
-                  onChanged: (v) => setState(() => sameNumber = v),
-                  label: 'This is someone else sharing the number',
-                ),
-              ],
-              if (failure != null) ...[const SizedBox(height: 12), Notice(failure!, tone: NoticeTone.error)],
-              const SizedBox(height: 18),
-              PrimaryButton(label: 'Save and book', busy: busy, onPressed: ready && !busy ? () => save(true) : null),
-              const SizedBox(height: 10),
-              SecondaryButton(label: 'Save only', onPressed: ready && !busy ? () => save(false) : null),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A patient's record (web: PatientRecordPage, FR-STF-07): contact, what
-/// has been proven, and the visits the viewer's role may see. Care context
-/// is never here.
+/// A patient's record (FR-STF-07; web: PatientRecordPage): who they are, what
+/// has been proven, whose care they are in, and the visits the reader's role
+/// may see. What they write ahead of a visit is never here.
 class PatientRecordScreen extends StatefulWidget {
   const PatientRecordScreen({super.key, required this.store, required this.id});
   final StaffStore store;
@@ -444,635 +285,331 @@ class PatientRecordScreen extends StatefulWidget {
 }
 
 class _PatientRecordScreenState extends State<PatientRecordScreen> {
-  Map<String, dynamic>? record;
-  String? failure;
+  StaffStore get store => widget.store;
+  Api get api => store.api;
+  RegisterEntry? patient;
+  bool gone = false;
+  bool broken = false;
+
+  /// The tab pressed, or the one with something in it.
+  _Show? picked;
   int page = 0;
+
+  /// Reception and the unit's manager may change a record (patient.update).
+  bool get keeps => store.role == StaffRole.receptionist || store.role == StaffRole.manager;
+
+  void _drawn() => setState(() {});
 
   @override
   void initState() {
     super.initState();
-    widget.store.api
-        .get('/patients/${Uri.encodeComponent(widget.id)}')
-        .then(
-          (r) {
-            if (mounted) setState(() => record = r);
-          },
-          onError: (Object e) {
-            if (mounted) setState(() => failure = e is ApiError ? e.message : 'The record could not be read.');
-          },
-        );
+    store.addListener(_drawn);
+    unawaited(read());
   }
 
   @override
+  void dispose() {
+    store.removeListener(_drawn);
+    super.dispose();
+  }
+
+  Future<void> read() async {
+    try {
+      final found = await api.get('/patients/${Uri.encodeComponent(widget.id)}');
+      if (mounted) {
+        setState(() {
+          patient = RegisterEntry(found);
+          gone = broken = false;
+        });
+      }
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        gone = e.status == 404;
+        // What was read stays through a refresh that failed.
+        broken = !gone && patient == null;
+        if (gone) patient = null;
+      });
+    }
+  }
+
+  /// A sheet that changed something says what, and the record is read again.
+  Future<void> done(Future<String?> asked) async {
+    final said = await asked;
+    if (said == null || !mounted) return;
+    unawaited(HapticFeedback.mediumImpact());
+    say(context, said);
+    await read();
+  }
+
+  void back() => context.canPop() ? context.pop() : context.go('/console/patients');
+
+  @override
   Widget build(BuildContext context) {
-    final r = record;
-    final entry = r == null ? null : RegisterEntry(r);
-    final visits = [
-      for (final a in (r?['appointments'] as List? ?? const []).cast<Map<String, dynamic>>()) Appointment(a),
-    ]..sort((a, b) => b.startAt.compareTo(a.startAt));
-    final pages = Pages(visits, phonePage, page);
-    final dir = widget.store.directory;
-    Widget fact(String k, String v, [Widget? end]) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    final shown = patient;
+    final side = context.isTablet ? 28.0 : 16.0;
+    return CarePage(
+      top: CareTop(tr('Patient record'), back: tr('Back to patients'), onBack: back),
+      child: shown == null
+          ? SingleChildScrollView(
+              padding: EdgeInsets.all(side),
+              child: gone
+                  ? CareEmpty(
+                      icon: 'user',
+                      title: tr('This patient is not on the register'),
+                      line: tr('The link may be old, or the account may have been deleted.'),
+                      action: tr('Open the register'),
+                      onAction: () => context.go('/console/patients'),
+                    )
+                  : broken
+                  ? CareEmpty(
+                      icon: 'user',
+                      title: tr('The record could not be loaded'),
+                      line: tr('Check your connection and try again.'),
+                      action: tr('Try again'),
+                      onAction: () {
+                        setState(() => broken = false);
+                        unawaited(read());
+                      },
+                    )
+                  : CareLoading(tr('Loading the record'), height: 320),
+            )
+          : RefreshIndicator(
+              color: context.look.next,
+              onRefresh: read,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(side, 0, side, 28 + MediaQuery.paddingOf(context).bottom),
+                children: [LayoutBuilder(builder: (context, box) => _page(shown, beside: box.maxWidth >= 700))],
+              ),
+            ),
+    );
+  }
+
+  static List<Widget> _spaced(List<Widget> cards) => [
+    for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: 14), card],
+  ];
+
+  Widget _page(RegisterEntry p, {required bool beside}) {
+    final visits = visitsOf([
+      for (final v in (p.raw['appointments'] as List? ?? const [])) Appointment(v as Map<String, dynamic>),
+    ]);
+    final first = visits.coming.isEmpty && visits.history.isNotEmpty ? _Show.history : _Show.coming;
+    final show = picked == null || (beside && picked == _Show.details) ? first : picked!;
+    final standing = p.raw['privacyNotice'] as Map<String, dynamic>?;
+    final open = standing?['answer'] != 'AGREED';
+    final notice = NoticePart(
+      standing: standing,
+      keeps: keeps,
+      onRead: () => unawaited(
+        done(readNotice(context, api, id: p.id, name: p.given ?? p.name, child: p.raw['underAge'] == true)),
+      ),
+    );
+    final details = [
+      if (!open) notice,
+      ...familyCards(context, api, p, keeps: keeps, done: (asked) => unawaited(done(asked))),
+      _facts(p),
+      if (keeps && !p.hasAccount)
+        CarePill(
+          tr('Join an account to this record'),
+          kind: PillKind.soft,
+          icon: 'users',
+          onTap: () => unawaited(done(joinAccount(context, api, p))),
+        ),
+      CareSaid(
+        'shield',
+        tr('What a patient writes ahead of a visit is never shown here. Opening this record is in the audit log.'),
+        small: true,
+      ),
+    ];
+    final tabs = [_Show.coming, _Show.history, if (!beside) _Show.details];
+    final front = _spaced([
+      Rise(child: _who(p)),
+      // Still to be read, or refused: said before anything else about them.
+      if (open) notice,
+      if (beside) ...details,
+    ]);
+    final list = [
+      CareTabs(
+        labels: [
+          for (final t in tabs)
+            switch (t) {
+              _Show.coming => tr('Coming {0}', [visits.coming.length]),
+              _Show.history => tr('History {0}', [visits.history.length]),
+              _Show.details => tr('Details'),
+            },
+        ],
+        at: tabs.indexOf(show),
+        onPick: (i) => setState(() {
+          picked = tabs[i];
+          page = 0;
+        }),
+      ),
+      const SizedBox(height: 14),
+      if (show == _Show.details)
+        ..._spaced(details)
+      else
+        ..._visits(p, show == _Show.coming ? visits.coming : visits.history, show),
+    ];
+    Widget column(List<Widget> children) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+    return beside
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: column(front)),
+              const SizedBox(width: 18),
+              Expanded(child: column(list)),
+            ],
+          )
+        : column([...front, const SizedBox(height: 14), ...list]);
+  }
+
+  Widget _who(RegisterEntry p) => CareStatement(
+    compact: true,
+    eyebrow: p.number ?? tr('No patient number'),
+    title: p.name,
+    facts: [
+      Text([age(p.born), phoneShown(p.phone)].nonNulls.join(' · '), style: Words.body(quietOnStatement)),
+    ],
+    actions: [
+      if (store.books)
+        Expanded(
+          child: CarePill(
+            tr('Book a visit'),
+            kind: PillKind.onStatement,
+            icon: 'calendar',
+            onTap: () => unawaited(context.push('/console/book?patient=${p.id}')),
+          ),
+        ),
+      if (store.books && p.phone != null) const SizedBox(width: 10),
+      if (p.phone != null)
+        CareIconButton(
+          'phone',
+          label: tr('Call {0}', [p.name]),
+          size: 48,
+          color: onStatement,
+          fill: onStatement.withValues(alpha: .16),
+          onTap: () => unawaited(launchUrl(Uri(scheme: 'tel', path: p.phone))),
+        ),
+    ],
+  );
+
+  Widget _facts(RegisterEntry p) {
+    String proven(String field) => p.raw[field] == true ? 'verified' : tr('not verified');
+    final born = DateTime.tryParse(p.born ?? '');
+    return CareFacts(
+      title: tr('On the register'),
+      facts: [
+        (tr('Mobile'), p.phone == null ? tr('No phone') : '${phoneShown(p.phone)}, ${proven('phoneVerified')}'),
+        (tr('Email'), p.raw['email'] == null ? tr('None') : '${p.raw['email']}, ${proven('emailVerified')}'),
+        (tr('Date of birth'), born == null ? tr('Not given') : dated(ClinicClock.onDate(p.born!))),
+        (tr('Account'), p.hasAccount ? tr('Signs in to Atria') : tr('No account yet')),
+        (tr('Registered'), p.raw['source'] == 'DESK' ? tr('At the desk') : tr('Online')),
+      ],
+    );
+  }
+
+  List<Widget> _visits(RegisterEntry p, List<Appointment> visits, _Show show) {
+    final own = p.raw['visitScope'] == 'own';
+    if ((p.raw['appointments'] as List? ?? const []).isEmpty) {
+      return [
+        CareEmpty(
+          icon: 'calendar',
+          title: tr('Their visits will be listed here'),
+          line: own
+              ? tr('A visit booked with you appears here with its day, time and state.')
+              : tr('A visit booked in your unit appears here with its day, time and doctor.'),
+        ),
+      ];
+    }
+    if (visits.isEmpty) {
+      return [
+        show == _Show.coming
+            ? CareEmpty(
+                icon: 'calendar',
+                title: tr('No visit is coming'),
+                line: tr('Earlier visits are under History.'),
+                action: tr('Look at the history'),
+                onAction: () => setState(() => picked = _Show.history),
+              )
+            : CareEmpty(
+                icon: 'clock',
+                title: tr('No earlier visit'),
+                line: tr('A visit moves here once it is over or cancelled.'),
+              ),
+      ];
+    }
+    final pages = Pages(visits, _rows, page);
+    return [
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 10),
+        child: Text(
+          own ? tr('Your visits with them') : tr('Visits in your unit'),
+          style: Words.body(context.look.detail),
+        ),
+      ),
+      for (final (i, visit) in pages.shown.indexed) ...[
+        if (i > 0) const SizedBox(height: 10),
+        Rise(
+          index: i < 6 ? 1 + i ~/ 2 : 4,
+          child: _RecordVisit(visit: visit, store: store),
+        ),
+      ],
+      if (pages.pages > 1)
+        Pager.of(
+          pages,
+          onPrevious: () => setState(() => page = pages.page - 1),
+          onNext: () => setState(() => page = pages.page + 1),
+        ),
+    ];
+  }
+}
+
+/// One of their visits: the day, with whom, and how it stands.
+class _RecordVisit extends StatelessWidget {
+  const _RecordVisit({required this.visit, required this.store});
+  final Appointment visit;
+  final StaffStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    final dir = store.directory;
+    final unit = dir?.clinic(visit.clinicId)?.name;
+    final doctor = dir?.clinician(visit.clinicianId)?.name;
+    final (said, tone) = visitStanding(visit);
+    // Within half a year, the month says which year it is.
+    final near = visit.startAt.difference(DateTime.now()).inDays.abs() < 183;
+    return CareCard(
+      padding: const EdgeInsets.fromLTRB(10, 10, 16, 10),
+      onTap: () => unawaited(context.push('/console/visits/${visit.id}')),
       child: Row(
         children: [
+          CareDate(month: ClinicClock.month(visit.startAt), date: ClinicClock.date(visit.startAt)),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(doctor ?? unit ?? tr('Visit'), style: Words.name(look.title)),
+                const SizedBox(height: 2),
                 Text(
-                  k,
-                  style: AtriaType.body(size: 11.5, weight: FontWeight.w700, color: AtriaColors.inkSoft),
+                  [
+                    ClinicClock.time(visit.startAt),
+                    if (!near) ClinicClock.isoDate(visit.startAt).substring(0, 4),
+                    dir?.type(visit.typeId)?.name,
+                  ].nonNulls.join(' · '),
+                  style: Words.detail(look.detail),
                 ),
-                Text(v, style: AtriaType.body(size: 14, color: AtriaColors.ink900)),
+                const SizedBox(height: 2),
+                Text(said, style: Words.detail(toneInk(look, tone), weight: 700)),
               ],
             ),
           ),
-          ?end,
+          const SizedBox(width: 10),
+          AtriaIcon('chevronRight', size: 18, color: look.detail),
         ],
       ),
     );
-    return Scaffold(
-      body: PageBackground(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-            children: [
-              Rise(
-                child: StaffHeader(
-                  title: entry?.name ?? 'Patient',
-                  sub: entry == null
-                      ? 'Loading the record'
-                      : [entry.number, age(entry.born)].whereType<String>().join(' · '),
-                  back: '/console/patients',
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (failure != null)
-                Notice(failure!, tone: NoticeTone.error)
-              else if (r == null)
-                const Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(child: LoadingIndicator(label: 'Loading')),
-                )
-              else ...[
-                Rise(
-                  index: 1,
-                  child: PrimaryButton(
-                    label: 'Book a visit',
-                    onPressed: () => context.go('/console/patients/${widget.id}/book'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Rise(
-                  index: 2,
-                  child: Glass(
-                    radius: 26,
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Contact', style: AtriaType.display(size: 16, weight: FontWeight.w600)),
-                        const SizedBox(height: 12),
-                        fact(
-                          'MOBILE',
-                          entry?.phone ?? 'None',
-                          StateChip(
-                            r['phoneVerified'] == true ? 'Verified' : 'Not verified',
-                            r['phoneVerified'] == true ? StaffTone.confirmed : StaffTone.neutral,
-                          ),
-                        ),
-                        fact('EMAIL', r['email'] as String? ?? 'None'),
-                        fact(
-                          'DATE OF BIRTH',
-                          entry?.born == null ? 'Not given' : ClinicClock.long(ClinicClock.onDate(entry!.born!)),
-                        ),
-                        fact(
-                          'MESSAGES IN',
-                          r['preferredLanguage'] == null
-                              ? 'Not chosen'
-                              : languageName(r['preferredLanguage'] as String),
-                        ),
-                        fact(
-                          'ACCOUNT',
-                          r['hasAccount'] == true ? 'Signs in to Atria' : 'No account yet',
-                          StateChip(r['source'] == 'DESK' ? 'Registered at the desk' : 'Signed up', StaffTone.booked),
-                        ),
-                        Text(
-                          'Care context, what a patient sends ahead of a visit, is never shown here. Opening this record is in the audit log.',
-                          style: AtriaType.body(size: 12, color: AtriaColors.inkSoft),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                SectionHead(
-                  title: 'Visits',
-                  link: switch (r['visitScope']) {
-                    'own' => 'Yours',
-                    'clinic' => 'In your unit',
-                    _ => null,
-                  },
-                ),
-                const SizedBox(height: 10),
-                if (visits.isEmpty)
-                  Text('No visits to show.', style: AtriaType.body(color: AtriaColors.inkMuted))
-                else ...[
-                  for (final (i, a) in pages.shown.indexed) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    Glass(
-                      radius: 20,
-                      onTap: () => context.go('/console/visits/${a.id}'),
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${ClinicClock.day(a.startAt)} · ${ClinicClock.time(a.startAt)}',
-                                  style: AtriaType.body(size: 14, weight: FontWeight.w700, color: AtriaColors.ink900),
-                                ),
-                                Text(
-                                  [
-                                    dir?.type(a.typeId)?.name,
-                                    dir?.clinician(a.clinicianId)?.name,
-                                    a.reference,
-                                  ].whereType<String>().join(' · '),
-                                  style: AtriaType.body(size: 12, color: AtriaColors.inkSoft),
-                                ),
-                              ],
-                            ),
-                          ),
-                          StateChip.of(a.state),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Pager.of(pages, onPrevious: () => setState(() => page--), onNext: () => setState(() => page++)),
-                ],
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
   }
-}
-
-/// Book for a patient (web: BookForPatient.tsx, FR-BKG-07): the patient,
-/// how they reached the desk (walk-in, phone, referral), the clinician and
-/// the visit type, then a free time. Recorded against the staff account.
-class BookForPatientScreen extends StatefulWidget {
-  const BookForPatientScreen({super.key, required this.store, this.patientId, this.clinicianId});
-  final StaffStore store;
-  final String? patientId;
-  final String? clinicianId;
-
-  @override
-  State<BookForPatientScreen> createState() => _BookForPatientScreenState();
-}
-
-class _BookForPatientScreenState extends State<BookForPatientScreen> {
-  RegisterEntry? patient;
-  String channel = 'WALK_IN';
-  final callback = TextEditingController();
-  final facility = TextEditingController();
-  final referrer = TextEditingController();
-  final note = TextEditingController();
-  late String? clinicianId = widget.clinicianId;
-  String? typeId;
-  Map<String, List<DateTime>>? days;
-  String? day;
-  DateTime? slot;
-  bool busy = false;
-  String? failure;
-
-  Api get api => widget.store.api;
-
-  @override
-  void initState() {
-    super.initState();
-    for (final c in [callback, facility, referrer, note]) {
-      c.addListener(() => setState(() {}));
-    }
-    if (widget.patientId != null) {
-      api.get('/patients/${Uri.encodeComponent(widget.patientId!)}').then((r) {
-        if (!mounted) return;
-        setState(() {
-          patient = RegisterEntry(r);
-          final phone = patient!.phone ?? '';
-          callback.text = phone.startsWith(homeDialCode) ? phone.substring(homeDialCode.length) : phone;
-        });
-      }, onError: (Object _) {});
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in [callback, facility, referrer, note]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  List<Clinician> get clinicians {
-    final dir = widget.store.directory;
-    if (dir == null) return const [];
-    final me = widget.store.me;
-    return dir.clinicians.where((c) => c.clinicId == me.clinicId || c.id == me.staffId).toList();
-  }
-
-  List<AppointmentType> typesFor(Clinician? c) {
-    final dir = widget.store.directory;
-    if (dir == null || c == null) return const [];
-    return dir.types
-        .where(
-          (t) =>
-              t.durationUnits != null &&
-              t.bookableBy != 'PATIENT' &&
-              t.offeredAt(c.clinicId) &&
-              (channel != 'REFERRAL' || t.serviceLine == 'SPECIALIST' || t.serviceLine == 'PROCEDURE'),
-        )
-        .toList();
-  }
-
-  Future<void> loadSlots(Clinician c, AppointmentType t) async {
-    setState(() {
-      days = null;
-      day = null;
-      slot = null;
-    });
-    final from = ClinicClock.isoDate(DateTime.now());
-    final to = ClinicClock.isoDate(DateTime.now().add(const Duration(days: 13)));
-    try {
-      final found = await api.get(
-        '/clinicians/${Uri.encodeComponent(c.id)}/slots?from=$from&to=$to&typeId=${Uri.encodeComponent(t.id)}',
-      );
-      final raw = (found['days'] as Map? ?? const {});
-      final out = <String, List<DateTime>>{};
-      for (final k in raw.keys.map((k) => '$k').toList()..sort()) {
-        final times = [for (final s in (raw[k] as List? ?? const [])) DateTime.parse((s as Map)['startAt'] as String)]
-            .where((x) => x.isAfter(DateTime.now()))
-            .toList();
-        if (times.isNotEmpty) out[k] = times;
-      }
-      if (mounted) {
-        setState(() {
-          days = out;
-          day = out.keys.firstOrNull;
-        });
-      }
-    } on ApiError catch (e) {
-      if (mounted) setState(() => failure = e.message);
-    }
-  }
-
-  Future<void> book(Clinician c, AppointmentType t) async {
-    final p = patient;
-    final s = slot;
-    if (p == null || s == null) return;
-    setState(() {
-      busy = true;
-      failure = null;
-    });
-    final start = s.toUtc().toIso8601String().replaceFirst('.000', '');
-    try {
-      final booked = await api.send(
-        'POST',
-        '/appointments',
-        {
-          'patientProfileId': p.id,
-          'clinicianProfileId': c.id,
-          'appointmentTypeId': t.id,
-          'startAt': start,
-          'channel': channel,
-          if (channel == 'PHONE') 'callbackPhone': normalisePhone(callback.text),
-          if (channel == 'REFERRAL') ...{
-            'referringFacility': facility.text.trim(),
-            'referringClinicianName': referrer.text.trim(),
-            'referralNote': note.text.trim(),
-          },
-        },
-        {'Idempotency-Key': 'desk-${p.id}-$start-${c.id}'},
-      );
-      if (!mounted) return;
-      widget.store.changed();
-      say(context, 'Booked ${booked['reference']} for ${p.name}.');
-      context.go('/console/visits/${booked['appointmentId']}');
-    } on ApiError catch (e) {
-      if (mounted) {
-        setState(() {
-          failure = '${sentence(e.message)} Nothing was booked.';
-          busy = false;
-        });
-        loadSlots(c, t);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = clinicians;
-    final c = cs.where((x) => x.id == clinicianId).firstOrNull;
-    final ts = typesFor(c);
-    final t = ts.where((x) => x.id == typeId).firstOrNull ?? ts.firstOrNull;
-    final channelReady =
-        channel == 'WALK_IN' ||
-        (channel == 'PHONE' && isMobile(normalisePhone(callback.text))) ||
-        (channel == 'REFERRAL' && facility.text.trim().length > 1);
-    final ready = patient != null && c != null && t != null && slot != null && channelReady;
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 8),
-      child: Text(text, style: AtriaType.display(size: 16, weight: FontWeight.w600)),
-    );
-
-    return Scaffold(
-      body: PageBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-                  children: [
-                    const Rise(
-                      child: StaffHeader(
-                        title: 'Book for a patient',
-                        sub: 'Recorded against your account, with how the patient reached you.',
-                        back: '/console/patients',
-                      ),
-                    ),
-                    label('Patient'),
-                    Glass(
-                      radius: 22,
-                      padding: const EdgeInsets.all(12),
-                      child: patient == null
-                          ? Row(
-                              children: [
-                                Expanded(
-                                  child: Text('Nobody chosen yet', style: AtriaType.body(color: AtriaColors.inkMuted)),
-                                ),
-                                TextButton(
-                                  onPressed: () async {
-                                    final picked = await pickPatient(context, api);
-                                    if (picked != null) setState(() => patient = picked);
-                                  },
-                                  child: const Text('Find a patient'),
-                                ),
-                              ],
-                            )
-                          : Row(
-                              children: [
-                                Initials(initials(patient!.given, patient!.family)),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        patient!.name,
-                                        style: AtriaType.body(
-                                          size: 14.5,
-                                          weight: FontWeight.w700,
-                                          color: AtriaColors.ink900,
-                                        ),
-                                      ),
-                                      Text(
-                                        [patient!.number, patient!.phone].whereType<String>().join(' · '),
-                                        style: AtriaType.body(size: 12, color: AtriaColors.inkSoft),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: () async {
-                                    final picked = await pickPatient(context, api);
-                                    if (picked != null) setState(() => patient = picked);
-                                  },
-                                  child: const Text('Change'),
-                                ),
-                              ],
-                            ),
-                    ),
-                    label('How they reached you'),
-                    Segmented(
-                      labels: const ['Walk-in', 'Phone', 'Referral'],
-                      selected: ['WALK_IN', 'PHONE', 'REFERRAL'].indexOf(channel),
-                      onChanged: (i) => setState(() {
-                        channel = ['WALK_IN', 'PHONE', 'REFERRAL'][i];
-                        typeId = null;
-                      }),
-                    ),
-                    if (channel == 'PHONE') ...[
-                      const SizedBox(height: 12),
-                      AtriaField(
-                        label: 'Number to call back',
-                        icon: 'phone',
-                        controller: callback,
-                        keyboard: TextInputType.phone,
-                        prefixText: '$homeDialCode ',
-                        formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]'))],
-                      ),
-                    ],
-                    if (channel == 'REFERRAL') ...[
-                      const SizedBox(height: 12),
-                      AtriaField(label: 'Referring facility', icon: 'building', controller: facility),
-                      const SizedBox(height: 10),
-                      AtriaField(label: 'Referring clinician, if named', icon: 'user', controller: referrer),
-                      const SizedBox(height: 10),
-                      AtriaField(label: 'Referral note', icon: 'pencil', controller: note),
-                    ],
-                    label('Clinician'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final x in cs)
-                          FilterChipButton(
-                            label: x.name,
-                            on: x.id == clinicianId,
-                            onTap: () {
-                              setState(() {
-                                clinicianId = x.id;
-                                typeId = null;
-                              });
-                              final first = typesFor(x).firstOrNull;
-                              if (first != null) loadSlots(x, first);
-                            },
-                          ),
-                      ],
-                    ),
-                    if (c != null && ts.isNotEmpty) ...[
-                      label('Visit'),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final x in ts)
-                            FilterChipButton(
-                              label: '${x.name} · ${(x.durationUnits ?? 0) * 10} min',
-                              on: x.id == t?.id,
-                              onTap: () {
-                                setState(() => typeId = x.id);
-                                loadSlots(c, x);
-                              },
-                            ),
-                        ],
-                      ),
-                      label('Time'),
-                      if (days == null)
-                        const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Center(child: LoadingIndicator(size: 32)),
-                        )
-                      else if (days!.isEmpty)
-                        Text('No free time in the next two weeks.', style: AtriaType.body(color: AtriaColors.inkMuted))
-                      else ...[
-                        SizedBox(
-                          height: 44,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            children: [
-                              for (final d in days!.keys)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: FilterChipButton(
-                                    label: ClinicClock.day(ClinicClock.onDate(d)),
-                                    on: d == day,
-                                    onTap: () => setState(() {
-                                      day = d;
-                                      slot = null;
-                                    }),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final s in days![day] ?? const <DateTime>[])
-                              FilterChipButton(
-                                label: ClinicClock.time(s),
-                                on: s == slot,
-                                onTap: () => setState(() => slot = s),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ],
-                    if (failure != null) ...[const SizedBox(height: 14), Notice(failure!, tone: NoticeTone.error)],
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: PrimaryButton(
-                  label: slot == null ? 'Book' : 'Book ${ClinicClock.day(slot!)}, ${ClinicClock.time(slot!)}',
-                  busy: busy,
-                  onPressed: ready && !busy ? () => book(c, t) : null,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Find a patient for a booking: the register's search in a sheet.
-Future<RegisterEntry?> pickPatient(BuildContext context, Api api) => showModalBottomSheet<RegisterEntry>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  showDragHandle: true,
-  backgroundColor: AtriaColors.surfacePanel,
-  builder: (_) => _Pick(api: api),
-);
-
-class _Pick extends StatefulWidget {
-  const _Pick({required this.api});
-  final Api api;
-
-  @override
-  State<_Pick> createState() => _PickState();
-}
-
-class _PickState extends State<_Pick> {
-  final query = TextEditingController();
-  List<RegisterEntry> found = const [];
-  Timer? wait;
-
-  @override
-  void dispose() {
-    wait?.cancel();
-    query.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .7,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Find a patient', style: AtriaType.display(size: 21)),
-              const SizedBox(height: 12),
-              SearchSuggest(
-                controller: query,
-                groups: const [],
-                autofocus: true,
-                placeholder: 'Name, mobile or patient number',
-                onChanged: (v) {
-                  wait?.cancel();
-                  wait = Timer(const Duration(milliseconds: 300), () async {
-                    if (v.trim().isEmpty) return setState(() => found = const []);
-                    final r = await widget.api.get('/patients?q=${Uri.encodeQueryComponent(v.trim())}');
-                    if (mounted) {
-                      setState(
-                        () => found = (r['results'] as List? ?? const [])
-                            .cast<Map<String, dynamic>>()
-                            .map(RegisterEntry.new)
-                            .toList(),
-                      );
-                    }
-                  });
-                },
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final p in found)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Initials(initials(p.given, p.family), size: 38),
-                        title: Text(
-                          p.name,
-                          style: AtriaType.body(size: 14.5, weight: FontWeight.w700, color: AtriaColors.ink900),
-                        ),
-                        subtitle: Text([p.number, p.phone].whereType<String>().join(' · ')),
-                        onTap: () => Navigator.pop(context, p),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }

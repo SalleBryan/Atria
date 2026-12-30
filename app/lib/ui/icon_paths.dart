@@ -5,6 +5,12 @@
 /// Icon bodies on a 24 unit grid, and any stroke width that differs from 1.6.
 const atriaIconPaths = <String, (String, double?)>{
   'pulse': ('<path d="M2 12h4.5l2.5-5 4 10 2.5-5H22" />', 2.2),
+  'sun': (
+    '<circle cx="12" cy="12" r="4" /> <path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1" />',
+    null,
+  ),
+  'moon': ('<path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z" />', null),
+  'device': ('<rect x="3" y="4.5" width="18" height="12" rx="2.5" /> <path d="M8.5 20h7M12 16.5V20" />', null),
   'mail': ('<rect x="3" y="5" width="18" height="14" rx="3" /> <path d="m4 7 8 6 8-6" />', null),
   'lock': (
     '<rect x="5" y="10.5" width="14" height="10" rx="2.5" /> <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />',
@@ -47,6 +53,9 @@ const atriaIconPaths = <String, (String, double?)>{
   'clock': ('<circle cx="12" cy="12" r="8.5" /> <path d="M12 7.5V12l3 2" />', 1.75),
   'download': ('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />', 1.75),
   'chevronRight': ('<path d="m9.5 6 6 6-6 6" />', 2),
+  'chevronDown': ('<path d="m6 9.5 6 6 6-6" />', 2),
+  'minus': ('<path d="M5 12h14" />', 2),
+  'dots': ('<path d="M12 5.5h.01M12 12h.01M12 18.5h.01" />', 2.6),
   'chevronLeft': ('<path d="m14.5 6-6 6 6 6" />', 2),
   'signOut': (
     '<path d="M14 4.5h3.5A1.5 1.5 0 0 1 19 6v12a1.5 1.5 0 0 1-1.5 1.5H14" /> <path d="M10 8 6 12l4 4M6 12h9.5" />',
@@ -86,4 +95,13 @@ const atriaIconPaths = <String, (String, double?)>{
     1.75,
   ),
   'chart': ('<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8" />', 1.75),
+  'more': (
+    '<rect x="4" y="4" width="6.5" height="6.5" rx="2" /> <rect x="13.5" y="4" width="6.5" height="6.5" rx="2" /> <rect x="4" y="13.5" width="6.5" height="6.5" rx="2" /> <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" />',
+    1.75,
+  ),
+  'wallet': (
+    '<path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 17.5 8H6a2 2 0 0 1 0-4h10.5v4" /> <path d="M16 14h.01" />',
+    null,
+  ),
+  'undo': ('<path d="M9 14 4.5 9.5 9 5M4.5 9.5h9.75a5.25 5.25 0 0 1 0 10.5H10" />', 1.75),
 };

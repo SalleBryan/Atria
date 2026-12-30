@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/booking.dart';
 import '../patient/data.dart';
@@ -147,7 +148,7 @@ class _TimeTakenState extends State<_TimeTaken> {
       case Made(:final visit):
         Navigator.of(context).pop(visit);
       case Gone():
-        setState(() => failure = 'That one has just gone too. Choose another.');
+        setState(() => failure = tr('That one has just gone too. Choose another.'));
         unawaited(look());
       case Refused(:final why):
         setState(() => failure = why);
@@ -156,7 +157,10 @@ class _TimeTakenState extends State<_TimeTaken> {
         // Not a taken time: the choice stays, and the same key is sent again.
         setState(
           () => failure = passing
-              ? '$why Your choice is kept. Try again${outcomeUnknown ? ': it will not book twice.' : ' when you are ready.'}'
+              ? tr('{0} Your choice is kept. Try again{1}', [
+                  why,
+                  outcomeUnknown ? tr(': it will not book twice.') : tr(' when you are ready.'),
+                ])
               : why,
         );
     }
@@ -168,40 +172,44 @@ class _TimeTakenState extends State<_TimeTaken> {
     final found = openings;
     return CareSheet(
       icon: 'clock',
-      title: '${ClinicClock.time(widget.taken)} has just been taken',
+      title: tr('{0} has just been taken', [ClinicClock.time(widget.taken)]),
       line: widget.answers == null
-          ? 'Somebody confirmed it before you. Nothing was booked and nothing was charged.'
-          : 'Somebody confirmed it before you. Nothing was booked or charged, and your answers go with the new time.',
+          ? tr('Somebody confirmed it before you. Nothing was booked and nothing was charged.')
+          : tr(
+              'Somebody confirmed it before you. Nothing was booked or charged, and your answers go with the new time.',
+            ),
       held: busy,
       pills: [
-        CarePill('Other times', kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
+        CarePill(tr('Other times'), kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
         CarePill(
-          busy ? 'Booking' : (choice == null ? 'Book this time' : 'Book ${ClinicClock.time(choice!.at)}'),
+          busy
+              ? tr('Booking')
+              : (choice == null ? tr('Book this time') : tr('Book {0}', [ClinicClock.time(choice!.at)])),
           busy: busy,
           onTap: choice == null || busy ? null : () => unawaited(book()),
         ),
       ],
       children: [
         if (found == null)
-          const CareLoading('Looking for free times')
+          CareLoading(tr('Looking for free times'))
         else if (unread)
           CareNotice(
-            'The free times could not be read. Check your connection.',
+            tr('The free times could not be read. Check your connection.'),
             tone: CareTone.bad,
-            action: 'Try again',
+            action: tr('Try again'),
             onAction: () => unawaited(this.look()),
           )
         else if (found.isEmpty)
-          const CareEmpty(
+          CareEmpty(
             inCard: true,
             icon: 'calendar',
-            title: 'Nothing else is free this week',
-            line: 'Look at another week, or choose another doctor.',
+            title: tr('Nothing else is free this week'),
+            line: tr('Look at another week, or choose another doctor.'),
           )
         else ...[
           Padding(
             padding: const EdgeInsets.only(left: 4),
-            child: Text('The closest free times', style: Words.body(look.title, weight: 700)),
+            child: Text(tr('The closest free times'), style: Words.body(look.title, weight: 700)),
           ),
           const SizedBox(height: 12),
           CareGrid(
@@ -215,7 +223,11 @@ class _TimeTakenState extends State<_TimeTaken> {
                     key = newKey();
                     failure = null;
                   }),
-                  label: '${option.clinician.name}, ${ClinicClock.day(option.at)} at ${ClinicClock.time(option.at)}',
+                  label: tr('{0}, {1} at {2}', [
+                    option.clinician.name,
+                    ClinicClock.day(option.at),
+                    ClinicClock.time(option.at),
+                  ]),
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                   child: (ink, quiet) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

@@ -110,7 +110,6 @@
     "title": "Payments taken",
     "pdf": "To print or sign",
     "xlsx": "To count and check",
-    "csv": "For another program",
     "failed": "The file could not be made. Try again.",
     "hospital": "Hospital",
     "period": "Period",

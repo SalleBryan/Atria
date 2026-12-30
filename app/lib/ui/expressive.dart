@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -108,59 +106,6 @@ class _PressableState extends State<Pressable> {
       ),
     );
   }
-}
-
-/// The soft light behind the glass (motion.css, "light that drifts behind
-/// glass"): blurred orbs, drawn as radial gradients so no blur runs per frame.
-/// On the web they drift; in the app they hold still, because anything moving
-/// behind glass makes every glass card above it blur again on every frame,
-/// which is what made screens stutter on phones.
-class DriftingLight extends StatelessWidget {
-  const DriftingLight({super.key, required this.orbs});
-  final List<Orb> orbs;
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        for (final orb in orbs)
-          Positioned(
-            // A blur of 26 spreads the disc by about twice that on each side.
-            left: orb.left - 52,
-            top: orb.top - 52,
-            child: SizedBox.square(
-              dimension: orb.size + 104,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      orb.color,
-                      orb.color,
-                      orb.color.withValues(alpha: orb.color.a * .45),
-                      orb.color.withValues(alpha: 0),
-                    ],
-                    stops: const [0, .38, .62, 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-class Orb {
-  const Orb({required this.left, required this.top, required this.size, required this.color, this.drift = 26});
-  final double left;
-  final double top;
-  final double size;
-  final Color color;
-
-  /// How far the orb wanders on the web; kept so both describe the same orbs.
-  final double drift;
 }
 
 /// Moving between screens: Material's shared axis along x. The new screen
@@ -324,61 +269,30 @@ class PressableSurface extends StatelessWidget {
   );
 }
 
-/// A gentle bob, for glass that floats over the field (Onboarding, 31:10):
-/// up and down by [distance] on a slow effects curve, each at its own phase.
-class Float extends StatefulWidget {
-  const Float({super.key, required this.child, this.phase = 0, this.distance = 6});
-  final Widget child;
-  final double phase;
-  final double distance;
-
-  @override
-  State<Float> createState() => _FloatState();
-}
-
-class _FloatState extends State<Float> with SingleTickerProviderStateMixin {
-  late final AnimationController loop = AnimationController(vsync: this, duration: const Duration(seconds: 6));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (reduceMotion(context)) {
-      loop.stop();
-    } else if (!loop.isAnimating) {
-      loop.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    loop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: loop,
-    builder: (context, child) => Transform.translate(
-      offset: Offset(0, widget.distance * math.sin((loop.value + widget.phase) * 2 * math.pi)),
-      child: child,
-    ),
-    child: widget.child,
-  );
-}
-
 /// A short confirmation, floating above the bottom bar on the fast spring,
 /// as the web's snackbar: dark, rounded, dismissed on its own.
-void say(BuildContext context, String text) {
-  final messenger = ScaffoldMessenger.of(context);
+void say(BuildContext context, String text) => sayOn(ScaffoldMessenger.of(context), text);
+
+/// The same for work that may outlast its page, with something to do about it.
+void sayOn(ScaffoldMessengerState messenger, String text, {String? action, VoidCallback? onAction}) {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(text),
+      // Always white on dark: the theme's own colour turns dark with the page.
+      content: Text(text, style: const TextStyle(color: Color(0xFFF2F6FF))),
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 108),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        // Told from a dark page too.
+        side: const BorderSide(color: Color(0x24FFFFFF)),
+      ),
       backgroundColor: const Color(0xF20D1B34),
-      duration: const Duration(seconds: 4),
+      duration: Duration(seconds: action == null ? 4 : 8),
+      persist: false,
+      action: action == null
+          ? null
+          : SnackBarAction(label: action, textColor: const Color(0xFFBFD5FE), onPressed: onAction ?? () {}),
     ),
   );
 }

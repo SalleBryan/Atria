@@ -1,357 +1,161 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../auth/session.dart';
-import '../theme/theme.dart';
-import '../theme/tokens.dart';
+import '../l10n/words.dart';
+import '../patient/data.dart' show initials;
+import '../theme/look.dart';
+import '../ui/bottom_bar.dart';
+import '../ui/care.dart';
+import '../ui/care_page.dart';
 import '../ui/expressive.dart';
-import '../ui/glass.dart';
-import '../ui/icons.dart';
 import '../ui/layout.dart';
-import '../ui/sheets.dart';
-import '../ui/widgets.dart';
+import '../ui/side_rail.dart';
 import 'data.dart';
 
-/// One place in the staff console.
+/// One place in the staff console, and the other pages that belong to it.
 class StaffPlace {
-  const StaffPlace(this.path, this.label, this.icon, this.matches);
+  const StaffPlace(this.path, this.label, this.icon, {this.about = '', this.also = const [], String? short})
+    : short = short ?? label;
   final String path;
   final String label;
+
+  /// Its name under an icon, where the whole of it has no room.
+  final String short;
   final String icon;
-  final bool Function(String location) matches;
+
+  /// What it is for, where it is one of several in a list.
+  final String about;
+  final List<String> also;
+
+  bool holds(String at) =>
+      at == path || [if (path != '/console') path, ...also].any((p) => at == p || at.startsWith('$p/'));
 }
 
-/// The console's places for a role, as the web's StaffShell decides them.
+/// The console's places for a role, as the web's StaffShell decides them. The
+/// queue is a general practitioner's work, so it comes first for them.
 List<StaffPlace> staffPlaces(StaffStore store) {
   final role = store.role;
-  bool under(String p, String l) => l == p || l.startsWith('$p/') || l.startsWith('$p?');
+  final unit = role == StaffRole.receptionist || role == StaffRole.manager;
+  final queue = StaffPlace(
+    '/console/queue',
+    tr('Queue'),
+    'listOrdered',
+    about: tr("Today's outpatient queue"),
+    short: tr('Queue', const [], 'menu'),
+  );
   return [
+    if (store.queueFirst) queue,
     StaffPlace(
       '/console',
-      'Schedule',
+      tr('Schedule'),
       'calendar',
-      (l) => l == '/console' || l.startsWith('/console?') || under('/console/week', l) || under('/console/visits', l),
+      about: tr('The day and the week'),
+      also: ['/console/week', '/console/visits'],
     ),
     StaffPlace(
       '/console/patients',
-      'Patients',
+      tr('Patients'),
       'users',
-      (l) => under('/console/patients', l) || under('/console/book', l),
+      about: tr('The register, and booking for a patient'),
+      short: tr('Patients', const [], 'menu'),
     ),
-    if (store.runsQueue) StaffPlace('/console/queue', 'Queue', 'listOrdered', (l) => under('/console/queue', l)),
-    if (role == StaffRole.receptionist || role == StaffRole.manager)
-      StaffPlace('/console/roster', 'Roster', 'stethoscope', (l) => under('/console/roster', l)),
-    StaffPlace('/console/availability', 'Availability', 'clock', (l) => under('/console/availability', l)),
+    if (store.runsQueue && !store.queueFirst) queue,
+    if (unit)
+      StaffPlace('/console/roster', tr('Roster'), 'stethoscope', about: tr('Who works in the unit, and how full')),
+    if (role != StaffRole.admin)
+      StaffPlace(
+        '/console/availability',
+        tr('Availability'),
+        'clock',
+        about: tr('Weekly hours and time off'),
+        short: tr('Availability', const [], 'menu'),
+      ),
     if (role != StaffRole.clinician)
-      StaffPlace('/console/messages', 'Messages', 'mail', (l) => under('/console/messages', l)),
-    if (role == StaffRole.manager) ...[
-      StaffPlace('/console/reports', 'Reports', 'chart', (l) => under('/console/reports', l)),
-      StaffPlace('/console/audit', 'Audit log', 'shield', (l) => under('/console/audit', l)),
+      StaffPlace('/console/messages', tr('Messages'), 'mail', about: tr('Reminders and notices, failures first')),
+    if (unit) StaffPlace('/console/payments', tr('Payments'), 'wallet', about: tr('Fees taken, and ones to look into')),
+    if (store.me.qualityProgramme && role != StaffRole.receptionist)
+      StaffPlace('/console/feedback', tr('Feedback'), 'star', about: tr('What patients say of their visits')),
+    if (role == StaffRole.manager || role == StaffRole.admin) ...[
+      StaffPlace('/console/reports', tr('Reports'), 'chart', about: tr('Who came, over any period')),
+      StaffPlace('/console/audit', tr('Audit log'), 'shield', about: tr('Who opened and changed what')),
     ],
   ];
 }
 
-/// The staff console's frame: the Rev A glass bar on a phone (four places
-/// and More), the glass rail on a tablet, as the patient app has them.
+/// The staff console's frame, the patient app's own: on a phone the floating
+/// menu with the account in its circle, on a tablet the rail, here with names.
+///
+/// A phone's menu holds four places, or three and More. They stay where they
+/// are, and More is marked for what it holds: a place moving into the menu as
+/// it opened took another from under the thumb (audit 2026-10-05).
 class StaffShell extends StatelessWidget {
-  const StaffShell({
-    super.key,
-    required this.child,
-    required this.store,
-    required this.session,
-    required this.location,
-  });
+  const StaffShell({super.key, required this.child, required this.store, required this.location});
   final Widget child;
   final StaffStore store;
-  final Session session;
   final String location;
+
+  static const _bar = 4;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
     builder: (context, _) {
       final places = staffPlaces(store);
-      final selected = places.indexWhere((p) => p.matches(location));
+      final at = places.indexWhere((p) => p.holds(location));
+      final account = (
+        face: initials(store.me.givenName, store.me.familyName),
+        on: location.startsWith('/console/account'),
+        onTap: () => context.go('/console/account'),
+      );
+      BarPlace place(StaffPlace p, {bool short = false}) =>
+          BarPlace(label: short ? p.short : p.label, icon: p.icon, onTap: () => context.go(p.path));
+      final page = FadeThrough(id: account.on ? 'account' : at, child: child);
       if (context.isTablet) {
-        return Scaffold(
-          body: PageBackground(
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 0, 18),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Rail(places: places, selected: selected, store: store, session: session),
-                    Expanded(
-                      child: FadeThrough(id: selected, child: child),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        return MenuFrame(
+          menu: SideRail(places: [for (final p in places) place(p)], at: at, account: account, named: true),
+          child: page,
         );
       }
-      const bar = 4;
-      final fits = places.length <= bar;
-      final shown = fits ? places : places.take(bar - 1).toList();
-      final hiddenOn = !fits && selected >= bar - 1;
-      if (hiddenOn) shown[bar - 2] = places[selected];
-      final rest = places.where((p) => !shown.contains(p)).toList();
-      return Scaffold(
-        extendBody: true,
-        body: PageBackground(
-          child: SafeArea(
-            bottom: false,
-            child: FadeThrough(id: selected, child: child),
-          ),
+      final fits = places.length <= _bar;
+      final shown = fits ? places : places.sublist(0, _bar - 1);
+      final rest = places.sublist(shown.length);
+      return MenuFrame(
+        menu: BottomBar(
+          places: [
+            for (final p in shown) place(p, short: true),
+            if (!fits) BarPlace(label: tr('More'), icon: 'more', onTap: () => _more(context, rest)),
+          ],
+          at: at < shown.length ? at : _bar - 1,
+          account: account,
         ),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(20, 0, 20, 22),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 70),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  gradient: cssGradient(
-                    170,
-                    [Colors.white.withValues(alpha: .86), Colors.white.withValues(alpha: .6)],
-                    [.145, .855],
-                  ),
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: Colors.white),
-                ),
-                child: Row(
-                  children: [
-                    for (final p in shown)
-                      Expanded(
-                        child: _Item(
-                          label: p.label,
-                          icon: p.icon,
-                          on: places.indexOf(p) == selected,
-                          onTap: () => context.go(p.path),
-                        ),
-                      ),
-                    Expanded(
-                      child: _Item(
-                        label: fits ? 'Sign out' : 'More',
-                        icon: fits ? 'signOut' : 'sliders',
-                        on: false,
-                        onTap: () => fits ? _signOut(context, session) : _more(context, rest, session, store),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        child: page,
       );
     },
   );
-}
 
-Future<void> _signOut(BuildContext context, Session session) async {
-  await session.signOut();
-}
-
-Future<void> _more(BuildContext context, List<StaffPlace> rest, Session session, StaffStore store) => showGlassSheet(
-  context,
-  title: '${store.me.name} · ${roleLabel[store.role]}',
-  children: [
-    for (final p in rest)
-      SheetChoice(
-        icon: p.icon,
-        title: p.label,
-        sub: _subs[p.path] ?? '',
-        onTap: () {
-          Navigator.pop(context);
-          context.go(p.path);
-        },
-      ),
-    SheetChoice(
-      icon: 'signOut',
-      title: 'Sign out',
-      sub: 'Leave the console on this device',
-      onTap: () {
-        Navigator.pop(context);
-        _signOut(context, session);
-      },
-    ),
-  ],
-);
-
-class _Item extends StatelessWidget {
-  const _Item({required this.label, required this.icon, required this.on, required this.onTap});
-  final String label;
-  final String icon;
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = on ? AtriaColors.blue800 : const Color(0xFF7C8CAB);
-    return Semantics(
-      selected: on,
-      child: Pressable(
-        onTap: onTap,
-        radius: 18,
-        scale: .92,
-        ink: AtriaColors.blue700,
-        semanticLabel: label,
-        builder: (context, pressed) => ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedContainer(
-                  duration: AtriaMotion.spatialDefaultDuration,
-                  curve: AtriaMotion.spatialDefault,
-                  width: 44,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    gradient: on ? accentGradient(149) : null,
-                    borderRadius: BorderRadius.circular(12),
-                    // Always one shadow, faded rather than removed: the spring's
-                    // overshoot would otherwise ask for a negative blur.
-                    boxShadow: [
-                      BoxShadow(
-                        offset: const Offset(0, 4),
-                        blurRadius: 12,
-                        color: on ? const Color(0x5C2F6BE4) : const Color(0x002F6BE4),
-                      ),
-                    ],
-                  ),
-                  child: Center(child: AtriaIcon(icon, size: 19, color: on ? Colors.white : ink)),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AtriaType.body(size: 10.5, weight: FontWeight.w600, color: ink, height: 1.2),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The tablet rail: the brand, every place with its name, and the person.
-class _Rail extends StatelessWidget {
-  const _Rail({required this.places, required this.selected, required this.store, required this.session});
-  final List<StaffPlace> places;
-  final int selected;
-  final StaffStore store;
-  final Session session;
-
-  @override
-  Widget build(BuildContext context) => Glass(
-    radius: 28,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
-    child: SizedBox(
-      width: 84,
-      child: Column(
+  Future<void> _more(BuildContext context, List<StaffPlace> rest) async {
+    final to = await showCareSheet<String>(
+      context,
+      builder: (sheet) => CareSheet(
+        icon: 'more',
+        title: tr('More'),
+        line: tr('The rest of the console.'),
+        pills: [CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
         children: [
-          const BrandMark(size: 48),
-          const SizedBox(height: 24),
-          Expanded(
-            child: ListView(
-              children: [
-                for (var i = 0; i < places.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Semantics(
-                      selected: i == selected,
-                      child: Pressable(
-                        onTap: () => context.go(places[i].path),
-                        radius: 16,
-                        ink: AtriaColors.blue700,
-                        semanticLabel: places[i].label,
-                        builder: (context, _) => ExcludeSemantics(
-                          child: Column(
-                            children: [
-                              AnimatedContainer(
-                                duration: AtriaMotion.spatialDefaultDuration,
-                                curve: AtriaMotion.spatialDefault,
-                                width: 52,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  gradient: i == selected ? accentGradient(149) : null,
-                                  borderRadius: BorderRadius.circular(15),
-                                ),
-                                child: Center(
-                                  child: AtriaIcon(
-                                    places[i].icon,
-                                    size: 19,
-                                    color: i == selected ? Colors.white : const Color(0xFF6B7FA6),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                places[i].label,
-                                textAlign: TextAlign.center,
-                                style: AtriaType.body(
-                                  size: 10.5,
-                                  weight: FontWeight.w600,
-                                  color: i == selected ? AtriaColors.blue800 : const Color(0xFF6B7FA6),
-                                  height: 1.2,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+          for (final (i, p) in rest.indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            CareRow(
+              icon: p.icon,
+              title: p.label,
+              detail: p.about,
+              fill: sheet.look.ground,
+              on: p.holds(location) ? sheet.look.nextInk : null,
+              onTap: () => Navigator.of(sheet).pop(p.path),
             ),
-          ),
-          Pressable(
-            onTap: () => _signOut(context, session),
-            radius: 16,
-            semanticLabel: 'Sign out',
-            builder: (context, _) => Column(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(gradient: accentGradient(149), borderRadius: BorderRadius.circular(16)),
-                  child: Text(
-                    store.me.name.split(' ').where((s) => s.isNotEmpty).map((s) => s[0]).take(2).join(),
-                    style: AtriaType.display(size: 15, weight: FontWeight.w600, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Sign out',
-                  style: AtriaType.body(size: 10.5, weight: FontWeight.w600, color: AtriaColors.inkSoft),
-                ),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
-    ),
-  );
+    );
+    if (to != null && context.mounted) context.go(to);
+  }
 }
-
-const _subs = {
-  '/console/queue': "Today's outpatient queue",
-  '/console/roster': "Who works in the unit, and when",
-  '/console/availability': 'Weekly hours and time off',
-  '/console/messages': 'Reminders and notices sent, failures first',
-  '/console/reports': "The unit's figures",
-  '/console/audit': 'Who opened and changed what',
-};

@@ -92,7 +92,7 @@ const asked: string[] = [];
 /** An answer other than the usual one, by the start of its address. */
 let instead: Record<string, unknown> = {};
 const saved = vi.hoisted(() => vi.fn());
-vi.mock("../utils/export/csv", () => ({ saveCsv: saved }));
+vi.mock("../utils/usageExport", () => ({ exportUsage: saved.mockResolvedValue(undefined) }));
 
 function respond() {
   asked.length = 0;
@@ -295,13 +295,18 @@ describe("Messages", () => {
     expect(asked.some((p) => /^\/messages\/usage\?month=\d{4}-\d{2}$/.test(p))).toBe(true);
     expect(document.body.textContent).not.toMatch(/US\$|XAF/);
     await user.click(screen.getByRole("button", { name: "Download the statement" }));
+    await user.click(await screen.findByRole("menuitem", { name: /^PDF/ }));
     expect(saved).toHaveBeenCalledWith(
-      ["Unit", "Message", "Sent by", "What became of it", "Messages"],
-      [
-        ["Medical Unit", "Reminder", "Text", "Sent", 5],
-        ["Medical Unit", "Booking confirmed", "Email", "Failed", 2],
-      ],
-      expect.stringMatching(/Message usage .*\.csv$/),
+      "pdf",
+      expect.objectContaining({
+        title: "Message usage",
+        total: 7,
+        head: ["Unit", "Message", "Sent by", "What became of it", "Messages"],
+        rows: [
+          ["Medical Unit", "Reminder", "Text", "Sent", 5],
+          ["Medical Unit", "Booking confirmed", "Email", "Failed", 2],
+        ],
+      }),
     );
   });
 

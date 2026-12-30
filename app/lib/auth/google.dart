@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:http/http.dart' as http;
 
+import '../l10n/words.dart';
 import '../config.dart';
 
 /// Google for patients (FR-ACC-02), through Cognito's hosted sign-in.
@@ -59,15 +60,15 @@ Future<GoogleTokens> signInWithGoogle({http.Client? client, void Function()? ret
     result = await FlutterWebAuth2.authenticate(url: authorize.toString(), callbackUrlScheme: callbackScheme);
   } on PlatformException catch (e) {
     if (e.code == 'CANCELED') throw GoogleSignInCancelled();
-    throw StateError('Google sign-in could not open. Try again.');
+    throw StateError(tr('Google sign-in could not open. Try again.'));
   }
   returned?.call();
   final back = Uri.parse(result);
   final error = back.queryParameters['error_description'] ?? back.queryParameters['error'];
   if (error != null) throw StateError(error);
-  if (back.queryParameters['state'] != state) throw StateError('Google sign-in came back for another request.');
+  if (back.queryParameters['state'] != state) throw StateError(tr('Google sign-in came back for another request.'));
   final code = back.queryParameters['code'];
-  if (code == null) throw StateError('Google sign-in did not complete.');
+  if (code == null) throw StateError(tr('Google sign-in did not complete.'));
 
   final http.Response response;
   try {
@@ -83,9 +84,9 @@ Future<GoogleTokens> signInWithGoogle({http.Client? client, void Function()? ret
       },
     );
   } on Exception {
-    throw StateError('No connection. Check your network and try again.');
+    throw StateError(tr('No connection. Check your network and try again.'));
   }
-  if (response.statusCode != 200) throw StateError('Google sign-in could not be finished. Try again.');
+  if (response.statusCode != 200) throw StateError(tr('Google sign-in could not be finished. Try again.'));
   final tokens = jsonDecode(response.body) as Map<String, dynamic>;
   return GoogleTokens(
     idToken: tokens['id_token'] as String,

@@ -15,10 +15,10 @@
   "every": "Every unit",
   "download": "Download report",
   "file": {
-    "pdf": "To print or share",
+    "pdf": "To read or print",
     "xlsx": "Summary, units, channels, fees",
-    "csv": "Plain rows for any spreadsheet",
-    "get": "Download"
+    "get": "Download",
+    "busy": "Making the file"
   },
   "loading": "Loading the report",
   "broken": {

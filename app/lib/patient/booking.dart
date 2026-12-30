@@ -1,6 +1,8 @@
 import 'dart:math';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
+import '../staff/day_rules.dart' show count;
 import 'data.dart';
 
 /// Booking a time, as web/src/patient/BookDoctor.tsx does it: what is free,
@@ -11,6 +13,17 @@ import 'data.dart';
 String newKey() {
   final r = Random.secure();
   return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+}
+
+/// A version 4 UUID, which a payment is known by.
+String newUuid() {
+  final r = Random.secure();
+  final b = List.generate(16, (_) => r.nextInt(256));
+  b[6] = b[6] & 0x0f | 0x40;
+  b[8] = b[8] & 0x3f | 0x80;
+  final hex = b.map((n) => n.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
+      '${hex.substring(20)}';
 }
 
 /// An instant as the API writes it.
@@ -73,32 +86,44 @@ String? refusalText(ApiError e) {
   final when = at == null ? '' : '${ClinicClock.day(at)}, ${ClinicClock.time(at)}';
   final missed = (d['noShows'] as num?)?.toInt() ?? 0;
   return switch (d['rule']) {
-    'PATIENT_HAS_VISIT' =>
-      'You already have a visit at that time: ${d['reference'] ?? ''}, $when. '
-          'Choose another time, or move that visit first.',
-    'CLINICIAN_NOT_WORKING' => 'The doctor is not seeing patients at that time any more. Choose another time.',
-    'STILL_PROCESSING' => 'Your booking is still being made. Look in My visits in a moment before you try again.',
-    'TURN_AFTER_CLOSING' => 'This session ends before your turn would come. Choose another session.',
-    'SESSION_CLOSED' => 'This session has closed. Choose another session.',
-    'GUARDIAN_REQUIRED' =>
-      'An adult books for you while you are under age. Ask your parent or guardian to book from their account.',
-    'MISSED_VISITS' =>
-      'After $missed missed ${missed == 1 ? 'visit' : 'visits'} in ${d['days'] ?? ''} days, visits can be booked up to '
-          '${d['bookWithinHours'] ?? ''} hours ahead. The desk can book further ahead for you.',
+    'PATIENT_HAS_VISIT' => tr(
+      'You already have a visit at that time: {0}, {1}. '
+      'Choose another time, or move that visit first.',
+      [d['reference'] ?? '', when],
+    ),
+    'CLINICIAN_NOT_WORKING' => tr('The doctor is not seeing patients at that time any more. Choose another time.'),
+    'VISIT_STARTED' => tr('This visit has already started, so it cannot be changed here. Speak to the desk.'),
+    'INVITATION_CLOSED' => tr('This invitation has closed. Your place has not changed: come at your arrival time.'),
+    'STILL_PROCESSING' => tr('Your booking is still being made. Look in My visits in a moment before you try again.'),
+    'TURN_AFTER_CLOSING' => tr('This session ends before your turn would come. Choose another session.'),
+    'SESSION_CLOSED' => tr('This session has closed. Choose another session.'),
+    'GUARDIAN_REQUIRED' => tr(
+      'An adult books for you while you are under age. '
+      'Under Account, Your guardian, get a code to give them.',
+    ),
+    'MISSED_VISITS' => tr(
+      'After {0} missed {1} in {2} days, visits can be booked up to '
+      '{3} hours ahead. The desk can book further ahead for you.',
+      [missed, missed == 1 ? tr('visit') : tr('visits'), d['days'] ?? '', d['bookWithinHours'] ?? ''],
+    ),
     _ => null,
   };
 }
 
 /// What happened, for a change that did not get through.
 String unsentText(ApiError e) => switch (e) {
-  ApiError(status: 0, outcomeUnknown: true) =>
+  ApiError(status: 0, outcomeUnknown: true) => tr(
     'The connection dropped before we heard back, so we cannot tell whether it went through.',
-  ApiError(status: 0) => 'You are offline, so nothing was sent.',
-  ApiError(outcomeUnknown: true) => 'Atria did not answer in time, so we cannot tell whether it went through.',
-  ApiError(status: 429) => 'That was a lot in a short time. Wait a minute, then go on.',
-  ApiError(passing: true) => 'Atria is having trouble right now. Wait a moment and try again.',
+  ),
+  ApiError(status: 0) => tr('You are offline, so nothing was sent.'),
+  ApiError(outcomeUnknown: true) => tr('Atria did not answer in time, so we cannot tell whether it went through.'),
+  ApiError(status: 429) => tr('That was a lot in a short time. Wait a minute, then go on.'),
+  ApiError(passing: true) => tr('Atria is having trouble right now. Wait a moment and try again.'),
   _ => e.message,
 };
+
+/// Why a change to a visit did not go through, for the patient.
+String failureText(ApiError e) => refusalText(e) ?? unsentText(e);
 
 Asked _refused(ApiError e, {required bool conflictIsGone}) {
   final why = refusalText(e);
@@ -147,14 +172,13 @@ Future<Asked> askForPlace(Api api, String sessionId) async {
 }
 
 /// "today", "tomorrow" or "Wed 23 Dec", for the middle of a sentence.
-String dayWord(DateTime at, [DateTime? now]) => switch (ClinicClock.near(at, now)) {
-  'Today' => 'today',
-  'Tomorrow' => 'tomorrow',
-  final day => day,
+String dayWord(DateTime at, [DateTime? now]) => switch (ClinicClock.daysOff(at, now)) {
+  0 => tr('today'),
+  1 => tr('tomorrow'),
+  _ => ClinicClock.day(at),
 };
 
 /// "24 hours", "90 minutes".
 String lengthWords(int minutes) {
-  final (count, unit) = minutes % 60 == 0 ? (minutes ~/ 60, 'hour') : (minutes, 'minute');
-  return '$count $unit${count == 1 ? '' : 's'}';
+  return minutes % 60 == 0 ? count(minutes ~/ 60, 'hour') : count(minutes, 'minute');
 }

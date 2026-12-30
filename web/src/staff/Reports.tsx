@@ -34,7 +34,7 @@ import { Go, Sheet } from "../components/Sheet";
 import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { TENANT } from "../tenant";
-import { exportReportCsv, exportReportExcel, exportReportPdf } from "../utils/reportExport";
+import { exportReportExcel, exportReportPdf } from "../utils/reportExport";
 import { roleOf, today, useStaffData } from "./data";
 import { ReportDownload } from "./ReportDownload";
 import { Attendance, Channels, Compared, Endings, Ledger, Queue, Result, UnitCards, UnitVolumes } from "./ReportParts";
@@ -300,7 +300,6 @@ function Downloads({ report, admin, span, date, unit }: { report: Report; admin:
       formats={[
         { id: "pdf", label: "PDF", hint: t("file.pdf"), pick: () => void exportReportPdf(report, context) },
         { id: "xlsx", label: "Excel", hint: t("file.xlsx"), pick: () => void exportReportExcel(report, context) },
-        { id: "csv", label: "CSV", hint: t("file.csv"), pick: () => exportReportCsv(report, context) },
       ]}
     />
   );

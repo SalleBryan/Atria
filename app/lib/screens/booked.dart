@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart' show Me;
 import '../patient/calendar.dart';
 import '../patient/data.dart';
@@ -43,16 +44,16 @@ class BookedScreen extends StatelessWidget {
         ),
       );
       final state = store.state;
-      if (state is DataLoading) return const Center(child: CareLoading('Loading your visit'));
+      if (state is DataLoading) return Center(child: CareLoading(tr('Loading your visit')));
       final data = state is DataReady ? state.data : null;
       final visit = data?.appointments.where((a) => a.id == id).firstOrNull;
       if (data == null || visit == null) {
         return page([
           CareEmpty(
             icon: 'calendar',
-            title: 'This visit could not be shown',
-            line: 'My visits has everything you have booked.',
-            action: 'Go to My visits',
+            title: tr('This visit could not be shown'),
+            line: tr('My visits has everything you have booked.'),
+            action: tr('Go to My visits'),
             onAction: () => context.go('/visits'),
           ),
         ]);
@@ -66,19 +67,19 @@ class BookedScreen extends StatelessWidget {
       final reminder = reminderAt(visit, data.reminderLeadHours);
       final next = [
         if (me?.email?.isNotEmpty ?? false)
-          ('mail', 'Confirmation by email', 'Sent now, with your reference')
+          ('mail', tr('Confirmation by email'), tr('Sent now, with your reference'))
         else
-          ('info', 'Keep your reference', visit.reference),
+          ('info', tr('Keep your reference'), visit.reference),
         if (me?.phoneE164?.isNotEmpty ?? false)
           reminder == null
-              ? ('phone', 'Confirmation by text', 'Sent now, as the visit is soon')
-              : ('phone', 'Text reminder', '${ClinicClock.day(reminder)}, ${ClinicClock.time(reminder)}'),
-        ('clock', 'Arrive 10 minutes early', 'Bring your ID and any referral letter.'),
+              ? ('phone', tr('Confirmation by text'), tr('Sent now, as the visit is soon'))
+              : ('phone', tr('Text reminder'), '${ClinicClock.day(reminder)}, ${ClinicClock.time(reminder)}'),
+        ('clock', tr('Arrive 10 minutes early'), tr('Bring your ID and any referral letter.')),
       ];
       return page([
         Rise(
           child: CareStatement(
-            eyebrow: 'You are booked',
+            eyebrow: tr('You are booked'),
             title: '${ClinicClock.near(visit.startAt)}, ${ClinicClock.time(visit.startAt)}',
             face: CareFace(
               icon: 'checkMark',
@@ -90,7 +91,7 @@ class BookedScreen extends StatelessWidget {
               Text(clinicianName(clinician), style: Words.name(onStatement)),
               const SizedBox(height: 4),
               if (where.isNotEmpty) Text(where, style: Words.detail(quietOnStatement)),
-              Text('Reference ${visit.reference}', style: Words.detail(quietOnStatement)),
+              Text(tr('Reference {0}', [visit.reference]), style: Words.detail(quietOnStatement)),
             ],
           ),
         ),
@@ -99,9 +100,9 @@ class BookedScreen extends StatelessWidget {
           index: 1,
           child: CarePills(
             pills: [
-              CarePill('View my visit', onTap: () => context.go('/visits/${visit.id}')),
+              CarePill(tr('View my visit'), onTap: () => context.go('/visits/${visit.id}')),
               CarePill(
-                'Add to calendar',
+                tr('Add to calendar'),
                 icon: 'calendar',
                 kind: PillKind.soft,
                 onTap: () => unawaited(addToCalendar(context, visit, data)),
@@ -110,7 +111,7 @@ class BookedScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        const CarePart('What happens next'),
+        CarePart(tr('What happens next')),
         const SizedBox(height: 10),
         for (final (i, (icon, title, line)) in next.indexed) ...[
           if (i > 0) const SizedBox(height: 10),

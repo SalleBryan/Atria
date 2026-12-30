@@ -7,7 +7,7 @@ import ExcelJS from "exceljs";
 
 import { AtriaWorkbook } from "./export/sheet";
 import { INK } from "./export/tokens";
-import { type ReportFigures, reportCsv, spanText } from "./reportExport";
+import { type ReportFigures, reportTables, spanText } from "./reportExport";
 
 const WEEK: ReportFigures = {
   booked: 5,
@@ -26,17 +26,11 @@ const WEEK: ReportFigures = {
   },
 };
 
-describe("reportCsv", () => {
-  it("says what the page says, never a code", () => {
-    const { head, rows } = reportCsv(WEEK);
-    expect(head[0]).toBe("Section");
-    const text = rows.flat().join(" ");
-    expect(text).toContain("At the desk");
-    expect(text).toContain("No reminder");
-    expect(text).toContain("A receptionist");
-    expect(text).toContain("No refund");
-    expect(text).toContain("4,500 XAF");
-    expect(text).not.toMatch(/WALK_IN|NOT_SENT|\bNONE\b/);
+describe("the tables of a report", () => {
+  it("say what the page says, never a code", () => {
+    const text = JSON.stringify(reportTables(WEEK));
+    for (const words of ["At the desk", "No reminder", "A receptionist", "No refund"]) expect(text).toContain(words);
+    expect(text).not.toMatch(/WALK_IN|NOT_SENT|"NONE"/);
   });
 });
 
@@ -52,19 +46,16 @@ describe("each unit in the export (FR-ADM-05)", () => {
       lateCancelled: 2,
       attendance: 0.8,
     };
-    const { head, rows } = reportCsv({ ...WEEK, units: [unit] } as unknown as ReportFigures);
-    const late = head.indexOf("Late cancelled");
-    expect(late).toBeGreaterThan(0);
-    expect(rows.find((r) => r[1] === "Medical")?.[late]).toBe(2);
+    const { units } = reportTables({ ...WEEK, units: [unit] } as unknown as ReportFigures);
+    expect(units).toEqual([["Medical", 9, 4, 1, 3, 2, 0.8]]);
   });
 });
 
 describe("outcome shares (audit F18)", () => {
   it("names the share of booked and of closed apart, and counts open visits", () => {
-    const rows = reportCsv({ ...WEEK, booked: 10, attended: 4, noShow: 2, cancelled: 1, lateCancelled: 1 }).rows;
-    const ended = rows.filter((r) => r[0] === "How visits ended");
-    expect(ended.find((r) => r[1] === "Attended")?.[8]).toBe("40% of booked; 50% of closed");
-    expect(ended.find((r) => r[1] === "Still open")?.[2]).toBe(2);
+    const { outcomes } = reportTables({ ...WEEK, booked: 10, attended: 4, noShow: 2, cancelled: 1, lateCancelled: 1 });
+    expect(outcomes.find((r) => r[0] === "Attended")).toEqual(["Attended", 4, "40%", "50%"]);
+    expect(outcomes.find((r) => r[0] === "Still open")?.[1]).toBe(2);
   });
 });
 
@@ -85,15 +76,15 @@ describe("comparison in the export", () => {
     },
   };
 
-  it("adds the earlier period to the CSV in the page's words", () => {
-    const rows = reportCsv(compared).rows.filter((r) => r[0] === "Compared with the earlier period");
-    expect(rows.find((r) => r[1] === "Booked")?.[8]).toBe("was 8, up 2");
-    expect(rows.find((r) => r[1] === "No-show")?.[8]).toBe("was 3, down 1");
-    expect(rows.find((r) => r[1] === "Attendance")?.[8]).toBe("was 63%, up 12.5 points");
+  it("adds the earlier period in the page's words", () => {
+    const rows = reportTables(compared).comparison;
+    expect(rows.find((r) => r[0] === "Booked")).toEqual(["Booked", 8, 10, "up 2"]);
+    expect(rows.find((r) => r[0] === "No-show")).toEqual(["No-show", 3, 2, "down 1"]);
+    expect(rows.find((r) => r[0] === "Attendance")).toEqual(["Attendance", "63%", "75%", "up 12.5 points"]);
   });
 
   it("adds nothing without a comparison", () => {
-    expect(reportCsv(WEEK).rows.some((r) => r[0] === "Compared with the earlier period")).toBe(false);
+    expect(reportTables(WEEK).comparison).toEqual([]);
   });
 });
 
@@ -110,7 +101,7 @@ describe("spanText", () => {
   });
 });
 
-describe("the queue in the CSV", () => {
+describe("the queue in the files", () => {
   it("adds the queue rows in the page's words", () => {
     const queue = {
       tickets: 20,
@@ -127,10 +118,10 @@ describe("the queue in the CSV", () => {
       late: 2,
       doctorIdleWhileWaitingMinutes: 55,
     };
-    const rows = reportCsv({ ...WEEK, queue }).rows.filter((r) => r[0] === "The general queue");
-    expect(rows.find((r) => r[1] === "Typical wait after arriving")?.[8]).toBe("38 min");
-    expect(rows.find((r) => r[1] === "Taken online booking")?.[8]).toBe("12");
-    expect(reportCsv(WEEK).rows.some((r) => r[0] === "The general queue")).toBe(false);
+    const rows = reportTables({ ...WEEK, queue }).queue;
+    expect(rows.find((r) => r[0] === "Typical wait after arriving")?.[1]).toBe("38 min");
+    expect(rows.find((r) => r[0] === "Taken online booking")?.[1]).toBe("12");
+    expect(reportTables(WEEK).queue).toEqual([]);
   });
 });
 

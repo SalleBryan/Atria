@@ -11,13 +11,14 @@ import { actionKey, type AuditEntry, byDay, subjectName } from "./auditView";
 import { staffRoutes } from "./routes";
 
 const api = vi.hoisted(() => vi.fn());
-const apiFile = vi.hoisted(() => vi.fn());
+const exportAudit = vi.hoisted(() => vi.fn());
 vi.mock("../api/client", async (original) => ({
   ...(await original<typeof import("../api/client")>()),
   api,
-  apiFile,
   apiAll: (path: string) => api(path),
 }));
+
+vi.mock("../utils/auditExport", () => ({ exportAudit }));
 
 const MANAGER = {
   personId: "p-mgr",
@@ -345,15 +346,18 @@ describe("Audit log", () => {
     await waitFor(() => expect(asked.at(-1)).not.toContain("cursor"));
   });
 
-  it("exports what is shown and says the export is recorded", async () => {
+  it("downloads what is shown, as Excel or PDF, and says it is recorded", async () => {
     const user = userEvent.setup();
-    apiFile.mockResolvedValue({ blob: new Blob(["x"]), name: "log.csv" });
-    URL.createObjectURL = vi.fn(() => "blob:x");
-    URL.revokeObjectURL = vi.fn();
+    const file = { from: "2026-12-01", to: "2026-12-07", columns: ["Who"], rows: [["Ama Testeur"]] };
+    instead = { "/audit/export?": file };
     renderLog(MANAGER, "/console/audit?view=log&kind=WRITE");
-    await user.click(await screen.findByRole("button", { name: "Export the log" }));
-    expect(apiFile).toHaveBeenCalledWith(expect.stringMatching(/^\/audit\/export\?.*kind=WRITE/));
-    expect(await screen.findByText(/The export is recorded in the log/)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Download the log" }));
+    const menu = await screen.findByRole("menu", { name: "Download the log" });
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(2);
+    await user.click(within(menu).getByRole("menuitem", { name: /^Excel/ }));
+    await waitFor(() => expect(exportAudit).toHaveBeenCalledWith("xlsx", file, expect.objectContaining({ hospital: expect.any(String) })));
+    expect(asked.some((path) => /^\/audit\/export\?.*kind=WRITE/.test(path))).toBe(true);
+    expect(await screen.findByText(/The download is recorded in the log/)).toBeInTheDocument();
   });
 
   it("says when nothing was recorded, when nothing matches and when it could not be read", async () => {
@@ -361,7 +365,7 @@ describe("Audit log", () => {
     instead = { "/audit?": { count: 0, nextCursor: null, entries: [], actors: [], actions: [] } };
     renderLog();
     expect(await screen.findByText("Nothing recorded in this period")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Export the log" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Download the log" })).not.toBeInTheDocument();
     const shown = await choices(user);
     await user.click(shown.getByRole("button", { name: /^Show: / }));
     await user.click(await screen.findByRole("option", { name: "Only opened" }));

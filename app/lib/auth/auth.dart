@@ -1,6 +1,8 @@
 import 'package:amazon_cognito_identity_dart_2/cognito.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../l10n/words.dart';
+import '../api/api.dart' show ApiError;
 import '../config.dart';
 import 'google.dart' as google;
 import 'google.dart' show GoogleTokens;
@@ -16,8 +18,23 @@ enum Audience { patient, staff }
 enum SignInStep { done, newPassword, authenticatorCode, confirmEmail }
 
 class AuthFailure implements Exception {
-  AuthFailure(this.message);
+  AuthFailure(this.message, [this.code]);
   final String message;
+
+  /// Cognito's own name for it, where it gave one.
+  final String? code;
+
+  /// It was the code that was refused, and not the password sent with it.
+  bool get wrongCode => code == 'CodeMismatchException' || code == 'ExpiredCodeException';
+
+  /// Whatever went wrong while signing in, in words. What Cognito's library
+  /// does not name is a connection that failed.
+  static String said(Object failure) => switch (failure) {
+    AuthFailure(:final message) => message,
+    ApiError(:final message) => message,
+    _ => tr('Atria could not be reached. Check the connection and try again.'),
+  };
+
   @override
   String toString() => message;
 }
@@ -129,7 +146,7 @@ class CognitoAuth implements Auth {
     } on CognitoUserConfirmationNecessaryException {
       return SignInStep.confirmEmail;
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -148,7 +165,7 @@ class CognitoAuth implements Auth {
         ],
       );
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -162,7 +179,7 @@ class CognitoAuth implements Auth {
     try {
       await _patient(email).confirmRegistration(code.trim());
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -171,7 +188,7 @@ class CognitoAuth implements Auth {
     try {
       await _patient(email).resendConfirmationCode();
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -181,7 +198,7 @@ class CognitoAuth implements Auth {
     try {
       await CognitoUser(email.trim(), pool, storage: pool.storage).forgotPassword();
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -191,7 +208,7 @@ class CognitoAuth implements Auth {
     try {
       await CognitoUser(email.trim(), pool, storage: pool.storage).confirmPassword(code.trim(), password);
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -201,7 +218,7 @@ class CognitoAuth implements Auth {
     try {
       tokens = await google.signInWithGoogle(returned: returned);
     } on google.GoogleSignInCancelled {
-      throw AuthFailure('Google sign-in was cancelled.');
+      throw AuthFailure(tr('Google sign-in was cancelled.'));
     } on StateError catch (e) {
       throw AuthFailure(e.message);
     }
@@ -228,7 +245,7 @@ class CognitoAuth implements Auth {
   Future<CognitoUser> _signedIn() async {
     final a = _audience ?? Audience.patient;
     final user = await _pool(a).getCurrentUser();
-    if (user == null) throw AuthFailure('Sign in again to continue.');
+    if (user == null) throw AuthFailure(tr('Sign in again to continue.'));
     await user.getSession();
     return user;
   }
@@ -239,7 +256,7 @@ class CognitoAuth implements Auth {
       final user = await _signedIn();
       await user.updateAttributes([CognitoUserAttribute(name: 'email', value: email.trim())]);
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -249,31 +266,31 @@ class CognitoAuth implements Auth {
       final user = await _signedIn();
       await user.verifyAttribute('email', code.trim());
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
   @override
   Future<SignInStep> confirmAuthenticatorCode(String code) async {
     final user = _pending;
-    if (user == null) throw AuthFailure('Sign in again to continue.');
+    if (user == null) throw AuthFailure(tr('Sign in again to continue.'));
     try {
       await user.sendMFACode(code, 'SOFTWARE_TOKEN_MFA');
       return SignInStep.done;
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
   @override
   Future<SignInStep> setNewPassword(String password) async {
     final user = _pending;
-    if (user == null) throw AuthFailure('Sign in again to continue.');
+    if (user == null) throw AuthFailure(tr('Sign in again to continue.'));
     try {
       await user.sendNewPasswordRequiredAnswer(password);
       return SignInStep.done;
     } on CognitoClientException catch (e) {
-      throw AuthFailure(messageFor(e.code, e.message));
+      throw AuthFailure(messageFor(e.code, e.message), e.code);
     }
   }
 
@@ -324,29 +341,31 @@ String messageFor(String? code, String? fallback) {
     case 'NotAuthorizedException':
       // An account an administrator deleted (or suspended) is disabled.
       if ((fallback ?? '').toLowerCase().contains('disabled')) {
-        return 'This account has been closed by the hospital. Contact the front desk: it can be restored within 30 days of closing.';
+        return tr(
+          'This account has been closed by the hospital. Contact the front desk: it can be restored within 30 days of closing.',
+        );
       }
-      return 'That email and password do not match.';
+      return tr('That email and password do not match.');
     case 'UserNotFoundException':
-      return 'That email and password do not match.';
+      return tr('That email and password do not match.');
     case 'CodeMismatchException':
-      return 'That code is not right. Check the app and try again.';
+      return tr('That code is not right. Check the latest email and try again.');
     case 'ExpiredCodeException':
-      return 'That code has expired. Use the one showing now.';
+      return tr('That code has expired. Ask for a new one.');
     case 'TooManyRequestsException':
     case 'LimitExceededException':
-      return 'Too many attempts. Wait a minute, then try again.';
+      return tr('Too many attempts. Wait a minute, then try again.');
     case 'UsernameExistsException':
-      return 'An account already uses that email. Sign in instead, or reset the password.';
+      return tr('An account already uses that email. Sign in instead, or reset the password.');
     case 'InvalidPasswordException':
-      return 'That password does not meet the rules listed.';
+      return tr('That password does not meet the rules listed.');
     case 'UserNotConfirmedException':
-      return 'Confirm your email first: use the code we sent you.';
+      return tr('Confirm your email first: use the code we sent you.');
     case 'PasswordResetRequiredException':
-      return 'Your password must be reset before you can sign in.';
+      return tr('Your password must be reset before you can sign in.');
     case 'NetworkError':
-      return 'No connection. Check your network and try again.';
+      return tr('No connection. Check your network and try again.');
     default:
-      return fallback ?? 'Sign-in did not complete. Try again.';
+      return fallback ?? tr('Sign-in did not complete. Try again.');
   }
 }

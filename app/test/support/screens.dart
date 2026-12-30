@@ -5,7 +5,9 @@ import 'package:atria/api/api.dart';
 import 'package:atria/auth/auth.dart';
 import 'package:atria/auth/session.dart';
 import 'package:atria/demo/demo.dart';
+import 'package:atria/l10n/words.dart';
 import 'package:atria/main.dart';
+import 'package:atria/prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -36,6 +38,9 @@ class Line implements Api {
   final DemoApi api;
   bool down = false;
 
+  /// How often the next readings of who is signed in are lost.
+  int noMe = 0;
+
   /// Answers given to the next changes, in turn, before the demo's own.
   final refusals = <ApiError>[];
 
@@ -46,13 +51,11 @@ class Line implements Api {
   @override
   Future<Map<String, dynamic>> get(String path) async {
     _check(path);
+    if (path == '/me' && noMe > 0) {
+      noMe--;
+      throw ApiError(0, 'No connection. Check it and try again.');
+    }
     return api.get(path);
-  }
-
-  @override
-  Future<String> text(String path) async {
-    _check(path);
-    return api.text(path);
   }
 
   @override
@@ -76,17 +79,38 @@ class Shown {
   late final line = Line(api);
   final _picture = GlobalKey();
 
+  void _hold() {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size;
+    tester.platformDispatcher.textScaleFactorTestValue = words;
+    addTearDown(tester.view.reset);
+    addTearDown(() => Reading.language = Language.en);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+  }
+
+  /// The first launch: nobody signed in, and the tour not seen yet.
+  Future<void> firstLaunch({AppPrefs? prefs}) async {
+    _hold();
+    final session = Session(auth, line);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _picture,
+        child: AtriaApp(session: session, prefs: prefs ?? AppPrefs(onboarded: false)),
+      ),
+    );
+    final read = session.refresh();
+    await settle();
+    await read;
+    await settle();
+  }
+
   Future<void> open(
     String place, {
     Audience audience = Audience.patient,
     String email = 'amina@example.com',
     void Function(DemoApi api)? before,
   }) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = size;
-    tester.platformDispatcher.textScaleFactorTestValue = words;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    _hold();
     before?.call(api);
     final session = Session(auth, line);
     final signedIn = auth.signIn(audience, email, 'demo');

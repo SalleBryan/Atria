@@ -19,12 +19,10 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
 
-import { apiFile } from "../api/client";
+import { api } from "../api/client";
 import { useSession } from "../auth/session";
-import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
 import { Calendar, ChevronRight, Download, Eye, Lock, Pencil, Search, Shield, User } from "../components/icons";
-import { LoadingIndicator } from "../components/LoadingIndicator";
 import { LoadingPane } from "../components/LoadingPane";
 import { PAGE_ROWS, Pager, usePages } from "../components/Pager";
 import { PageTop } from "../components/PageTop";
@@ -32,10 +30,13 @@ import { Tabs } from "../components/Tabs";
 import { useTier } from "../layout/fit";
 import { clock } from "../patient/data";
 import { dayShort } from "../patient/homeText";
+import { TENANT } from "../tenant";
+import { type AuditFile, exportAudit } from "../utils/auditExport";
 import { actionKey, type AuditEntry, byDay, type Change, fieldWords, plain, subjectName } from "./auditView";
 import { mondayOf, noonOf, isDate, roleOf, shiftDate, today, useStaffData } from "./data";
 import { sentence } from "./labels";
 import { Bars, Broken, Pick, PickDay, Shown, Steps, useAddress } from "./logParts";
+import { ReportDownload } from "./ReportDownload";
 import { Snackbar } from "./Snackbar";
 import { useLive } from "./useLive";
 
@@ -161,7 +162,7 @@ export function AuditLog() {
   );
   return (
     <div className={`desk unit log${admin ? " hospital" : ""}`}>
-      {view === "changes" ? <WeekChanges views={views} /> : <FullLog admin={admin} views={views} />}
+      {view === "changes" ? <WeekChanges views={views} /> : <FullLog admin={admin} home={state.me.clinicId} views={views} />}
     </div>
   );
 }
@@ -178,12 +179,11 @@ function useDid() {
   return { t, places, did };
 }
 
-function FullLog({ admin, views }: { admin: boolean; views: ReactNode }) {
+function FullLog({ admin, home, views }: { admin: boolean; home: string | null | undefined; views: ReactNode }) {
   const { t, places, did } = useDid();
   const { i18n } = useTranslation();
   const lng = i18n.resolvedLanguage ?? i18n.language;
   const tier = useTier();
-  const phone = tier === "mobile";
   const wide = tier === "desktop";
   const { params, go } = useAddress();
 
@@ -219,17 +219,15 @@ function FullLog({ admin, views }: { admin: boolean; views: ReactNode }) {
     if (cursors.length) top.current?.scrollIntoView?.({ block: "start" });
   }, [cursors.length]);
 
+  const unitName = (id: string | null) => places?.clinics.find((c) => c.clinicId === id)?.name;
   const [exporting, setExporting] = useState(false);
   const [told, setTold] = useState<string | null>(null);
-  const save = async () => {
+  const save = async (format: "pdf" | "xlsx") => {
     setExporting(true);
     try {
-      const file = await apiFile(`/audit/export?${filters}`);
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(file.blob);
-      link.download = file.name ?? "Atria Audit log.csv";
-      link.click();
-      URL.revokeObjectURL(link.href);
+      const file = await api<AuditFile>(`/audit/export?${filters}`);
+      const unit = admin ? "Whole hospital" : (unitName(home ?? null) ?? TENANT.name);
+      await exportAudit(format, file, { hospital: TENANT.name, unit });
       setTold(t("export.done"));
     } catch (error) {
       setTold(error instanceof Error ? sentence(error.message) : t("export.failed"));
@@ -240,7 +238,6 @@ function FullLog({ admin, views }: { admin: boolean; views: ReactNode }) {
 
   const narrowed = Boolean(actor || action || kind !== ANY);
   const at = cursors.length;
-  const unitName = (id: string | null) => places?.clinics.find((c) => c.clinicId === id)?.name;
   // A unit manager reads one unit's log; for an administrator the unit is said once.
   const inSentence = (e: AuditEntry) => !admin || (e.subjectType === "CLINIC" && e.subjectId === e.clinicId);
   const flagged = (page?.entries ?? []).filter((e) => e.flags.length).length;
@@ -340,16 +337,15 @@ function FullLog({ admin, views }: { admin: boolean; views: ReactNode }) {
         }
         tools={
           Boolean(page?.count) && (
-            <RippleButton
-              className={phone ? "top-button" : "top-do"}
-              aria-label={t("export.do")}
-              aria-busy={exporting || undefined}
-              disabled={exporting}
-              onClick={() => void save()}
-            >
-              {exporting ? <LoadingIndicator size={20} label={t("export.busy")} /> : <Download size={phone ? 22 : 18} />}
-              {!phone && t("export.do")}
-            </RippleButton>
+            <ReportDownload
+              admin={admin}
+              label={t("export.do")}
+              busy={exporting}
+              formats={[
+                { id: "pdf", label: "PDF", hint: t("export.pdf"), pick: () => void save("pdf") },
+                { id: "xlsx", label: "Excel", hint: t("export.xlsx"), pick: () => void save("xlsx") },
+              ]}
+            />
           )
         }
       />

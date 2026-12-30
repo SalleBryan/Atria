@@ -2,15 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme/tokens.dart';
+import '../l10n/words.dart';
+import '../theme/look.dart';
 
 /// The M3 Expressive loading indicator, as the web's LoadingIndicator draws
 /// it: a soft many-lobed shape that turns and breathes between a round
 /// "cookie" and a sharper star, never a thin spinning arc.
 class LoadingIndicator extends StatefulWidget {
-  const LoadingIndicator({super.key, this.size = 44, this.color = AtriaColors.blue600, this.label = 'Loading'});
+  const LoadingIndicator({super.key, this.size = 44, this.color, this.label = 'Loading'});
   final double size;
-  final Color color;
+  final Color? color;
   final String label;
 
   @override
@@ -39,13 +40,13 @@ class _LoadingIndicatorState extends State<LoadingIndicator> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: widget.label,
+    label: tr(widget.label),
     liveRegion: true,
     child: SizedBox.square(
       dimension: widget.size,
       child: AnimatedBuilder(
         animation: turn,
-        builder: (context, _) => CustomPaint(painter: _Shape(turn.value, widget.color)),
+        builder: (context, _) => CustomPaint(painter: _Shape(turn.value, widget.color ?? context.look.nextInk)),
       ),
     ),
   );
@@ -87,6 +88,6 @@ class LoadingPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
-    child: Center(child: LoadingIndicator(label: label)),
+    child: Center(child: LoadingIndicator(label: tr(label))),
   );
 }

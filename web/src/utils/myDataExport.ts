@@ -1,8 +1,8 @@
 /**
  * A person's copy of what the hospital holds about them (FR-PRV-03, ADR 0042):
- * a document to read, in the documents' style (utils/export), or the same
- * thing as a file another system can read. Both hold what the service gave and
- * nothing else, and say what was left out.
+ * a document to read, or the same tables as an Excel workbook, both in the
+ * documents' style (utils/export). Both hold what the service gave and nothing
+ * else, and say what was left out.
  */
 
 import type { TFunction } from "i18next";
@@ -10,7 +10,7 @@ import type { TFunction } from "i18next";
 import { shownDateIn } from "../patient/EditDetails";
 import { dayShort } from "../patient/homeText";
 import { moneyIn } from "../staff/paymentsView";
-import { fileName, saveFile } from "./export/tokens";
+import { fileName } from "./export/tokens";
 
 type Json = string | number | boolean | null | undefined;
 
@@ -187,27 +187,11 @@ export function dataTables(copy: MyData, { t, lng }: Context) {
   };
 }
 
-export async function saveMyData(format: "pdf" | "json", copy: MyData, context: Context) {
+export async function saveMyData(format: "pdf" | "xlsx", copy: MyData, context: Context) {
   const { t } = context;
   const who = [copy.person.givenName, copy.person.familyName].filter(Boolean).join(" ");
   const name = fileName([t("file"), who, copy.madeAt.slice(0, 10)], format);
-  if (format === "json") {
-    saveFile(new Blob([JSON.stringify(copy, null, 2)], { type: "application/json" }), name);
-    return;
-  }
   const read = dataTables(copy, context);
-  const { AtriaPdf } = await import("./export/pdf");
-  const pdf = await AtriaPdf.create(`ATR-DATA · ${t("file")}`);
-  pdf.cover({
-    kicker: t("file"),
-    title: who,
-    lede: t("doc.lede"),
-    meta: [
-      { label: t("doc.hospital"), value: copy.hospital ?? "" },
-      { label: t("doc.made"), value: read.made },
-      { label: t("details.number"), value: copy.patient.patientNumber ?? "", mono: true },
-    ],
-  });
   const column = (key: string, width: number) => ({ label: t(`doc.head.${key}` as "file"), width });
   const parts: [string, { label: string; width: number }[], string[][]][] = [
     ["details", [column("what", 2), column("held", 4)], read.details],
@@ -221,10 +205,41 @@ export async function saveMyData(format: "pdf" | "json", copy: MyData, context: 
     ],
     ["consents", [column("agreed", 3), column("when", 1.8), column("by", 1.4), column("withdrawn", 1.8)], read.consents],
   ];
+  const meta = [
+    { label: t("doc.hospital"), value: copy.hospital ?? "" },
+    { label: t("doc.made"), value: read.made },
+    { label: t("details.number"), value: copy.patient.patientNumber ?? "", mono: true },
+  ];
+  const code = `ATR-DATA · ${t("file")}`;
+  const leftOut = [...read.leftOut, t("leftOut.ask")];
+  const said = (group: "part" | "about" | "none", part: string) => t(`doc.${group}.${part}` as "file");
+  const number = (i: number) => String(i + 1).padStart(2, "0");
+  if (format === "xlsx") {
+    const { AtriaWorkbook } = await import("./export/sheet");
+    const book = await AtriaWorkbook.create({ kicker: t("file"), title: who, meta, code });
+    parts.forEach(([part, columns, rows], i) => {
+      // The same shares as on a page, in Excel's own measure.
+      const wide = columns.map((c) => ({ label: c.label, width: Math.round(c.width * 14) }));
+      const sheet = book.sheet(
+        said("part", part),
+        wide.map((c) => c.width),
+      );
+      sheet.heading(number(i), said("part", part), said("about", part));
+      sheet.table(wide, rows, { empty: said("none", part) });
+    });
+    const last = book.sheet(t("leftOut.title"), [110]);
+    last.heading(number(parts.length), t("leftOut.title"));
+    leftOut.forEach((line) => last.note(line));
+    await book.save(name);
+    return;
+  }
+  const { AtriaPdf } = await import("./export/pdf");
+  const pdf = await AtriaPdf.create(code);
+  pdf.cover({ kicker: t("file"), title: who, lede: t("doc.lede"), meta });
   parts.forEach(([part, columns, rows], i) => {
-    pdf.heading(String(i + 1).padStart(2, "0"), t(`doc.part.${part}` as "file"), t(`doc.about.${part}` as "file"));
-    pdf.table(columns, rows, { empty: t(`doc.none.${part}` as "file") });
+    pdf.heading(number(i), said("part", part), said("about", part));
+    pdf.table(columns, rows, { empty: said("none", part) });
   });
-  pdf.callout(t("leftOut.title"), [...read.leftOut, t("leftOut.ask")]);
+  pdf.callout(t("leftOut.title"), leftOut);
   pdf.save(name);
 }

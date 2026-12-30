@@ -342,7 +342,7 @@ describe("Reports", () => {
     expect(await statement()).toBeInTheDocument();
   });
 
-  it("offers the three files", async () => {
+  it("offers a PDF and an Excel workbook, and no CSV", async () => {
     renderAt(MANAGER);
     await userEvent.setup().click(await screen.findByRole("button", { name: "Download report" }));
     const menu = await screen.findByRole("menu", { name: "Download report" });
@@ -350,7 +350,7 @@ describe("Reports", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["PDFTo print or share", "ExcelSummary, units, channels, fees", "CSVPlain rows for any spreadsheet"]);
+    ).toEqual(["PDFTo read or print", "ExcelSummary, units, channels, fees"]);
   });
 
   it("asks for nothing when a manager has no unit yet, and says why", async () => {

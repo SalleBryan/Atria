@@ -4,24 +4,23 @@
  * No price, and nothing here claims what messaging saved (FR-MSR-04).
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { RippleButton } from "../components/controls";
 import { EmptyState } from "../components/EmptyState";
-import { Building, Chart, Download, Mail } from "../components/icons";
+import { Building, Chart, Mail } from "../components/icons";
 import { LoadingPane } from "../components/LoadingPane";
 import { PageTop } from "../components/PageTop";
-import { useTier } from "../layout/fit";
 import { dayShort } from "../patient/homeText";
 import { TENANT } from "../tenant";
-import { saveCsv } from "../utils/export/csv";
-import { fileName } from "../utils/export/tokens";
+import { exportUsage } from "../utils/usageExport";
 import { noonOf, today, useStaffData } from "./data";
 import { Bars, Broken, Pick, useAddress } from "./logParts";
 import { Outcomes, useParts } from "./messageCharts";
 import { type Usage, usageBy } from "./messageView";
+import { ReportDownload } from "./ReportDownload";
+import { Snackbar } from "./Snackbar";
 import { useLive } from "./useLive";
 
 /** This month and the ones before it that are offered. */
@@ -42,7 +41,6 @@ function monthsBack(lng: string): { id: string; label: string }[] {
 export function UsageStatement() {
   const { t, i18n } = useTranslation("messages");
   const lng = i18n.resolvedLanguage ?? i18n.language;
-  const phone = useTier() === "mobile";
   const { state: directory } = useStaffData();
   const { params, go } = useAddress();
   const months = useMemo(() => monthsBack(lng), [lng]);
@@ -61,19 +59,26 @@ export function UsageStatement() {
   for (const { counts: some } of usageBy(found?.lines ?? [], "channel"))
     for (const id of Object.keys(counts) as (keyof typeof counts)[]) counts[id] += some[id];
 
-  const save = () => {
+  const [said, setSaid] = useState<string | null>(null);
+  const save = (format: "pdf" | "xlsx") => {
     if (!found) return;
-    saveCsv(
-      (["unit", "kind", "channel", "state", "count"] as const).map((id) => t(`usage.file.${id}`)),
-      found.lines.map((l) => [
+    const word = (id: string) => t(`usage.file.${id}`);
+    exportUsage(format, {
+      hospital: TENANT.name,
+      title: word("name"),
+      month: month.label,
+      total: found.messages,
+      basis: t("usage.basis"),
+      labels: { hospital: word("hospital"), month: t("month"), made: word("made"), total: word("count") },
+      head: [word("unit"), word("kind"), word("channel"), word("state"), word("count")],
+      rows: found.lines.map((l) => [
         unitName(l.clinicId),
         kindName(l.kind),
         channelName(l.channel),
         t(`state.${l.state}`, { defaultValue: l.state }),
         l.count,
       ]),
-      fileName([TENANT.name, t("usage.file.name"), month.label], "csv"),
-    );
+    }).catch(() => setSaid(word("failed")));
   };
 
   return (
@@ -96,10 +101,14 @@ export function UsageStatement() {
               {t("view.delivery")}
             </Link>
             {Boolean(found?.messages) && (
-              <RippleButton className={phone ? "top-button" : "top-do"} aria-label={t("usage.save")} onClick={save}>
-                <Download size={phone ? 22 : 18} />
-                {!phone && t("usage.save")}
-              </RippleButton>
+              <ReportDownload
+                admin
+                label={t("usage.save")}
+                formats={[
+                  { id: "pdf", label: "PDF", hint: t("usage.file.pdf"), pick: () => save("pdf") },
+                  { id: "xlsx", label: "Excel", hint: t("usage.file.xlsx"), pick: () => save("xlsx") },
+                ]}
+              />
             )}
           </>
         }
@@ -135,6 +144,7 @@ export function UsageStatement() {
           </section>
         </div>
       )}
+      <Snackbar message={said} onDone={() => setSaid(null)} />
     </>
   );
 }

@@ -86,7 +86,7 @@ export function PaymentsTaken({ me, views }: { me: Me; views: ReactNode }) {
     </>
   );
 
-  const save = (format: "pdf" | "xlsx" | "csv") => {
+  const save = (format: "pdf" | "xlsx") => {
     if (!read) return;
     const place = admin ? (nameOf(unit) ?? TENANT.name) : (nameOf(me.clinicId) ?? TENANT.name);
     exportTakings(format, read, { t, lng, unit: place, unitOf: nameOf }).catch(() => setSaid(t("file.failed")));
@@ -97,7 +97,6 @@ export function PaymentsTaken({ me, views }: { me: Me; views: ReactNode }) {
       formats={[
         { id: "pdf", label: "PDF", hint: t("file.pdf"), pick: () => save("pdf") },
         { id: "xlsx", label: "Excel", hint: t("file.xlsx"), pick: () => save("xlsx") },
-        { id: "csv", label: "CSV", hint: t("file.csv"), pick: () => save("csv") },
       ]}
     />
   );

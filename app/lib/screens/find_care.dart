@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/booking.dart';
 import '../patient/care_search.dart';
@@ -161,33 +162,33 @@ class _FindCareScreenState extends State<FindCareScreen> {
 
   Future<void> _filters(PatientData data, CareChoices choices) => showFilterMenu(
     context,
-    title: 'Filter doctors',
+    title: tr('Filter doctors'),
     anchor: more,
     results: () => switch (matching(data).length) {
-      1 => 'Show 1 doctor',
-      final n => 'Show $n doctors',
+      1 => tr('Show 1 doctor'),
+      final n => tr('Show {0} doctors', [n]),
     },
     onClear: () => setState(() => specialty = clinicId = language = null),
     sections: () => [
       FilterSection(
         id: 'specialty',
-        label: 'Specialty',
+        label: tr('Specialty'),
         options: choices.specialties,
         value: specialty,
         onChange: (v) => setState(() => specialty = v),
       ),
       FilterSection(
         id: 'unit',
-        label: 'Unit',
-        allLabel: 'All units',
+        label: tr('Unit'),
+        allLabel: tr('All units'),
         options: choices.clinics,
         value: clinicId,
         onChange: (v) => setState(() => clinicId = v),
       ),
       FilterSection(
         id: 'language',
-        label: 'Speaks',
-        allLabel: 'Any language',
+        label: tr('Speaks'),
+        allLabel: tr('Any language'),
         options: choices.languages,
         value: language,
         onChange: (v) => setState(() => language = v),
@@ -213,20 +214,20 @@ class _FindCareScreenState extends State<FindCareScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 14),
-              child: Semantics(header: true, child: Text('Find care', style: Words.title(context.look.title))),
+              child: Semantics(header: true, child: Text(tr('Find care'), style: Words.title(context.look.title))),
             ),
             ...children,
           ],
         ),
       );
       return switch (widget.store.state) {
-        DataLoading() => page(const [CareLoading('Loading doctors', height: 420)]),
+        DataLoading() => page([CareLoading(tr('Loading doctors'), height: 420)]),
         DataFailed(:final message) => page([
           CareEmpty(
             icon: 'alert',
-            title: 'The doctors could not be read',
+            title: tr('The doctors could not be read'),
             line: message,
-            action: 'Try again',
+            action: tr('Try again'),
             onAction: () => unawaited(widget.store.reload()),
           ),
         ]),
@@ -282,17 +283,17 @@ class _FindCareScreenState extends State<FindCareScreen> {
     if (data.bookable.isEmpty) {
       return [
         if (units.isNotEmpty) ...[_general(units, tablet), const SizedBox(height: 18)],
-        const CareEmpty(
+        CareEmpty(
           icon: 'stethoscope',
-          title: 'No specialists yet',
-          line: 'The doctors you can book are listed here once the hospital adds them.',
+          title: tr('No specialists yet'),
+          line: tr('The doctors you can book are listed here once the hospital adds them.'),
         ),
       ];
     }
     return [
       SearchSuggest(
         controller: search,
-        placeholder: 'Doctor, specialty or unit',
+        placeholder: tr('Doctor, specialty or unit'),
         groups: careSuggestions(
           data.bookable,
           data.clinics,
@@ -332,8 +333,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
         const SizedBox(height: 14),
         CareNotice(
           lost != null
-              ? '${lost.name} does not take bookings here. Choose another doctor, or see a doctor in the queue.'
-              : 'The doctor in that link does not take bookings here any more. Choose another below.',
+              ? tr('{0} does not take bookings here. Choose another doctor, or see a doctor in the queue.', [lost.name])
+              : tr('The doctor in that link does not take bookings here any more. Choose another below.'),
         ),
       ],
       // Somebody who is searching has a doctor in mind: their results come first.
@@ -343,7 +344,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
       ],
       if (listed.isNotEmpty) ...[
         const SizedBox(height: 22),
-        const CarePart('Book a specialist'),
+        CarePart(tr('Book a specialist')),
         const SizedBox(height: 10),
         for (final (i, c) in pages.shown.indexed) ...[
           if (i > 0) const SizedBox(height: 12),
@@ -364,9 +365,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
         const SizedBox(height: 18),
         CareEmpty(
           icon: 'search',
-          title: 'No doctor matches',
-          line: 'Try another name or specialty, or clear the search.',
-          action: 'Clear search and filters',
+          title: tr('No doctor matches'),
+          line: tr('Try another name or specialty, or clear the search.'),
+          action: tr('Clear search and filters'),
           onAction: clear,
         ),
       ],
@@ -497,18 +498,18 @@ class _GeneralCard extends StatelessWidget {
     final next = nextPlaces(found ?? const []);
     final String? says;
     if (found == null) {
-      says = sessions.failed ? null : 'Checking for places';
+      says = sessions.failed ? null : tr('Checking for places');
     } else if (next != null) {
-      says = 'Next places ${dayWord(next.day)}, ${next.partWord}';
+      says = tr('Next places {0}, {1}', [dayWord(next.day), next.partWord]);
     } else {
-      says = found.isEmpty ? 'No sessions yet' : 'No places left for now';
+      says = found.isEmpty ? tr('No sessions yet') : tr('No places left for now');
     }
     return _Card(
       soft: true,
       on: on,
       face: CareFace(icon: 'users', fill: look.next, ink: look.onNext),
-      name: 'See a doctor',
-      where: 'Not sure who to see? Start here',
+      name: tr('See a doctor'),
+      where: tr('Not sure who to see? Start here'),
       says: says,
       saysColor: look.onSoft,
       onTap: onTap,
@@ -587,9 +588,11 @@ class _DoctorCard extends StatelessWidget {
       if (free.unread(id)) {
         says = null;
       } else if (!free.knows(id)) {
-        says = 'Checking times';
+        says = tr('Checking times');
       } else {
-        says = next == null ? 'Nothing free this week' : 'Next free ${dayWord(next)}, ${ClinicClock.time(next)}';
+        says = next == null
+            ? tr('Nothing free this week')
+            : tr('Next free {0}, {1}', [dayWord(next), ClinicClock.time(next)]);
       }
       return _Card(
         on: on,

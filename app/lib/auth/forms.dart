@@ -6,6 +6,8 @@ library;
 
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
+
 /// The region pack's home country (spec/atria_spec/region_packs.py, CM).
 const homeDialCode = '+237';
 final _homeMobile = RegExp(r'^\+2376\d{8}$');
@@ -20,12 +22,12 @@ class PasswordRule {
 }
 
 List<PasswordRule> passwordRules(String password) => [
-  PasswordRule('At least $minPasswordLength characters', password.length >= minPasswordLength),
+  PasswordRule(tr('At least {0} characters', [minPasswordLength]), password.length >= minPasswordLength),
   PasswordRule(
-    'Upper and lower case letters',
+    tr('Upper and lower case letters'),
     RegExp(r'\p{Lu}', unicode: true).hasMatch(password) && RegExp(r'\p{Ll}', unicode: true).hasMatch(password),
   ),
-  PasswordRule('A number', RegExp(r'\d').hasMatch(password)),
+  PasswordRule(tr('A number'), RegExp(r'\d').hasMatch(password)),
 ];
 
 /// "6 70 00 00 00" as +237670000000; a number typed with its own country
@@ -61,6 +63,15 @@ String? birthDate(String text, {DateTime? today}) {
   final words = full.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
   if (words.length < 2) return null;
   return (words.first, words.skip(1).join(' '));
+}
+
+/// A name of at most 60 letters, in any script, as the web takes it.
+bool isName(String text) => RegExp(r'^[^\d@#<>]{1,60}$').hasMatch(text.trim());
+
+/// What staff sign in with: a work email as it is, or a mobile in full.
+String staffSignInName(String raw) {
+  final text = raw.trim();
+  return text.isEmpty || RegExp('[@a-z]', caseSensitive: false).hasMatch(text) ? text : normalisePhone(text);
 }
 
 bool isEmail(String text) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text.trim());

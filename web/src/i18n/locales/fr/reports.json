@@ -15,10 +15,10 @@
   "every": "Toutes les unités",
   "download": "Télécharger le rapport",
   "file": {
-    "pdf": "À imprimer ou partager",
+    "pdf": "À lire ou imprimer",
     "xlsx": "Résumé, unités, canaux, tarifs",
-    "csv": "Lignes simples pour tout tableur",
-    "get": "Télécharger"
+    "get": "Télécharger",
+    "busy": "Création du fichier"
   },
   "loading": "Chargement du rapport",
   "broken": {

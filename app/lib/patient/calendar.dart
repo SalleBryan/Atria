@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../theme/tokens.dart';
-import '../ui/sheets.dart';
+import '../l10n/words.dart';
+import '../theme/look.dart';
+import '../ui/care.dart';
+import '../ui/care_page.dart';
 import 'data.dart';
 
 /// "Add to calendar" (web/src/patient/AddToCalendar.tsx): a choice of the
@@ -15,12 +17,21 @@ import 'data.dart';
 /// Nothing leaves Atria until the person picks one, and then only what the
 /// event needs: what, with whom, where, when and the reference.
 ({String title, String where, String details}) _event(Appointment a, PatientData data) {
-  final who = clinicianName(data.clinicianOf(a));
   final clinic = data.clinicOf(a);
+  final where = [clinic?.name, clinic?.address].whereType<String>().join(', ');
+  final what = data.typeOf(a)?.name ?? tr('Visit');
+  // A queue place has no doctor yet: one is assigned at check-in.
+  if (a.sessionId != null) {
+    return (
+      title: tr('{0}, place {1}', [what, a.position ?? '']),
+      where: where,
+      details: tr('Atria reference {0}. Come to the desk inside this window.', [a.reference]),
+    );
+  }
   return (
-    title: '${data.typeOf(a)?.name ?? 'Visit'} with $who',
-    where: [clinic?.name, clinic?.address].whereType<String>().join(', '),
-    details: 'Atria reference ${a.reference}. Arrive a few minutes early.',
+    title: tr('{0} with {1}', [what, clinicianName(data.clinicianOf(a))]),
+    where: where,
+    details: tr('Atria reference {0}. Arrive a few minutes early.', [a.reference]),
   );
 }
 
@@ -54,66 +65,72 @@ Uri outlookCalendarLink(Appointment a, PatientData data) {
   });
 }
 
-Widget _logo(String file) => Container(
-  width: 38,
-  height: 38,
-  padding: const EdgeInsets.all(8),
+Widget _logo(BuildContext context, String file) => Container(
+  width: 46,
+  height: 46,
+  padding: const EdgeInsets.all(11),
+  // The logos are drawn for white.
   decoration: BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(12),
-    border: Border.all(color: AtriaColors.lineHairline),
+    color: const Color(0xFFFFFFFF),
+    shape: BoxShape.circle,
+    border: Border.all(color: context.look.hair, width: 1.5),
   ),
   child: SvgPicture.asset('assets/calendar/$file'),
 );
 
-Future<void> addToCalendar(BuildContext context, Appointment a, PatientData data) => showGlassSheet(
-  context,
-  title: 'Add to calendar',
-  children: [
-    for (final (i, choice) in [
-      (
-        'google-calendar.svg',
-        'Google Calendar',
-        'Opens in your browser, filled in',
-        () => launchUrl(googleCalendarLink(a, data), mode: LaunchMode.externalApplication),
-      ),
-      (
-        'outlook.svg',
-        'Outlook',
-        'Opens in your browser, filled in',
-        () => launchUrl(outlookCalendarLink(a, data), mode: LaunchMode.externalApplication),
-      ),
-      (
-        'apple.svg',
-        'This phone\'s calendar',
-        'Apple Calendar, or whichever calendar app you use',
-        () {
-          final e = _event(a, data);
-          return device.Add2Calendar.addEvent2Cal(
-            device.Event(
-              title: e.title,
-              description: e.details,
-              location: e.where,
-              startDate: a.startAt.toLocal(),
-              endDate: a.endAt.toLocal(),
-              iosParams: const device.IOSParams(reminder: Duration(hours: 2)),
-            ),
-          );
-        },
-      ),
-    ].indexed) ...[
-      if (i > 0) const SizedBox(height: 10),
-      Builder(
-        builder: (sheet) => SheetChoice(
-          leading: _logo(choice.$1),
-          title: choice.$2,
-          sub: choice.$3,
-          onTap: () {
-            Navigator.of(sheet).pop();
-            choice.$4();
-          },
-        ),
-      ),
-    ],
-  ],
-);
+Future<void> addToCalendar(BuildContext context, Appointment a, PatientData data) async {
+  final choices = <(String, String, String, Future<Object?> Function())>[
+    (
+      'google-calendar.svg',
+      'Google Calendar',
+      tr('Opens in your browser, filled in'),
+      () => launchUrl(googleCalendarLink(a, data), mode: LaunchMode.externalApplication),
+    ),
+    (
+      'outlook.svg',
+      'Outlook',
+      tr('Opens in your browser, filled in'),
+      () => launchUrl(outlookCalendarLink(a, data), mode: LaunchMode.externalApplication),
+    ),
+    (
+      'apple.svg',
+      tr("This phone's calendar"),
+      tr('Apple Calendar, or whichever calendar app you use'),
+      () {
+        final e = _event(a, data);
+        return device.Add2Calendar.addEvent2Cal(
+          device.Event(
+            title: e.title,
+            description: e.details,
+            location: e.where,
+            startDate: a.startAt.toLocal(),
+            endDate: a.endAt.toLocal(),
+            iosParams: const device.IOSParams(reminder: Duration(hours: 2)),
+          ),
+        );
+      },
+    ),
+  ];
+  final pick = await showCareSheet<Future<Object?> Function()>(
+    context,
+    builder: (sheet) => CareSheet(
+      icon: 'calendar',
+      title: tr('Add to calendar'),
+      line: tr('Choose the one you use. Nothing leaves Atria until you do.'),
+      pills: [CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
+      children: [
+        for (final (i, (logo, name, line, add)) in choices.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          CareRow(
+            leading: _logo(sheet, logo),
+            title: name,
+            detail: line,
+            fill: sheet.look.ground,
+            onTap: () => Navigator.of(sheet).pop(add),
+          ),
+        ],
+      ],
+    ),
+  );
+  await pick?.call();
+}

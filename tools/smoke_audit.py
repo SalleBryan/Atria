@@ -136,8 +136,8 @@ def main() -> int:
         ),
         "and never by name or record": sb.PATIENT_PROFILE_ID not in listed_raw,
         "the front desk cannot read the log": desk_refused == 403,
-        "the export is a CSV naming the patient": export_status == 200
-        and export_raw.startswith("occurredAt,")
+        "the export names the patient": export_status == 200
+        and bool(json.loads(export_raw).get("rows"))
         and sb.PATIENT_PROFILE_ID in export_raw,
         "and is itself recorded": bool(exports),
         "a writing function cannot change an entry": simulate(

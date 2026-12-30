@@ -1,7 +1,7 @@
 /**
  * A copy of what the hospital holds about a patient, or about a child they
  * look after, to keep (FR-PRV-03, ADR 0042). They choose a document to read
- * or a data file; both are made in the browser from one answer.
+ * or an Excel workbook; both are made in the browser from one answer.
  */
 
 import { type FormEvent, useState } from "react";
@@ -59,7 +59,7 @@ function GetCopy({ onClose, onDone }: { onClose: () => void; onDone: () => void 
   // A child who has come of age has a record that is theirs alone.
   const children = state.status === "ready" ? state.data.children.filter((c) => !c.ofAge) : [];
   const [whose, setWhose] = useState("me");
-  const [as, setAs] = useState<"pdf" | "json">("pdf");
+  const [as, setAs] = useState<"pdf" | "xlsx">("pdf");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   async function get(event: FormEvent) {
@@ -106,7 +106,7 @@ function GetCopy({ onClose, onDone }: { onClose: () => void; onDone: () => void 
           value={as}
           options={[
             { id: "pdf", label: t("sheet.pdf") },
-            { id: "json", label: t("sheet.json") },
+            { id: "xlsx", label: t("sheet.xlsx") },
           ]}
           onChange={setAs}
         />

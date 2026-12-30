@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../patient/booking.dart';
 import '../patient/data.dart';
 import '../patient/intake.dart';
@@ -23,17 +24,17 @@ class BookDoctorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CarePage(
-    top: CareTop('Book a visit', back: 'Back to doctors', onBack: () => context.go('/find-care')),
+    top: CareTop(tr('Book a visit'), back: tr('Back to doctors'), onBack: () => context.go('/find-care')),
     child: ListenableBuilder(
       listenable: store,
       builder: (context, _) => switch (store.state) {
-        DataLoading() => const Center(child: CareLoading('Loading the doctor')),
+        DataLoading() => Center(child: CareLoading(tr('Loading the doctor'))),
         DataFailed(:final message) => _Said(
           CareEmpty(
             icon: 'alert',
-            title: 'The doctor could not be read',
+            title: tr('The doctor could not be read'),
             line: message,
-            action: 'Try again',
+            action: tr('Try again'),
             onAction: () => unawaited(store.reload()),
           ),
         ),
@@ -42,9 +43,9 @@ class BookDoctorScreen extends StatelessWidget {
           _ => _Said(
             CareEmpty(
               icon: 'stethoscope',
-              title: 'Not taking bookings',
-              line: 'This doctor does not take bookings here. Choose another, or see a doctor in the queue.',
-              action: 'Back to doctors',
+              title: tr('Not taking bookings'),
+              line: tr('This doctor does not take bookings here. Choose another, or see a doctor in the queue.'),
+              action: tr('Back to doctors'),
               onAction: () => context.go('/find-care'),
             ),
           ),
@@ -131,8 +132,8 @@ class _BookDoctorState extends State<BookDoctor> {
   String _freeUntil(DateTime at) {
     final last = at.subtract(Duration(minutes: type.cancellationWindowMinutes ?? 0));
     return last.isAfter(DateTime.now())
-        ? 'Free to cancel until ${ClinicClock.day(last)}, ${ClinicClock.time(last)}'
-        : 'This soon, cancelling counts as late';
+        ? tr('Free to cancel until {0}, {1}', [ClinicClock.day(last), ClinicClock.time(last)])
+        : tr('This soon, cancelling counts as late');
   }
 
   Future<Asked> _ask(DateTime at, [Map<String, Object?>? answers]) => askForTime(
@@ -145,7 +146,10 @@ class _BookDoctorState extends State<BookDoctor> {
   );
 
   static String _said(Unsent u) => u.passing
-      ? '${u.why} Your choices are kept. Try again${u.outcomeUnknown ? ': it will not book twice.' : ' when you are ready.'}'
+      ? tr('{0} Your choices are kept. Try again{1}', [
+          u.why,
+          u.outcomeUnknown ? tr(': it will not book twice.') : tr(' when you are ready.'),
+        ])
       : u.why;
 
   Future<void> book() async {
@@ -275,15 +279,15 @@ class _BookDoctorState extends State<BookDoctor> {
                 child: CareCards(
                   children: [
                     CareFacts(
-                      title: 'About ${clinician.name}',
+                      title: tr('About {0}', [clinician.name]),
                       facts: [
-                        ('Speaks', clinician.languages.map(languageName).join(', ')),
-                        ('Qualifications', clinician.qualifications.join(', ')),
+                        (tr('Speaks'), clinician.languages.map(languageName).join(', ')),
+                        (tr('Qualifications'), clinician.qualifications.join(', ')),
                         (
-                          'On the medical register',
-                          clinician.registrationYear == null ? '' : 'Since ${clinician.registrationYear}',
+                          tr('On the medical register'),
+                          clinician.registrationYear == null ? '' : tr('Since {0}', [clinician.registrationYear]),
                         ),
-                        ('Where', [?unit?.name, ?unit?.address].where((s) => s.isNotEmpty).join(', ')),
+                        (tr('Where'), [?unit?.name, ?unit?.address].where((s) => s.isNotEmpty).join(', ')),
                       ],
                     ),
                     GoodToKnow(type: type),
@@ -296,11 +300,11 @@ class _BookDoctorState extends State<BookDoctor> {
         // A week with nothing free has nothing to book, and offers the next one instead.
         if (!week.empty || failure != null)
           CareDock(
-            ask: 'Choose a time',
+            ask: tr('Choose a time'),
             line: time == null ? null : '${ClinicClock.day(time)}, ${ClinicClock.time(time)}',
             sub: time == null ? null : _freeUntil(time),
-            action: 'Book',
-            busyAction: 'Booking',
+            action: tr('Book'),
+            busyAction: tr('Booking'),
             busy: busy,
             failure: failure,
             onAction: () => unawaited(book()),
@@ -323,22 +327,23 @@ class GoodToKnow extends StatelessWidget {
     final fee = type?.fee;
     final window = type?.cancellationWindowMinutes ?? 0;
     return CarePoints(
-      title: 'Good to know',
+      title: tr('Good to know'),
       points: [
         (
           icon: 'clipboard',
-          title: fee == null ? 'The desk tells you the visit fee' : 'Visit fee $fee',
-          line:
-              'Nothing is charged now. You can pay at the hospital. If it takes mobile money, you will see that '
-              'choice on your visit.',
+          title: fee == null ? tr('The desk tells you the visit fee') : tr('Visit fee {0}', [fee]),
+          line: tr(
+            'Nothing is charged now. You can pay at the hospital. If it takes mobile money, you will see that '
+            'choice on your visit.',
+          ),
         ),
         if (window > 0)
           (
             icon: 'calendar',
-            title: 'Free to cancel until ${lengthWords(window)} before',
-            line: 'After that, cancelling is recorded as late.',
+            title: tr('Free to cancel until {0} before', [lengthWords(window)]),
+            line: tr('After that, cancelling is recorded as late.'),
           ),
-        (icon: 'clock', title: 'Arrive 10 minutes early', line: 'Bring your ID and any referral letter.'),
+        (icon: 'clock', title: tr('Arrive 10 minutes early'), line: tr('Bring your ID and any referral letter.')),
       ],
     );
   }

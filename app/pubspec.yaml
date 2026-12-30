@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -43,16 +45,13 @@ dependencies:
   flutter_web_auth_2: ^5.1.0
   crypto: ^3.0.7
   add_2_calendar: ^3.1.1
+  share_plus: ^13.3.1
+  pdf: ^3.14.0
+  archive: ^4.8.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  # Drives the real app on a phone for workflow tours (integration_test/).
-  integration_test:
-    sdk: flutter
-  flutter_driver:
-    sdk: flutter
-
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your
@@ -84,8 +83,15 @@ flutter:
 
   assets:
     - assets/onboarding/
+    - assets/entry/
+    # The web's own words, which test/account_test.dart holds this copy to.
+    - assets/legal/
     - assets/calendar/
+    # The app's words in French and Pidgin (lib/l10n/words.dart).
+    - assets/l10n/
     - assets/photos/
+    # The documents' faces, embedded in a downloaded PDF (web/public/fonts/export).
+    - assets/files/
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

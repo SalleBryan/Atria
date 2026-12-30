@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import '../api/api.dart';
 import '../auth/auth.dart';
 import 'mock_api.dart';
+import 'mock_family.dart';
 
 /// The people the demo signs in as, the web preview's personas
 /// (web/src/dev/Preview.tsx). The email picks who; any password but "wrong"
@@ -12,6 +15,7 @@ import 'mock_api.dart';
 ///     r.owona@example.com       unit manager, Medical Unit
 ///     k.ngassa@example.com      front desk, outpatient department (runs the queue)
 ///     w.mbua@example.com        outpatient doctor (calls the queue)
+///     m.tabe@example.com        unit manager, outpatient department (publishes and closes sessions)
 ///     e.ekane@example.com       surgeon
 ///     s.eyenga@example.com      administrator (sent to the web console)
 ///     new.*@example.com         staff first sign-in (sets a password)
@@ -64,6 +68,16 @@ const staffPeople = <String, Map<String, dynamic>>{
     'email': null,
     'roles': ['CLINICIAN'],
     'staffId': 's-mbua',
+    'clinicId': 'u-rhb-opd',
+    'languages': ['en'],
+  },
+  'm.tabe@example.com': {
+    'personId': 'p-tabe',
+    'givenName': 'Mercy',
+    'familyName': 'Tabe',
+    'email': 'm.tabe@example.com',
+    'roles': ['CLINIC_MANAGER'],
+    'staffId': 's-tabe',
     'clinicId': 'u-rhb-opd',
     'languages': ['en'],
   },
@@ -150,7 +164,10 @@ class DemoAuth implements Auth {
   Future<void> signUp(NewAccount account) async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     if (account.email.startsWith('taken')) {
-      throw AuthFailure('An account already uses that email. Sign in instead, or reset the password.');
+      throw AuthFailure(
+        'An account already uses that email. Sign in instead, or reset the password.',
+        'UsernameExistsException',
+      );
     }
     _pendingSignUps[account.email.trim()] = account;
   }
@@ -158,7 +175,9 @@ class DemoAuth implements Auth {
   @override
   Future<void> confirmSignUp(String email, String code) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    if (code.trim() != demoCode) throw AuthFailure('That code is not right. Check the latest email and try again.');
+    if (code.trim() != demoCode) {
+      throw AuthFailure('That code is not right. Check the latest email and try again.', 'CodeMismatchException');
+    }
     final account = _pendingSignUps.remove(email.trim());
     if (account != null) profile.fromSignUp(account);
   }
@@ -173,7 +192,9 @@ class DemoAuth implements Auth {
   @override
   Future<void> confirmNewPassword(Audience audience, String email, String code, String password) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    if (code.trim() != demoCode) throw AuthFailure('That code is not right. Check the latest email and try again.');
+    if (code.trim() != demoCode) {
+      throw AuthFailure('That code is not right. Check the latest email and try again.', 'CodeMismatchException');
+    }
   }
 
   String? _newEmail;
@@ -187,7 +208,9 @@ class DemoAuth implements Auth {
   @override
   Future<void> confirmEmailChange(String code) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    if (code.trim() != demoCode) throw AuthFailure('That code is not right. Check the latest email and try again.');
+    if (code.trim() != demoCode) {
+      throw AuthFailure('That code is not right. Check the latest email and try again.', 'CodeMismatchException');
+    }
     if (_newEmail != null) profile.email = _newEmail!;
   }
 
@@ -226,15 +249,10 @@ class DemoApi implements Api {
   DemoApi(this._auth);
   final DemoAuth _auth;
   final hospital = MockHospital();
+  late final family = MockFamily(hospital);
 
   @override
   Future<Map<String, dynamic>> get(String path) => send('GET', path);
-
-  @override
-  Future<String> text(String path) async {
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    return hospital.auditCsv(path);
-  }
 
   @override
   Future<Map<String, dynamic>> send(String method, String path, [Object? body, Map<String, String>? headers]) async {
@@ -249,12 +267,24 @@ class DemoApi implements Api {
       me.deletion = null;
     } else if (path == '/me/email') {
       return {};
+    } else if (path == '/me/phone/code') {
+      return me.sendCode((body as Map?)?['phoneE164'] as String?);
+    } else if (path == '/me/phone/verify') {
+      me.verify('${(body as Map)['code']}');
+    }
+    if (staff == null) {
+      if (family.answer(method, path, body, me) case final Map<String, dynamic> found) {
+        return jsonDecode(jsonEncode(found)) as Map<String, dynamic>;
+      }
+      hospital.asked = headers?['X-Atria-For'] ?? 'pp-preview';
     }
     if (path == '/me' || path.startsWith('/me/')) {
       if (staff != null) {
         return {
           ...staff,
           'tenantId': 't-cm-001',
+          'qualityProgramme': true,
+          'preferredLanguage': me.language,
           'phoneE164': '+12025550142',
           'phoneVerified': true,
           'patientProfileId': null,
@@ -279,19 +309,27 @@ class DemoApi implements Api {
         'patientProfileId': 'pp-preview',
         'staffId': null,
         'clinicId': null,
-        'phoneVerified': me.phone != null,
+        'phoneVerified': me.phone != null && me.verified,
+        'phoneCodes': me.phone != null,
         'languages': [me.language],
+        'underAge': family.underAge,
+        'guardian': family.guardian,
+        'childrenCount': family.children.length,
         'permissions': <String, String>{},
         'landing': ['Upcoming visits'],
       };
     }
-    return hospital.answer(
+    final answer = hospital.answer(
       method,
       path,
       body,
       patientSide: staff == null,
       staffRoles: [...(staff?['roles'] as List? ?? const [])].cast<String>(),
+      staffId: staff?['staffId'] as String?,
+      clinicId: staff?['clinicId'] as String?,
     );
+    // A copy, as over a real connection: what a screen holds never changes by itself.
+    return jsonDecode(jsonEncode(answer)) as Map<String, dynamic>;
   }
 }
 
@@ -304,6 +342,7 @@ class DemoProfile {
   String? dateOfBirth = '1994-03-14';
   bool termsAccepted = true;
   String language = 'en';
+  bool verified = true;
   Map<String, dynamic>? deletion;
 
   List<String> get missing => [
@@ -330,10 +369,37 @@ class DemoProfile {
   void patch(Map body) {
     givenName = body['givenName'] as String? ?? givenName;
     familyName = body['familyName'] as String? ?? familyName;
-    phone = body['phoneE164'] as String? ?? phone;
+    if (body['phoneE164'] case final String number when number != phone) {
+      phone = number;
+      verified = false;
+    }
     dateOfBirth = body['dateOfBirth'] as String? ?? dateOfBirth;
     language = body['preferredLanguage'] as String? ?? language;
     if (body['acceptTerms'] == true) termsAccepted = true;
+  }
+
+  /// The number a code was sent to, and how many tries it has left.
+  String? _asked;
+  int _tries = 5;
+
+  Map<String, dynamic> sendCode(String? number) {
+    _asked = number ?? phone;
+    _tries = 5;
+    return {'nextAt': iso(DateTime.now().toUtc().add(const Duration(seconds: 60)))};
+  }
+
+  /// Any six digits will do, apart from six noughts.
+  void verify(String code) {
+    if (_asked == null || _tries == 0) {
+      throw ApiError(409, 'that code is no longer good', 'CONFLICT', {'rule': 'CODE_OVER'});
+    }
+    if (code == '000000') {
+      _tries--;
+      throw ApiError(409, 'that is not the code', 'CONFLICT', {'rule': 'CODE_WRONG', 'left': _tries});
+    }
+    phone = _asked;
+    verified = true;
+    _asked = null;
   }
 
   Map<String, dynamic> delete(MockHospital hospital) {

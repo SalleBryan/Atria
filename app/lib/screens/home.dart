@@ -5,7 +5,9 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
+import '../patient/answers.dart';
 import '../patient/calendar.dart';
 import '../patient/care_search.dart';
 import '../patient/data.dart';
@@ -105,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 SearchSuggest(
                   controller: query,
                   groups: suggestions(data),
-                  placeholder: 'Search clinicians or specialties',
+                  placeholder: tr('Search clinicians or specialties'),
                   height: 56,
                   onSubmit: search,
                 )
@@ -114,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   actions: [
                     CareIconButton(
                       'search',
-                      label: 'Search clinicians or specialties',
+                      label: tr('Search clinicians or specialties'),
                       onTap: () => context.go('/find-care'),
                     ),
                   ],
@@ -124,13 +126,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 DataFailed(:final message) => [
                   CareEmpty(
                     icon: 'alert',
-                    title: 'Your visits could not be read',
+                    title: tr('Your visits could not be read'),
                     line: message,
-                    action: 'Try again',
+                    action: tr('Try again'),
                     onAction: () => unawaited(widget.store.reload()),
                   ),
                 ],
-                DataLoading() => const [LoadingPane(label: 'Loading your visits', height: 420)],
+                DataLoading() => [LoadingPane(label: tr('Loading your visits'), height: 420)],
                 DataReady(:final data) => _content(context, data, tablet),
               },
             ],
@@ -154,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Book again suggests the clinician last seen, or else the one booked next:
     // never one whose visit was cancelled, nor one who takes no bookings.
     final again = [...past(data.appointments), ?next]
-        .where((a) => !a.state.endsWith('CANCELLED'))
+        .where((a) => !a.state.endsWith('CANCELLED') && a.state != 'DISRUPTED')
         .map((a) => data.bookable.where((c) => c.id == a.clinicianId).firstOrNull)
         .nonNulls
         .firstOrNull;
@@ -174,15 +176,15 @@ class _HomeScreenState extends State<HomeScreen> {
       CareRow(
         tall: tablet,
         icon: 'calendar',
-        title: 'Choose a specialist',
-        detail: first == null ? 'Pick a day and a time' : 'Free today from ${ClinicClock.time(first.at)}',
+        title: tr('Choose a specialist'),
+        detail: first == null ? tr('Pick a day and a time') : tr('Free today from {0}', [ClinicClock.time(first.at)]),
         onTap: () => context.go('/find-care'),
       ),
       if (again != null)
         CareRow(
           tall: tablet,
           icon: 'repeat',
-          title: 'Book again',
+          title: tr('Book again'),
           detail: again.name,
           onTap: () => context.go('/find-care?clinician=${again.id}'),
         ),
@@ -195,7 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
       else if (needTime.isEmpty)
         const _NoVisit(),
       _Part(
-        title: 'Book',
+        title: tr('Book'),
         children: tablet
             ? [
                 IntrinsicHeight(
@@ -214,19 +216,19 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       if (others.isNotEmpty)
         _Part(
-          title: 'Coming up',
-          link: 'See all',
+          title: tr('Coming up'),
+          link: tr('See all'),
           onLink: () => context.go('/visits'),
           children: [for (final visit in others.take(_rows)) VisitCard(visit: visit, data: data)],
         )
       else if (next == null && needTime.isEmpty)
-        const _Part(
-          title: 'Coming up',
+        _Part(
+          title: tr('Coming up'),
           children: [
             CareEmpty(
               icon: 'calendar',
-              title: 'Your visits will be listed here',
-              line: 'Who you are seeing, where and when, with a text before each one.',
+              title: tr('Your visits will be listed here'),
+              line: tr('Who you are seeing, where and when, with a text before each one.'),
             ),
           ],
         ),
@@ -235,9 +237,9 @@ class _HomeScreenState extends State<HomeScreen> {
       else if (today.unread)
         CareEmpty(
           icon: 'clock',
-          title: "Today's free times could not be read",
-          line: 'Find care still shows the days ahead.',
-          action: 'Try again',
+          title: tr("Today's free times could not be read"),
+          line: tr('Find care still shows the days ahead.'),
+          action: tr('Try again'),
           onAction: _read,
         ),
     ];
@@ -364,24 +366,30 @@ class _NewTimeNeeded extends StatelessWidget {
             header: true,
             child: Text(
               several
-                  ? '${visits.length} visits need a new time'
-                  : (chooses ? 'Choose a new time' : 'Your visit needs a new time'),
+                  ? tr('{0} visits need a new time', [visits.length])
+                  : (chooses ? tr('Choose a new time') : tr('Your visit needs a new time')),
               style: Words.title(look.title),
             ),
           ),
           const SizedBox(height: 7),
           Text(
             several
-                ? 'These times no longer work. Please do not come at them.'
-                : '${who(only)} can no longer see you on ${ClinicClock.day(only.startAt)} at '
-                      '${ClinicClock.time(only.startAt)}. Please do not come at that time.',
+                ? tr('These times no longer work. Please do not come at them.')
+                : tr(
+                    '{0} can no longer see you on {1} at '
+                    '{2}. Please do not come at that time.',
+                    [who(only), ClinicClock.day(only.startAt), ClinicClock.time(only.startAt)],
+                  ),
             style: Words.body(look.title),
           ),
           const SizedBox(height: 14),
           if (!several)
             CarePills(
               pills: [
-                CarePill(chooses ? 'See free times' : 'See what to do', onTap: () => context.go('/visits/${only.id}')),
+                CarePill(
+                  chooses ? tr('See free times') : tr('See what to do'),
+                  onTap: () => context.go('/visits/${only.id}'),
+                ),
               ],
             )
           else ...[
@@ -400,7 +408,7 @@ class _NewTimeNeeded extends StatelessWidget {
                         children: [
                           Text(who(visit), style: Words.body(look.title, weight: 700)),
                           Text(
-                            'Was ${ClinicClock.day(visit.startAt)}, ${ClinicClock.time(visit.startAt)}',
+                            tr('Was {0}, {1}', [ClinicClock.day(visit.startAt), ClinicClock.time(visit.startAt)]),
                             style: Words.detail(look.detail),
                           ),
                         ],
@@ -415,7 +423,7 @@ class _NewTimeNeeded extends StatelessWidget {
             if (visits.length > _shown)
               Align(
                 alignment: Alignment.centerLeft,
-                child: CareLink('See all ${visits.length}', onTap: () => context.go('/visits')),
+                child: CareLink(tr('See all {0}', [visits.length]), onTap: () => context.go('/visits')),
               ),
           ],
         ],
@@ -423,10 +431,6 @@ class _NewTimeNeeded extends StatelessWidget {
     );
   }
 }
-
-/// Who or what a visit is with: a queue place reads as the queue and the place.
-String visitName(Appointment a, PatientData data) =>
-    a.sessionId != null ? 'Outpatient queue, place ${a.position ?? ''}' : clinicianName(data.clinicianOf(a));
 
 /// The next visit as one statement: when, with whom, and the ways to act on
 /// it. Calm, it is white, while another visit waits for a new time.
@@ -449,7 +453,7 @@ class _NextVisit extends StatelessWidget {
         : reminderAt(visit, data.reminderLeadHours);
     final reminded = reminder == null || !reminder.isAfter(DateTime.now())
         ? null
-        : 'We will text you ${ClinicClock.day(reminder)} at ${ClinicClock.time(reminder)}';
+        : tr('We will text you {0} at {1}', [ClinicClock.day(reminder), ClinicClock.time(reminder)]);
     final (state, tone) = stateLabel(visit.state);
     void open() => context.go('/visits/${visit.id}');
     void directions() => unawaited(launchUrl(clinic!.directions, mode: LaunchMode.externalApplication));
@@ -472,7 +476,7 @@ class _NextVisit extends StatelessWidget {
 
     if (calm) {
       return _Part(
-        title: 'Next visit',
+        title: tr('Next visit'),
         children: [
           CareCard(
             child: Column(
@@ -499,8 +503,8 @@ class _NextVisit extends StatelessWidget {
                 const SizedBox(height: 16),
                 CarePills(
                   pills: [
-                    CarePill('View details', kind: PillKind.soft, onTap: open),
-                    if (placed) CarePill('Directions', icon: 'pin', kind: PillKind.soft, onTap: directions),
+                    CarePill(tr('View details'), kind: PillKind.soft, onTap: open),
+                    if (placed) CarePill(tr('Directions'), icon: 'pin', kind: PillKind.soft, onTap: directions),
                   ],
                 ),
               ],
@@ -511,15 +515,15 @@ class _NextVisit extends StatelessWidget {
     }
 
     return CareStatement(
-      eyebrow: 'NEXT VISIT · ${state.toUpperCase()}',
+      eyebrow: tr('NEXT VISIT · {0}', [state.toUpperCase()]),
       title: '$day, $time',
       facts: facts(onStatement, quietOnStatement),
       actions: [
         Expanded(
-          child: CarePill('View details', kind: PillKind.onStatement, onTap: open),
+          child: CarePill(tr('View details'), kind: PillKind.onStatement, onTap: open),
         ),
-        if (placed) _RoundOnStatement('pin', 'Directions', directions),
-        _RoundOnStatement('calendar', 'Add to calendar', () => unawaited(addToCalendar(context, visit, data))),
+        if (placed) _RoundOnStatement('pin', tr('Directions'), directions),
+        _RoundOnStatement('calendar', tr('Add to calendar'), () => unawaited(addToCalendar(context, visit, data))),
       ],
     );
   }
@@ -553,17 +557,17 @@ class _NoVisit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CareStatement(
-    eyebrow: 'NO VISIT BOOKED',
-    title: 'Find a time that suits you.',
+    eyebrow: tr('NO VISIT BOOKED'),
+    title: tr('Find a time that suits you.'),
     facts: [
       Text(
-        'Choose a clinician, pick a day and hold a time. A text reminds you before it.',
+        tr('Choose a clinician, pick a day and hold a time. A text reminds you before it.'),
         style: Words.body(quietOnStatement),
       ),
     ],
     actions: [
       Expanded(
-        child: CarePill('Find care', kind: PillKind.onStatement, onTap: () => context.go('/find-care')),
+        child: CarePill(tr('Find care'), kind: PillKind.onStatement, onTap: () => context.go('/find-care')),
       ),
     ],
   );
@@ -580,14 +584,14 @@ class VisitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = context.look;
     final (state, tone) = stateLabel(visit.state);
-    final asPlanned = const ['BOOKED', 'CONFIRMED'].contains(visit.state);
+    final going = asPlanned.contains(visit.state);
     // A queue place has an arrival, not an appointed minute.
-    final time = visit.sessionId != null && asPlanned
-        ? 'arrive ${ClinicClock.time(visit.startAt)}'
+    final time = visit.sessionId != null && going
+        ? tr('arrive {0}', [ClinicClock.time(visit.startAt)])
         : ClinicClock.time(visit.startAt);
     final name = visitName(visit, data);
     final detail = [
-      if (!asPlanned) state,
+      if (!going) state,
       time,
       data.clinicOf(visit)?.name,
     ].nonNulls.where((s) => s.isNotEmpty).join(' · ');
@@ -617,7 +621,7 @@ class _FreeToday extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CarePart('Free today', link: 'See all', onLink: () => context.go('/find-care')),
+        CarePart(tr('Free today'), link: tr('See all'), onLink: () => context.go('/find-care')),
         LayoutBuilder(
           builder: (context, box) => OverflowBox(
             fit: OverflowBoxFit.deferToChild,
@@ -633,8 +637,11 @@ class _FreeToday extends StatelessWidget {
                     Pressable(
                       radius: 24,
                       ink: look.next,
-                      semanticLabel:
-                          '${clinician.name}, ${clinician.specialty ?? ''}, next free at ${ClinicClock.time(at)}',
+                      semanticLabel: tr('{0}, {1}, next free at {2}', [
+                        clinician.name,
+                        clinician.specialty ?? '',
+                        ClinicClock.time(at),
+                      ]),
                       onTap: () => context.go('/find-care?clinician=${clinician.id}'),
                       builder: (context, pressed) => Container(
                         width: 84,

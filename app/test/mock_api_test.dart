@@ -64,7 +64,7 @@ void main() {
     final ticket = post('/sessions/$id/tickets', {'patientProfileId': 'pp-tagne', 'channel': 'WALK_IN'});
     expect(ticket['of'], 15);
     final queue = get('/sessions/$id/queue');
-    expect(queue['arrived'], 2);
+    expect(queue['arrived'], 3);
     expect(post('/sessions/$id/next', {'clinicianProfileId': 's-mbua'})['state'], 'IN_CONSULTATION');
     expect(post('/sessions/$id/close', {})['status'], 'CLOSED');
     expect(
@@ -81,7 +81,10 @@ void main() {
   test('messages, reports, roster, register and audit', () {
     expect(get('/clinics/u-rhb-medicine/messages?day=$today')['counts'], isA<Map>());
     expect(get('/clinics/u-rhb-medicine/report?week=$today')['byChannel'], hasLength(4));
-    expect((get('/reports?week=$today')['units'] as List), hasLength(11));
+    final compared = get('/clinics/u-rhb-opd/report?date=$today&granularity=day&before=2026-12-01');
+    expect((compared['comparison'] as Map)['counts'], hasLength(5));
+    expect(compared['queue'], isA<Map>());
+    expect(get('/clinics/u-rhb-medicine/report?week=$today')['queue'], isNull);
     expect((get('/clinics/u-rhb-medicine/roster?date=$today')['clinicians'] as List), isNotEmpty);
     expect(get('/patients?q=tag')['count'], 1);
     expect(get('/patients?q=DEM-000120')['count'], 1);
@@ -92,8 +95,9 @@ void main() {
     expect(post('/patients', {'givenName': 'A', 'familyName': 'B', 'phoneE164': '+12025559999'})['source'], 'DESK');
     expect(get('/patients/pp-tagne')['appointments'], isNotEmpty);
     expect(get('/audit?limit=20')['entries'], hasLength(20));
-    expect(get('/audit/changes?week=2026-01-01')['actors'], isNotEmpty);
-    expect(h.auditCsv('/audit/export'), startsWith('occurredAt,'));
+    expect(get('/audit/changes?week=2026-01-01')['actors'], isEmpty);
+    final file = h.auditExport(const {});
+    expect((file['rows'] as List).every((r) => (r as List).length == (file['columns'] as List).length), isTrue);
   });
 
   test('availability, hours and time off', () {

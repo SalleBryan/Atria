@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'care.dart';
@@ -104,7 +105,7 @@ class FilterChipButton extends StatelessWidget {
         onTap: onTap,
         radius: on ? 14 : 22,
         ink: look.next,
-        semanticLabel: badge == null ? label : '$label, $badge set',
+        semanticLabel: badge == null ? label : tr('{0}, {1} set', [label, badge]),
         builder: (context, pressed) => AnimatedContainer(
           duration: AtriaMotion.spatialFastDuration,
           curve: AtriaMotion.spatialFast,
@@ -208,9 +209,9 @@ class ChipRow extends StatelessWidget {
     builder: (context, box) {
       const gap = 8.0;
       final candidates = options.take(_maxInline).toList();
-      final all = _chipWidth(context, allLabel, dot: allDot != null);
+      final all = _chipWidth(context, tr(allLabel), dot: allDot != null);
       final chosenHidden = value != null && !candidates.take(_maxInline).any((o) => o.id == value);
-      final more = _chipWidth(context, 'More', badge: moreActive + (chosenHidden ? 1 : 0));
+      final more = _chipWidth(context, tr('More'), badge: moreActive + (chosenHidden ? 1 : 0));
       var fits = 0;
       var used = all;
       for (final o in candidates) {
@@ -233,7 +234,7 @@ class ChipRow extends StatelessWidget {
         height: 46,
         child: Row(
           children: [
-            FilterChipButton(label: allLabel, dot: allDot, on: value == null, onTap: () => onChange(null)),
+            FilterChipButton(label: tr(allLabel), dot: allDot, on: value == null, onTap: () => onChange(null)),
             for (final o in shown) ...[
               const SizedBox(width: gap),
               // Measured to fit, all but a chosen one that took another's place.
@@ -254,7 +255,7 @@ class ChipRow extends StatelessWidget {
               const SizedBox(width: gap),
               FilterChipButton(
                 key: moreKey,
-                label: 'More',
+                label: tr('More'),
                 icon: 'filter',
                 on: false,
                 badge: setInMenu == 0 ? null : setInMenu,
@@ -320,7 +321,7 @@ Future<void> showFilterMenu(
     context: context,
     useRootNavigator: true,
     barrierDismissible: true,
-    barrierLabel: 'Close the filters',
+    barrierLabel: tr('Close the filters'),
     barrierColor: const Color(0x14102A5E),
     transitionDuration: AtriaMotion.spatialFastDuration,
     pageBuilder: (dialogContext, _, _) => Stack(
@@ -405,7 +406,7 @@ class _FilterMenuBody extends StatelessWidget {
                       ),
                       CareIconButton(
                         'close',
-                        label: 'Close',
+                        label: tr('Close'),
                         size: 44,
                         iconSize: 18,
                         onTap: () => Navigator.of(context).pop(),
@@ -431,7 +432,7 @@ class _FilterMenuBody extends StatelessWidget {
                                 runSpacing: 8,
                                 children: [
                                   _Option(
-                                    label: sections[s].allLabel,
+                                    label: tr(sections[s].allLabel),
                                     on: sections[s].value == null,
                                     index: index++,
                                     sheet: sheet,
@@ -467,7 +468,7 @@ class _FilterMenuBody extends StatelessWidget {
                     children: [
                       Opacity(
                         opacity: any ? 1 : .45,
-                        child: CareLink('Clear all', onTap: any ? onClear : null),
+                        child: CareLink(tr('Clear all'), onTap: any ? onClear : null),
                       ),
                       const SizedBox(width: 12),
                       if (sheet)

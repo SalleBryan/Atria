@@ -93,6 +93,10 @@ def give(who, visit_id, acting_for=None, **said):
     )
 
 
+def own(who, visit_id):
+    return call(service.handler, "GET", "/appointments/{id}/feedback", who, path={"id": visit_id})
+
+
 def read(who, **query):
     result = service.handler(
         {
@@ -149,6 +153,31 @@ class TestGivingIt:
         until = {a["appointmentId"]: a["feedbackUntil"] for a in shown["appointments"]}
         assert until[asked] == z(DONE + dt.timedelta(days=14))
         assert until[answered] is None
+
+    def test_a_patient_reads_back_what_they_said(self, hospital):
+        _repository, _doctor, mother, visit = hospital
+        name = visit()
+        waiting = {"appointmentId": name, "until": z(DONE + dt.timedelta(days=14)), "given": None}
+        assert own(mother, name) == (200, waiting)
+        said = give(mother, name, comment="Kind and clear.")[1]
+        assert own(mother, name) == (200, said)
+        assert said["given"] == {
+            **GOOD,
+            "comment": "Kind and clear.",
+            "flagged": False,
+            "submittedAt": z(NOW),
+        }
+
+    def test_nobody_reads_back_somebody_elses(self, hospital):
+        repository, doctor, mother, visit = hospital
+        other = account(People(repository), "Paul", "1980-01-01", "+237677000002", None)
+        name = visit()
+        give(mother, name, comment="For the hospital only.")
+        for who in (other, staff("CLINICIAN", doctor), MANAGER, ADMIN):
+            status, answer = own(who, name)
+            assert status == 403
+            assert "For the hospital only." not in json.dumps(answer)
+        assert own(mother, "a-nowhere")[0] == 404
 
     def test_nobody_answers_for_somebody_else(self, hospital):
         repository, _doctor, _mother, visit = hospital

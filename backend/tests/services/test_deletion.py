@@ -222,6 +222,38 @@ class TestNoticesOnABrowser:
         mine = {subscription_id(f"https://push.test/{n}") for n in (1, 2)}
         assert set(self.push("GET")["subscriptions"]) == mine
 
+    def test_a_browser_is_kept_once_under_the_person_signed_in(self, two_browsers):
+        endpoint = "https://fcm.googleapis.com/fcm/send/amina"
+        given = {"endpoint": endpoint, "keys": {"p256dh": "key", "auth": "secret"}}
+        assert self.push("POST", given | {"label": "Phone"}) == {"subscribed": True}
+        # Allowed again on the same browser: the newer keys, not a second notice.
+        self.push("POST", given | {"keys": {"p256dh": "newer", "auth": "secret"}})
+        (held,) = [s for s in two_browsers.of("p-patient") if s["endpoint"] == endpoint]
+        assert (held["p256dh"], held["auth"], held["personId"]) == ("newer", "secret", "p-patient")
+        assert held["subscriptionId"] in self.push("GET")["subscriptions"]
+        assert len(two_browsers.of("p-other")) == 1
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"endpoint": "https://not-a-browser.test/1", "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "http://fcm.googleapis.com/1", "keys": {"p256dh": "k", "auth": "a"}},
+            {"endpoint": "https://fcm.googleapis.com/1", "keys": {"p256dh": "k"}},
+            {"keys": {"p256dh": "k", "auth": "a"}},
+        ],
+    )
+    def test_an_address_no_browser_gives_is_refused(self, two_browsers, body):
+        result = call(identity.handler, "POST", "/me/push", patient_context(), body=body)
+        assert result["statusCode"] == 400
+        assert len(two_browsers.of("p-patient")) == 2
+
+    def test_nobody_signed_in_keeps_no_browser(self, two_browsers):
+        given = {
+            "endpoint": "https://fcm.googleapis.com/1",
+            "keys": {"p256dh": "k", "auth": "a"},
+        }
+        assert call(identity.handler, "POST", "/me/push", None, body=given)["statusCode"] == 401
+
     def test_one_device_or_every_device_is_forgotten(self, two_browsers):
         self.push("DELETE", {"endpoint": "https://push.test/1"})
         assert len(two_browsers.of("p-patient")) == 1

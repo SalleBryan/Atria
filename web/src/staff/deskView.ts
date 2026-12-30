@@ -53,5 +53,9 @@ export function countDay(visits: readonly Appointment[]) {
   return { booked: standing.length, arrived: of(CAME), waiting: of(["ARRIVED"]), missed: of(["NO_SHOW"]) };
 }
 
-/** Whole minutes since the start, for someone still expected; 0 before it. */
-export const minutesLate = (visit: Appointment, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(visit.startAt)) / 60000));
+/**
+ * Whole minutes since they were due, for someone still expected; 0 before it.
+ * A place in a queue is due by the end of its arrival window (ADR 0022).
+ */
+export const minutesLate = (visit: Appointment, now = Date.now()) =>
+  Math.max(0, Math.floor((now - Date.parse(visit.arrivalWindowEnd ?? visit.startAt)) / 60000));

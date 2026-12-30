@@ -6,7 +6,7 @@ void main() => journeys(() {
   testWidgets('a patient takes a place in the queue, arrives, is called and is seen (NFR-MNT-05)', (tester) async {
     final patient = await Someone.signIn(tester, 'patient');
     await patient.open('/queue');
-    await patient.press(find.textContaining(RegExp(r'\d+ places left$')));
+    await patient.press(find.textContaining(RegExp(r'^\d+ places left$')));
     await patient.press(find.text('Take a place'));
     await patient.says('Your place in the queue');
 

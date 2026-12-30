@@ -279,12 +279,18 @@ const activeStates = ['BOOKED', 'CONFIRMED', 'RESCHEDULED', 'DISRUPTED'];
 /// arrival window closes, not only until it opens.
 bool isAhead(Appointment a, DateTime at) => (a.sessionId != null ? a.endAt : a.startAt).isAfter(at);
 
-/// Booked and still ahead, soonest first.
+/// The visit happening now, then those booked and still ahead, soonest first.
 List<Appointment> upcoming(List<Appointment> all, [DateTime? now]) {
   final at = now ?? DateTime.now();
-  return all.where((a) => activeStates.contains(a.state) && isAhead(a, at)).toList()
-    ..sort((a, b) => a.startAt.compareTo(b.startAt));
+  int first(Appointment a) => happening(a, at) ? 0 : 1;
+  return all.where((a) => happening(a, at) || (activeStates.contains(a.state) && isAhead(a, at))).toList()
+    ..sort((a, b) => first(a) != first(b) ? first(a) - first(b) : a.startAt.compareTo(b.startAt));
 }
+
+/// Checked in or with the clinician, today: the visit is happening, whatever its time says.
+bool happening(Appointment a, DateTime now) =>
+    const ['ARRIVED', 'IN_CONSULTATION'].contains(a.state) &&
+    ClinicClock.isoDate(a.startAt) == ClinicClock.isoDate(now);
 
 /// Everything over, most recent first: its time has gone, or it was cancelled
 /// or closed before it came.

@@ -580,7 +580,9 @@ button.person:disabled {
   height: 44px;
   border-radius: 22px;
 }
+/* Positioned, so that a hidden tick box or choice in it scrolls with it. Placed on the sheet instead, giving one focus pushed the whole sheet up. */
 .people-sheet-body {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;

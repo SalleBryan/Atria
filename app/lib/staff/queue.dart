@@ -85,7 +85,7 @@ class _StaffQueueScreenState extends State<StaffQueueScreen> {
 
   QueueSessionInfo? get session {
     final all = todays;
-    return all.where((s) => s.id == chosen).firstOrNull ?? all.where((s) => !s.closed).firstOrNull ?? all.firstOrNull;
+    return all.where((s) => s.id == chosen).firstOrNull ?? sessionNow(all);
   }
 
   /// A sheet that changed something says what, and everything is read again.

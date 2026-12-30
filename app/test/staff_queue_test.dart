@@ -128,6 +128,21 @@ void main() {
       expect(LiveQueue(_raw()).next, isA<NoPlaces>());
     });
 
+    test('the desk opens on the session that matters now', () {
+      QueueSessionInfo of(String id, String status, bool over) =>
+          QueueSessionInfo({'sessionId': id, 'status': status, 'over': over});
+      String? opened(List<QueueSessionInfo> todays) => sessionNow(todays)?.id;
+      final afternoon = of('afternoon', 'OPEN', false);
+      expect(opened([of('morning', 'RUNNING', true), afternoon]), 'afternoon', reason: 'nobody closed the morning');
+      expect(opened([of('morning', 'RUNNING', false), afternoon]), 'morning', reason: 'it runs late');
+      expect(
+        opened([of('morning', 'RUNNING', true), of('afternoon', 'RUNNING', true), of('evening', 'CLOSED', true)]),
+        'afternoon',
+      );
+      expect(opened([of('morning', 'CLOSED', true), of('afternoon', 'CLOSED', true)]), 'morning');
+      expect(opened([]), isNull);
+    });
+
     test('only those a doctor saw count as seen', () {
       final live = LiveQueue(_raw(tickets: [(1, 'COMPLETED'), (2, 'NO_SHOW'), (3, 'AWAITING_FEEDBACK')]));
       expect(live.seen, 2);

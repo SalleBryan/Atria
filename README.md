@@ -95,6 +95,19 @@ Without AWS credentials, copy the names `tools/web_env.py` writes into
 a stand-in API. `pnpm size` fails when the first page downloads more than its
 limit.
 
+The whole journeys, booking, queueing and cancelling, from the patient to the
+desk and the doctor, run on both clients against the real services on this
+computer. Nothing is deployed and every person is invented:
+
+```bash
+cd web && pnpm journeys           # in Chrome, at a computer's size and a phone's
+python tools/app_journeys.py      # in the app, no phone needed
+```
+
+`tools/local_api.py` is that server, and can be run by itself to use either
+client by hand. Only Cognito's own sign-in is left out. After a failure, what
+was on the screen is in `web/out/journeys` or `app/build/journeys`.
+
 The development data, once the stacks are deployed:
 
 ```bash

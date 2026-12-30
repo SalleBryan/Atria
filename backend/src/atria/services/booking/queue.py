@@ -24,6 +24,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import replace
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from aws_lambda_powertools import Logger
 
@@ -175,12 +176,33 @@ def list_for_unit(principal: Principal, event: dict[str, Any]) -> dict[str, Any]
             and str(s["sessionDate"]) >= today.isoformat()
             and now < window_of(s, zone).closes_at
         ]
+    shown = [session_view(s) for s in found]
+    if principal.is_staff:
+        for session, view in zip(found, shown, strict=True):
+            view["over"] = is_over(principal.tenant_id, session, zone)
     return {
         "clinicId": clinic_id,
         "from": first.isoformat(),
         "to": last.isoformat(),
-        "sessions": [session_view(s) for s in found],
+        "sessions": shown,
     }
+
+
+def is_over(tenant_id: str, session: dict[str, Any], zone: ZoneInfo) -> bool:
+    """Whether the desk is done with a session, so its next one is the one to show.
+
+    A manager may forget to close the morning. Its hours have then ended and
+    nobody is left in the room, and it must not hide the afternoon's queue. One
+    that runs late, with patients still here, is not over.
+    """
+    if session.get("status") == "CLOSED":
+        return True
+    if booking().now() < window_of(session, zone).closes_at:
+        return False
+    here = ("ARRIVED", "IN_CONSULTATION")
+    return not any(
+        t.get("state") in here for t in sessions().tickets(tenant_id, str(session["sessionId"]))
+    )
 
 
 def one(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:

@@ -7,6 +7,7 @@ import {
   perHour,
   progressOf,
   type Session,
+  sessionNow,
   sortQueue,
   type Ticket,
 } from "./queueView";
@@ -20,6 +21,26 @@ const preview = (extra: Partial<NonNullable<LiveQueue["callPreview"]>>) => ({
   expectedConsultMinutes: 15,
   wouldBreachWindow: false,
   ...extra,
+});
+
+describe("The desk opens on the session that matters now", () => {
+  const session = (sessionId: string, status: Session["status"], over?: boolean) => ({ sessionId, status, over }) as Session;
+  const opened = (...todays: Session[]) => sessionNow(todays)?.sessionId;
+
+  it("passes a morning that nobody closed, once it is over", () => {
+    expect(opened(session("morning", "RUNNING", true), session("afternoon", "OPEN", false))).toBe("afternoon");
+  });
+
+  it("stays on a morning that runs late with patients still here", () => {
+    expect(opened(session("morning", "RUNNING", false), session("afternoon", "OPEN", false))).toBe("morning");
+  });
+
+  it("shows the last one left open when the day is over, and the first when all are closed", () => {
+    const evening = session("evening", "CLOSED", true);
+    expect(opened(session("morning", "RUNNING", true), session("afternoon", "RUNNING", true), evening)).toBe("afternoon");
+    expect(opened(session("morning", "CLOSED", true), evening)).toBe("morning");
+    expect(opened()).toBeUndefined();
+  });
 });
 
 describe("What to do next is the server's decision, put into words", () => {

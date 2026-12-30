@@ -216,6 +216,28 @@ class TestSessions:
         assert listed["sessions"] == []
         assert ticket(session_id)["statusCode"] == 409
 
+    def test_a_morning_nobody_closed_is_over_once_the_room_is_empty(self, opd):
+        morning = body_of(publish())["sessionId"]
+        publish(start="12:00", end="16:00")
+        place = body_of(ticket(morning))["appointmentId"]
+
+        def over(context=None):
+            context = context or staff_context()
+            listed = call("GET", "/clinics/{id}/sessions", context=context, path={"id": DOUALA})
+            return [s.get("over") for s in body_of(listed)["sessions"]]
+
+        CLOCK["now"] = at(11, 50)
+        assert over() == [False, False]
+        act(place, "arrive")
+        # It runs late: somebody is still in the room.
+        CLOCK["now"] = at(12, 10)
+        assert over() == [False, False]
+        act(place, "left")
+        assert over() == [True, False]
+        CLOCK["now"] = at(16, 5)
+        assert over() == [True, True]
+        assert over(patient_context()) == []
+
     def test_sessions_cannot_overlap(self, opd):
         publish()
         assert publish(start="11:00", end="14:00")["statusCode"] == 409

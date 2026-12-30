@@ -193,15 +193,6 @@ Map<String, String> get bookedBy => {
   'CLINIC_MANAGER': tr('Booked by the unit manager'),
 };
 
-Map<String, String> get channelLabel => {
-  'ONLINE': tr('Atria web'),
-  'WEB': tr('Atria web'),
-  'APP': tr('Atria app'),
-  'PHONE': tr('By phone'),
-  'WALK_IN': tr('At the desk'),
-  'REFERRAL': tr('Referred'),
-};
-
 /// Still holding its time 30 minutes after its end: was the patient there?
 bool noShowDue(Appointment a, [DateTime? now]) =>
     scheduledStates.contains(a.state) && !(now ?? DateTime.now()).isBefore(a.endAt.add(const Duration(minutes: 30)));

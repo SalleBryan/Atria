@@ -104,7 +104,7 @@ String bookedBy(Appointment visit) {
     'WALK_IN' => doctor ? tr('Your doctor, in person') : tr('The reception'),
     'REFERRAL' => doctor ? tr('Your doctor, from your referral') : tr('The reception, from your referral'),
     'APP' => tr('Atria app'),
-    _ => tr('Atria web'),
+    _ => tr('Atria online'),
   };
 }
 

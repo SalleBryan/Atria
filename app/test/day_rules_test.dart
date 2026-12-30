@@ -31,6 +31,14 @@ void main() {
   List<String> ids(Iterable<Appointment> visits) => [for (final v in visits) v.id];
 
   group('the desk', () {
+    test('a place in the queue is late only after its arrival window', () {
+      Appointment place(int from) =>
+          visit('a', from, more: {'arrivalWindowEnd': now.add(Duration(minutes: from + 30)).toIso8601String()});
+      expect(minutesLate(place(-13), now), 0);
+      expect(minutesLate(place(-42), now), 12);
+      expect(minutesLate(visit('a', -13), now), 13, reason: 'a visit with a time is due at that time');
+    });
+
     test('asks about a visit only once its no-show grace has passed', () {
       // It ends at 09:30, and thirty minutes later it is asked about.
       expect(groupOf(visit('a', -59), now), DeskGroup.due);

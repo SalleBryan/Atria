@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "jsdom",
+      // The whole journeys, in journeys/, are Playwright's.
+      include: ["src/**/*.test.{ts,tsx}"],
       globals: true,
       setupFiles: ["src/test/setup.ts"],
       // Placeholders, so no test reads a real pool and a run without

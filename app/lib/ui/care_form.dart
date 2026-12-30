@@ -102,8 +102,10 @@ class CarePhoneField extends StatelessWidget {
     this.enabled = true,
     this.action,
     this.onChanged,
+    this.label = 'Mobile number',
   });
   final TextEditingController controller;
+  final String label;
   final FocusNode? focus;
   final String? wrong;
   final String? help;
@@ -112,20 +114,24 @@ class CarePhoneField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
 
   @override
-  Widget build(BuildContext context) => CareField(
-    label: 'Mobile number',
-    icon: 'phone',
-    controller: controller,
-    focus: focus,
-    before: '$homeDialCode ',
-    keyboard: TextInputType.phone,
-    formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]'))],
-    autofill: const [AutofillHints.telephoneNumberNational],
-    action: action,
-    enabled: enabled,
-    wrong: wrong,
-    help: help,
-    onChanged: onChanged,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => CareField(
+      label: label,
+      icon: 'phone',
+      controller: controller,
+      focus: focus,
+      // A number written with its own country's code needs no other.
+      before: controller.text.trimLeft().startsWith('+') ? null : '$homeDialCode ',
+      keyboard: TextInputType.phone,
+      formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]'))],
+      autofill: const [AutofillHints.telephoneNumberNational],
+      action: action,
+      enabled: enabled,
+      wrong: wrong,
+      help: help,
+      onChanged: onChanged,
+    ),
   );
 }
 

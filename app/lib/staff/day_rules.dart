@@ -139,6 +139,8 @@ class RosterRow {
   String? get startsAt => raw['startsAt'] as String?;
   String? get endsAt => raw['endsAt'] as String?;
   int get visits => (raw['visits'] as num?)?.toInt() ?? 0;
+  int get bookedMinutes => (raw['bookedMinutes'] as num?)?.toInt() ?? 0;
+  int get workingMinutes => (raw['workingMinutes'] as num?)?.toInt() ?? 0;
 
   /// How full the day is, 0 to 1, or null where they do not work.
   double? get load => (raw['load'] as num?)?.toDouble().clamp(0, 1).toDouble();

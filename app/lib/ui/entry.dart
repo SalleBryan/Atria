@@ -107,7 +107,7 @@ class EntryPage extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (step case final step?) ...[_Steps(at: step.at, of: step.of, back: step.back)],
+                            if (step case final step?) ...[CareSteps(at: step.at, of: step.of, back: step.back)],
                             Rise(
                               child: Semantics(
                                 header: true,
@@ -235,62 +235,6 @@ class _Photo extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// How far a long form has come, and the way back a step.
-class _Steps extends StatelessWidget {
-  const _Steps({required this.at, required this.of, this.back});
-  final int at;
-  final int of;
-  final VoidCallback? back;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = context.look;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: Row(
-        children: [
-          if (back != null)
-            Transform.translate(
-              offset: const Offset(-12, 0),
-              child: CareIconButton(
-                'chevronLeft',
-                label: 'Back to the step before',
-                size: 48,
-                iconSize: 22,
-                onTap: back,
-              ),
-            ),
-          Text('Step ${at + 1} of $of', style: Words.detail(look.detail, weight: 700)),
-          const SizedBox(width: 14),
-          for (var i = 0; i < of; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: i < at ? 1 : 0, end: i <= at ? 1 : 0),
-                duration: AtriaMotion.spatialDefaultDuration,
-                curve: AtriaMotion.effects,
-                builder: (context, full, _) => ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: Container(
-                    height: 6,
-                    color: look.off,
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: full,
-                      heightFactor: 1,
-                      child: ColoredBox(color: look.next),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 enum Going { idle, working, done }

@@ -272,7 +272,7 @@ class UnitBoard extends StatelessWidget {
       title: title,
       line: line,
       onTap: () => switch (need.kind) {
-        NeedKind.messages => context.go('/console/messages'),
+        NeedKind.messages => context.go('/console/messages?show=FAILED'),
         NeedKind.away => day.go(show: 'visits', clinician: need.clinicianId),
         _ => day.go(show: need.kind.name, everyone: true),
       },

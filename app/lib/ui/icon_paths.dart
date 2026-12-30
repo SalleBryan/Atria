@@ -47,6 +47,9 @@ const atriaIconPaths = <String, (String, double?)>{
   'clock': ('<circle cx="12" cy="12" r="8.5" /> <path d="M12 7.5V12l3 2" />', 1.75),
   'download': ('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />', 1.75),
   'chevronRight': ('<path d="m9.5 6 6 6-6 6" />', 2),
+  'chevronDown': ('<path d="m6 9.5 6 6 6-6" />', 2),
+  'minus': ('<path d="M5 12h14" />', 2),
+  'dots': ('<path d="M12 5.5h.01M12 12h.01M12 18.5h.01" />', 2.6),
   'chevronLeft': ('<path d="m14.5 6-6 6 6 6" />', 2),
   'signOut': (
     '<path d="M14 4.5h3.5A1.5 1.5 0 0 1 19 6v12a1.5 1.5 0 0 1-1.5 1.5H14" /> <path d="M10 8 6 12l4 4M6 12h9.5" />',

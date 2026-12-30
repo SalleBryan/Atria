@@ -365,9 +365,8 @@ class _JoinQueueState extends State<JoinQueue> {
                     const SizedBox(height: 8),
                     for (final (i, s) in onDay.indexed) ...[
                       if (i > 0) const SizedBox(height: 10),
-                      _Session(
+                      SessionOption(
                         session: s,
-                        left: _left(s.remaining),
                         on: s == session,
                         onTap: () => setState(() {
                           picked = s.date;
@@ -422,10 +421,9 @@ class _JoinQueueState extends State<JoinQueue> {
 }
 
 /// A session is a part of a day, each its own card to press.
-class _Session extends StatelessWidget {
-  const _Session({required this.session, required this.left, required this.on, required this.onTap});
+class SessionOption extends StatelessWidget {
+  const SessionOption({super.key, required this.session, required this.on, required this.onTap});
   final QueueSession session;
-  final String left;
   final bool on;
   final VoidCallback onTap;
 
@@ -433,6 +431,7 @@ class _Session extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = context.look;
     final open = session.remaining > 0;
+    final left = '${session.remaining} ${session.remaining == 1 ? 'place' : 'places'} left';
     final part = _JoinQueueState._upper(session.partWord);
     final hours = '${session.start} to ${session.end}';
     return CareOption(

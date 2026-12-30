@@ -14,6 +14,7 @@ import 'mock_api.dart';
 ///     r.owona@example.com       unit manager, Medical Unit
 ///     k.ngassa@example.com      front desk, outpatient department (runs the queue)
 ///     w.mbua@example.com        outpatient doctor (calls the queue)
+///     m.tabe@example.com        unit manager, outpatient department (publishes and closes sessions)
 ///     e.ekane@example.com       surgeon
 ///     s.eyenga@example.com      administrator (sent to the web console)
 ///     new.*@example.com         staff first sign-in (sets a password)
@@ -66,6 +67,16 @@ const staffPeople = <String, Map<String, dynamic>>{
     'email': null,
     'roles': ['CLINICIAN'],
     'staffId': 's-mbua',
+    'clinicId': 'u-rhb-opd',
+    'languages': ['en'],
+  },
+  'm.tabe@example.com': {
+    'personId': 'p-tabe',
+    'givenName': 'Mercy',
+    'familyName': 'Tabe',
+    'email': 'm.tabe@example.com',
+    'roles': ['CLINIC_MANAGER'],
+    'staffId': 's-tabe',
     'clinicId': 'u-rhb-opd',
     'languages': ['en'],
   },
@@ -307,6 +318,8 @@ class DemoApi implements Api {
       body,
       patientSide: staff == null,
       staffRoles: [...(staff?['roles'] as List? ?? const [])].cast<String>(),
+      staffId: staff?['staffId'] as String?,
+      clinicId: staff?['clinicId'] as String?,
     );
     // A copy, as over a real connection: what a screen holds never changes by itself.
     return jsonDecode(jsonEncode(answer)) as Map<String, dynamic>;

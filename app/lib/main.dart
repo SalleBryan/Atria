@@ -11,11 +11,15 @@ import 'demo/demo.dart';
 import 'patient/data.dart';
 import 'patient/shell.dart';
 import 'staff/account.dart';
+import 'staff/availability.dart';
 import 'staff/data.dart';
 import 'staff/day_screen.dart';
-import 'staff/oversight.dart';
+import 'staff/audit.dart';
+import 'staff/messages.dart';
+import 'staff/reports.dart';
 import 'staff/queue.dart';
 import 'staff/roster.dart';
+import 'staff/book_for_patient.dart';
 import 'staff/patients.dart';
 import 'staff/shell.dart';
 import 'staff/visit.dart';
@@ -283,7 +287,11 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
           GoRoute(
             path: 'visits/:id',
             parentNavigatorKey: rootKey,
-            builder: (_, state) => StaffVisitScreen(store: staffFor(), id: state.pathParameters['id']!),
+            builder: (_, state) => StaffVisitScreen(
+              key: ValueKey(state.pathParameters['id']),
+              store: staffFor(),
+              id: state.pathParameters['id']!,
+            ),
           ),
         ],
       ),
@@ -294,23 +302,22 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
           GoRoute(
             path: ':id',
             parentNavigatorKey: rootKey,
-            builder: (_, state) => PatientRecordScreen(store: staffFor(), id: state.pathParameters['id']!),
-            routes: [
-              GoRoute(
-                path: 'book',
-                parentNavigatorKey: rootKey,
-                builder: (_, state) => ListenableBuilder(
-                  listenable: staffFor(),
-                  builder: (_, _) => BookForPatientScreen(
-                    store: staffFor(),
-                    patientId: state.pathParameters['id'],
-                    clinicianId: state.uri.queryParameters['clinician'],
-                  ),
-                ),
-              ),
-            ],
+            builder: (_, state) => PatientRecordScreen(
+              key: ValueKey(state.pathParameters['id']),
+              store: staffFor(),
+              id: state.pathParameters['id']!,
+            ),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/console/book',
+        parentNavigatorKey: rootKey,
+        builder: (_, state) => BookForPatientScreen(
+          store: staffFor(),
+          patientId: state.uri.queryParameters['patient'],
+          clinicianId: state.uri.queryParameters['clinician'],
+        ),
       ),
       GoRoute(
         path: '/console/queue',
@@ -326,7 +333,8 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       ),
       GoRoute(
         path: '/console/messages',
-        pageBuilder: (context, state) => staffTab(state, MessagesScreen(store: staffFor())),
+        pageBuilder: (context, state) =>
+            staffTab(state, MessagesScreen(store: staffFor(), failed: state.uri.queryParameters['show'] == 'FAILED')),
       ),
       GoRoute(
         path: '/console/reports',
@@ -399,7 +407,11 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
           GoRoute(
             path: ':id',
             parentNavigatorKey: rootKey,
-            builder: (_, state) => BookDoctorScreen(id: state.pathParameters['id']!, store: storeFor()),
+            builder: (_, state) => BookDoctorScreen(
+              key: ValueKey(state.pathParameters['id']),
+              id: state.pathParameters['id']!,
+              store: storeFor(),
+            ),
           ),
         ],
       ),
@@ -469,8 +481,13 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
             redirect: (context, state) => context.isTablet
                 ? '/visits?open=${state.pathParameters['id']}${_cancels(state) ? '&cancel=1' : ''}'
                 : null,
-            builder: (_, state) =>
-                VisitScreen(id: state.pathParameters['id']!, store: storeFor(), me: meNow(), cancel: _cancels(state)),
+            builder: (_, state) => VisitScreen(
+              key: ValueKey(state.pathParameters['id']),
+              id: state.pathParameters['id']!,
+              store: storeFor(),
+              me: meNow(),
+              cancel: _cancels(state),
+            ),
           ),
         ],
       ),

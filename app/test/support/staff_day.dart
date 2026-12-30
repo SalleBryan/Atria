@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:atria/demo/demo.dart';
 import 'package:atria/patient/data.dart';
 
@@ -33,6 +35,14 @@ Map<String, dynamic> aVisit(
   };
 }
 
+/// [from] minutes from now, kept within today: just after midnight a visit two
+/// hours ago would be yesterday's, and just before it one to come tomorrow's.
+int _today(int from) {
+  final now = ClinicClock.local(DateTime.now());
+  final gone = now.hour * 60 + now.minute;
+  return from.clamp(1 - math.max(gone, 1), math.max(1439 - gone, 0));
+}
+
 /// Today in one unit, with one visit of every kind a day page tells apart:
 /// one never recorded, one waiting, two still to come, one without a time,
 /// one seen and one cancelled.
@@ -40,13 +50,13 @@ void aDay(DemoApi api) {
   final names = api.hospital.patients.keys.where((id) => id != 'pp-preview').toList();
   _clearToday(api);
   api.hospital.appointments.addAll([
-    aVisit('seen', from: -180, state: 'COMPLETED', patient: names[0]),
-    aVisit('asked', from: -120, patient: names[1]),
-    aVisit('waiting', from: -35, state: 'ARRIVED', patient: names[2]),
-    aVisit('next', from: -5, patient: names[3]),
-    aVisit('later', from: 40, patient: names[4 % names.length]),
-    aVisit('moved', from: 70, state: 'DISRUPTED', patient: names[5 % names.length]),
-    aVisit('off', from: 100, state: 'PATIENT_CANCELLED', patient: names[6 % names.length]),
+    aVisit('seen', from: _today(-180), state: 'COMPLETED', patient: names[0]),
+    aVisit('asked', from: _today(-120), patient: names[1]),
+    aVisit('waiting', from: _today(-35), state: 'ARRIVED', patient: names[2]),
+    aVisit('next', from: _today(-5), patient: names[3]),
+    aVisit('later', from: _today(40), patient: names[4 % names.length]),
+    aVisit('moved', from: _today(70), state: 'DISRUPTED', patient: names[5 % names.length]),
+    aVisit('off', from: _today(100), state: 'PATIENT_CANCELLED', patient: names[6 % names.length]),
   ]);
 }
 

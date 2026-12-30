@@ -1081,3 +1081,86 @@ class CareTabs extends StatelessWidget {
     );
   }
 }
+
+/// How far a long form has come, and the way back a step.
+class CareSteps extends StatelessWidget {
+  const CareSteps({super.key, required this.at, required this.of, this.back, this.name});
+  final int at;
+  final int of;
+  final VoidCallback? back;
+
+  /// What this step asks, beside its number.
+  final String? name;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    final words = Text.rich(
+      TextSpan(
+        text: 'Step ${at + 1} of $of',
+        children: [if (name != null) TextSpan(text: '   $name', style: Words.detail(look.title, weight: 700))],
+      ),
+      style: Words.detail(look.detail, weight: 700),
+    );
+    final bars = [
+      for (var i = 0; i < of; i++) ...[
+        if (i > 0) const SizedBox(width: 6),
+        Expanded(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: i < at ? 1 : 0, end: i <= at ? 1 : 0),
+            duration: AtriaMotion.spatialDefaultDuration,
+            curve: AtriaMotion.effects,
+            builder: (context, full, _) => ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: Container(
+                height: 6,
+                color: look.off,
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: full,
+                  heightFactor: 1,
+                  child: ColoredBox(color: look.next),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ];
+    final line = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: [
+          if (back != null)
+            Transform.translate(
+              offset: const Offset(-12, 0),
+              child: CareIconButton(
+                'chevronLeft',
+                label: 'Back to the step before',
+                size: 48,
+                iconSize: 22,
+                onTap: back,
+              ),
+            ),
+          // A step with a name takes the line for itself, and the bars go under it.
+          if (name != null)
+            Expanded(child: words)
+          else ...[
+            Flexible(flex: of, child: words),
+            const SizedBox(width: 14),
+            ...bars,
+          ],
+        ],
+      ),
+    );
+    if (name == null) return line;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        line,
+        Row(children: bars),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+}

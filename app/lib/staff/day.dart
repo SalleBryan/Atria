@@ -337,7 +337,7 @@ class _DayHeadState extends State<DayHead> {
                 },
               ),
             CareIconButton('calendar', label: 'Pick a day', fill: look.card, onTap: () => unawaited(_pickDay())),
-            if (store.books) AddButton('Book a visit', onTap: () => context.go('/console/patients')),
+            if (store.books) AddButton('Book a visit', onTap: () => context.push('/console/book')),
           ],
           links: [
             if (!day.today) CareLink('Today', onTap: () => day.go(date: todayIso())),
@@ -564,9 +564,21 @@ class DayVisit extends StatelessWidget {
     this.act,
     this.onAct,
     this.onAnswer,
+    this.lead,
+    this.marks = const [],
+    this.onMore,
   });
   final Appointment visit;
   final String name;
+
+  /// What stands before the name in place of the time: a place in the queue.
+  final String? lead;
+
+  /// What else stands out about it, each in the colour of its kind.
+  final List<(String, Tone)> marks;
+
+  /// The rest of what can be done about it, behind three dots.
+  final VoidCallback? onMore;
 
   /// With whom or where, then for what.
   final List<String?> detail;
@@ -575,7 +587,9 @@ class DayVisit extends StatelessWidget {
 
   /// The visit being recorded, this one or another.
   final String? busy;
-  final VoidCallback onOpen;
+
+  /// Null for a visit the reader may not open.
+  final VoidCallback? onOpen;
 
   /// The one thing recorded from the list, such as "Arrived".
   final String? act;
@@ -588,7 +602,7 @@ class DayVisit extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = context.look;
     final working = busy == visit.id;
-    final time = ClinicClock.time(visit.startAt);
+    final time = lead ?? ClinicClock.time(visit.startAt);
     final lines = detail.nonNulls.where((d) => d.isNotEmpty).toList();
     // Doing one thing at a time: the others wait, and keep their place.
     VoidCallback? free(VoidCallback? run) => busy == null ? run : null;
@@ -601,7 +615,8 @@ class DayVisit extends StatelessWidget {
           final roomy = box.maxWidth >= 540;
           final scale = MediaQuery.textScalerOf(context).scale(1);
           // Under the words where they would be left with too little.
-          final under = act != null && box.maxWidth - 124 * scale < 64 * scale + 120;
+          final taken = 124 * scale + (onMore == null ? 0 : 40);
+          final under = act != null && box.maxWidth - taken < 64 * scale + (onMore == null ? 120 : 100);
           final arrived = act == null
               ? null
               : CarePill(
@@ -615,23 +630,34 @@ class DayVisit extends StatelessWidget {
           final said = <Widget>[
             for (final (i, line) in lines.indexed)
               // What it is for is on the visit; a long list needs who and with whom.
-              if (i == 0 || roomy) Text(line, style: Words.detail(look.detail)),
-            if (standing != null) Text(standing!.text, style: Words.detail(toneInk(look, standing!.tone), weight: 700)),
+              // A place in the queue says what is owed as well.
+              if (i == 0 || roomy || lead != null) Text(line, style: Words.detail(look.detail)),
+            for (final (text, tone) in [if (standing != null) (standing!.text, standing!.tone), ...marks])
+              Text(text, style: Words.detail(toneInk(look, tone), weight: 700)),
           ];
+          final more = onMore == null
+              ? null
+              : CareIconButton('dots', label: 'More for $name', color: look.detail, onTap: free(onMore));
           final opens = Pressable(
             onTap: onOpen,
             radius: 24,
             scale: .985,
             ink: look.next,
-            semanticLabel: [time, name, ...lines, standing?.text].nonNulls.join(', '),
+            semanticLabel: [
+              lead == null ? time : 'Place $lead',
+              name,
+              ...lines,
+              standing?.text,
+              for (final (text, _) in marks) text,
+            ].nonNulls.join(', '),
             builder: (context, _) => ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 72),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(roomy ? 20 : 16, 12, arrived == null ? 16 : 8, 12),
+                padding: EdgeInsets.fromLTRB(roomy ? 20 : 16, 12, arrived == null && more == null ? 16 : 8, 12),
                 child: Row(
                   children: [
                     SizedBox(
-                      width: MediaQuery.textScalerOf(context).scale(50),
+                      width: MediaQuery.textScalerOf(context).scale(lead == null ? 50 : 26),
                       child: Text(
                         time,
                         softWrap: false,
@@ -660,16 +686,18 @@ class DayVisit extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (arrived == null || under)
+              if ((arrived == null || under) && more == null)
                 opens
               else
                 Row(
                   children: [
                     Expanded(child: opens),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: Semantics(label: name, child: arrived),
-                    ),
+                    if (arrived != null && !under)
+                      Padding(
+                        padding: EdgeInsets.only(right: more == null ? 12 : 2),
+                        child: Semantics(label: name, child: arrived),
+                      ),
+                    if (more != null) Padding(padding: const EdgeInsets.only(right: 6), child: more),
                   ],
                 ),
               if (under) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 14), child: arrived),

@@ -50,7 +50,7 @@ List<StaffPlace> staffPlaces(StaffStore store) {
     if (role != StaffRole.clinician)
       const StaffPlace('/console/messages', 'Messages', 'mail', about: 'Reminders and notices, failures first'),
     if (role == StaffRole.manager || role == StaffRole.admin) ...[
-      const StaffPlace('/console/reports', 'Reports', 'chart', about: 'Attendance, week by week'),
+      const StaffPlace('/console/reports', 'Reports', 'chart', about: 'Who came, over any period'),
       const StaffPlace('/console/audit', 'Audit log', 'shield', about: 'Who opened and changed what'),
     ],
   ];

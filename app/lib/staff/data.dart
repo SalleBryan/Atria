@@ -72,20 +72,15 @@ class StaffStore extends ChangeNotifier {
   /// The queue is a general practitioner's day, so it comes first for them.
   bool get queueFirst => runsQueue && ownCalendar;
 
+  /// Whether the unit has visits booked with a doctor, and not the queue alone.
+  bool get booksDoctors => directory?.types.any((t) => withDoctor(t, me.clinicId)) ?? false;
+
   /// Whether the person books visits at all. An administrator books none
   /// (spec/roles.py), and a clinician books only with themselves: one whose
   /// unit offers nothing but the queue has nothing to book.
   bool get books => switch (role) {
     StaffRole.admin => false,
-    StaffRole.clinician =>
-      directory?.types.any(
-            (t) =>
-                t.serviceLine != 'GENERAL' &&
-                t.durationUnits != null &&
-                t.bookableBy != 'PATIENT' &&
-                t.offeredAt(me.clinicId),
-          ) ??
-          false,
+    StaffRole.clinician => booksDoctors,
     _ => true,
   };
 
@@ -163,6 +158,10 @@ const roleLabel = {
   StaffRole.manager: 'Unit manager',
   StaffRole.admin: 'Administrator',
 };
+
+/// A visit the staff book with one doctor, at a time; the rest is the queue's or the patient's.
+bool withDoctor(AppointmentType t, String? unit) =>
+    t.serviceLine != 'GENERAL' && t.durationUnits != null && t.bookableBy != 'PATIENT' && t.offeredAt(unit);
 
 const cancelledStates = ['PATIENT_CANCELLED', 'CLINIC_CANCELLED', 'DECLINED'];
 const scheduledStates = ['BOOKED', 'CONFIRMED', 'RESCHEDULED', 'DISRUPTED'];

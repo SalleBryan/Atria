@@ -352,8 +352,11 @@ class _PatientAnswersState extends State<PatientAnswers> {
 /// told to that doctor until they say they have read it. They were emailed
 /// too, so a reading that fails here says nothing.
 class HoursNews extends StatefulWidget {
-  const HoursNews({super.key, required this.store});
+  const HoursNews({super.key, required this.store, this.here = false});
   final StaffStore store;
+
+  /// Said on the page of the hours themselves, so nothing leads there.
+  final bool here;
 
   @override
   State<HoursNews> createState() => _HoursNewsState();
@@ -488,7 +491,7 @@ class _HoursNewsState extends State<HoursNews> {
                 child: Wrap(
                   spacing: 14,
                   children: [
-                    CareLink('See my hours', onTap: () => context.go('/console/availability')),
+                    if (!widget.here) CareLink('See my hours', onTap: () => context.go('/console/availability')),
                     CareLink('Got it', onTap: () => unawaited(_dismiss())),
                   ],
                 ),

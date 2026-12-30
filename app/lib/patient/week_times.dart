@@ -16,7 +16,7 @@ const _week = 7;
 /// (web/src/components/WeekSlots.tsx). What is offered is what the server
 /// would accept.
 class WeekTimes extends ChangeNotifier {
-  WeekTimes(this.api, {required this.clinicianId, required this.typeId, this.until}) {
+  WeekTimes(this.api, {required this.clinicianId, required this.typeId, this.until, this.onlyToday = false}) {
     unawaited(read());
   }
   final Api api;
@@ -25,6 +25,9 @@ class WeekTimes extends ChangeNotifier {
 
   /// The last date that can be booked, if there is one.
   String? until;
+
+  /// Somebody who is here now: today, and no other day.
+  final bool onlyToday;
 
   String from = _today;
   Map<String, List<DateTime>>? days;
@@ -41,11 +44,11 @@ class WeekTimes extends ChangeNotifier {
 
   static String get _today => ClinicClock.isoDate(DateTime.now());
 
-  List<String> get dates => [for (var n = 0; n < _week; n++) ClinicClock.shiftDate(from, n)];
+  List<String> get dates => [for (var n = 0; n < (onlyToday ? 1 : _week); n++) ClinicClock.shiftDate(from, n)];
   List<DateTime> freeOn(String date) => days?[date] ?? const [];
   bool get empty => days != null && dates.every((d) => freeOn(d).isEmpty);
   bool get hasBefore => from.compareTo(_today) > 0;
-  bool get hasNext => until == null || dates.last.compareTo(until!) < 0;
+  bool get hasNext => !onlyToday && (until == null || dates.last.compareTo(until!) < 0);
 
   Future<void> read() async {
     final asked = ++_asked;
@@ -244,7 +247,10 @@ class CareAsk extends StatelessWidget {
 
 /// The week and its times, to choose one from.
 class WeekTimesView extends StatelessWidget {
-  const WeekTimesView({super.key, required this.week, required this.doctor, this.bleed = 0});
+  const WeekTimesView({super.key, required this.week, required this.doctor, this.bleed = 0, this.onOther});
+
+  /// Another doctor, where today is all there is and it is full.
+  final VoidCallback? onOther;
   final WeekTimes week;
   final String doctor;
   final double bleed;
@@ -268,46 +274,48 @@ class WeekTimesView extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CareAsk(
-            'Day',
-            beside: turns ? '${short(first)} / ${short(last)}' : ClinicClock.monthYear(first).split(' ').first,
-            buttons: [
-              _turn('chevronLeft', 'Previous week', week.hasBefore ? week.before : null),
-              _turn('chevronRight', 'Next week', week.hasNext ? week.next : null),
-              _turn('calendar', 'Pick a date', () async {
-                final date = await pickCareDate(
-                  context,
-                  title: 'Pick a date',
-                  value: week.day ?? week.from,
-                  first: today,
-                  last: week.until ?? ClinicClock.shiftDate(today, 365),
-                );
-                if (date != null) week.turnTo(date);
-              }),
-            ],
-          ),
-          const SizedBox(height: 8),
-          CareDays(
-            bleed: bleed,
-            chosen: week.day,
-            onPick: week.pickDay,
-            days: [
-              for (final date in dates)
-                (
-                  date: date,
-                  open: week.freeOn(date).isNotEmpty,
-                  checking: reading,
-                  says: reading
-                      ? 'Checking'
-                      : week.unread
-                      ? 'Not read'
-                      : week.freeOn(date).isEmpty
-                      ? 'None'
-                      : '${week.freeOn(date).length} free',
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
+          if (!week.onlyToday) ...[
+            CareAsk(
+              'Day',
+              beside: turns ? '${short(first)} / ${short(last)}' : ClinicClock.monthYear(first).split(' ').first,
+              buttons: [
+                _turn('chevronLeft', 'Previous week', week.hasBefore ? week.before : null),
+                _turn('chevronRight', 'Next week', week.hasNext ? week.next : null),
+                _turn('calendar', 'Pick a date', () async {
+                  final date = await pickCareDate(
+                    context,
+                    title: 'Pick a date',
+                    value: week.day ?? week.from,
+                    first: today,
+                    last: week.until ?? ClinicClock.shiftDate(today, 365),
+                  );
+                  if (date != null) week.turnTo(date);
+                }),
+              ],
+            ),
+            const SizedBox(height: 8),
+            CareDays(
+              bleed: bleed,
+              chosen: week.day,
+              onPick: week.pickDay,
+              days: [
+                for (final date in dates)
+                  (
+                    date: date,
+                    open: week.freeOn(date).isNotEmpty,
+                    checking: reading,
+                    says: reading
+                        ? 'Checking'
+                        : week.unread
+                        ? 'Not read'
+                        : week.freeOn(date).isEmpty
+                        ? 'None'
+                        : '${week.freeOn(date).length} free',
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
           if (week.unread)
             CareNotice(
               'Free times could not be loaded. Check your connection.',
@@ -319,12 +327,18 @@ class WeekTimesView extends StatelessWidget {
             CareEmpty(
               inCard: true,
               icon: 'calendar',
-              title: 'No free time this week',
-              line: week.hasNext
+              title: week.onlyToday ? 'No free time left today' : 'No free time this week',
+              line: week.onlyToday
+                  ? '$doctor is full or not working for the rest of today.'
+                  : week.hasNext
                   ? '$doctor may have times in the weeks after.'
                   : '$doctor has no free time on the days that can be booked.',
-              action: week.hasNext ? 'Look at the next week' : null,
-              onAction: week.next,
+              action: week.onlyToday
+                  ? (onOther == null ? null : 'Choose another doctor')
+                  : week.hasNext
+                  ? 'Look at the next week'
+                  : null,
+              onAction: week.onlyToday ? onOther : week.next,
             )
           else ...[
             const CareAsk('Time'),

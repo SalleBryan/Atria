@@ -2,7 +2,8 @@
 
 Alarms (NFR-OBS-02, NFR-OBS-05), each mailed to the alarms topic:
 
-- the API: server errors, 95th percentile latency, authoriser failures;
+- the API: server errors, 95th percentile latency over minutes and over a
+  week (NFR-PERF-01), authoriser failures;
 - every function: errors, each with an alarm of its own;
 - throttles in any function: one alarm for all of them, since an alarm is
   billed each month and the concurrency they run out of is shared;
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from atria_spec.service_levels import NORMAL_WEEK, READS
 from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_cloudtrail as cloudtrail
 from aws_cdk import aws_cloudwatch as cloudwatch
@@ -98,6 +100,27 @@ class ObservabilityStack(Stack):
                 threshold=2_000,
                 evaluation_periods=2,
                 treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+            ),
+            # The one above hears a bad ten minutes; this hears a slow week. It
+            # judges the whole API by the limit for reads, as an alarm cannot
+            # add up the GET routes. tools/weekly_latency.py gives the answer.
+            cloudwatch.Alarm(
+                self,
+                "ApiWeeklyLatency",
+                alarm_name=f"{settings.prefix}-api-weekly-latency",
+                alarm_description=(
+                    f"The API missed {READS.within_ms} ms at the 95th percentile on "
+                    f"{NORMAL_WEEK.active_days} of {NORMAL_WEEK.days} days; "
+                    "tools/weekly_latency.py shows which reads (NFR-PERF-01)"
+                ),
+                metric=rest_api.metric_latency(period=Duration.days(1), statistic=f"p{READS.share * 100:g}"),
+                threshold=READS.within_ms,
+                evaluation_periods=NORMAL_WEEK.days,
+                datapoints_to_alarm=NORMAL_WEEK.active_days,
+                comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+                treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+                # A day of a few requests is mostly cold starts, and says nothing.
+                evaluate_low_sample_count_percentile="ignore",
             ),
             cloudwatch.Alarm(
                 self,

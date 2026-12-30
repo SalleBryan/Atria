@@ -956,10 +956,26 @@ class TestAsyncStack:
 class TestObservabilityStack:
     def test_alarms_cover_errors_latency_and_the_authoriser(self, synthesised):
         template = template_for(synthesised, "observability")
-        # The API's three, errors for every other function (below), one for throttles in any
+        # The API's four, errors for every other function (below), one for throttles in any
         # function, four table throttles, five dead letter queues, SES bounces
         # and SMS spend.
-        template.resource_count_is("AWS::CloudWatch::Alarm", 3 + 18 + 1 + 4 + 5 + 2)
+        template.resource_count_is("AWS::CloudWatch::Alarm", 4 + 18 + 1 + 4 + 5 + 2)
+
+    def test_a_slow_week_is_alarmed_at_the_limit_for_reads(self, synthesised):
+        """NFR-PERF-01, and a quiet week of cold starts must not set it off."""
+        template_for(synthesised, "observability").has_resource_properties(
+            "AWS::CloudWatch::Alarm",
+            {
+                "AlarmName": "atria-dev-api-weekly-latency",
+                "ExtendedStatistic": "p95",
+                "Threshold": 800,
+                "Period": 86_400,
+                "EvaluationPeriods": 7,
+                "DatapointsToAlarm": 5,
+                "EvaluateLowSampleCountPercentile": "ignore",
+                "TreatMissingData": "notBreaching",
+            },
+        )
 
     def test_every_function_that_atria_runs_has_an_errors_alarm(self, synthesised):
         """A function left out fails with nobody told, as the hourly closing once could."""

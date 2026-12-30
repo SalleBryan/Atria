@@ -4,10 +4,10 @@ import '../patient/data.dart' show Tone;
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'expressive.dart';
-import 'glass.dart' show AnimatedRadius;
 import 'icons.dart';
 import 'layout.dart' show TierContext;
 import 'loading.dart';
+import 'motion.dart';
 
 /// The pieces of the December 2026 look, as web/src/styles/care.css has them:
 /// cards with room around each, pills that change shape under a finger, and

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -108,59 +106,6 @@ class _PressableState extends State<Pressable> {
       ),
     );
   }
-}
-
-/// The soft light behind the glass (motion.css, "light that drifts behind
-/// glass"): blurred orbs, drawn as radial gradients so no blur runs per frame.
-/// On the web they drift; in the app they hold still, because anything moving
-/// behind glass makes every glass card above it blur again on every frame,
-/// which is what made screens stutter on phones.
-class DriftingLight extends StatelessWidget {
-  const DriftingLight({super.key, required this.orbs});
-  final List<Orb> orbs;
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        for (final orb in orbs)
-          Positioned(
-            // A blur of 26 spreads the disc by about twice that on each side.
-            left: orb.left - 52,
-            top: orb.top - 52,
-            child: SizedBox.square(
-              dimension: orb.size + 104,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      orb.color,
-                      orb.color,
-                      orb.color.withValues(alpha: orb.color.a * .45),
-                      orb.color.withValues(alpha: 0),
-                    ],
-                    stops: const [0, .38, .62, 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-class Orb {
-  const Orb({required this.left, required this.top, required this.size, required this.color, this.drift = 26});
-  final double left;
-  final double top;
-  final double size;
-  final Color color;
-
-  /// How far the orb wanders on the web; kept so both describe the same orbs.
-  final double drift;
 }
 
 /// Moving between screens: Material's shared axis along x. The new screen
@@ -321,48 +266,6 @@ class PressableSurface extends StatelessWidget {
       ),
       child: semanticLabel == null ? child : ExcludeSemantics(child: child),
     ),
-  );
-}
-
-/// A gentle bob, for glass that floats over the field (Onboarding, 31:10):
-/// up and down by [distance] on a slow effects curve, each at its own phase.
-class Float extends StatefulWidget {
-  const Float({super.key, required this.child, this.phase = 0, this.distance = 6});
-  final Widget child;
-  final double phase;
-  final double distance;
-
-  @override
-  State<Float> createState() => _FloatState();
-}
-
-class _FloatState extends State<Float> with SingleTickerProviderStateMixin {
-  late final AnimationController loop = AnimationController(vsync: this, duration: const Duration(seconds: 6));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (reduceMotion(context)) {
-      loop.stop();
-    } else if (!loop.isAnimating) {
-      loop.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    loop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: loop,
-    builder: (context, child) => Transform.translate(
-      offset: Offset(0, widget.distance * math.sin((loop.value + widget.phase) * 2 * math.pi)),
-      child: child,
-    ),
-    child: widget.child,
   );
 }
 

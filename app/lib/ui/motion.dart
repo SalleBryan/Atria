@@ -119,3 +119,18 @@ class PopIn extends StatelessWidget {
     );
   }
 }
+
+/// Animates a corner radius on the fast spatial spring for a builder.
+class AnimatedRadius extends StatelessWidget {
+  const AnimatedRadius({super.key, required this.radius, required this.builder});
+  final double radius;
+  final Widget Function(double radius) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: radius),
+    duration: AtriaMotion.spatialFastDuration,
+    curve: AtriaMotion.spatialFast,
+    builder: (context, r, _) => builder(r),
+  );
+}

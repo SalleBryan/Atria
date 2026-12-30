@@ -4,14 +4,20 @@
     cdk synth                       synthesise the dev environment
     cdk deploy --all                deploy every stack
     cdk deploy atria-dev-api        deploy one
-    cdk synth -c environment=dev    choose the environment explicitly
+    cdk synth -c environment=staging
+                                    choose the environment: dev, staging or
+                                    production. The last two need the owner's
+                                    values (atria_infra/config.py)
 
 Stacks land as their milestones do. Present: platform, data, identity, api,
 async, web (Amplify Hosting), observability, cost guard, deploy access. The
 network stack in the Technical Document is not needed: nothing runs in a VPC.
+Production has one more, the firewall in front of the API.
 """
 
 from __future__ import annotations
+
+import sys
 
 import aws_cdk as cdk
 
@@ -21,6 +27,7 @@ from atria_infra.stacks.async_stack import AsyncStack
 from atria_infra.stacks.cost_guard import CostGuardStack
 from atria_infra.stacks.data import DataStack
 from atria_infra.stacks.deploy_access import DeployAccessStack
+from atria_infra.stacks.firewall import FirewallStack
 from atria_infra.stacks.hosting import HostingStack
 from atria_infra.stacks.identity import IdentityStack
 from atria_infra.stacks.observability import ObservabilityStack
@@ -28,9 +35,9 @@ from atria_infra.stacks.platform import PlatformStack
 from build import build
 
 
-def main() -> cdk.App:
+def main(environment: str = "") -> cdk.App:
     app = cdk.App()
-    name = app.node.try_get_context("environment") or "dev"
+    name = environment or app.node.try_get_context("environment") or "dev"
     env = config.get(str(name))
     target = cdk.Environment(account=env.account, region=env.region)
 
@@ -68,6 +75,8 @@ def main() -> cdk.App:
         build_dir=build_dir,
         env=target,
     )
+    if env.api_firewall:
+        FirewallStack(app, env.stack_name("firewall"), settings=env, api=api, env=target)
     HostingStack(app, env.stack_name("web"), settings=env, api=api, env=target)
     ObservabilityStack(
         app,
@@ -82,6 +91,11 @@ def main() -> cdk.App:
     CostGuardStack(app, env.stack_name("cost-guard"), settings=env, env=target)
     DeployAccessStack(app, env.stack_name("deploy-access"), settings=env, data=data, env=target)
 
+    if env.removal_protection:
+        for stack in app.node.children:
+            if isinstance(stack, cdk.Stack):
+                stack.termination_protection = True
+
     for key, value in env.tags.items():
         cdk.Tags.of(app).add(key, value)
 
@@ -89,4 +103,7 @@ def main() -> cdk.App:
 
 
 if __name__ == "__main__":
-    main().synth()
+    try:
+        main().synth()
+    except config.SetupError as missing:
+        sys.exit(str(missing))

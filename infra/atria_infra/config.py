@@ -1,12 +1,22 @@
 """Environment configuration for the CDK application.
 
-One development environment for now, in us-east-1 (Atria Rev B: development in
-us-east-1 only). Everything that differs between environments lives here, so a
-stack never reads os.environ directly.
+Development is in us-east-1 and holds synthetic data only (NFR-CMP-04).
+Staging and production are defined here and deployed from a tagged release
+after somebody approves it (NFR-MNT-04, ADR 0047). What only the owner can say
+of those two, such as the account and the region, is never written in this
+repository: it is read from the variables in OWNER_VALUES, and a missing one
+stops the synthesis by name.
+
+Everything that differs between environments lives here, so a stack never
+reads os.environ directly.
 """
 
 from __future__ import annotations
 
+import os
+import re
+import sys
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 DEV_ACCOUNT = "340752829171"
@@ -24,6 +34,14 @@ class Environment:
     # data and a handful of requests, so anything larger means a mistake.
     monthly_budget_usd: int = 25
     budget_alert_emails: tuple[str, ...] = ()
+
+    own_account: bool = False
+    """Whether nothing but this environment lives in its account.
+
+    Its budget then counts everything the account spends. Otherwise the budget
+    counts what is tagged Project=Atria, which reads zero until somebody
+    activates that tag in Billing.
+    """
 
     sms_provider: str = "sns"
     """The gateway that carries texts: "sns" or "smspro" (ADR 0024).
@@ -57,7 +75,22 @@ class Environment:
     """A member name of aws_logs.RetentionDays, such as ONE_MONTH or ONE_YEAR."""
 
     removal_protection: bool = False
-    """Development tables and pools are destroyed with the stack. Set for production."""
+    """Keep the tables, keys and accounts whatever happens to their stack.
+
+    Set for staging and production, where nobody can delete a stack, a table or
+    the user pool without first taking the protection off by hand. Development's
+    are destroyed with the stack.
+    """
+
+    api_firewall: bool = False
+    """Put AWS WAF in front of the API (NFR-SEC-08: production only)."""
+
+    requests_per_address: int = 10_000
+    """What one network address may ask of the API in five minutes, where the firewall is on.
+
+    A whole hospital shares one address: a dozen desks at their busiest and two
+    hundred patients watching their place in the queue make about 5,600 (ADR 0047).
+    """
 
     default_tenant_id: str = "t-cm-001"
     """The tenant a self-registering patient joins.
@@ -125,6 +158,23 @@ class Environment:
     redirect URI on the Google OAuth client. Empty means no hosted domain and
     no federated sign-in.
     """
+
+    accounts_email_from_sender: bool = False
+    """Send Cognito's codes and invitations from notice_sender, through SES.
+
+    Without it Cognito sends them itself, 50 a day at most for the account.
+    The sender must be verified in SES before the identity stack is deployed.
+    """
+
+    web_domain: str = ""
+    """The address people open the web client at, without https://.
+
+    A domain of the owner's is attached to the site. An amplifyapp.com address
+    is the site's own already and is only linked to.
+    """
+
+    web_stage: str = "DEVELOPMENT"
+    """What Amplify calls the site's stage: DEVELOPMENT, BETA or PRODUCTION."""
 
     google_secret_name: str = ""
     """The Secrets Manager secret holding the Google OAuth client, as JSON
@@ -221,8 +271,140 @@ DEV = Environment(
 ENVIRONMENTS: dict[str, Environment] = {DEV.name: DEV}
 
 
-def get(name: str) -> Environment:
-    if name not in ENVIRONMENTS:
-        known = ", ".join(sorted(ENVIRONMENTS))
-        raise KeyError(f"unknown environment {name!r}. Known: {known}")
-    return ENVIRONMENTS[name]
+# ------------------------------------------------------- staging and production
+class SetupError(ValueError):
+    """What the owner still has to say before this environment can be synthesised."""
+
+
+@dataclass(frozen=True, slots=True)
+class OwnerValue:
+    """One thing only the owner can say of an environment."""
+
+    variable: str
+    meaning: str
+    shape: re.Pattern[str]
+
+
+_EMAIL = r"[^@\s,]+@[^@\s,]+\.[^@\s,]+"
+ACCOUNT = OwnerValue("ATRIA_ACCOUNT_ID", "the AWS account, 12 digits", re.compile(r"\d{12}"))
+REGION = OwnerValue("ATRIA_REGION", "the AWS region, such as eu-west-3", re.compile(r"[a-z]{2}(-[a-z]+)+-\d"))
+ALERTS = OwnerValue(
+    "ATRIA_ALERT_EMAILS",
+    "who hears of alarms and spending, separated by commas",
+    re.compile(rf"{_EMAIL}(\s*,\s*{_EMAIL})*"),
+)
+SENDER = OwnerValue(
+    "ATRIA_NOTICE_SENDER", "the address emails are sent from, verified in SES", re.compile(_EMAIL)
+)
+DOMAIN = OwnerValue(
+    "ATRIA_WEB_DOMAIN",
+    "the site's address without https://, such as app.example.com",
+    re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+"),
+)
+OWNER_VALUES = (ACCOUNT, REGION, ALERTS, SENDER, DOMAIN)
+
+# Staging can do without: its site has an amplifyapp.com address from the first
+# deployment on. Emails carry no link until one is given.
+OPTIONAL = {"staging": (DOMAIN,), "production": ()}
+
+
+def _owner_values(name: str, given: Mapping[str, str]) -> dict[OwnerValue, str]:
+    """What the owner said, or everything that is missing or misshapen, in one message.
+
+    A value is never repeated in the message: deployment logs are public.
+    """
+    found = {value: given.get(value.variable, "").strip() for value in OWNER_VALUES}
+    problems = []
+    for value, text in found.items():
+        if not text:
+            if value not in OPTIONAL[name]:
+                problems.append(f"{value.variable} is not set: {value.meaning}")
+        elif not value.shape.fullmatch(text):
+            problems.append(f"{value.variable} does not look right: {value.meaning}")
+    if found[ACCOUNT] == DEV_ACCOUNT:
+        problems.append(f"{ACCOUNT.variable} is the development account: {name} needs one of its own")
+    if problems:
+        raise SetupError(
+            f"{name} is not set up yet, and nothing was changed.\n"
+            + "".join(f"  - {problem}\n" for problem in problems)
+            + "The runbook 'Staging and production' says where each one comes from."
+        )
+    return found
+
+
+def _released(name: str, given: Mapping[str, str], **differences: object) -> Environment:
+    """What staging and production share, so that staging is a rehearsal of production."""
+    owner = _owner_values(name, given)
+    site = owner[DOMAIN]
+    settings: dict[str, object] = {
+        "name": name,
+        "account": owner[ACCOUNT],
+        "region": owner[REGION],
+        "own_account": True,
+        "budget_alert_emails": tuple(email.strip() for email in owner[ALERTS].split(",")),
+        "removal_protection": True,
+        "notice_sender": owner[SENDER],
+        "accounts_email_from_sender": True,
+        "auth_domain_prefix": f"atria-{name}-cm",
+        "google_secret_name": f"atria/{name}/google-oauth",
+        "web_domain": site,
+        "app_url": f"https://{site}" if site else "",
+        "oauth_callback_urls": (
+            *([f"https://{site}/auth/callback"] if site else []),
+            "atria://auth/callback",
+        ),
+        "oauth_logout_urls": (*([f"https://{site}/"] if site else []), "atria://auth/signout"),
+        "github_repository": DEV.github_repository,
+        "github_subject": DEV.github_subject,
+        **differences,
+    }
+    return Environment(**settings)  # type: ignore[arg-type]
+
+
+def _tags(name: str, data: str) -> dict[str, str]:
+    return {**DEV.tags, "Environment": name, "DataClassification": data}
+
+
+def _staging(given: Mapping[str, str]) -> Environment:
+    """Production's rehearsal, on synthetic data only."""
+    return _released("staging", given, web_stage="BETA", tags=_tags("staging", "synthetic"))
+
+
+def _production(given: Mapping[str, str]) -> Environment:
+    """The one environment that may ever hold a patient's data, once it is authorised (NFR-CMP-01)."""
+    return _released(
+        "production",
+        given,
+        web_stage="PRODUCTION",
+        api_firewall=True,
+        # The authority's yearly security report is made from these (NFR-CMP-03).
+        log_retention="ONE_YEAR",
+        trail_retention_days=730,
+        monthly_budget_usd=100,
+        sms_spend_alarm_usd=50,
+        tags=_tags("production", "sensitive-personal"),
+    )
+
+
+RELEASED: dict[str, Callable[[Mapping[str, str]], Environment]] = {
+    "staging": _staging,
+    "production": _production,
+}
+
+
+def get(name: str, given: Mapping[str, str] | None = None) -> Environment:
+    """The environment by name. Staging and production need the owner's values, from os.environ."""
+    if name in ENVIRONMENTS:
+        return ENVIRONMENTS[name]
+    if name in RELEASED:
+        return RELEASED[name](os.environ if given is None else given)
+    known = ", ".join(sorted([*ENVIRONMENTS, *RELEASED]))
+    raise KeyError(f"unknown environment {name!r}. Known: {known}")
+
+
+if __name__ == "__main__":  # python -m atria_infra.config staging
+    try:
+        chosen = get(sys.argv[1])
+    except SetupError as missing:
+        sys.exit(str(missing))
+    print(f"{chosen.name} is set up, in {chosen.region}")

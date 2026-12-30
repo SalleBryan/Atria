@@ -31,7 +31,7 @@ import { isRequest, useVisitWords } from "./visitWords";
 function bookedKey({ channel, bookedByRole }: Pick<Appointment, "channel" | "bookedByRole">): string {
   if (channel === "PHONE" || channel === "WALK_IN" || channel === "REFERRAL")
     return `by.${bookedByRole === "CLINICIAN" ? "CLINICIAN" : "DESK"}.${channel}`;
-  return channel === "APP" ? "by.app" : "by.web";
+  return channel === "APP" ? "by.app" : "by.online";
 }
 
 export function VisitDetail({
@@ -215,7 +215,7 @@ export function VisitDetail({
               </div>
               <div>
                 <dt>{t("facts.by")}</dt>
-                <dd>{t(bookedKey(appointment) as "by.web")}</dd>
+                <dd>{t(bookedKey(appointment) as "by.online")}</dd>
               </div>
               <FeeRecord appointmentId={id} state={appointment.state} />
             </dl>

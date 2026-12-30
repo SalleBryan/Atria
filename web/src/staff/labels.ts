@@ -44,12 +44,3 @@ export function sentence(text: string): string {
   const capitalised = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
   return /[.!?]$/.test(capitalised) ? capitalised : `${capitalised}.`;
 }
-
-export const CHANNEL: Record<string, string> = {
-  ONLINE: "Atria web",
-  WEB: "Atria web",
-  APP: "Atria app",
-  PHONE: "By phone",
-  WALK_IN: "At the desk",
-  REFERRAL: "Referred",
-};

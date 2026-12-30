@@ -25,6 +25,9 @@ class QueueSessionInfo {
       tr('Session');
   String get status => raw['status'] as String? ?? 'OPEN';
   bool get closed => status == 'CLOSED';
+
+  /// Closed, or past its hours with nobody left in the room: the server's word.
+  bool get over => raw['over'] as bool? ?? closed;
   String get says => {'RUNNING': tr('Running'), 'CLOSED': tr('Closed')}[status] ?? tr('Open');
   Tone get tone => const {'RUNNING': Tone.confirmed, 'CLOSED': Tone.neutral}[status] ?? Tone.neutral;
   int get capacity => _count('capacity');
@@ -42,6 +45,11 @@ class QueueSessionInfo {
         : tr('{0} an hour per doctor, {1} planned', [perHour(kept), plan]);
   }
 }
+
+/// The session the desk opens on: the first of the day that is not over. When
+/// all are, the last that nobody has closed yet, or the day's first.
+QueueSessionInfo? sessionNow(List<QueueSessionInfo> todays) =>
+    todays.where((s) => !s.over).firstOrNull ?? todays.where((s) => !s.closed).lastOrNull ?? todays.firstOrNull;
 
 /// Patients an hour, to one decimal: the API keeps two.
 String perHour(num value) {

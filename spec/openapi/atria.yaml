@@ -5134,6 +5134,11 @@ components:
         taken: { type: integer, description: Places held now. }
         remaining: { type: integer }
         status: { type: string, enum: [OPEN, RUNNING, CLOSED] }
+        over:
+          type: boolean
+          description: >
+            To staff, in a unit's list: closed, or past its hours with nobody left
+            in the room. The desk opens on the first that is not.
 
     Figures:
       type: object

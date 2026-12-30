@@ -25,6 +25,16 @@ export interface Session {
   remaining: number;
   partOfDay: "MORNING" | "AFTERNOON" | "EVENING";
   status: "OPEN" | "RUNNING" | "CLOSED";
+  /** Closed, or past its hours with nobody left in the room. The server's word, in a unit's list. */
+  over?: boolean;
+}
+
+/**
+ * The session the desk opens on: the first of the day that is not over. When
+ * all are, the last that nobody has closed yet, or the day's first.
+ */
+export function sessionNow(todays: Session[]): Session | undefined {
+  return todays.find((s) => !(s.over ?? s.status === "CLOSED")) ?? todays.findLast((s) => s.status !== "CLOSED") ?? todays[0];
 }
 
 /** The fee a place will be asked for at the hospital, in whole currency units. Null when the visit has no fee band. */

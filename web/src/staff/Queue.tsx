@@ -53,6 +53,7 @@ import {
   perHour,
   progressOf,
   type Session,
+  sessionNow,
   sortQueue,
   type Ticket,
 } from "./queueView";
@@ -145,8 +146,7 @@ function Queue({ me, clinicId }: { me: Me; clinicId: string }) {
 
   const today = clock.isoDate(new Date());
   const todays = (sessions ?? []).filter((s) => s.sessionDate === today);
-  const session =
-    todays.find((s) => s.sessionId === params.get("session")) ?? todays.find((s) => s.status !== "CLOSED") ?? todays[0] ?? undefined;
+  const session = todays.find((s) => s.sessionId === params.get("session")) ?? sessionNow(todays);
   const planning = params.get("view") === "sessions";
   const publishes = can(role, "session.publish");
   const unit = directory.status === "ready" ? directory.data.clinics.find((c) => c.clinicId === clinicId) : undefined;

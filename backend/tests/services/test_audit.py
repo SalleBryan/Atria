@@ -386,14 +386,22 @@ class TestReadingTheLog:
             == 400
         )
 
-    def test_fr_adm_04_the_export_is_a_csv_and_is_itself_recorded(self, history, audit_log):
+    def test_fr_adm_04_the_export_holds_every_entry_and_is_itself_recorded(
+        self, history, audit_log
+    ):
         result = audit_service.handler(event("GET", "/audit/export", context=admin_context()), None)
         assert result["statusCode"] == 200
-        assert result["headers"]["Content-Type"].startswith("text/csv")
-        assert "attachment" in result["headers"]["Content-Disposition"]
-        lines = result["body"].lstrip("﻿").strip().split("\r\n")
-        assert lines[0].startswith("When (hospital's clock),When (UTC),Who,Role,Action,Action code")
-        assert len(lines) == 4
+        found = body_of(result)
+        assert found["columns"][:6] == [
+            "When (hospital's clock)",
+            "When (UTC)",
+            "Who",
+            "Role",
+            "Action",
+            "Action code",
+        ]
+        assert len(found["rows"]) == 3
+        assert all(len(row) == len(found["columns"]) for row in found["rows"])
         assert PATIENT in result["body"]
         assert written(audit_log)[0]["action"] == "audit.export"
 
@@ -431,7 +439,7 @@ class TestTheHospitalsDays:
         assert found["count"] == 1
 
     def test_the_export_gives_the_hospitals_clock(self, wired, audit_log):
-        self.at(audit_log, "2026-02-09T23:30:00Z", reason="=HYPERLINK(1)")
+        self.at(audit_log, "2026-02-09T23:30:00Z")
         result = audit_service.handler(
             event(
                 "GET",
@@ -441,9 +449,9 @@ class TestTheHospitalsDays:
             ),
             None,
         )
-        assert "2026-02-10 00:30:00,2026-02-09 23:30:00," in result["body"]
-        # Text a spreadsheet would run is held as text.
-        assert "'=HYPERLINK(1)" in result["body"]
+        found = body_of(result)
+        assert found["rows"][0][:2] == ["2026-02-10 00:30:00", "2026-02-09 23:30:00"]
+        assert (found["from"], found["to"]) == ("2026-02-10", "2026-02-10")
 
 
 class TestWhoseAccount:

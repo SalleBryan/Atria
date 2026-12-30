@@ -39,10 +39,12 @@
     "signIn": "Sign-in dey show here after some minutes. We no dey ever keep password or code."
   },
   "export": {
-    "do": "Export di log",
-    "busy": "Dey export",
-    "done": "Export don download. Di log don record am.",
-    "failed": "We no fit make di export."
+    "do": "Download di log",
+    "busy": "Dey make di file",
+    "done": "E don download. Di log don record am.",
+    "failed": "We no fit make di file.",
+    "pdf": "For read or print",
+    "xlsx": "All di column, for find and sort"
   },
   "kinds": {
     "any": "Everything",

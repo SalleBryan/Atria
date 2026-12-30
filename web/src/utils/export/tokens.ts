@@ -1,8 +1,8 @@
 /**
  * The look of everything Atria exports (2026-10-07): the values the SRS, the
  * Technical Document and the Design Specification are set in (Documentation
- * v2/build/atria_doc.py, "Atria Foundations v1, Rev. A"). A PDF, a workbook
- * and a CSV from the console read as the same family as those documents.
+ * v2/build/atria_doc.py, "Atria Foundations v1, Rev. A"). A PDF
+ * and a workbook from the console read as the same family as those documents.
  */
 
 export const INK = {

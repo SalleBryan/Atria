@@ -2271,7 +2271,7 @@ paths:
     get:
       tags: [Audit]
       operationId: exportAudit
-      summary: The same entries as a CSV file (FR-ADM-04)
+      summary: The same entries, every one, for a file (FR-ADM-04)
       description: |
         Permission audit.read, the same filters as the list, at most 10,000
         rows. Each row names the patient records the action touched, the
@@ -2285,10 +2285,21 @@ paths:
         - $ref: "#/components/parameters/AuditKind"
       responses:
         "200":
-          description: A CSV file, sent as an attachment.
+          description: |
+            The headings in words and a row of text for each entry. The
+            console and the app make the Excel workbook or the PDF from them.
           content:
-            text/csv:
-              schema: { type: string }
+            application/json:
+              schema:
+                type: object
+                required: [from, to, columns, rows]
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  columns: { type: array, items: { type: string } }
+                  rows:
+                    type: array
+                    items: { type: array, items: { type: string } }
         "400": { $ref: "#/components/responses/Invalid" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }

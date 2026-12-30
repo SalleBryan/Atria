@@ -38,10 +38,12 @@
     "signIn": "A sign-in shows here a few minutes later. Passwords and codes are never kept."
   },
   "export": {
-    "do": "Export the log",
-    "busy": "Exporting",
-    "done": "Export downloaded. The export is recorded in the log.",
-    "failed": "The export could not be made."
+    "do": "Download the log",
+    "busy": "Making the file",
+    "done": "Downloaded. The download is recorded in the log.",
+    "failed": "The file could not be made.",
+    "pdf": "To read or print",
+    "xlsx": "Every column, to search and sort"
   },
   "kinds": {
     "any": "Everything",

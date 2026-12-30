@@ -1,5 +1,5 @@
 /**
- * What was taken, as a file: PDF, Excel or CSV (ADR 0036), in the documents'
+ * What was taken, as a file: PDF or Excel (ADR 0036), in the documents'
  * style (utils/export) and the reader's language. Cash and mobile money are
  * apart in the totals and on every line. A line names its visit by reference:
  * no file carries a patient's name (FR-MSR-03).
@@ -11,7 +11,6 @@ import { clock } from "../patient/data";
 import { dayShort } from "../patient/homeText";
 import { moneyIn, sumOf, type Taken, type Takings, WAYS } from "../staff/paymentsView";
 import { TENANT } from "../tenant";
-import { saveCsv } from "./export/csv";
 import type { Tone } from "./export/tokens";
 import { fileName, madeAt } from "./export/tokens";
 
@@ -56,7 +55,7 @@ export function takingsTotals(read: Takings, t: Words) {
   ]);
 }
 
-export async function exportTakings(format: "pdf" | "xlsx" | "csv", read: Takings, context: Context) {
+export async function exportTakings(format: "pdf" | "xlsx", read: Takings, context: Context) {
   const { t, lng, unit } = context;
   const period = periodOf(read, lng);
   const rows = takingsRows(read, context);
@@ -65,14 +64,6 @@ export async function exportTakings(format: "pdf" | "xlsx" | "csv", read: Taking
   const head = (["day", "time", "reference", "unit", "way", "amount", "currency", "by", "standing", "reason"] as const).map((id) =>
     t(`file.head.${id}`),
   );
-  if (format === "csv") {
-    saveCsv(
-      head,
-      rows.map((r) => [r.day, r.time, r.reference, r.unit, r.way, r.amount, r.currency, r.by, r.standing, r.reason]),
-      name,
-    );
-    return;
-  }
   const meta = [
     { label: t("file.hospital"), value: TENANT.name },
     { label: t("file.period"), value: period },

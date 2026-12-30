@@ -1,7 +1,7 @@
 """Reading the audit trail back (FR-ADM-04, FR-ADM-05).
 
     GET /audit?from=&to=&actor=&action=&kind=         a page of entries, newest first
-    GET /audit/export?from=&to=&actor=&action=&kind=  the same entries as a CSV file
+    GET /audit/export?from=&to=&actor=&action=&kind=  the same entries, every one, for a file
 
 audit.read decides who reaches it: a tenant administrator reads the tenant's
 entries, a unit manager their unit's, and nobody else any. Dates are days on
@@ -18,11 +18,8 @@ Nothing here writes, edits or deletes an entry.
 
 from __future__ import annotations
 
-import csv
 import datetime as dt
-import io
 import json
-import re
 from typing import Any
 
 from atria.core import permissions, schedule, sign_ins
@@ -37,7 +34,8 @@ from atria.http.handler import api
 
 DEFAULT_DAYS = 7
 
-# One file, not a paging protocol. A month of a hospital's entries fits.
+# One file, not a paging protocol. A month of a hospital's entries fits. The
+# console and the app make the file themselves, an Excel workbook or a PDF.
 MAX_EXPORT = 10_000
 
 # The export reads as the console does (2026-10-07): headings and labels in
@@ -73,10 +71,6 @@ ROLE_LABEL = {
     "CLINIC_MANAGER": "Unit manager",
     "TENANT_ADMIN": "Administrator",
 }
-
-FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
-# A negative figure or a phone number is safe as it is.
-NUMBER = re.compile(r"[+-]?[\d .,]+$")
 
 KIND_LABEL = {"READ": "Read only", "WRITE": "Change", "SIGN_IN": "Sign-in"}
 KINDS = (READ, WRITE, sign_ins.SIGN_IN)
@@ -191,13 +185,6 @@ def _when(instant: object, zone: dt.tzinfo | None = None) -> str:
         local = dt.datetime.fromisoformat(str(instant).replace("Z", "+00:00")).astimezone(zone)
         return local.strftime("%Y-%m-%d %H:%M:%S")
     return str(instant or "").replace("T", " ").rstrip("Z")
-
-
-def _cell(value: object) -> object:
-    """Text a spreadsheet would run as a formula, held as text (web/src/utils/export/csv.ts)."""
-    if not isinstance(value, str) or value[:1] not in FORMULA_STARTS or NUMBER.match(value):
-        return value
-    return f"'{value}"
 
 
 def _value(value: object) -> str:
@@ -409,9 +396,7 @@ def export(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
     )
     staff = staff_names(log().repository, principal.tenant_id, chosen)
     zone = window["zone"]
-    out = io.StringIO()
-    writer = csv.writer(out, lineterminator="\r\n")
-    writer.writerow(EXPORT_COLUMNS)
+    rows: list[list[str]] = []
     for e in chosen:
         source = e.get("source") or {}
         action = str(e.get("action") or "")
@@ -440,15 +425,16 @@ def export(principal: Principal, event: dict[str, Any]) -> dict[str, Any]:
             source.get("requestId", ""),
             e.get("auditEntryId"),
         ]
-        writer.writerow([_cell(value) for value in row])
-    name = f"Atria Audit log {window['from']} to {window['to']}.csv"
-    csv_response = responses.response(
-        200, None, headers={"Content-Disposition": f'attachment; filename="{name}"'}
+        rows.append([str(value or "") for value in row])
+    return responses.response(
+        200,
+        {
+            "from": window["from"],
+            "to": window["to"],
+            "columns": list(EXPORT_COLUMNS),
+            "rows": rows,
+        },
     )
-    csv_response["headers"]["Content-Type"] = "text/csv; charset=utf-8"
-    # The byte-order mark lets Excel open accented names intact.
-    csv_response["body"] = "﻿" + out.getvalue()
-    return csv_response
 
 
 # FR-STF-13: what the weekly list is made of.

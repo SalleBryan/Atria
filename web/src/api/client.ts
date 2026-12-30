@@ -112,32 +112,6 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
 }
 
 /**
- * A file the API sends, such as an export, with the name it suggests. Errors
- * still arrive as JSON and are thrown as ApiError, as `api` does.
- */
-export async function apiFile(path: string): Promise<{ blob: Blob; name: string | null }> {
-  const session = await fetchAuthSession().catch(() => undefined);
-  const token = session?.tokens?.accessToken?.toString();
-  const headers = new Headers();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  sayWhoFor(headers, path);
-  let response: Response;
-  try {
-    response = await fetch(`/api${path}`, { headers });
-  } catch {
-    reportReachable(false);
-    throw new ApiError(0, "Atria could not be reached.");
-  }
-  reportReachable(true);
-  if (!response.ok) {
-    const data = (await response.json().catch(() => undefined)) as { message?: string; detail?: unknown } | undefined;
-    throw new ApiError(response.status, messageOf(response.status, data), data?.detail);
-  }
-  const disposition = response.headers.get("Content-Disposition") ?? "";
-  return { blob: await response.blob(), name: /filename="([^"]+)"/.exec(disposition)?.[1] ?? null };
-}
-
-/**
  * Every item of a list the API pages (NFR-PERF-04), for a screen that needs
  * the whole of it, such as the directory its filters are built from. The
  * first request is the plain address, whose page is the API's longest (50);

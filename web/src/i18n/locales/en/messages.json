@@ -181,7 +181,12 @@
       "kind": "Message",
       "channel": "Sent by",
       "state": "What became of it",
-      "count": "Messages"
+      "count": "Messages",
+      "hospital": "Hospital",
+      "made": "Made",
+      "pdf": "To read or print",
+      "xlsx": "Every line, to count",
+      "failed": "The file could not be made. Try again."
     }
   },
   "back": "Back to messages",

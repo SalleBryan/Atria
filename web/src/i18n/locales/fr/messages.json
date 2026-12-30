@@ -181,7 +181,12 @@
       "kind": "Message",
       "channel": "Envoyé par",
       "state": "Issue",
-      "count": "Messages"
+      "count": "Messages",
+      "hospital": "Hôpital",
+      "made": "Créé le",
+      "pdf": "À lire ou imprimer",
+      "xlsx": "Chaque ligne, à compter",
+      "failed": "Le fichier n'a pas pu être créé. Réessayez."
     }
   },
   "back": "Retour aux messages",

@@ -6,9 +6,7 @@ development account with every identifier replaced.
 
 from __future__ import annotations
 
-import csv
 import datetime as dt
-import io
 import json
 
 import pytest
@@ -263,7 +261,8 @@ class TestReadingThemBack:
         assert {e["action"] for e in listed["entries"]} == {rules.OK, rules.UNKNOWN}
         assert [a["name"] for a in listed["actors"]] == ["Ama Testeur"]
         assert json.loads(self.ask("/audit", kind="WRITE")["body"])["entries"] == []
-        rows = list(csv.DictReader(io.StringIO(self.ask("/audit/export")["body"].lstrip("\ufeff"))))
+        file = json.loads(self.ask("/audit/export")["body"])
+        rows = [dict(zip(file["columns"], row, strict=True)) for row in file["rows"]]
         assert {r["Action"] for r in rows if r["Kind"] == "Sign-in"} == {
             "Signed in",
             "Tried without a staff account",

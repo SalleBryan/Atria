@@ -182,7 +182,12 @@
       "kind": "Message",
       "channel": "How e go",
       "state": "Wetin happen",
-      "count": "Message dem"
+      "count": "Message dem",
+      "hospital": "Hospital",
+      "made": "Dem make am",
+      "pdf": "For read or print",
+      "xlsx": "Every line, for count",
+      "failed": "We no fit make di file. Try again."
     }
   },
   "back": "Go back for message dem",

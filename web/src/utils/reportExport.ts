@@ -1,13 +1,12 @@
 /**
- * The Reports page as a file: PDF, Excel or CSV (2026-10-01, restyled
- * 2026-10-07). All three carry what the page shows, in the page's words, and
+ * The Reports page as a file: PDF or Excel (2026-10-01, restyled
+ * 2026-10-07). Both carry what the page shows, in the page's words, and
  * the PDF and the workbook are set in the documents' style (utils/export):
  * a cover with the hospital, unit and period, the figures as tiles, then
  * how visits ended, how patients booked, attendance by reminder, the fee
  * ledger and, for the whole hospital, each unit.
  */
 
-import { saveCsv } from "./export/csv";
 import { AtriaPdf, type Cell } from "./export/pdf";
 import { AtriaWorkbook, type SheetCell } from "./export/sheet";
 import { fileName, madeAt } from "./export/tokens";
@@ -121,7 +120,7 @@ export function spanText(minutes: number | null): string {
   return `${Math.floor(whole / 60)} h ${String(whole % 60).padStart(2, "0")} min`;
 }
 
-/** The queue as labelled rows, for the page and all three files. Counts and times, no cause. */
+/** The queue as labelled rows, for the page and both files. Counts and times, no cause. */
 export function queueRows(q: QueueFigures): [string, string][] {
   const kept = q.arrivedInWindow - q.promiseBreached;
   const joined = Object.entries(q.byChannel).map(([channel, n]): [string, string] => [
@@ -167,8 +166,8 @@ function comparisonRows(f: ReportFigures) {
   ];
 }
 
-/** Every table the report holds, in the page's order, for all three formats. */
-function tables(f: ReportFigures) {
+/** Every table the report holds, in the page's order, for both files. */
+export function reportTables(f: ReportFigures) {
   // Three different percentages, kept apart (audit F18): the share of booked
   // visits, the share of closed outcomes, and attendance (attended of attended
   // plus no-show). A visit not yet closed counts in the first and not the second.
@@ -216,7 +215,7 @@ const tone = (rate: number | null | undefined): Cell =>
   rate == null ? { text: "Not yet", tone: "info" } : { text: percent(rate), tone: rate >= 0.8 ? "ok" : rate >= 0.6 ? "wait" : "bad" };
 
 export async function exportReportPdf(f: ReportFigures, context: ReportContext) {
-  const t = tables(f);
+  const t = reportTables(f);
   const pdf = await AtriaPdf.create(`ATR-RPT · ${context.title}`);
   pdf.cover({
     kicker: context.title,
@@ -354,7 +353,7 @@ export async function exportReportPdf(f: ReportFigures, context: ReportContext) 
 }
 
 export async function exportReportExcel(f: ReportFigures, context: ReportContext) {
-  const t = tables(f);
+  const t = reportTables(f);
   const book = await AtriaWorkbook.create({
     kicker: context.title,
     title: context.unit,
@@ -483,69 +482,4 @@ export async function exportReportExcel(f: ReportFigures, context: ReportContext
   );
 
   await book.save(fileName([context.title, context.unit, context.period], "xlsx"));
-}
-
-/** The report's rows as one table: section, row, and the figures that row has. */
-export function reportCsv(f: ReportFigures): { head: string[]; rows: (string | number)[][] } {
-  const t = tables(f);
-  const rows: (string | number)[][] = [
-    ...t.units.map(([name, booked, attended, noShow, cancelled, late, r]) => [
-      "Hospital units",
-      name,
-      booked,
-      attended,
-      noShow,
-      cancelled,
-      late,
-      "",
-      percent(r),
-    ]),
-    ...t.outcomes.map(([label, visits, ofBooked, ofClosed]) => [
-      "How visits ended",
-      label,
-      visits,
-      "",
-      "",
-      "",
-      "",
-      "",
-      `${ofBooked} of booked; ${ofClosed} of closed`,
-    ]),
-    ...t.comparison.map(([label, before, after, change]) => [
-      "Compared with the earlier period",
-      label,
-      after,
-      "",
-      "",
-      "",
-      "",
-      "",
-      `was ${before}, ${change}`,
-    ]),
-    ...t.channels.map(([label, booked, came, missed, r]) => ["How patients booked", label, booked, came, missed, "", "", "", percent(r)]),
-    ...t.bookers.map(([label, booked, came, missed, r]) => ["Who booked", label, booked, came, missed, "", "", "", percent(r)]),
-    ...t.reminders.map(([label, booked, came, missed, r]) => [
-      "Attendance by reminder",
-      label,
-      booked,
-      came,
-      missed,
-      "",
-      "",
-      "",
-      percent(r),
-    ]),
-    ...t.queue.map(([label, value]) => ["The general queue", label, "", "", "", "", "", "", value]),
-    ...t.refunds.map(([label, visits, amount]) => ["Fee ledger by refund", label, visits, "", "", "", "", money(amount, t.currency), ""]),
-    ...t.bands.map(([label, visits, amount]) => ["Fee ledger by fee band", label, visits, "", "", "", "", money(amount, t.currency), ""]),
-  ];
-  return {
-    head: ["Section", "Row", "Visits or booked", "Came", "Did not", "Cancelled", "Late cancelled", "Amount", "Share or attendance"],
-    rows,
-  };
-}
-
-export function exportReportCsv(f: ReportFigures, context: ReportContext) {
-  const { head, rows } = reportCsv(f);
-  saveCsv(head, rows, fileName([context.title, context.unit, context.period], "csv"));
 }

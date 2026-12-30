@@ -16,10 +16,10 @@
   "every": "Every unit",
   "download": "Download report",
   "file": {
-    "pdf": "For print or share",
+    "pdf": "For read or print",
     "xlsx": "Summary, unit, channel, fee",
-    "csv": "Plain row for any spreadsheet",
-    "get": "Download"
+    "get": "Download",
+    "busy": "Dey make di file"
   },
   "loading": "Dey load di report",
   "broken": {

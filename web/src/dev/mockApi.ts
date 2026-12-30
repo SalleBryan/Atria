@@ -3034,39 +3034,24 @@ function answer(method: string, url: URL, body: unknown): Promise<Response> {
   }
   if (method === "GET" && path === "/audit/export") {
     const { chosen } = auditSelection(url);
-    const rows = [
-      "occurredAt,actor,actorRole,action,kind,subjectType,subjectId,clinicId,patientProfileIds,reason,flags,ip",
-      ...chosen.map((e) =>
-        [
-          e.occurredAt,
-          e.actorName,
-          e.actorRole,
-          e.action,
-          e.kind,
-          e.subjectType,
-          e.subjectId,
-          e.clinicId,
-          "",
-          e.reason ?? "",
-          e.flags.join(" "),
-          e.source.reportedIp,
-        ]
-          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-          .join(","),
-      ),
-    ];
-    return new Promise((resolve) =>
-      window.setTimeout(
-        () =>
-          resolve(
-            new Response(rows.join("\r\n"), {
-              status: 200,
-              headers: { "Content-Type": "text/csv", "Content-Disposition": 'attachment; filename="atria-audit-preview.csv"' },
-            }),
-          ),
-        500,
-      ),
-    );
+    const now = new Date().toISOString().slice(0, 10);
+    return json(200, {
+      from: url.searchParams.get("from") ?? now,
+      to: url.searchParams.get("to") ?? now,
+      columns: ["When (hospital's clock)", "Who", "Role", "Action", "Kind", "Record", "Record ID", "Unit ID", "Reason", "Before and after"],
+      rows: chosen.map((e) => [
+        e.occurredAt.slice(0, 19).replace("T", " "),
+        e.actorName,
+        e.actorRole,
+        e.action,
+        e.kind,
+        e.subjectType,
+        e.subjectId,
+        e.clinicId ?? "",
+        e.reason ?? "",
+        "",
+      ]),
+    });
   }
   if (method === "GET" && path === "/admin/staff") {
     // Searched, filtered and paged as the API does it (atria.services.identity.staff.list_accounts).

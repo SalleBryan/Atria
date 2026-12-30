@@ -38,10 +38,12 @@
     "signIn": "Une connexion apparaît ici quelques minutes plus tard. Les mots de passe et les codes ne sont jamais conservés."
   },
   "export": {
-    "do": "Exporter le journal",
-    "busy": "Export en cours",
-    "done": "Export téléchargé. Il est enregistré dans le journal.",
-    "failed": "L'export n'a pas pu être fait."
+    "do": "Télécharger le journal",
+    "busy": "Création du fichier",
+    "done": "Téléchargé. Le téléchargement est enregistré dans le journal.",
+    "failed": "Le fichier n'a pas pu être créé.",
+    "pdf": "À lire ou imprimer",
+    "xlsx": "Toutes les colonnes, à chercher et trier"
   },
   "kinds": {
     "any": "Tout",

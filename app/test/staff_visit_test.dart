@@ -39,6 +39,7 @@ void ahead(DemoApi api) => api.hospital.appointments.add(
 
 void main() {
   setUpAll(loadFonts);
+  setUp(() => addTearDown(ClinicClock.midMorning()));
 
   group('what may be done', () {
     final now = DateTime.utc(2026, 12, 29, 10);

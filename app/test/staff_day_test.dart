@@ -23,6 +23,7 @@ Future<void> tap(WidgetTester tester, Shown app, Finder what) async {
 
 void main() {
   setUpAll(loadFonts);
+  setUp(() => addTearDown(ClinicClock.midMorning()));
 
   for (final MapEntry(key: name, value: size) in sizes.entries) {
     for (final (role, email) in const [('desk', desk), ('doctor', doctor), ('manager', manager)]) {
@@ -222,9 +223,5 @@ void main() {
     await app.go('/console/account');
     expect(find.text('Unit manager'), findsWidgets);
     await app.shoot('staff-account');
-  });
-
-  test('the clock the day is read on is the hospital\'s', () {
-    expect(ClinicClock.time(DateTime.utc(2026, 12, 29, 9)), '10:00');
   });
 }

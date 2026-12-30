@@ -9,9 +9,10 @@ server: Amplify rewrites /api/* to the API Gateway stage, so the browser
 never makes a cross-origin call and the API needs no CORS. Every other path
 without a file extension is the single-page app's, answered with index.html.
 
-No WAF in development (user decision, 2026-09-26): a web ACL costs a fixed
-monthly fee for a site holding synthetic data. Production puts AWS WAF in
-front of the site and the API.
+No web ACL of ours is attached here (user decision, 2026-09-26): it costs a
+fixed monthly fee, and Amplify puts its own managed AWS WAF rules in front of
+every new site. Production's API, which can be called without the site, has a
+firewall of its own (firewall.py, NFR-SEC-08).
 """
 
 from __future__ import annotations
@@ -69,10 +70,25 @@ class HostingStack(Stack):
             "Main",
             app_id=self.app.attr_app_id,
             branch_name=BRANCH,
-            stage="DEVELOPMENT",
+            stage=settings.web_stage,
             enable_auto_build=False,
         )
         self.branch.add_dependency(self.app)
+
+        # The owner's own address. The records to add at their registrar are on
+        # the app's page in the Amplify console, under Custom domains.
+        if settings.web_domain and not settings.web_domain.endswith(".amplifyapp.com"):
+            domain = amplify.CfnDomain(
+                self,
+                "Domain",
+                app_id=self.app.attr_app_id,
+                domain_name=settings.web_domain,
+                sub_domain_settings=[
+                    amplify.CfnDomain.SubDomainSettingProperty(branch_name=BRANCH, prefix="")
+                ],
+            )
+            domain.add_dependency(self.branch)
+            CfnOutput(self, "SiteAddress", value=settings.app_url)
 
         CfnOutput(self, "AppId", value=self.app.attr_app_id)
         CfnOutput(self, "Url", value=f"https://{BRANCH}.{self.app.attr_default_domain}")

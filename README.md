@@ -24,12 +24,30 @@ client cannot, so it holds a generated copy that CI checks is current
 
 ## Environments
 
-One development environment in `us-east-1`. The target AWS account is configured
-in the infrastructure environment. Development
-runs on synthetic data only: no real patient data reaches any environment in
-this repository (constraint C-03). Staff import workbooks and credential exports
-are local operational files and must never be committed, even when used during
-development. Use `tools/seed_dev.py` for the synthetic development dataset.
+| Environment | Region | Data | Deployed |
+| --- | --- | --- | --- |
+| `dev` | `us-east-1` | Synthetic only | By every merge to `main` that passes CI |
+| `staging` | Production's | Synthetic only | By hand, from a release tag, once approved |
+| `production` | The owner's choice | Real patients only once the authorisations are held | By hand, from a release tag, once approved |
+
+Only `dev` exists today. Staging and production are defined in
+`infra/atria_infra/config.py` and do nothing until the owner has set them up:
+each needs an AWS account of its own, and what only the owner knows is read from
+these variables and never committed. A missing one stops the synthesis and is
+named.
+
+| Variable | Holds |
+| --- | --- |
+| `ATRIA_ACCOUNT_ID` | The AWS account, 12 digits |
+| `ATRIA_REGION` | The AWS region |
+| `ATRIA_ALERT_EMAILS` | Who hears of alarms and spending, separated by commas |
+| `ATRIA_NOTICE_SENDER` | The address emails are sent from, verified in SES |
+| `ATRIA_WEB_DOMAIN` | The site's address without `https://`; staging can do without |
+
+No real patient data reaches any environment today (constraint C-03). Staff
+import workbooks and credential exports are local operational files and must
+never be committed, even when used during development. Use `tools/seed_dev.py`
+for the synthetic development dataset; it writes to `dev` and nowhere else.
 
 ## Getting started
 
@@ -92,6 +110,12 @@ first, then the web client. By hand, from a checkout with AWS credentials:
 cd infra && npx aws-cdk@2 deploy --all
 cd .. && python tools/web_env.py && python tools/deploy_web.py
 ```
+
+Staging and production take a release: tag a commit of `main` that passed CI
+(`v1.0.0`), then run the Deploy workflow by hand from that tag and choose the
+environment. The run refuses anything else, and waits for a reviewer to approve
+it. To go back, run it again from the previous tag. That restores the code, not
+the records.
 
 ## When something goes wrong
 

@@ -4,9 +4,10 @@ GitHub signs each workflow run with a short-lived OpenID Connect token, and
 AWS trades it for credentials. No access key is stored in GitHub, so there is
 no long-lived secret to leak or rotate (BR-10).
 
-The role trusts one repository, and only a job running in its "dev"
-environment, which is where required reviewers are set in GitHub. A fork, a
-pull request or another repository cannot assume it.
+The role trusts one repository, and only a job running in the GitHub
+environment of the same name as this one, which is where required reviewers are
+set in GitHub. A fork, a pull request, another repository or a job for another
+environment cannot assume it.
 
 The role can assume the roles `cdk bootstrap` created in this account, which
 carry what an infrastructure deployment needs, so what CI deploys is exactly
@@ -28,7 +29,6 @@ from atria_infra.config import Environment
 from atria_infra.stacks.data import DataStack
 
 GITHUB_ISSUER = "token.actions.githubusercontent.com"
-DEPLOY_ENVIRONMENT = "dev"
 
 
 class DeployAccessStack(Stack):
@@ -60,9 +60,7 @@ class DeployAccessStack(Stack):
                 conditions={
                     "StringEquals": {
                         f"{GITHUB_ISSUER}:aud": "sts.amazonaws.com",
-                        f"{GITHUB_ISSUER}:sub": (
-                            f"{settings.github_subject}:environment:{DEPLOY_ENVIRONMENT}"
-                        ),
+                        f"{GITHUB_ISSUER}:sub": f"{settings.github_subject}:environment:{settings.name}",
                     }
                 },
             ),

@@ -14,7 +14,7 @@ Alarms (NFR-OBS-02, NFR-OBS-05), each mailed to the alarms topic:
 
 CloudTrail records every control-plane action in every region into a bucket
 of its own (NFR-SEC-08). WAF, the other half of that requirement, is
-production's only (decision 2026-09-26).
+production's only (decision 2026-09-26, firewall.py).
 """
 
 from __future__ import annotations

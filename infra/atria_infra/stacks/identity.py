@@ -105,6 +105,11 @@ class IdentityStack(Stack):
             account_recovery=cognito.AccountRecovery.EMAIL_AND_PHONE_WITHOUT_MFA,
             feature_plan=cognito.FeaturePlan.ESSENTIALS,
             removal_policy=retain,
+            # Cognito keeps no copy of its accounts, so nothing brings a deleted pool back.
+            deletion_protection=True if settings.removal_protection else None,
+            email=cognito.UserPoolEmail.with_ses(from_email=settings.notice_sender, from_name="Atria")
+            if settings.accounts_email_from_sender
+            else None,
         )
 
         # SRP only: the password never crosses the wire. Development adds the

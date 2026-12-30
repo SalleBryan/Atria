@@ -1,5 +1,7 @@
 /** A person's copy of their data (FR-PRV-03, ADR 0042): all of it, in words, and what is left out. */
 
+import ExcelJS from "exceljs";
+
 import i18n from "../i18n";
 import { dataTables, type MyData, saveMyData } from "./myDataExport";
 import * as tokens from "./export/tokens";
@@ -72,18 +74,35 @@ test("a kind of message with no words yet is still told, by its name", () => {
   expect(row).toEqual(["APT-1", "Mon 21 Dec 2026, 09:01", "A_NEW_KIND", "Text, +237600000001", "Delivered"]);
 });
 
-test("the data file is what the service gave, whole", async () => {
+test("the workbook holds the same tables, a sheet each, and what was left out", async () => {
   const save = vi.spyOn(tokens, "saveFile").mockImplementation(() => undefined);
-  await saveMyData("json", COPY, { t, lng: "en" });
+  await saveMyData("xlsx", COPY, { t, lng: "en" });
   const [blob, name] = save.mock.calls[0]!;
-  expect(name).toBe("Atria Copy of my data Junior Ngo 2026-12-27.json");
-  expect(blob.type).toBe("application/json");
-  const text = await new Promise<string>((done) => {
+  expect(name).toBe("Atria Copy of my data Junior Ngo 2026-12-27.xlsx");
+  const bytes = await new Promise<ArrayBuffer>((done) => {
     const reader = new FileReader();
-    reader.onload = () => done(String(reader.result));
-    reader.readAsText(blob);
+    reader.onload = () => done(reader.result as ArrayBuffer);
+    reader.readAsArrayBuffer(blob);
   });
-  expect(JSON.parse(text)).toEqual(COPY);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(bytes);
+  const words = (sheet: string) => {
+    const said: string[] = [];
+    book.getWorksheet(sheet)!.eachRow((row) => row.eachCell((cell) => said.push(cell.text)));
+    return said;
+  };
+  expect(book.worksheets.map((sheet) => sheet.name)).toEqual([
+    "Your details",
+    "Your visits",
+    "Kept with your visits",
+    "What happened to each visit",
+    "Messages about your visits",
+    "What you agreed to",
+    "What is not in this copy",
+  ]);
+  expect(words("Your details")).toEqual(expect.arrayContaining(["Guardian", "Amina Ngo (parent)"]));
+  expect(words("Kept with your visits")).toContain("Kind");
+  expect(words("What is not in this copy")).toContain("Notes one doctor wrote to another when referring you.");
 });
 
 test("what was said at the desk is told as it was, a no included", () => {

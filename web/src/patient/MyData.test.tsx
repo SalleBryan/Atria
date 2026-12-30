@@ -26,15 +26,15 @@ beforeEach(() => {
   vi.mocked(api).mockResolvedValue(COPY);
 });
 
-test("a patient gets a document to read, or a data file", async () => {
+test("a patient gets PDF, or an Excel file", async () => {
   const sheet = await open();
   expect(sheet.queryByText("Whose data")).not.toBeInTheDocument();
-  expect(sheet.getByRole("radio", { name: "A document" })).toHaveAttribute("aria-checked", "true");
-  fireEvent.click(sheet.getByRole("radio", { name: "A data file" }));
+  expect(sheet.getByRole("radio", { name: "PDF" })).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(sheet.getByRole("radio", { name: "Excel" }));
   fireEvent.click(sheet.getByRole("button", { name: "Download" }));
   await waitFor(() => expect(onSaid).toHaveBeenLastCalledWith("The copy is in your downloads."));
   expect(api).toHaveBeenCalledWith("/me/export", { method: "POST", json: { patientProfileId: "pp-1" } });
-  expect(saveMyData).toHaveBeenCalledWith("json", COPY, expect.objectContaining({ lng: "en" }));
+  expect(saveMyData).toHaveBeenCalledWith("xlsx", COPY, expect.objectContaining({ lng: "en" }));
 });
 
 test("a guardian may choose a child, but not one who has come of age", async () => {

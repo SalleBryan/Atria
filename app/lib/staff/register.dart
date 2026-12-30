@@ -27,9 +27,9 @@ class RegisterEntry {
   String? get born => raw['dateOfBirth'] as String?;
   bool get hasAccount => raw['hasAccount'] == true;
 
-  /// "DEM-000120 · +1 202 555 1100 · 34 years", for telling two people apart.
+  /// "DEM-000120, +1 202 555 1100, 34 years", for telling two people apart.
   /// The age stays on one line.
-  String get about => [number, phoneShown(phone), age(born)?.replaceAll(' ', '\u00A0')].nonNulls.join(' · ');
+  String get about => [number, phoneShown(phone), age(born)?.replaceAll(' ', '\u00A0')].nonNulls.join(', ');
 }
 
 /// Whole years on a date, or null when the birthday is not known.

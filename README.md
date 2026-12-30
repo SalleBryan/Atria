@@ -132,6 +132,13 @@ python tools/redrive.py outbox --write
 A notice for a visit that has moved on is dropped, not sent. The other queues,
 and what each one holds, are described at the top of `tools/redrive.py`.
 
+**The API feels slow.** Whether the last seven days met the target (reads under 800 ms,
+bookings under 1,500 ms, 95 per cent of the time) is asked of CloudWatch:
+
+```bash
+python tools/weekly_latency.py            # PASS, FAIL or TOO LITTLE DATA, then each route
+```
+
 **Data is lost or damaged.** Every table keeps every change of the last 35
 days: `atria-<env>-main`, `atria-<env>-care-context`, and the payments, whose
 name begins `atria-<env>-api-Payment`. DynamoDB restores into a new table, never

@@ -27,8 +27,9 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 import devkit
+from atria_spec.service_levels import READS
 
-BUDGET_MS = 800
+BUDGET_MS = READS.within_ms
 
 _connection: http.client.HTTPSConnection | None = None
 

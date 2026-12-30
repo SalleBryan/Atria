@@ -386,6 +386,78 @@ class TestAppointmentTypes:
         assert "not offered" in body_of(refused)["message"]
 
 
+FORM = {
+    "name": "Before a first visit",
+    "fields": [
+        {"id": "reason", "kind": "text", "label": "What brings you in?", "required": True},
+        {"id": "allergies", "kind": "yesNo", "label": "Any allergies?"},
+    ],
+}
+
+
+class TestIntakeForms:
+    def publish(self, body=FORM, **kwargs):
+        return call("POST", "/admin/intake-forms", body=body, **kwargs)
+
+    def change(self, form_id, body=FORM, **kwargs):
+        path = {"id": form_id}
+        return call("PUT", "/admin/intake-forms/{id}", body=body, path=path, **kwargs)
+
+    def test_fr_adm_06_a_form_is_made_kept_and_listed(self, configured, repository, audit_log):
+        assert body_of(call("GET", "/admin/intake-forms")) == {"intakeForms": []}
+        created = self.publish()
+        assert created["statusCode"] == 201
+        made = body_of(created)
+        assert (made["name"], made["version"]) == (FORM["name"], 1)
+        assert [f["id"] for f in made["fields"]] == ["reason", "allergies"]
+        self.publish({**FORM, "name": "Antenatal"})
+        listed = body_of(call("GET", "/admin/intake-forms"))["intakeForms"]
+        assert [f["name"] for f in listed] == ["Antenatal", FORM["name"]]
+        assert listed[1] == made
+
+        held = repository.get(keys.intake_form(TENANT, made["intakeFormId"], 1))
+        assert held["publishedBy"] == ADMIN["personId"]
+        assert held["fields"] == made["fields"]
+        today = audit_log.now().date()
+        entries = audit_log.entries(TENANT, today, today)
+        assert {e["action"] for e in entries} == {"settings.form_create"}
+        assert made["intakeFormId"] in {e["subjectId"] for e in entries}
+
+    def test_a_change_is_a_new_version_and_the_old_one_stays(self, configured, repository):
+        form_id = body_of(self.publish())["intakeFormId"]
+        shorter = {"name": "Shorter", "fields": FORM["fields"][:1]}
+        changed = self.change(form_id, shorter)
+        assert changed["statusCode"] == 200
+        assert body_of(changed)["version"] == 2
+        first, second = (repository.get(keys.intake_form(TENANT, form_id, n)) for n in (1, 2))
+        assert (first["name"], len(first["fields"])) == (FORM["name"], 2)
+        assert (second["name"], len(second["fields"])) == ("Shorter", 1)
+        (listed,) = body_of(call("GET", "/admin/intake-forms"))["intakeForms"]
+        assert listed == body_of(changed)
+
+    def test_only_an_administrator_reads_or_changes_them(self, configured):
+        form_id = body_of(self.publish())["intakeFormId"]
+        for context in (MANAGER, patient_context()):
+            assert call("GET", "/admin/intake-forms", context=context)["statusCode"] == 403
+            assert self.publish(context=context)["statusCode"] == 403
+            assert self.change(form_id, context=context)["statusCode"] == 403
+        (kept,) = body_of(call("GET", "/admin/intake-forms"))["intakeForms"]
+        assert kept["version"] == 1
+
+    def test_another_hospitals_form_is_neither_seen_nor_changed(self, configured):
+        form_id = body_of(self.publish())["intakeFormId"]
+        elsewhere = {**ADMIN, "tenantId": "t-other"}
+        assert body_of(call("GET", "/admin/intake-forms", context=elsewhere)) == {"intakeForms": []}
+        assert self.change(form_id, context=elsewhere)["statusCode"] == 404
+        assert self.change("if-nowhere")["statusCode"] == 404
+
+    def test_a_form_that_cannot_be_asked_is_refused_and_not_kept(self, configured):
+        twice = {**FORM, "fields": [FORM["fields"][0]] * 2}
+        for body in (twice, {**FORM, "fields": []}, {"name": "No questions"}):
+            assert self.publish(body)["statusCode"] == 400
+        assert body_of(call("GET", "/admin/intake-forms")) == {"intakeForms": []}
+
+
 class TestFeeBands:
     def test_a_new_amount_is_a_new_version_and_the_old_one_stays(self, configured, repository):
         store = service.settings()

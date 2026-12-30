@@ -7,7 +7,10 @@ deploys. It runs against moto, not AWS.
 
 from __future__ import annotations
 
+import functools
 import os
+import sys
+from pathlib import Path
 
 import boto3
 import botocore.loaders
@@ -86,6 +89,48 @@ ATTRIBUTES = [
     {"AttributeName": "messageDay", "AttributeType": "S"},
     {"AttributeName": "messageSort", "AttributeType": "S"},
 ]
+
+
+# NFR-MNT-05: the routes a service's own handler answered well during this run.
+# tests/test_every_route.py reads them, so it runs last.
+ANSWERED: set[tuple[str, str]] = set()
+LAST = "test_every_route.py"
+_left_out: list[pytest.Item] = []
+
+
+def _recorded(handler):
+    @functools.wraps(handler)
+    def wrapper(event, context):
+        result = handler(event, context)
+        # A trigger or the authoriser answers with something else, and no status.
+        if "resource" in event and 200 <= (result or {}).get("statusCode", 0) < 300:
+            ANSWERED.add((event["httpMethod"], event["resource"]))
+        return result
+
+    return wrapper
+
+
+def pytest_deselected(items):
+    _left_out.extend(items)
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(items):
+    items.sort(key=lambda item: item.path.name == LAST)
+    # Every service the tests use is imported by now, and they call it as
+    # module.handler, so this sees each request whichever wrapper serves it.
+    for name, module in list(sys.modules.items()):
+        if name.startswith("atria.services.") and callable(getattr(module, "handler", None)):
+            module.handler = _recorded(module.handler)
+
+
+@pytest.fixture
+def answered(request):
+    """The routes answered in this run, or a skip when only part of the suite was asked for."""
+    collected = {item.path for item in request.session.items}
+    if _left_out or set(Path(__file__).parent.rglob("test_*.py")) - collected:
+        pytest.skip("only the whole suite can say which routes have no test")
+    return ANSWERED
 
 
 @pytest.fixture(autouse=True, scope="session")

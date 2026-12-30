@@ -20,6 +20,16 @@ void main() {
     expect(past(list, now).map((a) => a.id), ['visit']);
   });
 
+  test('a visit going on now stays in front, whatever its time says, for that day only', () {
+    for (final state in ['ARRIVED', 'IN_CONSULTATION']) {
+      final list = [visit('place', sessionId: 'se-1'), visit('here', state: state)];
+      expect(upcoming(list, now).map((a) => a.id), ['here', 'place']);
+      expect(past(list, now), isEmpty);
+      expect(past(list, now.add(const Duration(days: 1))), hasLength(2));
+    }
+    expect(upcoming([visit('seen', state: 'COMPLETED')], now), isEmpty);
+  });
+
   test('a place given up is not ahead', () {
     final list = [visit('place', sessionId: 'se-1', state: 'PATIENT_CANCELLED')];
     expect(upcoming(list, now), isEmpty);

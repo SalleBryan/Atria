@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
@@ -276,15 +277,15 @@ class WeekTimesView extends StatelessWidget {
         children: [
           if (!week.onlyToday) ...[
             CareAsk(
-              'Day',
+              tr('Day'),
               beside: turns ? '${short(first)} / ${short(last)}' : ClinicClock.monthYear(first).split(' ').first,
               buttons: [
-                _turn('chevronLeft', 'Previous week', week.hasBefore ? week.before : null),
-                _turn('chevronRight', 'Next week', week.hasNext ? week.next : null),
-                _turn('calendar', 'Pick a date', () async {
+                _turn('chevronLeft', tr('Previous week'), week.hasBefore ? week.before : null),
+                _turn('chevronRight', tr('Next week'), week.hasNext ? week.next : null),
+                _turn('calendar', tr('Pick a date'), () async {
                   final date = await pickCareDate(
                     context,
-                    title: 'Pick a date',
+                    title: tr('Pick a date'),
                     value: week.day ?? week.from,
                     first: today,
                     last: week.until ?? ClinicClock.shiftDate(today, 365),
@@ -305,12 +306,12 @@ class WeekTimesView extends StatelessWidget {
                     open: week.freeOn(date).isNotEmpty,
                     checking: reading,
                     says: reading
-                        ? 'Checking'
+                        ? tr('Checking')
                         : week.unread
-                        ? 'Not read'
+                        ? tr('Not read')
                         : week.freeOn(date).isEmpty
-                        ? 'None'
-                        : '${week.freeOn(date).length} free',
+                        ? tr('None')
+                        : tr('{0} free', [week.freeOn(date).length]),
                   ),
               ],
             ),
@@ -318,33 +319,33 @@ class WeekTimesView extends StatelessWidget {
           ],
           if (week.unread)
             CareNotice(
-              'Free times could not be loaded. Check your connection.',
+              tr('Free times could not be loaded. Check your connection.'),
               tone: CareTone.bad,
-              action: 'Try again',
+              action: tr('Try again'),
               onAction: () => unawaited(week.read()),
             )
           else if (week.empty)
             CareEmpty(
               inCard: true,
               icon: 'calendar',
-              title: week.onlyToday ? 'No free time left today' : 'No free time this week',
+              title: week.onlyToday ? tr('No free time left today') : tr('No free time this week'),
               line: week.onlyToday
-                  ? '$doctor is full or not working for the rest of today.'
+                  ? tr('{0} is full or not working for the rest of today.', [doctor])
                   : week.hasNext
-                  ? '$doctor may have times in the weeks after.'
-                  : '$doctor has no free time on the days that can be booked.',
+                  ? tr('{0} may have times in the weeks after.', [doctor])
+                  : tr('{0} has no free time on the days that can be booked.', [doctor]),
               action: week.onlyToday
-                  ? (onOther == null ? null : 'Choose another doctor')
+                  ? (onOther == null ? null : tr('Choose another doctor'))
                   : week.hasNext
-                  ? 'Look at the next week'
+                  ? tr('Look at the next week')
                   : null,
               onAction: week.onlyToday ? onOther : week.next,
             )
           else ...[
-            const CareAsk('Time'),
+            CareAsk(tr('Time')),
             const SizedBox(height: 8),
             if (reading)
-              const CareLoading('Finding free times', height: 116)
+              CareLoading(tr('Finding free times'), height: 116)
             else
               CareGrid(
                 least: 92,

@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../auth/session.dart';
 import '../config.dart';
+import '../patient/booking.dart' show dayWord;
+import '../patient/children.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
@@ -13,43 +16,53 @@ import '../ui/care_page.dart';
 import '../ui/layout.dart';
 import '../ui/widgets.dart' show Rise;
 import 'account_changes.dart';
+import 'children.dart';
+import 'look_sheet.dart';
+import 'my_data.dart';
 import 'units.dart';
 
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+List<String> get _months => [
+  tr('January'),
+  tr('February'),
+  tr('March'),
+  tr('April'),
+  tr('May'),
+  tr('June'),
+  tr('July'),
+  tr('August'),
+  tr('September'),
+  tr('October'),
+  tr('November'),
+  tr('December'),
 ];
 
 /// "14 March 1994 · 32 years".
 String bornLine(String? iso) {
   final born = DateTime.tryParse(iso ?? '');
-  if (born == null) return 'Not given';
+  if (born == null) return tr('Not given');
   final now = DateTime.now();
   var years = now.year - born.year;
   if (now.month < born.month || (now.month == born.month && now.day < born.day)) years--;
-  return '${born.day} ${_months[born.month - 1]} ${born.year} · $years years';
+  return tr('{0} {1} {2} · {3} years', [born.day, _months[born.month - 1], born.year, years]);
 }
 
 /// The parts of an account, as the web has them (AccountPage.tsx).
 enum AccountSection {
   details('Personal details', 'Your name, mobile and date of birth', 'user'),
   notifications('Notifications', 'Reminders and receipts', 'bell'),
+  children('Children', 'Whose visits you book and follow', 'users'),
   units('Units', 'Where each one is, and its hours', 'pin');
 
-  const AccountSection(this.title, this.about, this.icon);
-  final String title;
-  final String about;
+  const AccountSection(this._title, this._about, this.icon);
+  final String _title;
+  String get title => tr(_title);
+  final String _about;
+  String get about => tr(_about);
   final String icon;
+
+  /// Somebody under age looks after nobody: it is their guardian's part then.
+  (String, String) words(Me me) =>
+      this == children && me.underAge ? (tr('Your guardian'), tr('Who books your visits with you')) : (title, about);
 
   static AccountSection? named(String? name) => values.where((s) => s.name == name).firstOrNull;
 }
@@ -58,9 +71,10 @@ enum AccountSection {
 /// page of its own on a phone, and beside the list on a tablet, where the
 /// first is open already.
 class AccountScreen extends StatelessWidget {
-  const AccountScreen({super.key, required this.session, required this.store, this.open});
+  const AccountScreen({super.key, required this.session, required this.store, required this.family, this.open});
   final Session session;
   final PatientStore store;
+  final ChildrenStore family;
   final AccountSection? open;
 
   @override
@@ -83,9 +97,12 @@ class AccountScreen extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 14),
-                    child: Semantics(header: true, child: Text(shown.title, style: Words.title(context.look.title))),
+                    child: Semantics(
+                      header: true,
+                      child: Text(shown.words(state.me).$1, style: Words.title(context.look.title)),
+                    ),
                   ),
-                  AccountPart(part: shown, session: session, store: store),
+                  AccountPart(part: shown, session: session, store: store, family: family),
                 ],
               ),
             ),
@@ -104,25 +121,21 @@ class AccountScreen extends StatelessWidget {
       for (final part in AccountSection.values)
         CareRow(
           icon: part.icon,
-          title: part.title,
-          detail: part.about,
+          title: part.words(me).$1,
+          detail: part.words(me).$2,
           on: part == shown ? look.nextInk : null,
           onTap: () => go(part),
         ),
-      CareRow(
-        icon: 'globe',
-        title: 'Language of messages',
-        detail: messageLanguages[me.preferredLanguage] ?? 'English',
-        onTap: () => unawaited(changeLanguage(context, session, me)),
-      ),
-      CareRow(icon: 'shield', title: 'Terms and privacy', onTap: () => unawaited(context.push('/legal'))),
-      CareRow(icon: 'signOut', title: 'Sign out', onTap: () => unawaited(askSignOut(context, session))),
+      const LanguageRow(),
+      const ThemeRow(),
+      CareRow(icon: 'shield', title: tr('Terms and privacy'), onTap: () => unawaited(context.push('/legal'))),
+      CareRow(icon: 'signOut', title: tr('Sign out'), onTap: () => unawaited(askSignOut(context, session))),
     ];
     return ListView(
       padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 18, side, tablet ? 40 : 120),
       children: [
         Rise(
-          child: AccountWho(me: me, kind: 'Patient'),
+          child: AccountWho(me: me, kind: tr('Patient')),
         ),
         const SizedBox(height: 14),
         for (final (i, row) in rows.indexed) ...[Rise(index: 1 + i ~/ 2, child: row), const SizedBox(height: 10)],
@@ -156,10 +169,10 @@ class AccountWho extends StatelessWidget {
         const SizedBox(height: 2),
         Semantics(
           header: true,
-          child: Text(me.name.isEmpty ? 'Your account' : me.name, style: Words.title(onStatement)),
+          child: Text(me.name.isEmpty ? tr('Your account') : me.name, style: Words.title(onStatement)),
         ),
         const SizedBox(height: 4),
-        Text(me.email ?? 'No email on record', style: Words.detail(quietOnStatement)),
+        Text(me.email ?? tr('No email on record'), style: Words.detail(quietOnStatement)),
       ],
     );
     return CareCard(
@@ -193,16 +206,26 @@ class AccountWho extends StatelessWidget {
 
 /// One part of the account on a page of its own, on a phone.
 class AccountPartScreen extends StatelessWidget {
-  const AccountPartScreen({super.key, required this.part, required this.session, required this.store});
+  const AccountPartScreen({
+    super.key,
+    required this.part,
+    required this.session,
+    required this.store,
+    required this.family,
+  });
   final AccountSection part;
   final Session session;
   final PatientStore store;
+  final ChildrenStore family;
 
   @override
   Widget build(BuildContext context) => CarePage(
     top: CareTop(
-      part.title,
-      back: 'Back to your account',
+      switch (session.state) {
+        SignedIn(:final me) => part.words(me).$1,
+        _ => part.title,
+      },
+      back: tr('Back to your account'),
       onBack: () => context.canPop() ? context.pop() : context.go('/account'),
     ),
     child: ListView(
@@ -210,7 +233,7 @@ class AccountPartScreen extends StatelessWidget {
       children: [
         ListenableBuilder(
           listenable: session,
-          builder: (context, _) => AccountPart(part: part, session: session, store: store),
+          builder: (context, _) => AccountPart(part: part, session: session, store: store, family: family),
         ),
       ],
     ),
@@ -218,16 +241,18 @@ class AccountPartScreen extends StatelessWidget {
 }
 
 class AccountPart extends StatelessWidget {
-  const AccountPart({super.key, required this.part, required this.session, required this.store});
+  const AccountPart({super.key, required this.part, required this.session, required this.store, required this.family});
   final AccountSection part;
   final Session session;
   final PatientStore store;
+  final ChildrenStore family;
 
   @override
   Widget build(BuildContext context) {
     final state = session.state;
     if (state is! SignedIn) return const SizedBox.shrink();
-    if (part == AccountSection.details) return _Details(session: session, me: state.me);
+    if (part == AccountSection.details) return _Details(session: session, me: state.me, family: family);
+    if (part == AccountSection.children) return ChildrenPart(store: family, me: state.me);
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => switch (store.state) {
@@ -237,12 +262,12 @@ class AccountPart extends StatelessWidget {
               : _Notifications(data: data, me: state.me),
         DataFailed(:final message) => CareEmpty(
           icon: 'alert',
-          title: 'This could not be read',
+          title: tr('This could not be read'),
           line: message,
-          action: 'Try again',
+          action: tr('Try again'),
           onAction: () => unawaited(store.reload()),
         ),
-        DataLoading() => const CareLoading('Loading', height: 320),
+        DataLoading() => CareLoading(tr('Loading'), height: 320),
       },
     );
   }
@@ -301,8 +326,9 @@ class AccountFact extends StatelessWidget {
 /// email is the sign-in name, so it is shown and not changed. A confirmed
 /// mobile changes only by a code to the new one.
 class _Details extends StatelessWidget {
-  const _Details({required this.session, required this.me});
+  const _Details({required this.session, required this.me, required this.family});
   final Session session;
+  final ChildrenStore family;
   final Me me;
 
   @override
@@ -313,38 +339,38 @@ class _Details extends StatelessWidget {
     void change(Changing what) => unawaited(changeDetail(context, session, me, what));
     final cards = [
       AccountFact(
-        'Name',
-        me.name.isEmpty ? 'Not given' : me.name,
-        action: 'Change',
-        actionLabel: 'Change your name',
+        tr('Name'),
+        me.name.isEmpty ? tr('Not given') : me.name,
+        action: tr('Change'),
+        actionLabel: tr('Change your name'),
         onAction: () => change(Changing.name),
       ),
-      AccountFact('Email', me.email ?? 'Not given'),
+      AccountFact(tr('Email'), me.email ?? tr('Not given')),
       AccountFact(
-        'Mobile',
+        tr('Mobile'),
         maskedPhone(number),
         chip: number.isEmpty
             ? null
             : CareChip(
-                me.phoneVerified ? 'Verified' : 'Not verified yet',
+                me.phoneVerified ? tr('Verified') : tr('Not verified yet'),
                 tone: me.phoneVerified ? Tone.confirmed : Tone.awaiting,
               ),
-        action: !me.phoneVerified || me.phoneCodes ? 'Change' : null,
-        actionLabel: 'Change your mobile',
+        action: !me.phoneVerified || me.phoneCodes ? tr('Change') : null,
+        actionLabel: tr('Change your mobile'),
         onAction: () => change(Changing.phone),
       ),
       if (confirms)
         CarePill(
-          'Confirm this number',
+          tr('Confirm this number'),
           icon: 'checkMark',
           kind: PillKind.soft,
           onTap: () => unawaited(confirmPhone(context, session, number)),
         ),
       AccountFact(
-        'Date of birth',
+        tr('Date of birth'),
         bornLine(me.dateOfBirth),
-        action: 'Change',
-        actionLabel: 'Change your date of birth',
+        action: tr('Change'),
+        actionLabel: tr('Change your date of birth'),
         onAction: () => change(Changing.born),
       ),
     ];
@@ -359,16 +385,25 @@ class _Details extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
-            'Your email is how you sign in. The front desk at ${AtriaConfig.hospital} can help you if it changes.',
+            tr('Your email is how you sign in. The front desk at {0} can help you if it changes.', [
+              AtriaConfig.hospital,
+            ]),
             style: Words.detail(look.detail),
           ),
         ),
         const SizedBox(height: 22),
         CareRow(
           icon: 'shield',
-          title: 'Who can see your record',
-          detail: 'Only your hospital and you',
+          title: tr('Who can see your record'),
+          detail: tr('Only your hospital and you'),
           onTap: () => unawaited(context.push('/legal?doc=privacy')),
+        ),
+        const SizedBox(height: 10),
+        CareRow(
+          icon: 'download',
+          title: tr('A copy of your data'),
+          detail: tr('Your details, visits, messages and what you agreed to'),
+          onTap: () => unawaited(getMyData(context, session, me, family)),
         ),
         const SizedBox(height: 10),
         CareRow(
@@ -376,8 +411,8 @@ class _Details extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4),
             child: CareFace(icon: 'close', size: 46, fill: look.badSoft, ink: look.bad),
           ),
-          title: 'Delete your account',
-          detail: 'Your upcoming visits are cancelled. You have 30 days to change your mind.',
+          title: tr('Delete your account'),
+          detail: tr('Your upcoming visits are cancelled. You have 30 days to change your mind.'),
           onTap: () => unawaited(askDelete(context, session)),
         ),
       ],
@@ -406,9 +441,13 @@ class _Notifications extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, (icon, title, line)) in [
-          ('bell', 'SMS reminders', 'A text $lead ${lead == 1 ? 'hour' : 'hours'} before every visit'),
-          ('clock', 'Short-notice bookings', 'A confirmation text straight away instead'),
-          ('mail', 'Email confirmations', 'Booking and cancellation receipts'),
+          (
+            'bell',
+            tr('SMS reminders'),
+            tr('A text {0} {1} before every visit', [lead, lead == 1 ? tr('hour') : tr('hours')]),
+          ),
+          ('clock', tr('Short-notice bookings'), tr('A confirmation text straight away instead')),
+          ('mail', tr('Email confirmations'), tr('Booking and cancellation receipts')),
         ].indexed) ...[
           if (i > 0) const SizedBox(height: 10),
           Rise(
@@ -431,7 +470,7 @@ class _Notifications extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const CareChip('On', tone: Tone.confirmed),
+                    CareChip(tr('On'), tone: Tone.confirmed),
                   ],
                 ),
               ),
@@ -442,14 +481,14 @@ class _Notifications extends StatelessWidget {
         if (next == null || at == null)
           CareEmpty(
             icon: 'bell',
-            title: 'No reminder is planned',
-            line: 'Once you book a visit, the text you will get is shown here.',
-            action: 'Find care',
+            title: tr('No reminder is planned'),
+            line: tr('Once you book a visit, the text you will get is shown here.'),
+            action: tr('Find care'),
             onAction: () => context.go('/find-care'),
           )
         else ...[
           const SizedBox(height: 8),
-          CarePart('Your next text, ${ClinicClock.near(at).toLowerCase()} at ${ClinicClock.time(at)}'),
+          CarePart(tr('Your next text, {0} at {1}', [dayWord(at), ClinicClock.time(at)])),
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerLeft,
@@ -469,7 +508,7 @@ class _Notifications extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
-            'Booking receipts always go to your email, because they are your record of the visit.',
+            tr('Booking receipts always go to your email, because they are your record of the visit.'),
             style: Words.detail(look.detail),
           ),
         ),
@@ -480,8 +519,17 @@ class _Notifications extends StatelessWidget {
   /// The reminder as it will be sent, dated as texts are: day, month, year.
   String _text(Appointment visit) {
     final date = ClinicClock.isoDate(visit.startAt).split('-').reversed.join('/');
-    return 'Atria reminder: appointment $date at ${ClinicClock.time(visit.startAt)}, '
-        '${data.clinicOf(visit)?.name ?? 'the clinic'}, ${data.clinicianOf(visit)?.name ?? ''}. '
-        'Ref ${visit.reference}. To cancel: Atria app.';
+    return tr(
+      'Atria reminder: appointment {0} at {1}, '
+      '{2}, {3}. '
+      'Ref {4}. To cancel: Atria app.',
+      [
+        date,
+        ClinicClock.time(visit.startAt),
+        data.clinicOf(visit)?.name ?? tr('the clinic'),
+        data.clinicianOf(visit)?.name ?? '',
+        visit.reference,
+      ],
+    );
   }
 }

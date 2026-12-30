@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../auth/auth.dart';
 import '../auth/forms.dart';
 import '../auth/session.dart';
@@ -39,20 +40,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   late final steps = [
     CareForm({
-      'given': () => nameWrong(given.text, 'given'),
-      'family': () => nameWrong(family.text, 'family'),
-      'born': () => birthDate(born.text) == null ? 'Enter day, month and year, like 02/04/1990' : null,
+      'given': () => nameWrong(given.text),
+      'family': () => nameWrong(family.text, family: true),
+      'born': () => birthDate(born.text) == null ? tr('Enter day, month and year, like 02/04/1990') : null,
     }),
     CareForm({
       'email': () => email.text.trim().isEmpty
-          ? 'Enter your email address'
-          : (isEmail(email.text) ? null : 'Enter a full email address, like name@example.com'),
+          ? tr('Enter your email address')
+          : (isEmail(email.text) ? null : tr('Enter a full email address, like name@example.com')),
       'phone': () =>
-          isMobile(normalisePhone(phone.text)) ? null : 'Enter a Cameroonian mobile number, like 6 70 00 00 00',
+          isMobile(normalisePhone(phone.text)) ? null : tr('Enter a Cameroonian mobile number, like 6 70 00 00 00'),
     }),
     CareForm({
       ...CarePasswords.rules(password, again),
-      'terms': () => terms ? null : 'Agree to the terms to create an account',
+      'terms': () => terms ? null : tr('Agree to the terms to create an account'),
     }),
   ];
   CareForm get form => steps[at];
@@ -131,22 +132,28 @@ class _SignUpScreenState extends State<SignUpScreen> {
     child: ListenableBuilder(
       listenable: form,
       builder: (context, _) => EntryPage(
-        title: const ['Create your account', 'How to reach you', 'Choose a password'][at],
+        title: [tr('Create your account'), tr('How to reach you'), tr('Choose a password')][at],
         lede: Text(
-          const [
-            'Your name as it is on your ID card.',
-            'Every booking and every change is sent here.',
-            'You sign in with it and your email address.',
+          [
+            tr('Your name as it is on your ID card.'),
+            tr('Every booking and every change is sent here.'),
+            tr('You sign in with it and your email address.'),
           ][at],
         ),
-        link: 'Sign in',
+        link: tr('Sign in'),
         onLink: phase != Going.idle ? null : () => context.go('/sign-in'),
         step: (at: at, of: 3, back: at == 0 ? null : _back),
         dock: [
           if (at < 2)
-            CareGo('Continue', phase: phase, going: '', done: '', onTap: next)
+            CareGo(tr('Continue'), phase: phase, going: '', done: '', onTap: next)
           else
-            CareGo('Create account', phase: phase, going: 'Creating your account', done: 'Created', onTap: next),
+            CareGo(
+              tr('Create account'),
+              phase: phase,
+              going: tr('Creating your account'),
+              done: tr('Created'),
+              onTap: next,
+            ),
         ],
         children: [
           if (failure != null) EntrySays(failure!),
@@ -166,7 +173,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       0 => [
         CareField(
           key: form.place('given'),
-          label: 'Given name',
+          label: tr('Given name'),
           icon: 'user',
           controller: given,
           focus: form.node('given'),
@@ -179,7 +186,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         const SizedBox(height: 16),
         CareField(
           key: form.place('family'),
-          label: 'Family name',
+          label: tr('Family name'),
           icon: 'user',
           controller: family,
           focus: form.node('family'),
@@ -194,7 +201,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           key: form.place('born'),
           controller: born,
           focus: form.node('born'),
-          help: 'It tells you apart from someone with the same name.',
+          help: tr('It tells you apart from someone with the same name.'),
           wrong: form.said('born'),
           onChanged: _typed,
         ),
@@ -202,14 +209,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
       1 => [
         CareField(
           key: form.place('email'),
-          label: 'Email address',
+          label: tr('Email address'),
           icon: 'mail',
           controller: email,
           focus: form.node('email'),
           keyboard: TextInputType.emailAddress,
           autofill: const [AutofillHints.email],
           action: TextInputAction.next,
-          help: 'We send a code here next, to confirm it is yours.',
+          help: tr('We send a code here next, to confirm it is yours.'),
           wrong: form.said('email'),
           onChanged: _typed,
         ),
@@ -218,7 +225,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           key: form.place('phone'),
           controller: phone,
           focus: form.node('phone'),
-          help: 'For your visit messages. Never for adverts.',
+          help: tr('For your visit messages. Never for adverts.'),
           wrong: form.said('phone'),
           onChanged: _typed,
         ),
@@ -237,8 +244,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 }
 
-String? nameWrong(String text, String which) =>
-    text.trim().isEmpty ? 'Enter your $which name' : (isName(text) ? null : 'Use letters only, 60 at most');
+String? nameWrong(String text, {bool family = false}) => text.trim().isEmpty
+    ? (family ? tr('Enter your family name') : tr('Enter your given name'))
+    : (isName(text) ? null : tr('Use letters only, 60 at most'));
 
 /// The terms and the privacy notice, to agree to and to read. Reading them
 /// opens over the form, so nothing typed is lost.
@@ -253,13 +261,13 @@ class AgreeToTerms extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       CareTick(
-        title: 'I agree to the Atria terms and privacy notice.',
+        title: tr('I agree to the Atria terms and privacy notice.'),
         on: on,
         wrong: wrong,
         fill: Theme.of(context).colorScheme.surface,
         onChanged: onChanged,
       ),
-      CareLink('Read the terms and privacy notice', onTap: () => unawaited(context.push('/legal'))),
+      CareLink(tr('Read the terms and privacy notice'), onTap: () => unawaited(context.push('/legal'))),
     ],
   );
 }
@@ -320,7 +328,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
   Future<void> verify() async {
     if (phase != Going.idle) return;
-    if (code.text.length != CareCode.digits) return _refused('Enter all six digits.');
+    if (code.text.length != CareCode.digits) return _refused(tr('Enter all six digits.'));
     setState(() {
       phase = Going.working;
       failure = null;
@@ -345,7 +353,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     } on Object catch (_) {
       // Confirmed all the same: only the signing in is left to do by hand.
     }
-    if (mounted) context.go('/sign-in', extra: (widget.email, 'Email confirmed. Sign in to continue.'));
+    if (mounted) context.go('/sign-in', extra: (widget.email, tr('Email confirmed. Sign in to continue.')));
   }
 
   Future<void> resend() async {
@@ -356,7 +364,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     try {
       await widget.session.auth.resendSignUpCode(widget.email);
       code.clear();
-      if (mounted) setState(() => said = 'A new code is on its way. Only the latest one works.');
+      if (mounted) setState(() => said = tr('A new code is on its way. Only the latest one works.'));
     } on Object catch (e) {
       _refused(AuthFailure.said(e), aboutCode: false);
       rethrow;
@@ -365,17 +373,17 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
   @override
   Widget build(BuildContext context) => EntryPage(
-    title: 'Confirm your email',
+    title: tr('Confirm your email'),
     lede: EntryLine(
-      'Enter the six-digit code sent to ',
+      tr('Enter the six-digit code sent to '),
       widget.email,
       widget.earlier
-          ? ' when you signed up. If it is more than 24 hours old, ask for a new one.'
-          : '. It works for 24 hours.',
+          ? tr(' when you signed up. If it is more than 24 hours old, ask for a new one.')
+          : tr('. It works for 24 hours.'),
     ),
-    help: 'Nothing yet? Look in spam or promotions, and check the address is spelled right.',
+    help: tr('Nothing yet? Look in spam or promotions, and check the address is spelled right.'),
     dock: [
-      CareGo('Confirm', phase: phase, going: 'Checking the code', done: 'Email confirmed', onTap: verify),
+      CareGo(tr('Confirm'), phase: phase, going: tr('Checking the code'), done: tr('Email confirmed'), onTap: verify),
       const SizedBox(height: 6),
       Center(
         child: CareAgain(waiting: !widget.earlier, onTap: resend),
@@ -396,7 +404,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       Align(
         alignment: Alignment.centerLeft,
         child: CareLink(
-          widget.earlier ? 'Use another email' : 'Change the email',
+          widget.earlier ? tr('Use another email') : tr('Change the email'),
           onTap: phase != Going.idle
               ? null
               : () => context.canPop() ? context.pop(true) : context.go('/create-account'),

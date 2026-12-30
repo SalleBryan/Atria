@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'care.dart';
@@ -105,7 +106,7 @@ class _CareRingState extends State<CareRing> {
                       children: [
                         Text(figure(at?.value ?? total), style: Words.heading(look.title).copyWith(height: 1.1)),
                         Text(
-                          at == null ? widget.whole : '${(at.value / total * 100).round()}%',
+                          at == null ? tr(widget.whole) : '${(at.value / total * 100).round()}%',
                           style: Words.small(look.detail),
                         ),
                       ],
@@ -291,7 +292,7 @@ class _CareBarsState extends State<CareBars> {
     };
     return ChartCard(
       title: widget.title,
-      line: at == null ? 'Press a bar for its figures.' : '${at.label}: ${partsInWords(at.parts).toLowerCase()}',
+      line: at == null ? tr('Press a bar for its figures.') : '${at.label}: ${partsInWords(at.parts).toLowerCase()}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

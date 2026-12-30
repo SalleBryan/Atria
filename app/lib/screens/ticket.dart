@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/answers.dart';
 import '../patient/booking.dart';
@@ -132,7 +133,7 @@ class _TicketDetailState extends State<TicketDetail> {
     final (state, _) = standingOf(visit, data);
     final from = visit.arrivalWindowStart ?? visit.startAt;
     final until = visit.arrivalWindowEnd ?? visit.endAt;
-    final window = '${ClinicClock.time(from)} to ${ClinicClock.time(until)}';
+    final window = tr('{0} to {1}', [ClinicClock.time(from), ClinicClock.time(until)]);
     final today = ClinicClock.isoDate(DateTime.now());
     final day = ClinicClock.isoDate(from);
     final now = day == today && live?.found != null ? live : null;
@@ -154,21 +155,24 @@ class _TicketDetailState extends State<TicketDetail> {
         Rise(
           child: CareStatement(
             standing: on ? Standing.on : Standing.off,
-            eyebrow: waiting ? 'Your place in the queue' : state,
+            eyebrow: waiting ? tr('Your place in the queue') : state,
             title: waiting
-                ? '${ClinicClock.near(from)}, from $time'
+                ? tr('{0}, from {1}', [ClinicClock.near(from), time])
                 : cancelled
-                ? 'Was ${visitDay(from)}, $time'
+                ? tr('Was {0}, {1}', [visitDay(from), time])
                 : '${visitDay(from)}, $time',
             titleSize: on ? null : 28,
             face: on && context.isTablet
                 ? CareFace(words: '$position', size: 84, fill: onStatement.withValues(alpha: .16), ink: onStatement)
                 : null,
             facts: [
-              Text(total == null ? 'Place $position' : 'Place $position of $total', style: Words.name(ink)),
+              Text(
+                total == null ? tr('Place {0}', [position]) : tr('Place {0} of {1}', [position, total]),
+                style: Words.name(ink),
+              ),
               const SizedBox(height: 4),
               Text(
-                [type?.name ?? 'General consultation', session?.part, clinic?.name].nonNulls.join(' · '),
+                [type?.name ?? tr('General consultation'), session?.part, clinic?.name].nonNulls.join(' · '),
                 style: Words.detail(quiet),
               ),
               if (now != null || waiting) ...[
@@ -180,25 +184,25 @@ class _TicketDetailState extends State<TicketDetail> {
                     fill: true,
                     children: [
                       _Now(
-                        'Ahead of you',
+                        tr('Ahead of you'),
                         now.next
-                            ? 'You are next'
+                            ? tr('You are next')
                             : now.ahead == 0
-                            ? 'No one'
+                            ? tr('No one')
                             : now.ahead == 1
-                            ? '1 patient'
-                            : '${now.ahead} patients',
+                            ? tr('1 patient')
+                            : tr('{0} patients', [now.ahead]),
                       ),
-                      if (now.expected != null) _Now('Seen around', ClinicClock.time(now.expected!)),
+                      if (now.expected != null) _Now(tr('Seen around'), ClinicClock.time(now.expected!)),
                     ],
                   ),
                   if (waiting) const SizedBox(height: 10),
                 ],
-                if (waiting) _Now('Arrive', window),
+                if (waiting) _Now(tr('Arrive'), window),
               ],
               if (now != null && asOf != null) ...[
                 const SizedBox(height: 12),
-                CareSaid('clock', 'Estimated at $asOf. It updates here.', ink: quiet, small: true),
+                CareSaid('clock', tr('Estimated at {0}. It updates here.', [asOf]), ink: quiet, small: true),
               ],
             ],
           ),
@@ -218,10 +222,15 @@ class _TicketDetailState extends State<TicketDetail> {
         VisitKeys([
           if (waiting && !closed) ...[
             if (clinic != null)
-              VisitKey('pin', 'Get directions', 'Directions', () => unawaited(openDirections(clinic))),
-            VisitKey('calendar', 'Add to calendar', 'Calendar', () => unawaited(addToCalendar(context, visit, data))),
+              VisitKey('pin', tr('Get directions'), tr('Directions'), () => unawaited(openDirections(clinic))),
+            VisitKey(
+              'calendar',
+              tr('Add to calendar'),
+              tr('Calendar'),
+              () => unawaited(addToCalendar(context, visit, data)),
+            ),
           ],
-          if (waiting) VisitKey('close', 'Give up my place', 'Give up', giveUp, takesAway: true),
+          if (waiting) VisitKey('close', tr('Give up my place'), tr('Give up'), giveUp, takesAway: true),
         ]),
         Rise(
           index: 2,
@@ -231,37 +240,50 @@ class _TicketDetailState extends State<TicketDetail> {
               children: [
                 Semantics(
                   header: true,
-                  child: Text(waiting ? 'Your place' : 'This booking', style: Words.name(look.title)),
+                  child: Text(waiting ? tr('Your place') : tr('This booking'), style: Words.name(look.title)),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   closed
-                      ? 'This session has closed, so please do not come for this place. If you still want to be seen, '
-                            'take a place in another session.'
+                      ? tr(
+                          'This session has closed, so please do not come for this place. If you still want to be seen, '
+                          'take a place in another session.',
+                        )
                       : waiting
-                      ? 'Come to the ${clinic?.name ?? 'outpatient'} desk between ${ClinicClock.time(from)} and '
-                            '${ClinicClock.time(until)}. A doctor is assigned when you check in.'
+                      ? tr(
+                          'Come to the {0} desk between {1} and '
+                          '{2}. A doctor is assigned when you check in.',
+                          [clinic?.name ?? tr('outpatient'), ClinicClock.time(from), ClinicClock.time(until)],
+                        )
                       : cancelled
-                      ? 'You no longer have a place in this queue, and you do not need to come. Take a new place if you '
-                            'still want to be seen.'
+                      ? tr(
+                          'You no longer have a place in this queue, and you do not need to come. Take a new place if you '
+                          'still want to be seen.',
+                        )
                       : here
-                      ? 'You are checked in. A doctor is assigned from the queue as one becomes free.'
-                      : 'This visit is closed. It stays in your history.',
+                      ? tr('You are checked in. A doctor is assigned from the queue as one becomes free.')
+                      : tr('This visit is closed. It stays in your history.'),
                   style: Words.body(look.title),
                 ),
                 if ((live?.stale ?? false) && now != null && asOf != null) ...[
                   const SizedBox(height: 14),
                   CareNotice(
-                    'We could not refresh your place. It was last updated at $asOf and may have changed. We keep '
-                    'trying, and come to the desk as planned if you are unsure.',
+                    tr(
+                      'We could not refresh your place. It was last updated at {0} and may have changed. We keep '
+                      'trying, and come to the desk as planned if you are unsure.',
+                      [asOf],
+                    ),
                   ),
                 ],
                 if (waiting && live?.grace != null) ...[
                   const SizedBox(height: 14),
                   CareSaid(
                     'info',
-                    'Come within ${live!.grace} minutes of the end of your arrival time. After that you still keep '
-                        'your place, but those already here are seen first.',
+                    tr(
+                      'Come within {0} minutes of the end of your arrival time. After that you still keep '
+                      'your place, but those already here are seen first.',
+                      [live!.grace],
+                    ),
                     mark: look.nextInk,
                   ),
                 ],
@@ -269,7 +291,7 @@ class _TicketDetailState extends State<TicketDetail> {
                   const SizedBox(height: 14),
                   CareSaid(
                     'bell',
-                    'On the day, this page shows how many are ahead of you and when you are likely to be seen.',
+                    tr('On the day, this page shows how many are ahead of you and when you are likely to be seen.'),
                     mark: look.nextInk,
                   ),
                 ],
@@ -284,43 +306,48 @@ class _TicketDetailState extends State<TicketDetail> {
           child: CareCards(
             children: [
               CareFacts(
-                title: 'Details',
+                title: tr('Details'),
                 facts: [
-                  ('Reference', visit.reference),
-                  ('Unit', clinic?.name ?? 'Not listed'),
-                  ('Address', addressOf(clinic)),
-                  if (session != null) ('Session', '${session!.start} to ${session!.end}'),
+                  (tr('Reference'), visit.reference),
+                  (tr('Unit'), clinic?.name ?? tr('Not listed')),
+                  (tr('Address'), addressOf(clinic)),
+                  if (session != null) (tr('Session'), tr('{0} to {1}', [session!.start, session!.end])),
                   if (waiting)
                     (
-                      'If the queue moves',
-                      texted ? 'We text you a new arrival time' : 'The new arrival time shows here',
+                      tr('If the queue moves'),
+                      texted ? tr('We text you a new arrival time') : tr('The new arrival time shows here'),
                     ),
                 ],
               ),
               CareTimeline(
-                title: 'Activity',
+                title: tr('Activity'),
                 steps: [
                   (
                     icon: 'checkMark',
                     mark: Mark.good,
-                    title: 'Place taken, number $position',
+                    title: tr('Place taken, number {0}', [position]),
                     line: '${visitDay(visit.createdAt)}, ${ClinicClock.time(visit.createdAt)}',
                   ),
                   if (emailed)
-                    (icon: 'mail', mark: Mark.told, title: 'Confirmation email sent', line: 'With your arrival time'),
+                    (
+                      icon: 'mail',
+                      mark: Mark.told,
+                      title: tr('Confirmation email sent'),
+                      line: tr('With your arrival time'),
+                    ),
                   (
                     icon: cancelled ? 'close' : 'bell',
                     mark: cancelled ? Mark.bad : Mark.wait,
-                    title: waiting ? 'Watching the queue for you' : state,
+                    title: waiting ? tr('Watching the queue for you') : state,
                     line: cancelled
-                        ? 'Your place was given back to the queue'
+                        ? tr('Your place was given back to the queue')
                         : waiting
                         ? texted
-                              ? 'An SMS if your arrival time moves, and a reminder before the day'
-                              : 'This page follows your arrival time'
+                              ? tr('An SMS if your arrival time moves, and a reminder before the day')
+                              : tr('This page follows your arrival time')
                         : visit.state == 'NO_SHOW'
-                        ? 'No arrival was recorded for this place'
-                        : 'Thank you for coming',
+                        ? tr('No arrival was recorded for this place')
+                        : tr('Thank you for coming'),
                   ),
                 ],
               ),
@@ -399,7 +426,7 @@ class _InviteState extends State<_Invite> {
       // Closed while they were deciding: trying again would never work.
       if (why != null) widget.onGone();
       if (mounted) {
-        setState(() => failure = why ?? 'That did not go through. Try again, or tell the desk when you arrive.');
+        setState(() => failure = why ?? tr('That did not go through. Try again, or tell the desk when you arrive.'));
       }
     } finally {
       if (mounted) setState(() => sending = null);
@@ -417,7 +444,7 @@ class _InviteState extends State<_Invite> {
     }
 
     CarePill pill(String choice, String label, PillKind kind) => CarePill(
-      sending == choice ? 'Sending' : label,
+      sending == choice ? tr('Sending') : label,
       kind: kind,
       busy: sending == choice,
       onTap: sending == null ? () => unawaited(answer(choice)) : null,
@@ -434,28 +461,34 @@ class _InviteState extends State<_Invite> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Semantics(header: true, child: Text('A doctor is free sooner', style: Words.name(look.title))),
+                Semantics(header: true, child: Text(tr('A doctor is free sooner'), style: Words.name(look.title))),
                 const SizedBox(height: 8),
                 if (status == 'open') ...[
                   Text(
-                    'Can you be at the desk by ${at(widget.invite['expiresAt'])}? Your place does not change whatever '
-                    'you answer.',
+                    tr(
+                      'Can you be at the desk by {0}? Your place does not change whatever '
+                      'you answer.',
+                      [at(widget.invite['expiresAt'])],
+                    ),
                     style: Words.body(look.title),
                   ),
                   const SizedBox(height: 16),
                   CarePills(
                     pills: [
-                      pill('YES', 'Yes, I am coming', PillKind.main),
-                      pill('NO', 'No, keep my place', PillKind.quiet),
+                      pill('YES', tr('Yes, I am coming'), PillKind.main),
+                      pill('NO', tr('No, keep my place'), PillKind.quiet),
                     ],
                   ),
                 ] else
                   CareSaid(
                     'checkMark',
                     status == 'accepted'
-                        ? 'Thank you. We expect you by ${at(widget.invite['eta'] ?? widget.invite['expiresAt'])}. '
-                              'Check in at the desk when you arrive.'
-                        : 'Understood. Your place is unchanged.',
+                        ? tr(
+                            'Thank you. We expect you by {0}. '
+                            'Check in at the desk when you arrive.',
+                            [at(widget.invite['eta'] ?? widget.invite['expiresAt'])],
+                          )
+                        : tr('Understood. Your place is unchanged.'),
                     ink: look.title,
                     mark: look.wait,
                   ),

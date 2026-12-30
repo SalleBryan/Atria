@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/words.dart';
+import '../api/acting.dart';
 import '../api/api.dart';
 import 'auth.dart';
 
@@ -31,9 +33,14 @@ class Unresolved extends SessionState {
 /// Who is signed in, as the API sees them. A Cognito session alone is not
 /// enough: the session is signed in only once GET /me answers.
 class Session extends ChangeNotifier {
-  Session(this.auth, this.api);
+  Session(this.auth, Api api) {
+    this.api = ActingApi(api, acting);
+  }
   final Auth auth;
-  final Api api;
+
+  /// Whose visits the pages show, which every request then says.
+  final acting = Acting();
+  late final Api api;
 
   SessionState _state = const Loading();
   SessionState get state => _state;
@@ -48,12 +55,12 @@ class Session extends ChangeNotifier {
         // The administration console is the web's alone (the app is for
         // patients and staff at work); an administrator signs in there.
         await auth.signOut();
-        return _set(const Unresolved('Administrators use the Atria console on the web.'));
+        return _set(Unresolved(tr('Administrators use the Atria console on the web.')));
       }
       if (audience == Audience.staff && !me.isStaff) {
         // A patient through the staff door has no console to open.
         await auth.signOut();
-        return _set(const Unresolved('That is a patient account. Use Patient sign-in instead.'));
+        return _set(Unresolved(tr('That is a patient account. Use Patient sign-in instead.')));
       }
       return _set(SignedIn(me, audience));
     } on ApiError catch (e) {
@@ -70,6 +77,7 @@ class Session extends ChangeNotifier {
 
   SessionState _set(SessionState next) {
     _state = next;
+    if (next is! SignedIn) acting.lookAfter();
     notifyListeners();
     return next;
   }

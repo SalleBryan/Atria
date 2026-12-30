@@ -2,21 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
+import '../files/download.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
 import '../ui/care_chart.dart';
 import '../ui/care_page.dart';
 import '../ui/care_select.dart';
 import '../ui/care_switch.dart';
-import '../ui/expressive.dart' show say;
 import '../ui/layout.dart';
 import '../ui/widgets.dart' show Rise;
 import 'data.dart';
 import 'day.dart';
 import 'day_rules.dart';
-import 'files.dart';
 import 'report_rules.dart';
 import 'shown_top.dart';
+import 'staff_files.dart';
 
 /// A report changes slowly; it is read again only now and then.
 const _every = Duration(minutes: 5);
@@ -89,20 +90,24 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _save(Report report) async {
+    final format = await askFormat(
+      context,
+      title: tr('Download the report'),
+      excel: tr('Every table, to count and check'),
+    );
+    if (format == null || !mounted) return;
     setState(() => busy = true);
-    final unit = store.directory?.clinic(store.clinicId)?.name ?? 'Unit';
+    final unit = store.directory?.clinic(store.clinicId)?.name ?? tr('Unit');
     final title = switch (span) {
-      ReportSpan.day => 'Daily report',
-      ReportSpan.week => 'Weekly report',
-      ReportSpan.month => 'Monthly report',
-      ReportSpan.year => 'Annual report',
+      ReportSpan.day => tr('Daily report'),
+      ReportSpan.week => tr('Weekly report'),
+      ReportSpan.month => tr('Monthly report'),
+      ReportSpan.year => tr('Annual report'),
     };
     final words = span.words(date);
     final period = words.contains(date.substring(0, 4)) ? words : '$words ${date.substring(0, 4)}';
-    final kept = await shareFile(fileName([title, unit, period], 'csv'), csvText(reportRows(report)));
-    if (!mounted) return;
-    setState(() => busy = false);
-    if (!kept) say(context, 'The file could not be made. Try again.');
+    await download(context, format, reportFile(report, title: title, period: period, unit: unit));
+    if (mounted) setState(() => busy = false);
   }
 
   @override
@@ -122,17 +127,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ShownTop(
             span.nameOf(date, now),
             words: words,
-            hint: 'Change what is shown',
+            hint: tr('Change what is shown'),
             onChange: () => unawaited(_change()),
-            back: 'Previous period',
-            next: 'Next period',
+            back: tr('Previous period'),
+            next: tr('Next period'),
             onBack: first != null && date.compareTo(first!) <= 0 ? null : () => _step(-1),
             onNext: span.stepped(date, 1).compareTo(now) > 0 ? null : () => _step(1),
             tools: [
               if (report != null && !report.empty)
                 CareIconButton(
                   'download',
-                  label: 'Share the report as a file',
+                  label: tr('Download the report'),
                   fill: context.look.card,
                   onTap: busy ? null : () => unawaited(_save(report)),
                 ),
@@ -141,20 +146,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
           const SizedBox(height: 10),
           if (report == null)
             live.failure == null
-                ? const CareLoading('Loading the report', height: 300)
+                ? CareLoading(tr('Loading the report'), height: 300)
                 : CareEmpty(
                     icon: 'chart',
-                    title: 'The report could not be loaded',
-                    line: 'Check your connection and try again.',
-                    action: 'Try again',
+                    title: tr('The report could not be loaded'),
+                    line: tr('Check your connection and try again.'),
+                    action: tr('Try again'),
                     onAction: live.again,
                   )
           else if (report.empty)
             CareEmpty(
               icon: 'chart',
-              title: 'No visits, $words',
-              line: 'How visits ended, how they were booked and their fees appear here once there are some.',
-              action: first == null || date.compareTo(first!) > 0 ? 'See the ${span.name} before' : null,
+              title: tr('No visits, {0}', [words]),
+              line: tr('How visits ended, how they were booked and their fees appear here once there are some.'),
+              action: first == null || date.compareTo(first!) > 0 ? tr('See the {0} before', [span.name]) : null,
               onAction: () => _step(-1),
             )
           else
@@ -191,10 +196,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
     labels: [
       for (final p in parts)
         switch (p) {
-          _Part.charts => 'Charts',
-          _Part.attendance => 'Attendance',
-          _Part.queue => 'Queue',
-          _Part.fees => 'Fees',
+          _Part.charts => tr('Charts'),
+          _Part.attendance => tr('Attendance'),
+          _Part.queue => tr('Queue'),
+          _Part.fees => tr('Fees'),
         },
     ],
     at: parts.indexOf(at),
@@ -212,15 +217,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
   List<Widget> _charts(Report r) {
     final open = r.ended(Ending.open);
     final ended = CareRing(
-      title: 'How visits ended',
-      line: ['${count(r.booked, 'visit')} booked', if (open > 0) '$open not closed yet'].join(', '),
-      whole: r.booked == 1 ? 'visit' : 'visits',
+      title: tr('How visits ended'),
+      line: [
+        tr('{0} booked', [count(r.booked, 'visit')]),
+        if (open > 0) tr('{0} not closed yet', [open]),
+      ].join(', '),
+      whole: r.booked == 1 ? tr('visit') : tr('visits'),
       parts: [for (final how in Ending.values) (label: how.label, color: _ending[how]!, value: r.ended(how))],
     );
     final channels = r.byChannel.where((c) => c.booked > 0).toList();
     final booked = CareRing(
-      title: 'How patients booked',
-      whole: r.booked == 1 ? 'visit' : 'visits',
+      title: tr('How patients booked'),
+      whole: r.booked == 1 ? tr('visit') : tr('visits'),
       parts: [for (final c in channels) (label: c.label, color: _channel[c.label] ?? _other, value: c.booked)],
     );
     return [
@@ -247,13 +255,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   List<Widget> _attendance(Report r) {
     final groups = [
-      ('By how they booked', 'Online, at the desk, by phone or referred.', r.byChannel),
-      ('Who booked', 'The patient, or staff on their behalf.', r.byBooker),
-      ('By reminder', 'Shown side by side, not as cause and effect.', r.byReminder),
+      (tr('By how they booked'), tr('Online, at the desk, by phone or referred.'), r.byChannel),
+      (tr('Who booked'), tr('The patient, or staff on their behalf.'), r.byBooker),
+      (tr('By reminder'), tr('Shown side by side, not as cause and effect.'), r.byReminder),
     ].where((g) => g.$3.isNotEmpty);
     if (groups.isEmpty) {
-      return const [
-        CareEmpty(icon: 'users', title: 'No attendance yet', line: 'Who came, by how they booked, appears here.'),
+      return [
+        CareEmpty(
+          icon: 'users',
+          title: tr('No attendance yet'),
+          line: tr('Who came, by how they booked, appears here.'),
+        ),
       ];
     }
     return [
@@ -280,8 +292,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ),
     );
     return [
-      const CareNotice(
-        'What the queue measured, not why. Late is against the arrival window as last sent to the patient.',
+      CareNotice(
+        tr('What the queue measured, not why. Late is against the arrival window as last sent to the patient.'),
       ),
       const SizedBox(height: 12),
       SizedBox(width: double.infinity, child: tile(kept)),
@@ -291,21 +303,23 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   List<Widget> _fees(Report r) {
-    const note = CareNotice("A record of each closed visit's fee and refund. The hospital makes the refunds itself.");
+    final note = CareNotice(
+      tr("A record of each closed visit's fee and refund. The hospital makes the refunds itself."),
+    );
     if (r.entries == 0) {
-      return const [
+      return [
         note,
         SizedBox(height: 12),
         CareEmpty(
           icon: 'wallet',
-          title: 'No visits closed yet',
-          line: "Each visit's fee is recorded here when it closes.",
+          title: tr('No visits closed yet'),
+          line: tr("Each visit's fee is recorded here when it closes."),
         ),
       ];
     }
     return [
       note,
-      for (final (title, fees) in [('Refunds', r.refunds), ('By fee', r.bands)])
+      for (final (title, fees) in [(tr('Refunds'), r.refunds), (tr('By fee'), r.bands)])
         if (fees.isNotEmpty) ...[const SizedBox(height: 14), _Fees(title: title, fees: fees, currency: r.currency)],
     ];
   }
@@ -355,8 +369,8 @@ class _Result extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   due > 0
-                      ? '${r.attended} of ${count(due, 'patient')} came'
-                      : (r.booked == 1 ? 'visit booked, not due yet' : 'visits booked, none due yet'),
+                      ? tr('{0} of {1} came', [r.attended, count(due, 'patient')])
+                      : (r.booked == 1 ? tr('visit booked, not due yet') : tr('visits booked, none due yet')),
                   style: Words.body(look.detail),
                 ),
               ),
@@ -364,7 +378,7 @@ class _Result extends StatelessWidget {
           ),
           if (due > 0 && r.attendance != null) ...[
             const SizedBox(height: 8),
-            WavyShare(r.attendance!, label: 'Attendance'),
+            WavyShare(r.attendance!, label: tr('Attendance')),
           ],
         ],
       ),
@@ -390,8 +404,8 @@ class _Compared extends StatelessWidget {
       ),
     );
     return ChartCard(
-      title: 'Beside the ${span.name} before',
-      line: 'A difference is shown, not a reason for it.',
+      title: tr('Beside the {0} before', [span.name]),
+      line: tr('A difference is shown, not a reason for it.'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -421,7 +435,7 @@ class _Compared extends StatelessWidget {
             ),
             const SizedBox(height: 16),
           ],
-          ChartKey([('Before', look.off), ('This period', look.next)]),
+          ChartKey([(tr('Before'), look.off), (tr('This period'), look.next)]),
         ],
       ),
     );
@@ -463,7 +477,7 @@ class _Rates extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            ShareBar(r.attendance ?? 0, label: '${r.label} attendance'),
+            ShareBar(r.attendance ?? 0, label: tr('{0} attendance', [r.label])),
           ],
         ],
       ),
@@ -531,15 +545,15 @@ class _AskState extends State<_Ask> {
     final span = asked.span;
     return CareSheet(
       icon: 'chart',
-      title: 'What to show',
-      line: 'A day, week, month or year of your unit.',
+      title: tr('What to show'),
+      line: tr('A day, week, month or year of your unit.'),
       pills: [
-        CarePill('Close', kind: PillKind.soft, onTap: () => Navigator.of(context).pop()),
-        CarePill('Show the report', onTap: () => Navigator.of(context).pop(asked)),
+        CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(context).pop()),
+        CarePill(tr('Show the report'), onTap: () => Navigator.of(context).pop(asked)),
       ],
       children: [
         ChoiceLine(
-          'Period',
+          tr('Period'),
           options: [for (final s in ReportSpan.values) (s, s.label)],
           value: span,
           onPick: (to) => setState(
@@ -553,7 +567,7 @@ class _AskState extends State<_Ask> {
         ),
         const SizedBox(height: 18),
         CarePressField(
-          label: 'Which ${span.name}',
+          label: tr('Which {0}', [span.name]),
           icon: 'calendar',
           words: span.words(asked.date),
           onTap: () async {
@@ -563,7 +577,7 @@ class _AskState extends State<_Ask> {
               value: asked.date.compareTo(earliest) < 0 ? earliest : asked.date,
               first: earliest,
               last: todayIso(),
-              title: 'Pick a day in the ${span.name}',
+              title: tr('Pick a day in the {0}', [span.name]),
             );
             if (picked != null) {
               setState(() => asked = (span: span, date: span.startOf(picked), compare: asked.compare));
@@ -577,14 +591,14 @@ class _AskState extends State<_Ask> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Compare with the ${span.name} before', style: Words.body(look.title, weight: 600)),
-                  Text('A difference is shown, not a reason for it.', style: Words.detail(look.detail)),
+                  Text(tr('Compare with the {0} before', [span.name]), style: Words.body(look.title, weight: 600)),
+                  Text(tr('A difference is shown, not a reason for it.'), style: Words.detail(look.detail)),
                 ],
               ),
             ),
             const SizedBox(width: 12),
             CareSwitch(
-              label: 'Compare with the ${span.name} before',
+              label: tr('Compare with the {0} before', [span.name]),
               on: asked.compare,
               onChanged: (on) => setState(() => asked = (span: span, date: asked.date, compare: on)),
             ),

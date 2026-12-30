@@ -5,6 +5,7 @@ import 'package:atria/api/api.dart';
 import 'package:atria/auth/auth.dart';
 import 'package:atria/auth/session.dart';
 import 'package:atria/demo/demo.dart';
+import 'package:atria/l10n/words.dart';
 import 'package:atria/main.dart';
 import 'package:atria/prefs.dart';
 import 'package:flutter/material.dart';
@@ -58,12 +59,6 @@ class Line implements Api {
   }
 
   @override
-  Future<String> text(String path) async {
-    _check(path);
-    return api.text(path);
-  }
-
-  @override
   Future<Map<String, dynamic>> send(String method, String path, [Object? body, Map<String, String>? headers]) async {
     _check(path);
     if (refusals.isNotEmpty) throw refusals.removeAt(0);
@@ -89,6 +84,7 @@ class Shown {
     tester.view.physicalSize = size;
     tester.platformDispatcher.textScaleFactorTestValue = words;
     addTearDown(tester.view.reset);
+    addTearDown(() => Reading.language = Language.en);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
   }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/answers.dart';
 import '../patient/data.dart';
@@ -167,7 +168,7 @@ class _VisitsScreenState extends State<VisitsScreen> {
             Suggestion(
               id: o.id,
               label: o.label,
-              hint: o.count == 1 ? '1 visit' : '${o.count} visits',
+              hint: o.count == 1 ? tr('1 visit') : tr('{0} visits', [o.count]),
               onPick: () {
                 search.clear();
                 setState(() => pick(o.id));
@@ -235,17 +236,20 @@ class _VisitsScreenState extends State<VisitsScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 6),
-                    child: Semantics(header: true, child: Text('My visits', style: Words.title(context.look.title))),
+                    child: Semantics(
+                      header: true,
+                      child: Text(tr('My visits'), style: Words.title(context.look.title)),
+                    ),
                   ),
                   ...switch (state) {
-                    DataLoading() => const [CareLoading('Loading your visits', height: 420)],
+                    DataLoading() => [CareLoading(tr('Loading your visits'), height: 420)],
                     DataFailed(:final message) => [
                       const SizedBox(height: 8),
                       CareEmpty(
                         icon: 'alert',
-                        title: 'Your visits could not be read',
+                        title: tr('Your visits could not be read'),
                         line: message,
-                        action: 'Try again',
+                        action: tr('Try again'),
                         onAction: () => unawaited(widget.store.reload()),
                       ),
                     ],
@@ -298,21 +302,21 @@ class _VisitsScreenState extends State<VisitsScreen> {
     }
 
     return [
-      CareTabs(labels: const ['Coming up', 'Past'], at: showPast ? 1 : 0, onPick: show),
+      CareTabs(labels: [tr('Coming up'), tr('Past')], at: showPast ? 1 : 0, onPick: show),
       if (data.appointments.length >= _searchFrom) ...[
         const SizedBox(height: 12),
         SearchSuggest(
           controller: search,
-          placeholder: 'Doctor, specialty or reference',
+          placeholder: tr('Doctor, specialty or reference'),
           groups: [
-            _group('clinicians', 'Doctors', 'user', choices.clinicians, (id) => clinicianId = id),
-            _group('specialties', 'Specialties', 'stethoscope', choices.specialties, (id) => specialty = id),
-            _group('units', 'Units', 'building', choices.units, (id) => clinicId = id),
+            _group('clinicians', tr('Doctors'), 'user', choices.clinicians, (id) => clinicianId = id),
+            _group('specialties', tr('Specialties'), 'stethoscope', choices.specialties, (id) => specialty = id),
+            _group('units', tr('Units'), 'building', choices.units, (id) => clinicId = id),
           ],
           trailing: CareIconButton(
             key: filterKey,
             'filter',
-            label: filters == 0 ? 'Filters' : 'Filters, $filters set',
+            label: filters == 0 ? tr('Filters') : tr('Filters, {0} set', [filters]),
             size: 44,
             iconSize: 17,
             fill: filters == 0 ? null : context.look.navy,
@@ -320,33 +324,33 @@ class _VisitsScreenState extends State<VisitsScreen> {
             onTap: () => unawaited(
               showFilterMenu(
                 context,
-                title: 'Filter my visits',
+                title: tr('Filter my visits'),
                 anchor: filterKey,
                 results: () => switch (matching(inTab, data).length) {
-                  1 => 'Show 1 visit',
-                  final n => 'Show $n visits',
+                  1 => tr('Show 1 visit'),
+                  final n => tr('Show {0} visits', [n]),
                 },
                 onClear: clear,
                 sections: () => [
                   FilterSection(
                     id: 'specialty',
-                    label: 'Specialty',
+                    label: tr('Specialty'),
                     options: choices.specialties,
                     value: specialty,
                     onChange: (v) => setState(() => specialty = v),
                   ),
                   FilterSection(
                     id: 'clinician',
-                    label: 'Doctor',
-                    allLabel: 'Any doctor',
+                    label: tr('Doctor'),
+                    allLabel: tr('Any doctor'),
                     options: choices.clinicians,
                     value: clinicianId,
                     onChange: (v) => setState(() => clinicianId = v),
                   ),
                   FilterSection(
                     id: 'unit',
-                    label: 'Unit',
-                    allLabel: 'Any unit',
+                    label: tr('Unit'),
+                    allLabel: tr('Any unit'),
                     options: choices.units,
                     value: clinicId,
                     onChange: (v) => setState(() => clinicId = v),
@@ -359,36 +363,36 @@ class _VisitsScreenState extends State<VisitsScreen> {
       ],
       const SizedBox(height: 16),
       if (asked.isNotEmpty) ...[
-        const CarePart('Needs your answer'),
+        CarePart(tr('Needs your answer')),
         const SizedBox(height: 10),
         ...cards(asked),
-        if (rest.isNotEmpty) ...[const SizedBox(height: 22), const CarePart('Coming up'), const SizedBox(height: 10)],
+        if (rest.isNotEmpty) ...[const SizedBox(height: 22), CarePart(tr('Coming up')), const SizedBox(height: 10)],
       ],
       ...cards(rest),
       if (inTab.isEmpty)
         Rise(
           child: showPast
-              ? const CareEmpty(
+              ? CareEmpty(
                   icon: 'clock',
-                  title: 'No past visits',
-                  line: 'Visits you have been to, and any that were cancelled, are kept here.',
+                  title: tr('No past visits'),
+                  line: tr('Visits you have been to, and any that were cancelled, are kept here.'),
                 )
               : CareEmpty(
                   icon: 'calendar',
-                  title: data.appointments.isEmpty ? 'No visits yet' : 'Nothing booked',
+                  title: data.appointments.isEmpty ? tr('No visits yet') : tr('Nothing booked'),
                   line: data.appointments.isEmpty
-                      ? 'Book one and it shows here, with when to come and where to go.'
-                      : 'Your next visit shows here once you book it.',
-                  action: 'Find care',
+                      ? tr('Book one and it shows here, with when to come and where to go.')
+                      : tr('Your next visit shows here once you book it.'),
+                  action: tr('Find care'),
                   onAction: () => context.go('/find-care'),
                 ),
         )
       else if (shown.isEmpty)
         CareEmpty(
           icon: 'search',
-          title: 'No visit matches',
-          line: 'Try another name or reference, or clear the search.',
-          action: 'Clear search and filters',
+          title: tr('No visit matches'),
+          line: tr('Try another name or reference, or clear the search.'),
+          action: tr('Clear search and filters'),
           onAction: clear,
         ),
       if (shown.length > _rows) ...[

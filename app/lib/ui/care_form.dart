@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../auth/forms.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
@@ -117,7 +118,7 @@ class CarePhoneField extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) => CareField(
-      label: label,
+      label: tr(label),
       icon: 'phone',
       controller: controller,
       focus: focus,
@@ -170,7 +171,7 @@ class CareBornField extends StatelessWidget {
       value: birthDate(controller.text) ?? iso(DateTime(now.year - yearsBack, now.month)),
       first: '1900-01-01',
       last: iso(now),
-      title: label,
+      title: tr(label),
       years: true,
     );
     if (picked == null) return;
@@ -180,7 +181,7 @@ class CareBornField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CareField(
-    label: label,
+    label: tr(label),
     icon: 'user',
     controller: controller,
     focus: focus,
@@ -190,11 +191,11 @@ class CareBornField extends StatelessWidget {
     action: action,
     enabled: enabled,
     wrong: wrong,
-    help: help,
+    help: tr(help),
     onChanged: onChanged,
     end: CareIconButton(
       'calendar',
-      label: 'Choose from a calendar',
+      label: tr('Choose from a calendar'),
       size: 48,
       iconSize: 20,
       color: context.look.nextInk,
@@ -304,7 +305,7 @@ class _CareCodeState extends State<CareCode> {
               autofillHints: const [AutofillHints.oneTimeCode],
               maxLength: CareCode.digits,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(counterText: '', labelText: 'The 6 digits'),
+              decoration: InputDecoration(counterText: '', labelText: tr('The 6 digits')),
             ),
           ),
         ),
@@ -337,11 +338,11 @@ class CarePasswords extends StatelessWidget {
   /// What is wrong with the two of them, for [CareForm].
   static Map<String, String? Function()> rules(TextEditingController password, TextEditingController again) => {
     'password': () => password.text.isEmpty
-        ? 'Choose a password'
-        : (passwordRules(password.text).every((rule) => rule.met) ? null : 'Meet every rule below'),
+        ? tr('Choose a password')
+        : (passwordRules(password.text).every((rule) => rule.met) ? null : tr('Meet every rule below')),
     'again': () => again.text.isEmpty
-        ? 'Type the password again'
-        : (again.text == password.text ? null : 'The two passwords do not match'),
+        ? tr('Type the password again')
+        : (again.text == password.text ? null : tr('The two passwords do not match')),
   };
 
   @override
@@ -352,7 +353,7 @@ class CarePasswords extends StatelessWidget {
       children: [
         CareField(
           key: form.place('password'),
-          label: label,
+          label: tr(label),
           icon: 'lock',
           controller: password,
           focus: form.node('password'),
@@ -366,7 +367,7 @@ class CarePasswords extends StatelessWidget {
         const SizedBox(height: 12),
         for (final rule in passwordRules(password.text))
           Semantics(
-            label: '${rule.label}, ${rule.met ? 'met' : 'not met yet'}',
+            label: '${rule.label}, ${rule.met ? tr('met') : tr('not met yet')}',
             excludeSemantics: true,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -393,7 +394,7 @@ class CarePasswords extends StatelessWidget {
         const SizedBox(height: 16),
         CareField(
           key: form.place('again'),
-          label: 'Confirm password',
+          label: tr('Confirm password'),
           icon: 'lock',
           controller: again,
           focus: form.node('again'),
@@ -467,9 +468,12 @@ class _CareAgainState extends State<CareAgain> {
       ? Padding(
           padding: const EdgeInsets.symmetric(vertical: 13),
           child: Text(
-            'New code in ${left ~/ 60}:${'${left % 60}'.padLeft(2, '0')}',
+            tr('New code in {0}:{1}', [left ~/ 60, '${left % 60}'.padLeft(2, '0')]),
             style: Words.detail(context.look.detail, weight: 700),
           ),
         )
-      : CareLink(busy ? 'Sending a new code' : 'Send a new code', onTap: busy ? null : () => unawaited(_send()));
+      : CareLink(
+          busy ? tr('Sending a new code') : tr('Send a new code'),
+          onTap: busy ? null : () => unawaited(_send()),
+        );
 }

@@ -13,6 +13,10 @@ import 'dart:math' as math;
 
 import '../api/api.dart';
 import '../generated/hospital.dart';
+import '../patient/data.dart' show ClinicClock;
+import '../staff/audit_rules.dart' show capital, didWords;
+import 'mock_feedback.dart';
+import 'mock_payments.dart';
 
 const _offset = Duration(hours: 1);
 const _day = Duration(days: 1);
@@ -76,6 +80,12 @@ class MockHospital {
   /// What was said of a visit, how its fee stands, and a doctor free sooner.
   final feedback = <String, Map<String, dynamic>>{};
   final payments = <String, Map<String, dynamic>>{};
+
+  late final takings = MockTakings(this);
+  late final said = MockFeedback(this);
+
+  /// Whose visits a patient's request is about: their own, or their child's (ADR 0039).
+  String asked = 'pp-preview';
 
   /// How each visit stood before the last thing recorded about it, for taking that back.
   final _before = <String, String>{};
@@ -734,7 +744,7 @@ class MockHospital {
       return {'gridUnitMinutes': _grid, 'appointmentTypes': withForms, 'count': types.length};
     }
     if (method == 'GET' && p == '/patients/me/appointments') {
-      final mine = appointments.where((a) => a['patientProfileId'] == 'pp-preview').toList();
+      final mine = appointments.where((a) => a['patientProfileId'] == asked).toList();
       return {'when': 'all', 'count': mine.length, 'appointments': mine};
     }
 
@@ -922,6 +932,7 @@ class MockHospital {
         if (payments[id]?['method'] != 'CASH' || payments[id]?['paid'] != true) {
           _fail(409, 'conflict', 'no cash payment to take back');
         }
+        takings.undone(found: id, was: payments[id]!, reason: '${b['reason'] ?? ''}');
         payments[id] = {'status': 'REVERSED', 'paid': false, 'method': 'CASH'};
       } else {
         final held = payments[id];
@@ -1322,7 +1333,7 @@ class MockHospital {
           'reference': 'APT-T${3000 + n}',
           'tenantId': 't-cm-001',
           'clinicId': session['clinicId'],
-          'patientProfileId': b['patientProfileId'] ?? 'pp-preview',
+          'patientProfileId': b['patientProfileId'] ?? asked,
           'appointmentTypeId': 'at-gen-consult',
           'clinicianProfileId': null,
           'sessionId': session['sessionId'],
@@ -1727,6 +1738,20 @@ class MockHospital {
       };
     }
 
+    if (p == '/payments' || p.startsWith('/payments/')) {
+      if (!staffRoles.any(const {'RECEPTIONIST', 'CLINIC_MANAGER', 'TENANT_ADMIN'}.contains)) {
+        _fail(403, 'forbidden', 'not for you');
+      }
+      return takings.answer(method, p, q, b, clinicId) ?? _fail(404, 'not_found', 'no such payment');
+    }
+
+    if (p == '/feedback' || p.startsWith('/feedback/')) {
+      final manages = staffRoles.contains('CLINIC_MANAGER');
+      if (!manages && !staffRoles.contains('CLINICIAN')) _fail(403, 'forbidden', 'not for you');
+      return said.answer(method, p, own: !manages, unit: clinicId) ?? _fail(404, 'not_found', 'no such answer');
+    }
+
+    if (method == 'GET' && p == '/audit/export') return auditExport(q);
     if (method == 'GET' && p == '/audit') {
       final (reachable, chosen) = _auditSelection(q);
       final limit = int.tryParse(q['limit'] ?? '') ?? 50;
@@ -1817,28 +1842,44 @@ class MockHospital {
     ];
   }
 
-  /// The audit log as CSV (GET /audit/export), for saving to a file.
-  String auditCsv(String path) {
-    final (_, chosen) = _auditSelection(Uri.parse(path).queryParameters);
-    String cell(Object? v) => '"${'${v ?? ''}'.replaceAll('"', '""')}"';
-    return [
-      'occurredAt,actor,actorRole,action,kind,subjectType,subjectId,clinicId,patientProfileIds,reason,flags,ip',
-      for (final e in chosen)
-        [
-          e['occurredAt'],
-          e['actorName'],
-          e['actorRole'],
-          e['action'],
-          e['kind'],
-          e['subjectType'],
-          e['subjectId'],
-          e['clinicId'],
-          '',
-          e['reason'],
-          (e['flags'] as List).join(' '),
-          (e['source'] as Map)['ip'],
-        ].map(cell).join(','),
-    ].join('\r\n');
+  /// Every entry chosen, in words, for a file (GET /audit/export).
+  Map<String, dynamic> auditExport(Map<String, String> asked) {
+    final (_, chosen) = _auditSelection(asked);
+    final today = ClinicClock.isoDate(DateTime.now());
+    return {
+      'from': asked['from'] ?? today,
+      'to': asked['to'] ?? today,
+      'columns': const [
+        "When (hospital's clock)",
+        'Who',
+        'Role',
+        'Action',
+        'Action code',
+        'Kind',
+        'Record ID',
+        'Unit ID',
+        'Reason',
+        'Before and after',
+        'Connecting address',
+      ],
+      'rows': [
+        for (final e in chosen)
+          [
+            '${ClinicClock.isoDate(DateTime.parse(e['occurredAt'] as String))} '
+                '${ClinicClock.time(DateTime.parse(e['occurredAt'] as String))}',
+            '${e['actorName'] ?? ''}',
+            '${e['actorRole'] ?? ''}',
+            capital(didWords('${e['action']}')),
+            '${e['action']}',
+            e['kind'] == 'READ' ? 'Read only' : 'Change',
+            '${e['subjectId'] ?? ''}',
+            '${e['clinicId'] ?? ''}',
+            '${e['reason'] ?? ''}',
+            '',
+            '${(e['source'] as Map)['ip'] ?? ''}',
+          ],
+      ],
+    };
   }
 
   /// When a numbered ticket's arrival window opens, as core/queue.py works it
@@ -2097,7 +2138,7 @@ class MockHospital {
       DateTime.parse(startAt),
       'BOOKED',
       0,
-      patient: patient,
+      patient: patient ?? asked,
       bookedByRole: patient == null ? null : 'RECEPTIONIST',
       channel: patient == null ? null : b['channel'] as String?,
     );

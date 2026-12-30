@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../auth/auth.dart' show AuthFailure;
 import '../auth/forms.dart';
@@ -40,14 +41,14 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   List<String> get missing => widget.me.missing;
   late final form = CareForm({
-    'given': () => nameWrong(given.text, 'given'),
-    'family': () => nameWrong(family.text, 'family'),
+    'given': () => nameWrong(given.text),
+    'family': () => nameWrong(family.text, family: true),
     if (missing.contains('dateOfBirth'))
-      'born': () => birthDate(born.text) == null ? 'Enter day, month and year, like 02/04/1990' : null,
+      'born': () => birthDate(born.text) == null ? tr('Enter day, month and year, like 02/04/1990') : null,
     if (missing.contains('phone'))
       'phone': () =>
-          isMobile(normalisePhone(phone.text)) ? null : 'Enter a Cameroonian mobile number, like 6 70 00 00 00',
-    if (missing.contains('terms')) 'terms': () => terms ? null : 'Agree to the terms to use Atria',
+          isMobile(normalisePhone(phone.text)) ? null : tr('Enter a Cameroonian mobile number, like 6 70 00 00 00'),
+    if (missing.contains('terms')) 'terms': () => terms ? null : tr('Agree to the terms to use Atria'),
   });
 
   @override
@@ -97,12 +98,12 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     return ListenableBuilder(
       listenable: form,
       builder: (context, _) => EntryPage(
-        title: 'Finish your account',
-        lede: const Text('Check your name, then add what is missing.'),
+        title: tr('Finish your account'),
+        lede: Text(tr('Check your name, then add what is missing.')),
         dock: [
-          CareGo('Confirm', phase: phase, going: 'Saving', done: 'Saved', onTap: save),
+          CareGo(tr('Confirm'), phase: phase, going: tr('Saving'), done: tr('Saved'), onTap: save),
           const SizedBox(height: 6),
-          EntryElse('Not you?', 'Sign out', onTap: open ? () => unawaited(widget.session.signOut()) : null),
+          EntryElse(tr('Not you?'), tr('Sign out'), onTap: open ? () => unawaited(widget.session.signOut()) : null),
         ],
         children: [
           if (failure != null) EntrySays(failure!),
@@ -113,7 +114,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               children: [
                 CareField(
                   key: form.place('given'),
-                  label: 'Given name',
+                  label: tr('Given name'),
                   icon: 'user',
                   controller: given,
                   focus: form.node('given'),
@@ -127,7 +128,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 const SizedBox(height: 16),
                 CareField(
                   key: form.place('family'),
-                  label: 'Family name',
+                  label: tr('Family name'),
                   icon: 'user',
                   controller: family,
                   focus: form.node('family'),
@@ -144,7 +145,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     key: form.place('born'),
                     controller: born,
                     focus: form.node('born'),
-                    help: 'It tells you apart from someone with the same name.',
+                    help: tr('It tells you apart from someone with the same name.'),
                     enabled: open,
                     wrong: form.said('born'),
                     onChanged: _typed,
@@ -156,7 +157,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     key: form.place('phone'),
                     controller: phone,
                     focus: form.node('phone'),
-                    help: 'For your visit messages. Never for adverts.',
+                    help: tr('For your visit messages. Never for adverts.'),
                     enabled: open,
                     wrong: form.said('phone'),
                     onChanged: _typed,
@@ -227,25 +228,25 @@ class _RestoreAccountScreenState extends State<RestoreAccountScreen> {
     final grace = (deletion['graceDays'] as num?)?.toInt() ?? 0;
     final left = purge == null ? 0 : (purge.difference(DateTime.now()).inMinutes / (24 * 60)).ceil().clamp(0, 9999);
     return EntryPage(
-      title: 'Your account is deleted',
+      title: tr('Your account is deleted'),
       lede: Text(
         theirs
-            ? 'You can still take it back as it was.'
-            : 'It was deleted by the hospital. The front desk at ${AtriaConfig.hospital} can restore it.',
+            ? tr('You can still take it back as it was.')
+            : tr('It was deleted by the hospital. The front desk at {0} can restore it.', [AtriaConfig.hospital]),
       ),
       dock: [
         if (theirs) ...[
           CareGo(
-            'Restore my account',
+            tr('Restore my account'),
             phase: phase,
-            going: 'Restoring your account',
-            done: 'Account restored',
+            going: tr('Restoring your account'),
+            done: tr('Account restored'),
             onTap: leaving ? null : restore,
           ),
           const SizedBox(height: 10),
         ],
         CarePill(
-          leaving ? 'Signing out' : (theirs ? 'Keep it deleted and sign out' : 'Sign out'),
+          leaving ? tr('Signing out') : (theirs ? tr('Keep it deleted and sign out') : tr('Sign out')),
           kind: PillKind.soft,
           busy: leaving,
           onTap: phase != Going.idle || leaving
@@ -271,7 +272,7 @@ class _RestoreAccountScreenState extends State<RestoreAccountScreen> {
                       Text('$left', style: Words.title(look.title).copyWith(fontSize: 52, height: 1)),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 5),
-                        child: Text(left == 1 ? 'day left' : 'days left', style: Words.name(look.title)),
+                        child: Text(left == 1 ? tr('day left') : tr('days left'), style: Words.name(look.title)),
                       ),
                     ],
                   ),
@@ -284,12 +285,12 @@ class _RestoreAccountScreenState extends State<RestoreAccountScreen> {
                         minHeight: 10,
                         color: look.next,
                         backgroundColor: look.soft,
-                        semanticsLabel: 'Time left',
+                        semanticsLabel: tr('Time left'),
                       ),
                     ),
                   ],
                   const SizedBox(height: 12),
-                  Text('Erased for good on ${ClinicClock.long(purge)}', style: Words.detail(look.detail)),
+                  Text(tr('Erased for good on {0}', [ClinicClock.long(purge)]), style: Words.detail(look.detail)),
                 ],
               ),
             ),
@@ -297,11 +298,11 @@ class _RestoreAccountScreenState extends State<RestoreAccountScreen> {
           const SizedBox(height: 18),
         ],
         if (theirs) ...[
-          CareSaid('checkMark', 'Your details and past visits come back.', ink: look.title, mark: look.nextInk),
+          CareSaid('checkMark', tr('Your details and past visits come back.'), ink: look.title, mark: look.nextInk),
           const SizedBox(height: 12),
           CareSaid(
             'calendar',
-            'Cancelled visits stay cancelled. Book again once you are back.',
+            tr('Cancelled visits stay cancelled. Book again once you are back.'),
             ink: look.title,
             mark: look.nextInk,
           ),

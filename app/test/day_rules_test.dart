@@ -108,11 +108,19 @@ void main() {
           doctor('s-a'),
         ],
         failedMessages: 2,
+        payments: 3,
         now: now,
       );
       expect(
         [for (final n in needs) (n.kind, n.count)],
-        [(NeedKind.away, 2), (NeedKind.away, 1), (NeedKind.moves, 1), (NeedKind.check, 1), (NeedKind.messages, 2)],
+        [
+          (NeedKind.away, 2),
+          (NeedKind.away, 1),
+          (NeedKind.moves, 1),
+          (NeedKind.check, 1),
+          (NeedKind.messages, 2),
+          (NeedKind.payments, 3),
+        ],
       );
       expect(needs.first.allDay, isTrue);
       expect(needs[1].allDay, isFalse);

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../config.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
@@ -39,10 +40,10 @@ class _HospitalUnitsState extends State<HospitalUnits> {
     final look = context.look;
     final clinics = widget.clinics;
     if (clinics.isEmpty) {
-      return const CareEmpty(
+      return CareEmpty(
         icon: 'pin',
-        title: 'No units are listed yet',
-        line: 'Each unit will be here with its hours and the way to its door.',
+        title: tr('No units are listed yet'),
+        line: tr('Each unit will be here with its hours and the way to its door.'),
       );
     }
     final pick = clinics.where((c) => c.id == chosen).firstOrNull ?? clinics.first;
@@ -59,7 +60,7 @@ class _HospitalUnitsState extends State<HospitalUnits> {
         ),
         if (clinics.length > 1) ...[
           const SizedBox(height: 22),
-          const CarePart('All units'),
+          CarePart(tr('All units')),
           const SizedBox(height: 10),
           for (final clinic in pages.shown) ...[
             CareRow(
@@ -83,19 +84,27 @@ class _HospitalUnitsState extends State<HospitalUnits> {
   }
 }
 
-const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+List<String> get _days => [
+  tr('Monday'),
+  tr('Tuesday'),
+  tr('Wednesday'),
+  tr('Thursday'),
+  tr('Friday'),
+  tr('Saturday'),
+  tr('Sunday'),
+];
 
 /// "08:00 to 16:00", or null on a day the unit is closed.
 String? _hours(Clinic clinic, int day) => switch (clinic.openingHours?['$day']) {
-  {'start': final String a, 'end': final String b} => '$a to $b',
+  {'start': final String a, 'end': final String b} => tr('{0} to {1}', [a, b]),
   _ => null,
 };
 
 int get _weekday => DateTime.parse(ClinicClock.isoDate(DateTime.now())).weekday - 1;
 
 String _today(Clinic clinic) => switch (_hours(clinic, _weekday)) {
-  final String hours => 'open $hours',
-  null => 'closed today',
+  final String hours => tr('open {0}', [hours]),
+  null => tr('closed today'),
 };
 
 class _Unit extends StatelessWidget {
@@ -133,7 +142,7 @@ class _Unit extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      _hours(clinic, day) ?? 'Closed',
+                      _hours(clinic, day) ?? tr('Closed'),
                       style: Words.body(
                         _hours(clinic, day) == null ? look.detail : look.title,
                         weight: day == _weekday ? 700 : 600,
@@ -144,7 +153,7 @@ class _Unit extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 14),
-          CarePill('Directions to the hospital', icon: 'pin', onTap: () => unawaited(openDirections(clinic))),
+          CarePill(tr('Directions to the hospital'), icon: 'pin', onTap: () => unawaited(openDirections(clinic))),
         ],
       ),
     );
@@ -170,8 +179,11 @@ class _SiteMap extends StatelessWidget {
       return CareCard(
         child: CareSaid(
           'pin',
-          '${AtriaConfig.hospital} has not placed its units on the map yet. Directions lead to the hospital, and the '
-              'front desk can show you the way.',
+          tr(
+            '{0} has not placed its units on the map yet. Directions lead to the hospital, and the '
+            'front desk can show you the way.',
+            [AtriaConfig.hospital],
+          ),
           ink: look.title,
           mark: look.nextInk,
         ),
@@ -282,7 +294,7 @@ class _SiteMap extends StatelessWidget {
                       height: 22,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: look.navy, borderRadius: BorderRadius.circular(11)),
-                      child: Text('Gate', style: Words.small(look.card, weight: 700)),
+                      child: Text(tr('Gate'), style: Words.small(look.card, weight: 700)),
                     ),
                   ),
                 ),

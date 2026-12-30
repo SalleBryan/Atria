@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../auth/session.dart';
 import '../config.dart';
 import '../patient/data.dart';
 import '../screens/account.dart' show AccountFact, AccountWho, bornLine;
+import '../screens/look_sheet.dart';
 import '../screens/account_changes.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
@@ -22,9 +24,11 @@ enum StaffAccountSection {
   details('Personal details', 'Your name, mobile and date of birth', 'user'),
   role('Role and unit', 'What you can open, and where you work', 'building');
 
-  const StaffAccountSection(this.title, this.about, this.icon);
-  final String title;
-  final String about;
+  const StaffAccountSection(this._title, this._about, this.icon);
+  final String _title;
+  String get title => tr(_title);
+  final String _about;
+  String get about => tr(_about);
   final String icon;
 
   static StaffAccountSection? named(String? name) => values.where((s) => s.name == name).firstOrNull;
@@ -83,8 +87,10 @@ class StaffAccountScreen extends StatelessWidget {
           on: part == shown ? look.nextInk : null,
           onTap: () => context.go(tablet ? '/console/account?section=${part.name}' : '/console/account/${part.name}'),
         ),
-      CareRow(icon: 'shield', title: 'Terms and privacy', onTap: () => unawaited(context.push('/legal'))),
-      CareRow(icon: 'signOut', title: 'Sign out', onTap: () => unawaited(askSignOut(context, session))),
+      const LanguageRow(),
+      const ThemeRow(),
+      CareRow(icon: 'shield', title: tr('Terms and privacy'), onTap: () => unawaited(context.push('/legal'))),
+      CareRow(icon: 'signOut', title: tr('Sign out'), onTap: () => unawaited(askSignOut(context, session))),
     ];
     return ListView(
       padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 18, side, tablet ? 40 : 120),
@@ -112,7 +118,7 @@ class StaffAccountPartScreen extends StatelessWidget {
   Widget build(BuildContext context) => CarePage(
     top: CareTop(
       part.title,
-      back: 'Back to your account',
+      back: tr('Back to your account'),
       onBack: () => context.canPop() ? context.pop() : context.go('/console/account'),
     ),
     child: ListView(
@@ -161,53 +167,53 @@ class StaffAccountPart extends StatelessWidget {
     void change(Changing what) => unawaited(changeDetail(context, session, me, what));
     return _cards(context, [
       AccountFact(
-        'Name',
-        me.name.isEmpty ? 'Not given' : me.name,
-        action: 'Change',
-        actionLabel: 'Change your name',
+        tr('Name'),
+        me.name.isEmpty ? tr('Not given') : me.name,
+        action: tr('Change'),
+        actionLabel: tr('Change your name'),
         onAction: () => change(Changing.name),
       ),
-      AccountFact('Work email', me.email ?? 'None, you sign in with your mobile'),
+      AccountFact(tr('Work email'), me.email ?? tr('None, you sign in with your mobile')),
       AccountFact(
-        'Work mobile',
-        number.isEmpty ? 'Not given' : maskedPhone(number),
+        tr('Work mobile'),
+        number.isEmpty ? tr('Not given') : maskedPhone(number),
         chip: number.isEmpty
             ? null
             : CareChip(
-                me.phoneVerified ? 'Verified' : 'Not verified yet',
+                me.phoneVerified ? tr('Verified') : tr('Not verified yet'),
                 tone: me.phoneVerified ? Tone.confirmed : Tone.awaiting,
               ),
-        action: number.isEmpty ? 'Add' : 'Change',
-        actionLabel: number.isEmpty ? 'Add your mobile' : 'Change your mobile',
+        action: number.isEmpty ? tr('Add') : tr('Change'),
+        actionLabel: number.isEmpty ? tr('Add your mobile') : tr('Change your mobile'),
         onAction: () => change(Changing.phone),
       ),
       if (me.phoneCodes && !me.phoneVerified && number.isNotEmpty)
         CarePill(
-          'Confirm this number',
+          tr('Confirm this number'),
           icon: 'checkMark',
           kind: PillKind.soft,
           onTap: () => unawaited(confirmPhone(context, session, number)),
         ),
       AccountFact(
-        'Date of birth',
+        tr('Date of birth'),
         bornLine(me.dateOfBirth),
-        action: 'Change',
-        actionLabel: 'Change your date of birth',
+        action: tr('Change'),
+        actionLabel: tr('Change your date of birth'),
         onAction: () => change(Changing.born),
       ),
-    ], note: 'Your work email is how you sign in. An administrator can change it.');
+    ], note: tr('Your work email is how you sign in. An administrator can change it.'));
   }
 
   Widget _role(BuildContext context, Me me) {
     final dir = store.directory;
     if (dir == null) {
       return store.failure == null
-          ? const CareLoading('Loading your role and unit', height: 320)
+          ? CareLoading(tr('Loading your role and unit'), height: 320)
           : CareEmpty(
               icon: 'alert',
-              title: 'This could not be read',
+              title: tr('This could not be read'),
               line: store.failure!,
-              action: 'Try again',
+              action: tr('Try again'),
               onAction: () => unawaited(store.load()),
             );
     }
@@ -216,19 +222,19 @@ class StaffAccountPart extends StatelessWidget {
     final unit = dir.clinic(me.clinicId);
     final c = role == StaffRole.clinician ? dir.clinician(me.staffId) : null;
     return _cards(context, [
-      AccountFact('Role', roleLabel[role]!),
-      if (unit != null || admin) AccountFact('Unit', unit?.name ?? 'Every unit'),
-      if (c?.specialty != null) AccountFact('Specialty', c!.specialty!),
-      if (c?.registrationYear != null) AccountFact('Registered since', '${c!.registrationYear}'),
-      if (c != null && c.qualifications.isNotEmpty) AccountFact('Qualifications', c.qualifications.join(', ')),
+      AccountFact(tr('Role'), roleLabel[role]!),
+      if (unit != null || admin) AccountFact(tr('Unit'), unit?.name ?? tr('Every unit')),
+      if (c?.specialty != null) AccountFact(tr('Specialty'), c!.specialty!),
+      if (c?.registrationYear != null) AccountFact(tr('Registered since'), '${c!.registrationYear}'),
+      if (c != null && c.qualifications.isNotEmpty) AccountFact(tr('Qualifications'), c.qualifications.join(', ')),
       if (c != null && c.languages.isNotEmpty)
-        AccountFact('Consults in', [for (final l in c.languages) languageName(l)].join(', ')),
+        AccountFact(tr('Consults in'), [for (final l in c.languages) languageName(l)].join(', ')),
       if (unit == null && !admin)
-        const CareEmpty(
+        CareEmpty(
           icon: 'building',
-          title: 'You have no unit yet',
-          line: "An administrator gives you one. The unit's schedule and patients appear after that.",
+          title: tr('You have no unit yet'),
+          line: tr("An administrator gives you one. The unit's schedule and patients appear after that."),
         ),
-    ], note: unit == null || admin ? null : 'An administrator sets your role and unit.');
+    ], note: unit == null || admin ? null : tr('An administrator sets your role and unit.'));
   }
 }

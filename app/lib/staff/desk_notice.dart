@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../config.dart';
 import '../patient/week_times.dart' show CareAsk;
@@ -24,12 +25,13 @@ enum Said {
   refused('REFUSED', 'No'),
   later('LATER', 'Ask later');
 
-  const Said(this.wire, this.words);
+  const Said(this.wire, this._words);
   final String wire;
-  final String words;
+  final String _words;
+  String get words => tr(_words);
 }
 
-const _languages = {'en': 'English', 'fr': 'Français', 'pcm': 'Pidgin'};
+Map<String, String> get _languages => {'en': 'English', 'fr': 'Français', 'pcm': tr('Pidgin')};
 
 /// What goes with an answer: the words that were read, and in what language.
 Map<String, String> answered(Said said, String language) => {
@@ -96,9 +98,9 @@ class NoticeToRead extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const CareSaid('shield', 'Draft wording. The hospital has not approved it yet.', small: true),
+        CareSaid('shield', tr('Draft wording. The hospital has not approved it yet.'), small: true),
         const SizedBox(height: 18),
-        const CareAsk('What did they say?'),
+        CareAsk(tr('What did they say?')),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -149,7 +151,7 @@ class _NoticeSheetState extends State<_NoticeSheet> with Sends {
 
   @override
   String? inOurWords(ApiError e) => e.detail?['rule'] == 'AGREED_ALREADY'
-      ? 'They agreed online or through a guardian already. Open the record again.'
+      ? tr('They agreed online or through a guardian already. Open the record again.')
       : null;
 
   Future<void> _save() async {
@@ -163,19 +165,23 @@ class _NoticeSheetState extends State<_NoticeSheet> with Sends {
         '/patients/${Uri.encodeComponent(widget.id)}/privacy-notice',
         answered(said!, language),
       );
-      return said == Said.agreed ? 'Saved: ${widget.name} agrees.' : 'Saved: ${widget.name} does not agree.';
-    }, nothing: 'Nothing was saved.');
+      return said == Said.agreed
+          ? tr('Saved: {0} agrees.', [widget.name])
+          : tr('Saved: {0} does not agree.', [widget.name]);
+    }, nothing: tr('Nothing was saved.'));
   }
 
   @override
   Widget build(BuildContext context) => CareSheet(
     icon: 'shield',
-    title: widget.child ? 'Read aloud to whoever came with ${widget.name}' : 'Read aloud to ${widget.name}',
-    line: 'In the language they know best.',
+    title: widget.child
+        ? tr('Read aloud to whoever came with {0}', [widget.name])
+        : tr('Read aloud to {0}', [widget.name]),
+    line: tr('In the language they know best.'),
     held: busy,
     pills: [
       cancel(),
-      CarePill('Save their answer', busy: busy, onTap: busy ? null : () => unawaited(_save())),
+      CarePill(tr('Save their answer'), busy: busy, onTap: busy ? null : () => unawaited(_save())),
     ],
     children: [
       NoticeToRead(
@@ -185,8 +191,10 @@ class _NoticeSheetState extends State<_NoticeSheet> with Sends {
         options: const [Said.agreed, Said.refused],
         said: said,
         onSaid: busy ? null : (answer) => setState(() => said = answer),
-        wrong: asked && said == null ? 'Choose what they said.' : null,
-        means: said == Said.refused ? 'Bookings already made stay, and an administrator can delete the record.' : null,
+        wrong: asked && said == null ? tr('Choose what they said.') : null,
+        means: said == Said.refused
+            ? tr('Bookings already made stay, and an administrator can delete the record.')
+            : null,
       ),
       ...wrong,
     ],
@@ -209,13 +217,15 @@ class NoticePart extends StatelessWidget {
 
   String get _about {
     final said = standing;
-    if (said == null) return keeps ? 'Read it to them while they are here.' : 'The front desk reads it to them.';
+    if (said == null) {
+      return keeps ? tr('Read it to them while they are here.') : tr('The front desk reads it to them.');
+    }
     final at = DateTime.tryParse('${said['at'] ?? ''}');
     final date = at == null ? '' : dated(at);
     return switch (said['how']) {
-      'ONLINE' => 'Agreed online, $date',
-      'GUARDIAN' => 'Agreed by their guardian, $date',
-      _ => said['askedBy'] == null ? '$date, at the desk' : '$date, read by ${said['askedBy']}',
+      'ONLINE' => tr('Agreed online, {0}', [date]),
+      'GUARDIAN' => tr('Agreed by their guardian, {0}', [date]),
+      _ => said['askedBy'] == null ? tr('{0}, at the desk', [date]) : tr('{0}, read by {1}', [date, said['askedBy']]),
     };
   }
 
@@ -232,10 +242,10 @@ class NoticePart extends StatelessWidget {
           CareSaid(
             open ? 'shield' : 'checkMark',
             standing == null
-                ? 'Privacy notice not read yet'
+                ? tr('Privacy notice not read yet')
                 : _agreed
-                ? 'Agreed to the privacy notice'
-                : 'Did not agree to the privacy notice',
+                ? tr('Agreed to the privacy notice')
+                : tr('Did not agree to the privacy notice'),
             ink: look.title,
             mark: open ? look.wait : look.good,
           ),
@@ -243,19 +253,19 @@ class NoticePart extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 26),
             child: Text(
-              [_about, if (standing != null && open) 'An administrator can delete this record.'].join('\n'),
+              [_about, if (standing != null && open) tr('An administrator can delete this record.')].join('\n'),
               style: Words.detail(look.detail),
             ),
           ),
           if (keeps && open) ...[
             const SizedBox(height: 14),
-            CarePill(standing == null ? 'Read it now' : 'Read it again', kind: PillKind.soft, onTap: onRead),
+            CarePill(standing == null ? tr('Read it now') : tr('Read it again'), kind: PillKind.soft, onTap: onRead),
           ] else if (keeps && standing?['how'] == 'DESK')
             Align(
               alignment: Alignment.centerLeft,
               child: Padding(
                 padding: const EdgeInsets.only(left: 20),
-                child: CareLink('They changed their mind', onTap: onRead),
+                child: CareLink(tr('They changed their mind'), onTap: onRead),
               ),
             ),
         ],

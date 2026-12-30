@@ -96,7 +96,8 @@ void main() {
     expect(get('/patients/pp-tagne')['appointments'], isNotEmpty);
     expect(get('/audit?limit=20')['entries'], hasLength(20));
     expect(get('/audit/changes?week=2026-01-01')['actors'], isEmpty);
-    expect(h.auditCsv('/audit/export'), startsWith('occurredAt,'));
+    final file = h.auditExport(const {});
+    expect((file['rows'] as List).every((r) => (r as List).length == (file['columns'] as List).length), isTrue);
   });
 
   test('availability, hours and time off', () {

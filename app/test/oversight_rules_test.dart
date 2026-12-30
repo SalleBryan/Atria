@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:atria/staff/audit_rules.dart';
 import 'package:atria/staff/audit_words.dart';
-import 'package:atria/staff/files.dart';
+import 'package:atria/staff/staff_files.dart';
 import 'package:atria/staff/message_rules.dart';
 import 'package:atria/staff/report_rules.dart';
 import 'package:atria/ui/care_chart.dart';
@@ -105,25 +105,17 @@ void main() {
       ]);
     });
 
-    test('the file has the same nine columns in every row', () {
-      final rows = reportRows(report);
-      expect(rows.map((r) => r.length).toSet(), {9});
-      expect(rows[1], ['How visits ended', 'Attended', '6', '', '', '', '', '', '60% of booked; 67% of closed']);
+    test('the file says what the page says, table by table', () {
+      final file = reportFile(report, title: 'Weekly report', period: '1 to 7', unit: 'Ear/Nose');
+      expect(file.name, 'Atria Weekly report Ear-Nose 1 to 7');
+      expect(file.parts.first.rows.first, ['Attended', 6, .6, closeTo(.67, .01)]);
+      for (final part in file.parts) {
+        expect(part.rows.every((r) => r.length == part.columns.length), isTrue, reason: part.title);
+      }
     });
   });
 
   group('files', () {
-    test('typed text is never run as a formula', () {
-      expect(
-        csvText([
-          ['=SUM(A1)', '+237 6 00', '-12', 'a "b", c'],
-        ]),
-        "'=SUM(A1),+237 6 00,-12,\"a \"\"b\"\", c\"",
-      );
-    });
-    test('a name holds nothing a phone refuses', () {
-      expect(fileName(['Weekly report', 'Ear/Nose', '1 to 7'], 'csv'), 'Atria Weekly report Ear-Nose 1 to 7.csv');
-    });
     test(
       'a thousand reads in threes',
       () => expect([figure(999), figure(1500), figure(1234567)], ['999', '1,500', '1,234,567']),

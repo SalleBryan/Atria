@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'care.dart';
@@ -147,8 +148,8 @@ Future<CarePickOption<T>?> pickCare<T>(
     return CareSheet(
       icon: icon,
       title: title,
-      line: line,
-      pills: [CarePill('Close', kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
+      line: tr(line),
+      pills: [CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
       children: [
         if (said)
           for (final (i, option) in options.indexed) ...[

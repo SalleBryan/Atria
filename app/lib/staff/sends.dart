@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../ui/care.dart';
 import '../ui/care_page.dart';
@@ -38,7 +39,7 @@ mixin Sends<W extends StatefulWidget> on State<W> {
   }
 
   CarePill cancel([String label = 'Cancel']) =>
-      CarePill(label, kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop());
+      CarePill(tr(label), kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop());
 
   List<Widget> get wrong => [
     if (failure != null) ...[const SizedBox(height: 16), CareNotice(failure!, tone: CareTone.bad)],

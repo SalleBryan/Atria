@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../patient/data.dart' show Tone;
 import '../theme/look.dart';
 import '../theme/tokens.dart';
@@ -147,8 +150,11 @@ class CarePill extends StatelessWidget {
 /// Pills beside each other in equal parts, or one under the other where a
 /// label would not fit whole. On a tablet they keep their own width.
 class CarePills extends StatelessWidget {
-  const CarePills({super.key, required this.pills});
+  const CarePills({super.key, required this.pills, this.least = 180});
   final List<CarePill> pills;
+
+  /// How narrow one may be on a tablet.
+  final double least;
 
   static const _gap = 8.0;
 
@@ -170,7 +176,10 @@ class CarePills extends StatelessWidget {
         return Wrap(
           spacing: _gap,
           runSpacing: _gap,
-          children: [for (final pill in pills) SizedBox(width: needed(pill).clamp(180.0, box.maxWidth), child: pill)],
+          children: [
+            for (final pill in pills)
+              SizedBox(width: needed(pill).clamp(min(least, box.maxWidth), box.maxWidth), child: pill),
+          ],
         );
       }
       final each = (box.maxWidth - _gap * (pills.length - 1)) / pills.length;
@@ -519,7 +528,7 @@ class CareBar extends StatelessWidget {
               child: Text(
                 'ATRIA',
                 style: Words.name(look.navy).copyWith(fontSize: 19, letterSpacing: 1.2),
-                semanticsLabel: 'Atria',
+                semanticsLabel: tr('Atria'),
               ),
             ),
           ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/booking.dart';
 import '../patient/week_times.dart' show CareAsk;
@@ -19,12 +20,12 @@ import '../ui/care_page.dart';
 /// The form says who reads it before it is sent, because sending is the
 /// agreement; and a concern says that it names the visit.
 
-const _scores = {
-  'waitingScore': 'The wait',
-  'clarityScore': 'How clearly things were explained',
-  'respectScore': 'The respect you were shown',
+Map<String, String> get _scores => {
+  'waitingScore': tr('The wait'),
+  'clarityScore': tr('How clearly things were explained'),
+  'respectScore': tr('The respect you were shown'),
 };
-const _levels = {1: 'Very poor', 2: 'Poor', 3: 'Fair', 4: 'Good', 5: 'Very good'};
+Map<int, String> get _levels => {1: tr('Very poor'), 2: tr('Poor'), 3: tr('Fair'), 4: tr('Good'), 5: tr('Very good')};
 
 class VisitFeedback extends StatefulWidget {
   const VisitFeedback({super.key, required this.api, required this.visitId, required this.doctor});
@@ -85,21 +86,24 @@ class _VisitFeedbackState extends State<VisitFeedback> {
           children: [
             Semantics(
               header: true,
-              child: Text(given == null ? 'How did the visit go?' : 'What you said', style: Words.name(look.title)),
+              child: Text(
+                given == null ? tr('How did the visit go?') : tr('What you said'),
+                style: Words.name(look.title),
+              ),
             ),
             const SizedBox(height: 10),
             if (given == null) ...[
               Text(
-                'Tell the hospital how your visit with ${widget.doctor} went. It takes a minute.',
+                tr('Tell the hospital how your visit with {0} went. It takes a minute.', [widget.doctor]),
                 style: Words.body(look.title),
               ),
               const SizedBox(height: 14),
-              CarePill('Say how it went', icon: 'star', kind: PillKind.soft, onTap: () => unawaited(tell())),
+              CarePill(tr('Say how it went'), icon: 'star', kind: PillKind.soft, onTap: () => unawaited(tell())),
             ] else ...[
               for (final (name, says) in [
                 for (final score in _scores.entries) (score.value, _levels[given[score.key]] ?? ''),
-                ('Would you come back?', given['wouldReturn'] == true ? 'Yes' : 'No'),
-                if (comment != null && comment.isNotEmpty) ('Your comment', comment),
+                (tr('Would you come back?'), given['wouldReturn'] == true ? tr('Yes') : tr('No')),
+                if (comment != null && comment.isNotEmpty) (tr('Your comment'), comment),
               ]) ...[
                 Text(name, style: Words.detail(look.detail)),
                 const SizedBox(height: 2),
@@ -109,8 +113,8 @@ class _VisitFeedbackState extends State<VisitFeedback> {
               CareSaid(
                 'checkMark',
                 given['flagged'] == true
-                    ? "Thank you. The unit's manager will look into your concern."
-                    : 'Thank you. The hospital has your answers.',
+                    ? tr("Thank you. The unit's manager will look into your concern.")
+                    : tr('Thank you. The hospital has your answers.'),
                 mark: look.goodMark,
                 small: true,
               ),
@@ -148,10 +152,10 @@ class _SayState extends State<_Say> {
   }
 
   String? _wrong(String name) => switch (name) {
-    'again' => again == null ? 'Choose yes or no.' : null,
+    'again' => again == null ? tr('Choose yes or no.') : null,
     'comment' =>
-      concern && comment.text.trim().isEmpty ? 'Say what happened, so that somebody can look into it.' : null,
-    _ => scores[name] == null ? 'Choose from 1 to 5.' : null,
+      concern && comment.text.trim().isEmpty ? tr('Say what happened, so that somebody can look into it.') : null,
+    _ => scores[name] == null ? tr('Choose from 1 to 5.') : null,
   };
 
   Key _place(String id) => places.putIfAbsent(id, GlobalKey.new);
@@ -239,34 +243,34 @@ class _SayState extends State<_Say> {
   @override
   Widget build(BuildContext context) => CareSheet(
     icon: 'star',
-    title: 'How did the visit go?',
-    line: '1 is very poor and 5 is very good. You answer once, and nothing you say changes a price or your care.',
+    title: tr('How did the visit go?'),
+    line: tr('1 is very poor and 5 is very good. You answer once, and nothing you say changes a price or your care.'),
     held: busy,
     pills: [
-      CarePill('Not now', kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
-      CarePill(busy ? 'Sending' : 'Send', busy: busy, onTap: busy ? null : () => unawaited(send())),
+      CarePill(tr('Not now'), kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
+      CarePill(busy ? tr('Sending') : tr('Send'), busy: busy, onTap: busy ? null : () => unawaited(send())),
     ],
     children: [
       for (final MapEntry(key: name, value: label) in _scores.entries)
         _choice<int>(
           name,
           label,
-          scores[name] == null ? '1 to 5' : _levels[scores[name]],
+          scores[name] == null ? tr('1 to 5') : _levels[scores[name]],
           [for (final n in _levels.keys) (n, '$n', '$n, ${_levels[n]}')],
           scores[name],
           (n) => scores[name] = n,
         ),
       _choice<bool>(
         'again',
-        'Would you come back?',
+        tr('Would you come back?'),
         null,
-        const [(true, 'Yes', 'Yes'), (false, 'No', 'No')],
+        [(true, tr('Yes'), tr('Yes')), (false, tr('No'), tr('No'))],
         again,
         (yes) => again = yes,
       ),
       CareField(
         key: _place('comment'),
-        label: concern ? 'What happened' : 'Anything to add (optional)',
+        label: concern ? tr('What happened') : tr('Anything to add (optional)'),
         controller: comment,
         lines: 3,
         max: 1000,
@@ -277,15 +281,17 @@ class _SayState extends State<_Say> {
       ),
       const SizedBox(height: 16),
       CareTick(
-        title: 'This is a concern about safety or how somebody behaved.',
-        line: "The unit's manager and the administrator then see which visit it was, so that they can look into it.",
+        title: tr('This is a concern about safety or how somebody behaved.'),
+        line: tr(
+          "The unit's manager and the administrator then see which visit it was, so that they can look into it.",
+        ),
         on: concern,
         onChanged: busy ? null : (on) => setState(() => concern = on),
       ),
       const SizedBox(height: 16),
-      const CareSaid(
+      CareSaid(
         'lock',
-        'Your doctor reads scores and comments only with those of other patients, without your name.',
+        tr('Your doctor reads scores and comments only with those of other patients, without your name.'),
         small: true,
       ),
       if (failure != null) ...[

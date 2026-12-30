@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/booking.dart';
 import '../patient/data.dart' show Tone;
@@ -97,9 +98,9 @@ class _PayFeeState extends State<PayFee> {
         unawaited(HapticFeedback.heavyImpact());
         setState(
           () => failure = switch (e.status) {
-            400 => 'Enter a Cameroon mobile number, for example 6 70 00 00 00.',
-            409 => 'This visit cannot be paid here right now. You can pay at the hospital.',
-            _ => 'We could not start the payment. Try again, or pay at the hospital.',
+            400 => tr('Enter a Cameroon mobile number, for example 6 70 00 00 00.'),
+            409 => tr('This visit cannot be paid here right now. You can pay at the hospital.'),
+            _ => tr('We could not start the payment. Try again, or pay at the hospital.'),
           },
         );
       }
@@ -117,12 +118,12 @@ class _PayFeeState extends State<PayFee> {
     final owed = moneyWords(amount, payment!['currency'] as String?)!;
     final failed = !paid && !open && _retry.contains(status);
     final (standing, tone) = paid
-        ? ('Paid', Tone.confirmed)
+        ? (tr('Paid'), Tone.confirmed)
         : open
-        ? ('Waiting', Tone.awaiting)
+        ? (tr('Waiting'), Tone.awaiting)
         : failed
-        ? ('Did not go through', Tone.cancelled)
-        : ('Not paid', Tone.neutral);
+        ? (tr('Did not go through'), Tone.cancelled)
+        : (tr('Not paid'), Tone.neutral);
     final phone = payment!['payerPhone'] as String?;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -136,14 +137,14 @@ class _PayFeeState extends State<PayFee> {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Semantics(header: true, child: Text('Visit fee', style: Words.name(look.title))),
+                Semantics(header: true, child: Text(tr('Visit fee'), style: Words.name(look.title))),
                 CareChip(standing, tone: tone),
               ],
             ),
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(child: Text(widget.service ?? 'This visit', style: Words.body(look.detail))),
+                Expanded(child: Text(widget.service ?? tr('This visit'), style: Words.body(look.detail))),
                 const SizedBox(width: 12),
                 Text(owed, style: Words.heading(look.title)),
               ],
@@ -152,7 +153,9 @@ class _PayFeeState extends State<PayFee> {
             if (paid)
               CareSaid(
                 'checkMark',
-                payment!['method'] == 'CASH' ? 'Fee paid in cash at the hospital, $owed.' : 'Fee paid, $owed.',
+                payment!['method'] == 'CASH'
+                    ? tr('Fee paid in cash at the hospital, {0}.', [owed])
+                    : tr('Fee paid, {0}.', [owed]),
                 ink: look.title,
                 mark: look.goodMark,
               )
@@ -161,17 +164,17 @@ class _PayFeeState extends State<PayFee> {
                 liveRegion: true,
                 child: Row(
                   children: [
-                    LoadingIndicator(size: 28, color: look.next, label: 'Waiting for the payment'),
+                    LoadingIndicator(size: 28, color: look.next, label: tr('Waiting for the payment')),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Text(
                         [
                           if (const ['PENDING', 'CREATED'].contains(status)) ...[
-                            'Approve the payment on your phone.',
-                            if (phone != null) 'We sent a prompt to $phone.',
+                            tr('Approve the payment on your phone.'),
+                            if (phone != null) tr('We sent a prompt to {0}.', [phone]),
                           ] else
-                            'We are checking whether the payment prompt was sent.',
-                          'This updates here by itself.',
+                            tr('We are checking whether the payment prompt was sent.'),
+                          tr('This updates here by itself.'),
                         ].join(' '),
                         style: Words.body(look.title),
                       ),
@@ -181,18 +184,18 @@ class _PayFeeState extends State<PayFee> {
               )
             else ...[
               if (failed)
-                const CareNotice(
-                  'The payment did not go through. You can try again, or pay at the hospital.',
+                CareNotice(
+                  tr('The payment did not go through. You can try again, or pay at the hospital.'),
                   tone: CareTone.bad,
                 )
               else
                 Text(
-                  'You can pay at the hospital on the day, or now with mobile money.',
+                  tr('You can pay at the hospital on the day, or now with mobile money.'),
                   style: Words.body(look.title),
                 ),
               const SizedBox(height: 16),
               CareField(
-                label: 'Mobile money number',
+                label: tr('Mobile money number'),
                 icon: 'phone',
                 controller: number,
                 keyboard: TextInputType.phone,
@@ -200,12 +203,12 @@ class _PayFeeState extends State<PayFee> {
                 action: TextInputAction.done,
                 enabled: !busy,
                 wrong: failure,
-                help: 'For example 6 70 00 00 00.',
+                help: tr('For example 6 70 00 00 00.'),
                 onChanged: (_) => setState(() => failure = null),
               ),
               const SizedBox(height: 14),
               CarePill(
-                busy ? 'Sending payment prompt' : 'Pay $owed with mobile money',
+                busy ? tr('Sending payment prompt') : tr('Pay {0} with mobile money', [owed]),
                 kind: PillKind.soft,
                 busy: busy,
                 onTap: busy || number.text.trim().isEmpty ? null : () => unawaited(pay()),

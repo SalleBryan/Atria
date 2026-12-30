@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/week_times.dart' show CareAsk;
 import '../theme/look.dart';
@@ -18,23 +19,27 @@ import 'visit_changes.dart' show askStaff;
 /// Family.tsx): a child's guardian, and the children a patient looks after.
 /// The desk links the two once it has seen their papers, ends the link with a
 /// reason, and joins a new account to the record it belongs to.
-const _relations = {'PARENT': 'Parent', 'GUARDIAN': 'Legal guardian', 'RELATIVE': 'Relative'};
+Map<String, String> get _relations => {
+  'PARENT': tr('Parent'),
+  'GUARDIAN': tr('Legal guardian'),
+  'RELATIVE': tr('Relative'),
+};
 
 /// Why the desk could not, where the service names the rule.
 String _why(ApiError e) => _refused[e.detail?['rule']] ?? staffFailure(e);
 
-const _refused = {
-  'OF_AGE': 'This patient is of age and needs no guardian.',
-  'GUARDIAN_NO_ACCOUNT': 'The guardian needs an Atria account first.',
-  'GUARDIAN_AGE_UNKNOWN': "The guardian's date of birth is not on their record. Ask them to add it.",
-  'GUARDIAN_UNDER_AGE': 'A guardian has to be of age.',
-  'CHILD_AGE_UNKNOWN': "This patient's date of birth is needed first.",
-  'HAS_GUARDIAN': 'This patient has a guardian already. End that link first.',
-  'TOO_MANY_CHILDREN': 'This guardian looks after as many children as the hospital allows.',
-  'RECORD_HAS_ACCOUNT': 'This record has an account already.',
-  'NO_ACCOUNT': 'That record has no account to join.',
-  'ACCOUNT_IN_USE': 'That account is in use: it has visits or a family of its own.',
-  'NOT_THE_SAME_PERSON': 'The two dates of birth are not the same.',
+Map<String, String> get _refused => {
+  'OF_AGE': tr('This patient is of age and needs no guardian.'),
+  'GUARDIAN_NO_ACCOUNT': tr('The guardian needs an Atria account first.'),
+  'GUARDIAN_AGE_UNKNOWN': tr("The guardian's date of birth is not on their record. Ask them to add it."),
+  'GUARDIAN_UNDER_AGE': tr('A guardian has to be of age.'),
+  'CHILD_AGE_UNKNOWN': tr("This patient's date of birth is needed first."),
+  'HAS_GUARDIAN': tr('This patient has a guardian already. End that link first.'),
+  'TOO_MANY_CHILDREN': tr('This guardian looks after as many children as the hospital allows.'),
+  'RECORD_HAS_ACCOUNT': tr('This record has an account already.'),
+  'NO_ACCOUNT': tr('That record has no account to join.'),
+  'ACCOUNT_IN_USE': tr('That account is in use: it has visits or a family of its own.'),
+  'NOT_THE_SAME_PERSON': tr('The two dates of birth are not the same.'),
 };
 
 String _guardianOf(RegisterEntry patient) => '/patients/${Uri.encodeComponent(patient.id)}/guardian';
@@ -60,7 +65,7 @@ List<Widget> familyCards(
       title: entry.name,
       detail: about,
       onTap: entry.id.isEmpty ? null : () => open(entry.id),
-      semanticLabel: 'Open the record of ${entry.name}',
+      semanticLabel: tr('Open the record of {0}', [entry.name]),
     );
     return under == null ? row : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row, under]);
   }
@@ -75,18 +80,20 @@ List<Widget> familyCards(
             : Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: CareLink(
-                  "End the guardian's link",
+                  tr("End the guardian's link"),
                   onTap: () => done(
                     askStaff(
                       context,
                       icon: 'users',
-                      title: "End the guardian's link to ${patient.name}?",
-                      line: "The guardian can no longer see or book this patient's visits. Visits already booked stay.",
-                      go: 'End the link',
-                      said: '${patient.name} no longer has a guardian.',
+                      title: tr("End the guardian's link to {0}?", [patient.name]),
+                      line: tr(
+                        "The guardian can no longer see or book this patient's visits. Visits already booked stay.",
+                      ),
+                      go: tr('End the link'),
+                      said: tr('{0} no longer has a guardian.', [patient.name]),
                       reason: true,
                       act: (reason) async {
-                        if (reason.length < 3) return 'Say why, in a few words.';
+                        if (reason.length < 3) return tr('Say why, in a few words.');
                         try {
                           await api.send('DELETE', _guardianOf(patient), {'reason': reason});
                           return null;
@@ -104,18 +111,18 @@ List<Widget> familyCards(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('No guardian yet', style: Words.name(context.look.title)),
+            Text(tr('No guardian yet'), style: Words.name(context.look.title)),
             const SizedBox(height: 4),
             Text(
               keeps
-                  ? 'This patient is under age. Link the adult who books and gets messages for them.'
-                  : 'This patient is under age. The front desk links their guardian.',
+                  ? tr('This patient is under age. Link the adult who books and gets messages for them.')
+                  : tr('This patient is under age. The front desk links their guardian.'),
               style: Words.detail(context.look.detail),
             ),
             if (keeps) ...[
               const SizedBox(height: 14),
               CarePill(
-                'Link a guardian',
+                tr('Link a guardian'),
                 kind: PillKind.soft,
                 onTap: () => done(
                   showCareSheet(
@@ -132,7 +139,7 @@ List<Widget> familyCards(
       card(
         child,
         [
-          child['ofAge'] == true ? 'Now of age' : 'In their care',
+          child['ofAge'] == true ? tr('Now of age') : tr('In their care'),
           age(child['dateOfBirth'] as String?),
         ].nonNulls.join(' · '),
       ),
@@ -170,10 +177,14 @@ class _Who extends StatelessWidget {
           not: not,
           label: label,
           wrong: wrong,
-          noMatch: 'Check the spelling, or search by mobile or patient number.',
+          noMatch: tr('Check the spelling, or search by mobile or patient number.'),
           onPick: (p) => onPick?.call(p),
         )
-      : PersonChosen.patient(chosen!, change: 'Choose another', onChange: onPick == null ? null : () => onPick!(null));
+      : PersonChosen.patient(
+          chosen!,
+          change: tr('Choose another'),
+          onChange: onPick == null ? null : () => onPick!(null),
+        );
 }
 
 class _Link extends StatefulWidget {
@@ -205,7 +216,7 @@ class _LinkState extends State<_Link> with Sends {
         'relation': relation,
         'consent': true,
       });
-      return '${widget.child.name} now has a guardian.';
+      return tr('{0} now has a guardian.', [widget.child.name]);
     });
   }
 
@@ -214,24 +225,24 @@ class _LinkState extends State<_Link> with Sends {
     final look = context.look;
     return CareSheet(
       icon: 'users',
-      title: 'Link a guardian to ${widget.child.name}',
-      line: 'The guardian must be of age and have an Atria account.',
+      title: tr('Link a guardian to {0}', [widget.child.name]),
+      line: tr('The guardian must be of age and have an Atria account.'),
       held: busy,
       pills: [
         cancel(),
-        CarePill('Link them', busy: busy, onTap: busy ? null : () => unawaited(_save())),
+        CarePill(tr('Link them'), busy: busy, onTap: busy ? null : () => unawaited(_save())),
       ],
       children: [
         _Who(
           api: widget.api,
           not: widget.child.id,
-          label: "Guardian's name, mobile or number",
+          label: tr("Guardian's name, mobile or number"),
           chosen: guardian,
-          wrong: tried ? 'Choose the guardian.' : null,
+          wrong: tried ? tr('Choose the guardian.') : null,
           onPick: busy ? null : (p) => setState(() => guardian = p),
         ),
         const SizedBox(height: 18),
-        const CareAsk('Who they are to the child'),
+        CareAsk(tr('Who they are to the child')),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -243,13 +254,13 @@ class _LinkState extends State<_Link> with Sends {
         ),
         if (tried && relation == null) ...[
           const SizedBox(height: 8),
-          Text('Say who they are to the child.', style: Words.detail(look.bad, weight: 600)),
+          Text(tr('Say who they are to the child.'), style: Words.detail(look.bad, weight: 600)),
         ],
         const SizedBox(height: 18),
         CareTick(
-          title: 'I have seen the papers that show it, and the guardian agrees.',
+          title: tr('I have seen the papers that show it, and the guardian agrees.'),
           on: seen,
-          wrong: tried && !seen ? 'See their papers first.' : null,
+          wrong: tried && !seen ? tr('See their papers first.') : null,
           onChanged: busy ? null : (on) => setState(() => seen = on),
         ),
         ...wrong,
@@ -283,29 +294,30 @@ class _JoinState extends State<_Join> with Sends {
       await widget.api.send('POST', '/patients/${Uri.encodeComponent(widget.record.id)}/account', {
         'accountPatientProfileId': account!.id,
       });
-      return '${widget.record.name} can now sign in to this record.';
+      return tr('{0} can now sign in to this record.', [widget.record.name]);
     });
   }
 
   @override
   Widget build(BuildContext context) => CareSheet(
     icon: 'users',
-    title: 'Join an account to the record of ${widget.record.name}',
-    line:
-        'For somebody who made a new account, such as a child who came of age. The account must be new, with the '
-        'same date of birth and no visits. It then opens this record.',
+    title: tr('Join an account to the record of {0}', [widget.record.name]),
+    line: tr(
+      'For somebody who made a new account, such as a child who came of age. The account must be new, with the '
+      'same date of birth and no visits. It then opens this record.',
+    ),
     held: busy,
     pills: [
       cancel(),
-      CarePill('Join them', busy: busy, onTap: busy ? null : () => unawaited(_save())),
+      CarePill(tr('Join them'), busy: busy, onTap: busy ? null : () => unawaited(_save())),
     ],
     children: [
       _Who(
         api: widget.api,
         not: widget.record.id,
-        label: "The new account's name or mobile",
+        label: tr("The new account's name or mobile"),
         chosen: account,
-        wrong: tried ? 'Choose the account.' : null,
+        wrong: tried ? tr('Choose the account.') : null,
         onPick: busy ? null : (p) => setState(() => account = p),
       ),
       ...wrong,

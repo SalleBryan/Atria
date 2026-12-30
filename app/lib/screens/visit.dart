@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/answers.dart';
 import '../patient/booking.dart';
@@ -36,8 +37,8 @@ class VisitScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CarePage(
     top: CareTop(
-      'Visit details',
-      back: 'Back to my visits',
+      tr('Visit details'),
+      back: tr('Back to my visits'),
       onBack: () => context.canPop() ? context.pop() : context.go('/visits'),
     ),
     child: VisitPane(id: id, store: store, me: me, cancel: cancel),
@@ -70,19 +71,19 @@ class VisitPane extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(side, 4, side, 28 + MediaQuery.paddingOf(context).bottom),
           children: [
             switch (state) {
-              DataLoading() => const CareLoading('Loading your visit', height: 420),
+              DataLoading() => CareLoading(tr('Loading your visit'), height: 420),
               DataFailed(:final message) => CareEmpty(
                 icon: 'alert',
-                title: 'This visit could not be read',
+                title: tr('This visit could not be read'),
                 line: message,
-                action: 'Try again',
+                action: tr('Try again'),
                 onAction: () => unawaited(store.reload()),
               ),
               DataReady() when visit == null => CareEmpty(
                 icon: 'calendar',
-                title: 'This visit is not on your list',
-                line: 'My visits has everything you have booked.',
-                action: 'Go to My visits',
+                title: tr('This visit is not on your list'),
+                line: tr('My visits has everything you have booked.'),
+                action: tr('Go to My visits'),
                 onAction: () => context.go('/visits'),
               ),
               DataReady(:final data) when visit!.sessionId != null => TicketDetail(
@@ -119,7 +120,7 @@ Future<void> openDirections(Clinic? clinic) async {
 /// Where a unit is, in a line, or who knows.
 String addressOf(Clinic? clinic) {
   final where = [clinic?.address, clinic?.whereInside].nonNulls.where((s) => s.isNotEmpty).join(', ');
-  return where.isEmpty ? 'Ask the unit' : where;
+  return where.isEmpty ? tr('Ask the unit') : where;
 }
 
 class VisitDetail extends StatefulWidget {
@@ -196,7 +197,7 @@ class _VisitDetailState extends State<VisitDetail> {
       unawaited(HapticFeedback.mediumImpact());
       widget.store.put(changed(visit, {'state': 'CONFIRMED', ...answer}));
       unawaited(widget.store.reload(quiet: true));
-      say(context, 'Thank you. The unit knows you are coming.');
+      say(context, tr('Thank you. The unit knows you are coming.'));
     } on ApiError catch (e) {
       if (!mounted) return;
       unawaited(HapticFeedback.heavyImpact());
@@ -228,13 +229,18 @@ class _VisitDetailState extends State<VisitDetail> {
         Rise(child: _statement(context, ask, going: going)),
         const SizedBox(height: 14),
         VisitKeys([
-          if (active && ask == null && choosesOwnTime(type)) VisitKey('repeat', 'Move visit', 'Move', move),
+          if (active && ask == null && choosesOwnTime(type)) VisitKey('repeat', tr('Move visit'), tr('Move'), move),
           if (active && !off) ...[
             if (clinic != null)
-              VisitKey('pin', 'Get directions', 'Directions', () => unawaited(openDirections(clinic))),
-            VisitKey('calendar', 'Add to calendar', 'Calendar', () => unawaited(addToCalendar(context, visit, data))),
+              VisitKey('pin', tr('Get directions'), tr('Directions'), () => unawaited(openDirections(clinic))),
+            VisitKey(
+              'calendar',
+              tr('Add to calendar'),
+              tr('Calendar'),
+              () => unawaited(addToCalendar(context, visit, data)),
+            ),
           ],
-          if (canCancel && ask == null) VisitKey('close', 'Cancel visit', 'Cancel', cancel, takesAway: true),
+          if (canCancel && ask == null) VisitKey('close', tr('Cancel visit'), tr('Cancel'), cancel, takesAway: true),
         ]),
         if (visit.state == 'COMPLETED') VisitFeedback(api: api, visitId: visit.id, doctor: doctor),
         // Read again after a cancel or a move, which decide whether the answers can still change.
@@ -251,19 +257,19 @@ class _VisitDetailState extends State<VisitDetail> {
           child: CareCards(
             children: [
               CareFacts(
-                title: 'Details',
+                title: tr('Details'),
                 facts: [
-                  ('Reference', visit.reference),
-                  ('Visit', [type?.name, if (minutes > 0) lengthWords(minutes)].nonNulls.join(', ')),
-                  ('Unit', clinic?.name ?? 'Not listed'),
-                  ('Address', addressOf(clinic)),
-                  ('Booked', visitDay(visit.createdAt)),
-                  ('Booked with', bookedBy(visit)),
+                  (tr('Reference'), visit.reference),
+                  (tr('Visit'), [type?.name, if (minutes > 0) lengthWords(minutes)].nonNulls.join(', ')),
+                  (tr('Unit'), clinic?.name ?? tr('Not listed')),
+                  (tr('Address'), addressOf(clinic)),
+                  (tr('Booked'), visitDay(visit.createdAt)),
+                  (tr('Booked with'), bookedBy(visit)),
                   ...feeFacts(record?.ledger),
                 ],
               ),
               CareTimeline(
-                title: 'Activity',
+                title: tr('Activity'),
                 steps: activity(visit, record, emailed: emailed, leadHours: data.reminderLeadHours),
               ),
             ],
@@ -272,7 +278,7 @@ class _VisitDetailState extends State<VisitDetail> {
         // The page asks for an answer: calling the visit off comes after everything else.
         if (canCancel && ask != null) ...[
           const SizedBox(height: 14),
-          VisitKeys([VisitKey('close', 'Cancel visit', 'Cancel', cancel, takesAway: true)], last: true),
+          VisitKeys([VisitKey('close', tr('Cancel visit'), tr('Cancel'), cancel, takesAway: true)], last: true),
         ],
       ],
     );
@@ -282,11 +288,15 @@ class _VisitDetailState extends State<VisitDetail> {
     final look = context.look;
     final clinician = data.clinicianOf(visit);
     final clinic = data.clinicOf(visit);
-    final unit = clinic?.name ?? 'The unit';
+    final unit = clinic?.name ?? tr('The unit');
     final doctor = clinicianName(clinician);
     final (day, time) = (visitDay(visit.startAt), ClinicClock.time(visit.startAt));
     final (state, _) = standingOf(visit, data);
-    final lostTime = '$doctor can no longer see you on $day at $time. Please do not come at that time.';
+    final lostTime = tr('{0} can no longer see you on {1} at {2}. Please do not come at that time.', [
+      doctor,
+      day,
+      time,
+    ]);
     final phone = clinic?.phone;
 
     switch (ask) {
@@ -294,7 +304,7 @@ class _VisitDetailState extends State<VisitDetail> {
         return CareStatement(
           standing: Standing.ask,
           eyebrow: state,
-          title: 'Choose a new time',
+          title: tr('Choose a new time'),
           facts: [
             Text(lostTime, style: Words.body(look.title)),
             const SizedBox(height: 18),
@@ -305,10 +315,13 @@ class _VisitDetailState extends State<VisitDetail> {
         return CareStatement(
           standing: Standing.ask,
           eyebrow: state,
-          title: 'The unit sets your new time',
+          title: tr('The unit sets your new time'),
           facts: [
             Text(
-              '$lostTime $unit gives procedures their time, so it cannot be chosen here. Call them to agree on another.',
+              tr('{0} {1} gives procedures their time, so it cannot be chosen here. Call them to agree on another.', [
+                lostTime,
+                unit,
+              ]),
               style: Words.body(look.title),
             ),
           ],
@@ -316,7 +329,7 @@ class _VisitDetailState extends State<VisitDetail> {
             if (phone != null)
               Expanded(
                 child: CarePill(
-                  'Call $phone',
+                  tr('Call {0}', [phone]),
                   icon: 'phone',
                   onTap: () => unawaited(launchUrl(Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'\s'), '')))),
                 ),
@@ -332,13 +345,19 @@ class _VisitDetailState extends State<VisitDetail> {
             Text(doctor, style: Words.name(look.title)),
             const SizedBox(height: 4),
             Text(
-              '$unit chose this time for your procedure. Tell them you will be there.'
-              '${phone == null ? '' : ' If you cannot come, cancel it or call $phone.'}',
+              tr(
+                '{0} chose this time for your procedure. Tell them you will be there.'
+                '{1}',
+                [
+                  unit,
+                  phone == null ? '' : tr(' If you cannot come, cancel it or call {0}.', [phone]),
+                ],
+              ),
               style: Words.body(look.title),
             ),
             ..._failed,
           ],
-          actions: [Expanded(child: _confirm('Confirm the time', PillKind.main))],
+          actions: [Expanded(child: _confirm(tr('Confirm the time'), PillKind.main))],
         );
       case null:
         break;
@@ -350,15 +369,17 @@ class _VisitDetailState extends State<VisitDetail> {
     final (ink, quiet) = on ? (onStatement, quietOnStatement) : (look.title, look.detail);
     final fires = reminderAt(visit, data.reminderLeadHours);
     final told = switch ((texted, emailed)) {
-      (true, true) => 'text and email',
-      (true, false) => 'text',
-      (false, true) => 'email',
+      (true, true) => tr('text and email'),
+      (true, false) => tr('text'),
+      (false, true) => tr('email'),
       _ => null,
     };
     return CareStatement(
       standing: on ? Standing.on : Standing.off,
       eyebrow: state,
-      title: cancelled || visit.state == 'DISRUPTED' ? 'Was $day, $time' : '${ClinicClock.near(visit.startAt)}, $time',
+      title: cancelled || visit.state == 'DISRUPTED'
+          ? tr('Was {0}, {1}', [day, time])
+          : '${ClinicClock.near(visit.startAt)}, $time',
       titleSize: on ? null : 28,
       face: on && context.isTablet ? _face(initials(clinician?.givenName, clinician?.familyName)) : null,
       facts: [
@@ -369,15 +390,15 @@ class _VisitDetailState extends State<VisitDetail> {
           style: Words.detail(quiet),
         ),
         for (final (icon, line) in [
-          if (cancelled) ('info', 'This visit is cancelled. You do not need to come for it.'),
-          if (active && visit.state == 'CONFIRMED') ('checkMark', 'The unit knows you are coming.'),
+          if (cancelled) ('info', tr('This visit is cancelled. You do not need to come for it.')),
+          if (active && visit.state == 'CONFIRMED') ('checkMark', tr('The unit knows you are coming.')),
           if (active && told != null && fires != null && fires.isAfter(DateTime.now()))
-            ('bell', 'We will $told you ${visitDay(fires)} at ${ClinicClock.time(fires)}'),
+            ('bell', tr('We will {0} you {1} at {2}', [told, visitDay(fires), ClinicClock.time(fires)])),
         ]) ...[const SizedBox(height: 10), CareSaid(icon, line, ink: quiet, small: true)],
         ..._failed,
       ],
       actions: [
-        if (active && visit.state == 'BOOKED') Expanded(child: _confirm("I'll be there", PillKind.onStatement)),
+        if (active && visit.state == 'BOOKED') Expanded(child: _confirm(tr("I'll be there"), PillKind.onStatement)),
       ],
     );
   }
@@ -387,7 +408,7 @@ class _VisitDetailState extends State<VisitDetail> {
   ];
 
   Widget _confirm(String label, PillKind kind) => CarePill(
-    confirming ? 'Confirming' : label,
+    confirming ? tr('Confirming') : label,
     icon: 'checkMark',
     kind: kind,
     busy: confirming,
@@ -501,35 +522,42 @@ class _Request extends StatelessWidget {
         Rise(
           child: CareStatement(
             standing: Standing.off,
-            eyebrow: declined ? 'Not scheduled' : 'Closed',
+            eyebrow: declined ? tr('Not scheduled') : tr('Closed'),
             title: visitName(visit, data),
             titleSize: 28,
             facts: [
               Text(
-                [clinic?.name, 'asked ${visitDay(visit.createdAt)}'].nonNulls.join(' · '),
+                [
+                  clinic?.name,
+                  tr('asked {0}', [visitDay(visit.createdAt)]),
+                ].nonNulls.join(' · '),
                 style: Words.detail(look.detail),
               ),
               const SizedBox(height: 10),
               Text(
                 declined
-                    ? '${visit.declineReason ?? 'The unit could not schedule this.'} A doctor can talk it through with you.'
-                    : 'No time was set for this, and procedures are no longer asked for here. See a doctor: if you need '
-                          'it, the hospital books it for you.',
+                    ? tr('{0} A doctor can talk it through with you.', [
+                        visit.declineReason ?? tr('The unit could not schedule this.'),
+                      ])
+                    : tr(
+                        'No time was set for this, and procedures are no longer asked for here. See a doctor: if you need '
+                        'it, the hospital books it for you.',
+                      ),
                 style: Words.body(look.title),
               ),
             ],
-            actions: [Expanded(child: CarePill('See a doctor', onTap: () => context.go('/queue')))],
+            actions: [Expanded(child: CarePill(tr('See a doctor'), onTap: () => context.go('/queue')))],
           ),
         ),
         const SizedBox(height: 14),
         Rise(
           index: 1,
           child: CareFacts(
-            title: 'Your request',
+            title: tr('Your request'),
             facts: [
-              ('Reference', visit.reference),
-              ('Unit', clinic?.name ?? 'Not listed'),
-              ('What you wrote', visit.requestNote ?? 'Nothing added'),
+              (tr('Reference'), visit.reference),
+              (tr('Unit'), clinic?.name ?? tr('Not listed')),
+              (tr('What you wrote'), visit.requestNote ?? tr('Nothing added')),
             ],
           ),
         ),

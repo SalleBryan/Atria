@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import 'care.dart';
 import 'icons.dart';
@@ -125,7 +126,7 @@ class _CareFieldState extends State<CareField> {
         suffixIcon: widget.secret
             ? CareIconButton(
                 hidden ? 'eye' : 'eyeOff',
-                label: hidden ? 'Show password' : 'Hide password',
+                label: hidden ? tr('Show password') : tr('Hide password'),
                 size: 48,
                 iconSize: 20,
                 color: look.detail,

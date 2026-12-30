@@ -1,3 +1,4 @@
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import '../patient/visit_record.dart' show moneyWords;
 import 'data.dart';
@@ -18,12 +19,13 @@ class QueueSessionInfo {
   String get date => raw['sessionDate'] as String? ?? '';
   String get start => raw['startTime'] as String? ?? '';
   String get end => raw['endTime'] as String? ?? '';
-  String get hours => '$start to $end';
+  String get hours => tr('{0} to {1}', [start, end]);
   String get part =>
-      const {'MORNING': 'Morning', 'AFTERNOON': 'Afternoon', 'EVENING': 'Evening'}[raw['partOfDay']] ?? 'Session';
+      {'MORNING': tr('Morning'), 'AFTERNOON': tr('Afternoon'), 'EVENING': tr('Evening')}[raw['partOfDay']] ??
+      tr('Session');
   String get status => raw['status'] as String? ?? 'OPEN';
   bool get closed => status == 'CLOSED';
-  String get says => const {'RUNNING': 'Running', 'CLOSED': 'Closed'}[status] ?? 'Open';
+  String get says => {'RUNNING': tr('Running'), 'CLOSED': tr('Closed')}[status] ?? tr('Open');
   Tone get tone => const {'RUNNING': Tone.confirmed, 'CLOSED': Tone.neutral}[status] ?? Tone.neutral;
   int get capacity => _count('capacity');
 
@@ -35,7 +37,9 @@ class QueueSessionInfo {
   String get pace {
     final kept = num.tryParse('${raw['actualThroughputPerHour']}');
     final plan = perHour(num.tryParse('${raw['expectedThroughputPerHour']}') ?? 0);
-    return kept == null ? '$plan an hour per doctor, planned' : '${perHour(kept)} an hour per doctor, $plan planned';
+    return kept == null
+        ? tr('{0} an hour per doctor, planned', [plan])
+        : tr('{0} an hour per doctor, {1} planned', [perHour(kept), plan]);
   }
 }
 
@@ -45,7 +49,7 @@ String perHour(num value) {
   return said.endsWith('.0') ? said.substring(0, said.length - 2) : said;
 }
 
-String doctorsText(int count) => '$count ${count == 1 ? 'doctor' : 'doctors'}';
+String doctorsText(int count) => '$count ${count == 1 ? tr('doctor') : 'doctors'}';
 
 /// The sessions of the fortnight, a day at a time.
 List<(String, List<QueueSessionInfo>)> sessionsByDay(List<QueueSessionInfo> sessions) {
@@ -98,34 +102,37 @@ class Ticket extends Appointment {
 String? feeOf(Map<String, dynamic>? fee) {
   if (fee == null) return null;
   final amount = fee['amountMinor'] as num? ?? 0;
-  return amount == 0 ? 'Free' : moneyWords(amount, fee['currency'] as String?);
+  return amount == 0 ? tr('Free', const [], 'fee') : moneyWords(amount, fee['currency'] as String?);
 }
 
 /// How a place that is over stands.
 String overText(Ticket ticket) => ticket.raw['outcome'] == 'LEFT_UNSEEN'
-    ? 'Left unseen'
-    : const {
-            'NO_SHOW': 'Did not come',
-            'PATIENT_CANCELLED': 'Cancelled by patient',
-            'CLINIC_CANCELLED': 'Cancelled by the hospital',
-            'DISRUPTED': 'New time needed',
+    ? tr('Left unseen')
+    : {
+            'NO_SHOW': tr('Did not come'),
+            'PATIENT_CANCELLED': tr('Cancelled by patient'),
+            'CLINIC_CANCELLED': tr('Cancelled by the hospital'),
+            'DISRUPTED': tr('New time needed'),
           }[ticket.state] ??
-          'Seen';
+          tr('Seen');
 
 /// What a card says about a place beside its times, in the order it matters.
 List<(String, Tone)> marksOf(Ticket ticket) {
   final waits = ticket.group == Group.waiting;
   return [
-    if (ticket.urgent) ('Urgent', Tone.cancelled),
-    if (ticket.late) ('Late', Tone.awaiting),
-    if (ticket.due && !ticket.late && waits) ('Not here yet', Tone.awaiting),
-    if (ticket.passedOver > 0) ('Passed over', Tone.neutral),
+    if (ticket.urgent) (tr('Urgent'), Tone.cancelled),
+    if (ticket.late) (tr('Late'), Tone.awaiting),
+    if (ticket.due && !ticket.late && waits) (tr('Not here yet'), Tone.awaiting),
+    if (ticket.passedOver > 0) (tr('Passed over'), Tone.neutral),
     if (waits)
       ?switch (ticket.invited) {
-        'open' => ('Invited', Tone.neutral),
-        'accepted' => (ticket.eta == null ? 'Coming' : 'Coming by ${ClinicClock.time(ticket.eta!)}', Tone.confirmed),
-        'declined' => ('Said no', Tone.neutral),
-        'expired' => ('Invite ended', Tone.neutral),
+        'open' => (tr('Invited'), Tone.neutral),
+        'accepted' => (
+          ticket.eta == null ? tr('Coming') : tr('Coming by {0}', [ClinicClock.time(ticket.eta!)]),
+          Tone.confirmed,
+        ),
+        'declined' => (tr('Said no'), Tone.neutral),
+        'expired' => (tr('Invite ended'), Tone.neutral),
         _ => null,
       },
   ];
@@ -206,12 +213,12 @@ class LiveQueue {
 
   String nameOf(Ticket ticket) {
     final full = names[ticket.patientId]?.full ?? '';
-    return full.isEmpty ? 'Patient' : full;
+    return full.isEmpty ? tr('Patient') : full;
   }
 
   String named(String id) {
     final found = all.where((t) => t.id == id).firstOrNull;
-    return found == null ? 'A patient' : nameOf(found);
+    return found == null ? tr('A patient') : nameOf(found);
   }
 
   NextStep get next {
@@ -256,8 +263,8 @@ class LiveQueue {
     final plan = perHour(raw['plannedPerHour'] as num? ?? 0);
     final kept = raw['actualPerHour'] as num?;
     return kept == null
-        ? '$plan an hour planned. The real pace shows after the first quarter of an hour.'
-        : '${perHour(kept)} an hour so far, $plan planned';
+        ? tr('{0} an hour planned. The real pace shows after the first quarter of an hour.', [plan])
+        : tr('{0} an hour so far, {1} planned', [perHour(kept), plan]);
   }
 }
 
@@ -301,62 +308,73 @@ class QueueActs {
 /// The server says which level set each; its limits are core/queue.py's.
 typedef QueueRule = ({String name, String title, String short, String help, List<Object> values});
 
-const queueRuleGroups = <(String, List<QueueRule>)>[
+List<(String, List<({String help, String name, String short, String title, List<Object> values})>)>
+get queueRuleGroups => <(String, List<QueueRule>)>[
   (
-    'Who is called',
+    tr('Who is called'),
     [
       (
         name: 'holdMinutes',
-        title: 'Hold the doctor for a booked patient',
-        short: 'Doctor held for',
-        help: 'After a booked patient who is not here has been passed over, the next free doctor waits this long for them while the desk phones.',
+        title: tr('Hold the doctor for a booked patient'),
+        short: tr('Doctor held for'),
+        help: tr(
+          'After a booked patient who is not here has been passed over, the next free doctor waits this long for them while the desk phones.',
+        ),
         values: [0, 1, 2, 3, 5, 8, 10, 15, 20, 30],
       ),
       (
         name: 'lateGraceMinutes',
-        title: 'Late after the window ends',
-        short: 'Late after',
-        help: "How long after a patient's arrival window ends they count as late and go behind everyone who is here.",
+        title: tr('Late after the window ends'),
+        short: tr('Late after'),
+        help: tr(
+          "How long after a patient's arrival window ends they count as late and go behind everyone who is here.",
+        ),
         values: [0, 5, 10, 15, 20, 30, 45, 60],
       ),
       (
         name: 'maxBypass',
-        title: 'Times a booked patient may be passed over',
-        short: 'Can be passed over',
-        help: 'How many times someone who is here may be called ahead of a booked patient whose window has opened and who has not arrived.',
+        title: tr('Times a booked patient may be passed over'),
+        short: tr('Can be passed over'),
+        help: tr(
+          'How many times someone who is here may be called ahead of a booked patient whose window has opened and who has not arrived.',
+        ),
         values: [0, 1, 2, 3],
       ),
     ],
   ),
   (
-    'Inviting patients early',
+    tr('Inviting patients early'),
     [
       (
         name: 'earlyCallInvites',
-        title: 'Who sends invitations',
-        short: 'Sent by',
-        help: 'Either way the doctor is never held and nobody is moved.',
+        title: tr('Who sends invitations'),
+        short: tr('Sent by'),
+        help: tr('Either way the doctor is never held and nobody is moved.'),
         values: ['desk', 'auto'],
       ),
       (
         name: 'inviteLeadMinutes',
-        title: 'Invite early this long before a doctor is free',
-        short: 'Invite before',
-        help: 'A booked patient who is not here is asked to come earlier when a doctor is free, or will be within this long, and nobody is waiting.',
+        title: tr('Invite early this long before a doctor is free'),
+        short: tr('Invite before'),
+        help: tr(
+          'A booked patient who is not here is asked to come earlier when a doctor is free, or will be within this long, and nobody is waiting.',
+        ),
         values: [0, 3, 5, 10, 15, 20, 30],
       ),
       (
         name: 'inviteFanout',
-        title: 'Invitations out at once',
-        short: 'Invitations',
-        help: 'How many booked patients may be invited at the same time. None means no invitations are sent.',
+        title: tr('Invitations out at once'),
+        short: tr('Invitations'),
+        help: tr('How many booked patients may be invited at the same time. None means no invitations are sent.'),
         values: [0, 1, 2, 3, 4, 5, 8, 10],
       ),
       (
         name: 'inviteOpenMinutes',
-        title: 'How long an invitation stays open',
-        short: 'Open for',
-        help: 'The time the patient is asked to arrive within. An answer after it is refused; nobody loses their place either way.',
+        title: tr('How long an invitation stays open'),
+        short: tr('Open for'),
+        help: tr(
+          'The time the patient is asked to arrive within. An answer after it is refused; nobody loses their place either way.',
+        ),
         values: [5, 10, 15, 20, 30, 45, 60, 90, 120],
       ),
     ],
@@ -365,21 +383,25 @@ const queueRuleGroups = <(String, List<QueueRule>)>[
 
 /// A rule's value in words.
 String ruleText(String name, Object? value) => switch ((name, value)) {
-  ('holdMinutes', 0) => 'Do not hold',
-  ('maxBypass', 0) => 'Never, hold at once',
-  ('maxBypass', 1) => 'Once',
-  ('maxBypass', 2) => 'Twice',
-  ('maxBypass', 3) => 'Three times',
-  ('inviteLeadMinutes', 0) => 'Only when free',
-  ('inviteFanout', 0) => 'None',
-  ('earlyCallInvites', 'desk') => 'The desk sends them',
-  ('earlyCallInvites', 'auto') => 'Sent by themselves',
+  ('holdMinutes', 0) => tr('Do not hold'),
+  ('maxBypass', 0) => tr('Never, hold at once'),
+  ('maxBypass', 1) => tr('Once'),
+  ('maxBypass', 2) => tr('Twice'),
+  ('maxBypass', 3) => tr('Three times'),
+  ('inviteLeadMinutes', 0) => tr('Only when free'),
+  ('inviteFanout', 0) => tr('None'),
+  ('earlyCallInvites', 'desk') => tr('The desk sends them'),
+  ('earlyCallInvites', 'auto') => tr('Sent by themselves'),
   ('inviteFanout' || 'maxBypass', _) => '$value',
-  _ => '$value min',
+  _ => tr('{0} min', [value]),
 };
 
 /// Who set a rule that this level leaves alone.
 String setBy(String? source, String level) => source == level
-    ? 'the level above'
-    : const {'tenant': "the hospital's defaults", 'unit': "the unit's rules", 'session': 'this session'}[source] ??
-          'the built-in default';
+    ? tr('the level above')
+    : {
+            'tenant': tr("the hospital's defaults"),
+            'unit': tr("the unit's rules"),
+            'session': tr('this session'),
+          }[source] ??
+          tr('the built-in default');

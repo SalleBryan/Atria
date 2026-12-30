@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../auth/auth.dart';
 import '../auth/forms.dart';
 import '../auth/session.dart';
@@ -37,13 +38,13 @@ class _SignInScreenState extends State<SignInScreen> {
   late final form = CareForm({
     'name': () {
       final typed = _name;
-      if (typed.isEmpty) return staff ? 'Enter your work email or mobile' : 'Enter your email address';
+      if (typed.isEmpty) return staff ? tr('Enter your work email or mobile') : tr('Enter your email address');
       if (isEmail(typed) || (staff && isMobile(typed))) return null;
       return staff
-          ? 'Enter a full email address or mobile number'
-          : 'Enter a full email address, like name@example.com';
+          ? tr('Enter a full email address or mobile number')
+          : tr('Enter a full email address, like name@example.com');
     },
-    'password': () => password.text.isEmpty ? 'Enter your password' : null,
+    'password': () => password.text.isEmpty ? tr('Enter your password') : null,
   });
   Going phase = Going.idle;
   bool google = false;
@@ -93,7 +94,7 @@ class _SignInScreenState extends State<SignInScreen> {
           // Only an administrator has an authenticator, and administration is
           // the web console's alone.
           await widget.session.auth.signOut();
-          _fail('Administrators use the Atria console on the web.');
+          _fail(tr('Administrators use the Atria console on the web.'));
         case SignInStep.newPassword:
           setState(() => phase = Going.idle);
           await context.push('/staff/new-password', extra: password.text);
@@ -108,7 +109,7 @@ class _SignInScreenState extends State<SignInScreen> {
             case Unresolved(:final message):
               _fail(message);
             case SignedOut():
-              _fail('Sign-in did not complete. Try again.');
+              _fail(tr('Sign-in did not complete. Try again.'));
             default:
           }
       }
@@ -149,24 +150,34 @@ class _SignInScreenState extends State<SignInScreen> {
       listenable: form,
       builder: (context, _) => EntryPage(
         staff: staff,
-        title: staff ? 'Staff sign-in' : 'Sign in',
+        title: staff ? tr('Staff sign-in') : tr('Sign in'),
         lede: Text(
           staff
-              ? 'With the account your administrator gave you.'
-              : 'Your visits, your place in the queue and your reminders.',
+              ? tr('With the account your administrator gave you.')
+              : tr('Your visits, your place in the queue and your reminders.'),
         ),
-        link: staff ? 'Patient sign-in' : 'Staff sign-in',
+        link: staff ? tr('Patient sign-in') : tr('Staff sign-in'),
         onLink: busy ? null : () => context.go(staff ? '/sign-in' : '/staff/sign-in'),
         help: staff
-            ? 'First time here? Use your temporary password, then choose your own. What you change is logged.'
-            : 'The front desk at ${AtriaConfig.hospital} can confirm the email on your record.',
+            ? tr('First time here? Use your temporary password, then choose your own. What you change is logged.')
+            : tr('The front desk at {0} can confirm the email on your record.', [AtriaConfig.hospital]),
         dock: [
-          CareGo('Sign in', phase: phase, going: 'Signing in', done: 'Signed in', onTap: google ? null : submit),
+          CareGo(
+            tr('Sign in'),
+            phase: phase,
+            going: tr('Signing in'),
+            done: tr('Signed in'),
+            onTap: google ? null : submit,
+          ),
           if (!staff) ...[
             const EntryOr(),
             GoogleGo(busy: google, onTap: phase == Going.idle ? withGoogle : null),
             const SizedBox(height: 8),
-            EntryElse('New here?', 'Create an account', onTap: busy ? null : () => context.push('/create-account')),
+            EntryElse(
+              tr('New here?'),
+              tr('Create an account'),
+              onTap: busy ? null : () => context.push('/create-account'),
+            ),
           ],
         ],
         children: [
@@ -181,7 +192,7 @@ class _SignInScreenState extends State<SignInScreen> {
               children: [
                 CareField(
                   key: form.place('name'),
-                  label: staff ? 'Work email or mobile' : 'Email address',
+                  label: staff ? tr('Work email or mobile') : tr('Email address'),
                   icon: 'mail',
                   controller: name,
                   focus: form.node('name'),
@@ -195,7 +206,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 const SizedBox(height: 16),
                 CareField(
                   key: form.place('password'),
-                  label: 'Password',
+                  label: tr('Password'),
                   icon: 'lock',
                   controller: password,
                   focus: form.node('password'),
@@ -213,7 +224,7 @@ class _SignInScreenState extends State<SignInScreen> {
           Align(
             alignment: Alignment.centerRight,
             child: CareLink(
-              'Forgot password?',
+              tr('Forgot password?'),
               onTap: busy
                   ? null
                   : () => context.push(staff ? '/staff/forgot-password' : '/forgot-password', extra: name.text),

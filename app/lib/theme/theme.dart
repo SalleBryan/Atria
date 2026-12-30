@@ -41,18 +41,22 @@ abstract final class AtriaType {
   static TextStyle label({Color color = AtriaColors.ink800}) => _font('PlusJakartaSans', 12.5, FontWeight.w600, color);
 }
 
-ThemeData atriaTheme() {
+ThemeData atriaTheme([Brightness brightness = Brightness.light]) {
+  final look = brightness == Brightness.dark ? Look.night : Look.day;
   final scheme = ColorScheme.fromSeed(
-    seedColor: AtriaColors.blue600,
-    primary: AtriaColors.blue600,
-    surface: AtriaColors.surfaceWhite,
-    error: const Color(0xFFBA1A1A),
+    seedColor: look.next,
+    brightness: brightness,
+    primary: look.next,
+    onPrimary: look.onNext,
+    surface: look.card,
+    onSurface: look.title,
+    error: look.bad,
   );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    extensions: const [Look.day],
-    scaffoldBackgroundColor: AtriaColors.surfaceGround,
+    extensions: [look],
+    scaffoldBackgroundColor: look.ground,
     fontFamily: 'PlusJakartaSans',
     // The state layer and the press morph are Pressable's; no ink splash.
     splashFactory: NoSplash.splashFactory,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
@@ -97,7 +98,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
       value: date,
       first: ClinicClock.shiftDate(todayIso(), -730),
       last: ClinicClock.shiftDate(todayIso(), 365),
-      title: 'Pick a week',
+      title: tr('Pick a week'),
     );
     if (picked != null) _go(picked);
   }
@@ -108,7 +109,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
     String month(DateTime day) => ClinicClock.monthYear(day.add(const Duration(hours: 11))).substring(0, 3);
     final first = month(from) == month(to) ? '${from.day}' : '${from.day} ${month(from)}';
     final year = to.year == DateTime.parse(todayIso()).year || thisWeek ? '' : ' ${to.year}';
-    return '$first to ${to.day} ${month(to)}$year';
+    return tr('{0} to {1} {2}{3}', [first, to.day, month(to), year]);
   }
 
   @override
@@ -138,8 +139,8 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
     final line = [
       if (thisWeek) _dates,
       if (week != null && theirs.isNotEmpty) ...[
-        n.booked > 0 ? '${count(n.booked, 'visit')} booked' : 'Every visit was cancelled',
-        if (n.booked > 0 && n.cancelled > 0) '${n.cancelled} cancelled',
+        n.booked > 0 ? tr('{0} booked', [count(n.booked, 'visit')]) : tr('Every visit was cancelled'),
+        if (n.booked > 0 && n.cancelled > 0) tr('{0} cancelled', [n.cancelled]),
       ],
     ].join(', ');
     final tablet = context.isTablet;
@@ -149,24 +150,24 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         StaffTop(
-          thisWeek ? 'This week' : _dates,
+          thisWeek ? tr('This week') : _dates,
           line: line,
           tools: [
             if (!own)
               CareIconButton(
                 searching ? 'close' : 'search',
-                label: searching ? 'Close the search' : 'Search',
+                label: searching ? tr('Close the search') : tr('Search'),
                 fill: look.card,
                 onTap: () => setState(() {
                   search.clear();
                   searching = !searching;
                 }),
               ),
-            CareIconButton('calendar', label: 'Pick a week', fill: look.card, onTap: () => unawaited(_pickDay())),
+            CareIconButton('calendar', label: tr('Pick a week'), fill: look.card, onTap: () => unawaited(_pickDay())),
           ],
           links: [
-            if (!thisWeek) CareLink('This week', onTap: () => _go(todayIso())),
-            CareLink('Day', semanticLabel: 'See the day', onTap: () => context.go(_dayAt(date))),
+            if (!thisWeek) CareLink(tr('This week'), onTap: () => _go(todayIso())),
+            CareLink(tr('Day'), semanticLabel: tr('See the day'), onTap: () => context.go(_dayAt(date))),
           ],
         ),
         if (searching) ...[
@@ -174,12 +175,12 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
           SearchSuggest(
             controller: search,
             autofocus: true,
-            placeholder: 'Patient, clinician or reference',
+            placeholder: tr('Patient, clinician or reference'),
             onChanged: (_) => setState(() => people = false),
             groups: [
               SuggestionGroup(
                 id: 'clinicians',
-                label: 'Clinicians',
+                label: tr('Clinicians'),
                 icon: 'user',
                 items: [
                   for (final c in clinicians)
@@ -187,7 +188,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
                       id: c.id,
                       label: c.name,
                       match: [c.givenName, c.familyName].nonNulls.join(' '),
-                      hint: 'Show only their visits',
+                      hint: tr('Show only their visits'),
                       onPick: () => _pick(c.id),
                     ),
                 ],
@@ -211,12 +212,12 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
           head,
           if (week == null)
             live.failure == null
-                ? const CareLoading('Loading the week', height: 300)
+                ? CareLoading(tr('Loading the week'), height: 300)
                 : CareEmpty(
                     icon: 'calendar',
-                    title: 'The week could not be loaded',
-                    line: 'Check your connection and try again.',
-                    action: 'Try again',
+                    title: tr('The week could not be loaded'),
+                    line: tr('Check your connection and try again.'),
+                    action: tr('Try again'),
                     onAction: live.again,
                   )
           else
@@ -244,7 +245,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
                 return column([
                   if (all.isNotEmpty && words.isEmpty) ...[
                     CareTabs(
-                      labels: const ['Visits', 'Clinicians'],
+                      labels: [tr('Visits'), tr('Clinicians')],
                       at: people ? 1 : 0,
                       onPick: (i) => setState(() => people = i == 1),
                     ),
@@ -288,35 +289,36 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
         if (words.isNotEmpty)
           CareEmpty(
             icon: 'search',
-            title: 'No visit this week matches "$words"',
-            line: 'They may be booked in another week.',
-            action: 'Clear the search',
+            title: tr('No visit this week matches "{0}"', [words]),
+            line: tr('They may be booked in another week.'),
+            action: tr('Clear the search'),
             onAction: () => setState(search.clear),
           )
         else if (name != null)
           CareEmpty(
             icon: 'user',
-            title: 'Nobody is booked with $name this week',
-            line: 'Their visits appear here once patients book with them.',
-            action: 'Show every clinician',
+            title: tr('Nobody is booked with {0} this week', [name]),
+            line: tr('Their visits appear here once patients book with them.'),
+            action: tr('Show every clinician'),
             onAction: () => _pick(null),
           )
         else if (own)
           CareEmpty(
             icon: 'calendar',
-            title: 'Nobody is booked with you this week',
-            line:
-                'Visits booked with you appear here on their day. '
-                'Patients can book only in the hours you are available.',
-            action: 'See your hours',
+            title: tr('Nobody is booked with you this week'),
+            line: tr(
+              'Visits booked with you appear here on their day. '
+              'Patients can book only in the hours you are available.',
+            ),
+            action: tr('See your hours'),
             onAction: () => context.go('/console/availability'),
           )
         else
           CareEmpty(
             icon: 'calendar',
-            title: 'Nobody is booked this week',
-            line: 'Each visit appears here on its day and at its hour, and how full each clinician is.',
-            action: 'Book a visit',
+            title: tr('Nobody is booked this week'),
+            line: tr('Each visit appears here on its day and at its hour, and how full each clinician is.'),
+            action: tr('Book a visit'),
             onAction: () => context.go('/console/patients'),
           ),
       ];
@@ -336,7 +338,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
       if (earlier.isNotEmpty) ...[
         CareRow(
           icon: 'calendar',
-          title: 'Earlier this week',
+          title: tr('Earlier this week'),
           detail: count(tally(earlier).booked, 'visit'),
           onTap: () => _go(monday),
         ),
@@ -352,7 +354,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
             final cards = all ? mine : mine.take(_dayCards).toList();
             final booked = tally(mine).booked;
             final called = ClinicClock.day(ClinicClock.onDate(day));
-            final said = mine.isEmpty ? 'Nobody is booked' : count(booked, 'visit');
+            final said = mine.isEmpty ? tr('Nobody is booked') : count(booked, 'visit');
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -360,7 +362,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
                   onTap: () => context.go(_dayAt(day)),
                   radius: 16,
                   ink: look.next,
-                  semanticLabel: '$called, $said. Open the day',
+                  semanticLabel: tr('{0}, {1}. Open the day', [called, said]),
                   builder: (context, _) => ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: Padding(
@@ -370,9 +372,9 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
                           Expanded(
                             child: Text(
                               day == today
-                                  ? 'Today, $called'
+                                  ? tr('Today, {0}', [called])
                                   : day == tomorrow
-                                  ? 'Tomorrow, $called'
+                                  ? tr('Tomorrow, {0}', [called])
                                   : called,
                               style: Words.name(look.title, weight: 700),
                             ),
@@ -402,7 +404,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: CareLink(
-                        '${count(mine.length - cards.length, 'more visit')}, see the whole day',
+                        tr('{0}, see the whole day', [count(mine.length - cards.length, 'more visit')]),
                         onTap: () => context.go(_dayAt(day)),
                       ),
                     ),
@@ -426,11 +428,11 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
   List<Widget> _people(List<WeekLoad> loads, {required bool titled}) {
     final look = context.look;
     if (loads.isEmpty) {
-      return const [
+      return [
         CareEmpty(
           icon: 'user',
-          title: 'No clinicians in this unit yet',
-          line: 'Once they are added in Staff accounts, how full their week is appears here.',
+          title: tr('No clinicians in this unit yet'),
+          line: tr('Once they are added in Staff accounts, how full their week is appears here.'),
         ),
       ];
     }
@@ -438,10 +440,10 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
     final free = loads.length - booked.length;
     final shown = everyone ? loads : booked;
     return [
-      if (titled) ...[const SizedBox(height: 10), const CarePart('Clinicians')],
+      if (titled) ...[const SizedBox(height: 10), CarePart(tr('Clinicians'))],
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-        child: Text("Time booked, out of the unit's opening hours", style: Words.detail(look.detail)),
+        child: Text(tr("Time booked, out of the unit's opening hours"), style: Words.detail(look.detail)),
       ),
       for (final (i, load) in shown.indexed) ...[
         if (i > 0) const SizedBox(height: 10),
@@ -452,10 +454,10 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
             face: initials(load.clinician.givenName, load.clinician.familyName),
             name: load.clinician.name,
             line: load.clinician.specialty,
-            left: load.visits == 0 ? 'Nobody is booked' : count(load.visits, 'visit'),
+            left: load.visits == 0 ? tr('Nobody is booked') : count(load.visits, 'visit'),
             right: load.share == null ? hoursText(load.minutes) : '${(load.share! * 100).round()}%',
             share: load.share,
-            shareLabel: "How full ${load.clinician.name}'s week is",
+            shareLabel: tr("How full {0}'s week is", [load.clinician.name]),
             quiet: load.visits == 0,
             on: load.clinician.id == clinician,
             onTap: () => _pick(load.clinician.id == clinician ? null : load.clinician.id),
@@ -467,7 +469,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
         Align(
           alignment: Alignment.centerLeft,
           child: CarePill(
-            '$free more with nobody booked',
+            tr('{0} more with nobody booked', [free]),
             kind: PillKind.soft,
             onTap: () => setState(() => everyone = true),
           ),
@@ -492,12 +494,15 @@ class _YourWeek extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(header: true, child: Text('How full your week is', style: Words.name(look.title, weight: 700))),
+            Semantics(
+              header: true,
+              child: Text(tr('How full your week is'), style: Words.name(look.title, weight: 700)),
+            ),
             const SizedBox(height: 6),
             Text(share == null ? hoursText(load.minutes) : '${(share * 100).round()}%', style: Words.title(look.title)),
             const SizedBox(height: 2),
-            Text("Time booked, out of the unit's opening hours", style: Words.detail(look.detail)),
-            if (share != null) ...[const SizedBox(height: 14), LoadBar(share, label: 'How full your week is')],
+            Text(tr("Time booked, out of the unit's opening hours"), style: Words.detail(look.detail)),
+            if (share != null) ...[const SizedBox(height: 14), LoadBar(share, label: tr('How full your week is'))],
           ],
         ),
       ),

@@ -1,3 +1,4 @@
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import 'hours_rules.dart' show spell;
 
@@ -10,10 +11,13 @@ enum ReportSpan {
   month('Month', 'This month', 'Last month'),
   year('Year', 'This year', 'Last year');
 
-  const ReportSpan(this.label, this.now, this.last);
-  final String label;
-  final String now;
-  final String last;
+  const ReportSpan(this._label, this._now, this._last);
+  final String _label;
+  String get label => tr(_label);
+  final String _now;
+  String get now => tr(_now);
+  final String _last;
+  String get last => tr(_last);
 
   /// The first day of the period holding this date.
   String startOf(String date) => switch (this) {
@@ -53,8 +57,10 @@ enum ReportSpan {
     final parts = ClinicClock.long(start).split(' ');
     return switch (this) {
       ReportSpan.day => ClinicClock.long(start),
-      ReportSpan.week =>
-        '${parts[1]} ${parts[2]} to ${ClinicClock.long(start.add(const Duration(days: 6))).split(' ').sublist(1, 3).join(' ')}',
+      ReportSpan.week => tr('{0} to {1}', [
+        '${parts[1]} ${parts[2]}',
+        ClinicClock.long(start.add(const Duration(days: 6))).split(' ').sublist(1, 3).join(' '),
+      ]),
       ReportSpan.month => '${parts[2]} ${parts[3]}',
       ReportSpan.year => parts[3],
     };
@@ -78,8 +84,9 @@ enum Ending {
   noShow('Did not come'),
   open('Not closed yet');
 
-  const Ending(this.label);
-  final String label;
+  const Ending(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// One group's visits, and the share of those due who came.
@@ -95,26 +102,39 @@ class Rate {
   final int noShow;
   final double? attendance;
 
-  String get counts => '$booked booked, $attended came, $noShow did not';
+  String get counts => tr('{0} booked, {1} came, {2} did not', [booked, attended, noShow]);
 }
 
-const bookingChannels = {'ONLINE': 'Online', 'WALK_IN': 'At the desk', 'PHONE': 'By phone', 'REFERRAL': 'Referred'};
-const _bookers = {
-  'PATIENT': 'The patient',
-  'RECEPTIONIST': 'A receptionist',
-  'CLINICIAN': 'A clinician',
-  'CLINIC_MANAGER': 'A unit manager',
-  'TENANT_ADMIN': 'An administrator',
+Map<String, String> get bookingChannels => {
+  'ONLINE': tr('Online'),
+  'WALK_IN': tr('At the desk'),
+  'PHONE': tr('By phone'),
+  'REFERRAL': tr('Referred'),
 };
-const _reminders = {'SENT': 'Reminder sent', 'FAILED': 'Reminder failed', 'NOT_SENT': 'No reminder'};
-const _refunds = {'FULL': 'Full refund', 'PARTIAL': 'Partial refund', 'NONE': 'No refund'};
+Map<String, String> get _bookers => {
+  'PATIENT': tr('The patient'),
+  'RECEPTIONIST': tr('A receptionist'),
+  'CLINICIAN': tr('A clinician'),
+  'CLINIC_MANAGER': tr('A unit manager'),
+  'TENANT_ADMIN': tr('An administrator'),
+};
+Map<String, String> get _reminders => {
+  'SENT': tr('Reminder sent'),
+  'FAILED': tr('Reminder failed'),
+  'NOT_SENT': tr('No reminder'),
+};
+Map<String, String> get _refunds => {
+  'FULL': tr('Full refund'),
+  'PARTIAL': tr('Partial refund'),
+  'NONE': tr('No refund'),
+};
 
 typedef Fee = ({String label, int visits, int amount});
 
 /// One figure beside the same one a period before.
 typedef Beside = ({String label, String now, String said, double before, double after});
 
-String percentOf(double? rate) => rate == null ? 'Not yet' : '${(rate * 100).round()}%';
+String percentOf(double? rate) => rate == null ? tr('Not yet') : '${(rate * 100).round()}%';
 
 /// One unit's period, as the service counts it.
 class Report {
@@ -174,18 +194,19 @@ class Report {
     final c = _r['comparison'] as Map?;
     if (c == null) return const [];
     final counts = c['counts'] as Map;
-    const kinds = {
-      'booked': 'Booked',
-      'attended': 'Came',
-      'cancelled': 'Cancelled in time',
-      'lateCancelled': 'Cancelled late',
-      'noShow': 'Did not come',
+    final kinds = {
+      'booked': tr('Booked'),
+      'attended': tr('Came'),
+      'cancelled': tr('Cancelled in time'),
+      'lateCancelled': tr('Cancelled late'),
+      'noShow': tr('Did not come'),
     };
     final top = [
       1,
       for (final k in kinds.keys) ...[_n(counts[k]['before']), _n(counts[k]['after'])],
     ].reduce((a, b) => a > b ? a : b);
-    String by(int change, String words) => change == 0 ? 'no change' : '${change > 0 ? 'up' : 'down'} $words';
+    String by(int change, String words) =>
+        change == 0 ? tr('no change') : '${change > 0 ? tr('up') : tr('down')} $words';
     final share = c['attendance'] as Map;
     final (before, after) = ((share['before'] as num?)?.toDouble(), (share['after'] as num?)?.toDouble());
     final points = share['points'] as num?;
@@ -195,16 +216,22 @@ class Report {
         (
           label: label,
           now: '${_n(counts[k]['after'])}',
-          said: 'was ${_n(counts[k]['before'])}, ${by(_n(counts[k]['change']), '${_n(counts[k]['change']).abs()}')}',
+          said: tr('was {0}, {1}', [
+            _n(counts[k]['before']),
+            by(_n(counts[k]['change']), '${_n(counts[k]['change']).abs()}'),
+          ]),
           before: _n(counts[k]['before']) / top,
           after: _n(counts[k]['after']) / top,
         ),
       (
-        label: 'Attendance',
+        label: tr('Attendance'),
         now: percentOf(after),
         said: points == null
-            ? 'No earlier figure to compare'
-            : 'was ${percentOf(before)}, ${by(points.sign.toInt(), '$off ${off == 1 ? 'point' : 'points'}')}',
+            ? tr('No earlier figure to compare')
+            : tr('was {0}, {1}', [
+                percentOf(before),
+                by(points.sign.toInt(), '$off ${off == 1 ? tr('point') : tr('points')}'),
+              ]),
         before: before ?? 0,
         after: after ?? 0,
       ),
@@ -222,95 +249,35 @@ class QueueMeasured {
   /// Of those who arrived in their window, how many were seen in it.
   String get kept {
     final arrived = _n(_q['arrivedInWindow']);
-    if (arrived == 0) return 'Nobody arrived in theirs';
-    return '${arrived - _n(_q['promiseBreached'])} of $arrived who arrived in it';
+    if (arrived == 0) return tr('Nobody arrived in theirs');
+    return tr('{0} of {1} who arrived in it', [arrived - _n(_q['promiseBreached']), arrived]);
   }
 
-  static String _long(Object? minutes) => minutes == null ? 'Not available here' : spell((minutes as num).round());
+  static String _long(Object? minutes) => minutes == null ? tr('Not available here') : spell((minutes as num).round());
 
   /// In the order the files list them.
   List<(String, String)> get facts => [
-    ('Seen within their arrival window', kept),
-    ('Places in the queue', '$tickets'),
-    ('Seen by a doctor', '${_n(_q['seen'])}'),
-    ('Typical wait after arriving', _long(_q['medianWaitMinutes'])),
-    ('Typical consultation', _long(_q['medianConsultationMinutes'])),
-    ('Typical time past the window, when late', _long(_q['medianBreachMinutes'])),
-    ('Longest time past the window', _long(_q['longestBreachMinutes'])),
-    ('Doctor free while someone waited', _long(_q['doctorIdleWhileWaitingMinutes'])),
-    ('Places passed over once or more', '${_n(_q['bypassed'])}'),
-    ('Places marked urgent', '${_n(_q['urgent'])}'),
-    ('Places that arrived late', '${_n(_q['late'])}'),
+    (tr('Seen within their arrival window'), kept),
+    (tr('Places in the queue'), '$tickets'),
+    (tr('Seen by a doctor'), '${_n(_q['seen'])}'),
+    (tr('Typical wait after arriving'), _long(_q['medianWaitMinutes'])),
+    (tr('Typical consultation'), _long(_q['medianConsultationMinutes'])),
+    (tr('Typical time past the window, when late'), _long(_q['medianBreachMinutes'])),
+    (tr('Longest time past the window'), _long(_q['longestBreachMinutes'])),
+    (tr('Doctor free while someone waited'), _long(_q['doctorIdleWhileWaitingMinutes'])),
+    (tr('Places passed over once or more'), '${_n(_q['bypassed'])}'),
+    (tr('Places marked urgent'), '${_n(_q['urgent'])}'),
+    (tr('Places that arrived late'), '${_n(_q['late'])}'),
     for (final MapEntry(:key, :value) in (_q['byChannel'] as Map? ?? const {}).entries)
       (
         switch (key) {
-          'ONLINE' => 'Taken online',
-          'WALK_IN' => 'Taken at the desk',
-          'PHONE' => 'Taken by phone',
-          'REFERRAL' => 'Taken by referral',
+          'ONLINE' => tr('Taken online'),
+          'WALK_IN' => tr('Taken at the desk'),
+          'PHONE' => tr('Taken by phone'),
+          'REFERRAL' => tr('Taken by referral'),
           _ => '$key',
         },
         '${_n(value)}',
       ),
-  ];
-}
-
-/// The report as plain rows for a spreadsheet, the columns of the web's own
-/// file (utils/reportExport.reportCsv), in the documents' own words.
-List<List<String>> reportRows(Report r) {
-  final closed = r.booked - r.ended(Ending.open);
-  String share(int part, int whole) => whole == 0 ? 'None' : '${(part / whole * 100).round()}%';
-  List<String> row(
-    String section,
-    String label, {
-    Object n = '',
-    Object came = '',
-    Object not = '',
-    String amount = '',
-    String said = '',
-  }) => [section, label, '$n', '$came', '$not', '', '', amount, said];
-  final money = r.currency;
-  return [
-    const [
-      'Section',
-      'Row',
-      'Visits or booked',
-      'Came',
-      'Did not',
-      'Cancelled',
-      'Late cancelled',
-      'Amount',
-      'Share or attendance',
-    ],
-    for (final (how, label) in const [
-      (Ending.attended, 'Attended'),
-      (Ending.noShow, 'No-show'),
-      (Ending.cancelled, 'Cancelled'),
-      (Ending.lateCancelled, 'Late cancelled'),
-    ])
-      row(
-        'How visits ended',
-        label,
-        n: r.ended(how),
-        said: '${share(r.ended(how), r.booked)} of booked; ${share(r.ended(how), closed)} of closed',
-      ),
-    row(
-      'How visits ended',
-      'Still open',
-      n: r.ended(Ending.open),
-      said: '${share(r.ended(Ending.open), r.booked)} of booked',
-    ),
-    for (final c in r.compared) row('Compared with the earlier period', c.label, n: c.now, said: c.said),
-    for (final (section, rates) in [
-      ('How patients booked', r.byChannel),
-      ('Who booked', r.byBooker),
-      ('Attendance by reminder', r.byReminder),
-    ])
-      for (final x in rates)
-        row(section, x.label, n: x.booked, came: x.attended, not: x.noShow, said: percentOf(x.attendance)),
-    for (final (label, says) in r.queue?.facts ?? const <(String, String)>[])
-      row('The general queue', label, said: says),
-    for (final f in r.refunds) row('Fee ledger by refund', f.label, n: f.visits, amount: '${f.amount} $money'),
-    for (final f in r.bands) row('Fee ledger by fee band', f.label, n: f.visits, amount: '${f.amount} $money'),
   ];
 }

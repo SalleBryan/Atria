@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../patient/data.dart' show initials;
 import '../theme/look.dart';
 import '../ui/bottom_bar.dart';
@@ -13,9 +14,13 @@ import 'data.dart';
 
 /// One place in the staff console, and the other pages that belong to it.
 class StaffPlace {
-  const StaffPlace(this.path, this.label, this.icon, {this.about = '', this.also = const []});
+  const StaffPlace(this.path, this.label, this.icon, {this.about = '', this.also = const [], String? short})
+    : short = short ?? label;
   final String path;
   final String label;
+
+  /// Its name under an icon, where the whole of it has no room.
+  final String short;
   final String icon;
 
   /// What it is for, where it is one of several in a list.
@@ -31,27 +36,48 @@ class StaffPlace {
 List<StaffPlace> staffPlaces(StaffStore store) {
   final role = store.role;
   final unit = role == StaffRole.receptionist || role == StaffRole.manager;
-  const queue = StaffPlace('/console/queue', 'Queue', 'listOrdered', about: "Today's outpatient queue");
+  final queue = StaffPlace(
+    '/console/queue',
+    tr('Queue'),
+    'listOrdered',
+    about: tr("Today's outpatient queue"),
+    short: tr('Queue', const [], 'menu'),
+  );
   return [
     if (store.queueFirst) queue,
-    const StaffPlace(
+    StaffPlace(
       '/console',
-      'Schedule',
+      tr('Schedule'),
       'calendar',
-      about: 'The day and the week',
+      about: tr('The day and the week'),
       also: ['/console/week', '/console/visits'],
     ),
-    const StaffPlace('/console/patients', 'Patients', 'users', about: 'The register, and booking for a patient'),
+    StaffPlace(
+      '/console/patients',
+      tr('Patients'),
+      'users',
+      about: tr('The register, and booking for a patient'),
+      short: tr('Patients', const [], 'menu'),
+    ),
     if (store.runsQueue && !store.queueFirst) queue,
     if (unit)
-      const StaffPlace('/console/roster', 'Roster', 'stethoscope', about: 'Who works in the unit, and how full'),
+      StaffPlace('/console/roster', tr('Roster'), 'stethoscope', about: tr('Who works in the unit, and how full')),
     if (role != StaffRole.admin)
-      const StaffPlace('/console/availability', 'Availability', 'clock', about: 'Weekly hours and time off'),
+      StaffPlace(
+        '/console/availability',
+        tr('Availability'),
+        'clock',
+        about: tr('Weekly hours and time off'),
+        short: tr('Availability', const [], 'menu'),
+      ),
     if (role != StaffRole.clinician)
-      const StaffPlace('/console/messages', 'Messages', 'mail', about: 'Reminders and notices, failures first'),
+      StaffPlace('/console/messages', tr('Messages'), 'mail', about: tr('Reminders and notices, failures first')),
+    if (unit) StaffPlace('/console/payments', tr('Payments'), 'wallet', about: tr('Fees taken, and ones to look into')),
+    if (store.me.qualityProgramme && role != StaffRole.receptionist)
+      StaffPlace('/console/feedback', tr('Feedback'), 'star', about: tr('What patients say of their visits')),
     if (role == StaffRole.manager || role == StaffRole.admin) ...[
-      const StaffPlace('/console/reports', 'Reports', 'chart', about: 'Who came, over any period'),
-      const StaffPlace('/console/audit', 'Audit log', 'shield', about: 'Who opened and changed what'),
+      StaffPlace('/console/reports', tr('Reports'), 'chart', about: tr('Who came, over any period')),
+      StaffPlace('/console/audit', tr('Audit log'), 'shield', about: tr('Who opened and changed what')),
     ],
   ];
 }
@@ -81,7 +107,8 @@ class StaffShell extends StatelessWidget {
         on: location.startsWith('/console/account'),
         onTap: () => context.go('/console/account'),
       );
-      BarPlace place(StaffPlace p) => BarPlace(label: p.label, icon: p.icon, onTap: () => context.go(p.path));
+      BarPlace place(StaffPlace p, {bool short = false}) =>
+          BarPlace(label: short ? p.short : p.label, icon: p.icon, onTap: () => context.go(p.path));
       final page = FadeThrough(id: account.on ? 'account' : at, child: child);
       if (context.isTablet) {
         return MenuFrame(
@@ -95,8 +122,8 @@ class StaffShell extends StatelessWidget {
       return MenuFrame(
         menu: BottomBar(
           places: [
-            for (final p in shown) place(p),
-            if (!fits) BarPlace(label: 'More', icon: 'more', onTap: () => _more(context, rest)),
+            for (final p in shown) place(p, short: true),
+            if (!fits) BarPlace(label: tr('More'), icon: 'more', onTap: () => _more(context, rest)),
           ],
           at: at < shown.length ? at : _bar - 1,
           account: account,
@@ -111,9 +138,9 @@ class StaffShell extends StatelessWidget {
       context,
       builder: (sheet) => CareSheet(
         icon: 'more',
-        title: 'More',
-        line: 'The rest of the console.',
-        pills: [CarePill('Close', kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
+        title: tr('More'),
+        line: tr('The rest of the console.'),
+        pills: [CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
         children: [
           for (final (i, p) in rest.indexed) ...[
             if (i > 0) const SizedBox(height: 10),

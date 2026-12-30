@@ -22,6 +22,7 @@ Map<String, dynamic> me({
   Map<String, dynamic>? deletion,
 }) => {
   'personId': 'p-1',
+  'preferredLanguage': 'en',
   'givenName': 'Amina',
   'familyName': 'Ngo',
   'roles': roles,

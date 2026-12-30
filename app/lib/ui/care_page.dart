@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 
+import '../l10n/words.dart';
 import '../patient/data.dart' show ClinicClock;
+import '../api/acting.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'care.dart';
@@ -36,7 +38,10 @@ class CareTop extends StatelessWidget {
           child: CareIconButton('chevronLeft', label: back, size: 48, iconSize: 22, onTap: onBack),
         ),
         Expanded(
-          child: Semantics(header: true, child: Text(title, style: Words.title(context.look.title))),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Semantics(header: true, child: Text(title, style: Words.title(context.look.title))),
+          ),
         ),
       ],
     ),
@@ -445,6 +450,7 @@ class CareDock extends StatelessWidget {
     final look = context.look;
     final tablet = context.isTablet;
     final chosen = line;
+    final child = ActingScope.nameOf(context);
     return Container(
       margin: EdgeInsets.fromLTRB(tablet ? 28 : 0, 0, tablet ? 28 : 0, tablet ? 20 : 0),
       padding: EdgeInsets.fromLTRB(20, 14, 16, 14 + (tablet ? 0 : MediaQuery.paddingOf(context).bottom)),
@@ -476,6 +482,8 @@ class CareDock extends StatelessWidget {
                           Text(ask, style: Words.detail(look.detail))
                         else ...[
                           Text(chosen, style: Words.name(look.title, weight: 700)),
+                          if (child != null)
+                            Text(tr('For {0}', [child]), style: Words.detail(look.nextInk, weight: 700)),
                           if (sub != null) Text(sub!, style: Words.detail(look.detail)),
                         ],
                       ],
@@ -1097,7 +1105,7 @@ class CareSteps extends StatelessWidget {
     final look = context.look;
     final words = Text.rich(
       TextSpan(
-        text: 'Step ${at + 1} of $of',
+        text: tr('Step {0} of {1}', [at + 1, of]),
         children: [if (name != null) TextSpan(text: '   $name', style: Words.detail(look.title, weight: 700))],
       ),
       style: Words.detail(look.detail, weight: 700),
@@ -1136,7 +1144,7 @@ class CareSteps extends StatelessWidget {
               offset: const Offset(-12, 0),
               child: CareIconButton(
                 'chevronLeft',
-                label: 'Back to the step before',
+                label: tr('Back to the step before'),
                 size: 48,
                 iconSize: 22,
                 onTap: back,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
@@ -83,7 +84,7 @@ class _RosterScreenState extends State<RosterScreen> {
       value: date,
       first: ClinicClock.shiftDate(todayIso(), -730),
       last: ClinicClock.shiftDate(todayIso(), 365),
-      title: 'Pick a day',
+      title: tr('Pick a day'),
     );
     if (picked != null) _go(picked);
   }
@@ -112,14 +113,14 @@ class _RosterScreenState extends State<RosterScreen> {
       builder: (sheet) => CareSheet(
         icon: 'stethoscope',
         title: row.name,
-        line: row.specialty ?? 'Their day',
+        line: row.specialty ?? tr('Their day'),
         pills: [
           CarePill(
-            'See their visits',
+            tr('See their visits'),
             kind: _books ? PillKind.soft : PillKind.main,
             onTap: () => Navigator.of(sheet).pop(() => _seeDay(row)),
           ),
-          if (_books) CarePill('Book a visit', onTap: () => Navigator.of(sheet).pop(() => _book(row))),
+          if (_books) CarePill(tr('Book a visit'), onTap: () => Navigator.of(sheet).pop(() => _book(row))),
         ],
         children: [CareFacts(title: _dayName, facts: _facts(row, whole: true))],
       ),
@@ -127,25 +128,25 @@ class _RosterScreenState extends State<RosterScreen> {
     if (mounted) act?.call();
   }
 
-  String get _dayName => today ? 'Today' : ClinicClock.day(ClinicClock.onDate(date));
+  String get _dayName => today ? tr('Today') : ClinicClock.day(ClinicClock.onDate(date));
 
   /// What the card has not said; with [whole], the status and hours too.
   List<(String, String)> _facts(RosterRow row, {bool whole = false}) {
     final off = offLines(row);
     final free = row.workingMinutes - row.bookedMinutes;
     return [
-      if (whole) ...[('Status', _said(row).$1), ('Hours', hoursOf(row))],
-      if (off.isNotEmpty) ('Time off', off.join(', ')),
-      if (!row.allDayOff || row.visits > 0) ('Visits', '${row.visits}'),
+      if (whole) ...[(tr('Status'), _said(row).$1), (tr('Hours'), hoursOf(row))],
+      if (off.isNotEmpty) (tr('Time off'), off.join(', ')),
+      if (!row.allDayOff || row.visits > 0) (tr('Visits'), '${row.visits}'),
       if (row.workingMinutes > 0) ...[
-        ('Booked', '${spell(row.bookedMinutes)} of ${spell(row.workingMinutes)}'),
-        ('Not booked', free > 0 ? spell(free) : 'None left'),
+        (tr('Booked'), tr('{0} of {1}', [spell(row.bookedMinutes), spell(row.workingMinutes)])),
+        (tr('Not booked'), free > 0 ? spell(free) : tr('None left')),
       ],
     ];
   }
 
   (String, Tone) _said(RosterRow row) =>
-      past && row.status == 'SCHEDULED' ? ('Worked', Tone.neutral) : RosterRow.said(row.status);
+      past && row.status == 'SCHEDULED' ? (tr('Worked'), Tone.neutral) : RosterRow.said(row.status);
 
   @override
   Widget build(BuildContext context) {
@@ -161,17 +162,17 @@ class _RosterScreenState extends State<RosterScreen> {
         padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 14, side, tablet ? 40 : 124),
         children: [
           StaffTop(
-            'Roster',
+            tr('Roster'),
             line: line,
             tools: [
               CareIconButton(
                 'calendar',
-                label: 'Pick a day',
+                label: tr('Pick a day'),
                 fill: context.look.card,
                 onTap: () => unawaited(_pickDay()),
               ),
             ],
-            links: [if (!today) CareLink('Today', onTap: () => _go(todayIso()))],
+            links: [if (!today) CareLink(tr('Today'), onTap: () => _go(todayIso()))],
           ),
           const SizedBox(height: 10),
           DayTiles(date: date, onPick: _go),
@@ -179,7 +180,7 @@ class _RosterScreenState extends State<RosterScreen> {
             const SizedBox(height: 12),
             SearchSuggest(
               controller: words,
-              placeholder: 'Name or specialty',
+              placeholder: tr('Name or specialty'),
               onChanged: (_) => setState(() => page = 0),
               groups: const [],
             ),
@@ -187,19 +188,19 @@ class _RosterScreenState extends State<RosterScreen> {
           const SizedBox(height: 14),
           if (rows == null)
             live.failure == null
-                ? const CareLoading('Loading the roster', height: 300)
+                ? CareLoading(tr('Loading the roster'), height: 300)
                 : CareEmpty(
                     icon: 'stethoscope',
-                    title: 'The roster could not be loaded',
-                    line: 'Check your connection and try again.',
-                    action: 'Try again',
+                    title: tr('The roster could not be loaded'),
+                    line: tr('Check your connection and try again.'),
+                    action: tr('Try again'),
                     onAction: live.again,
                   )
           else if (rows.isEmpty)
-            const CareEmpty(
+            CareEmpty(
               icon: 'stethoscope',
-              title: 'No doctors in this unit yet',
-              line: 'An administrator adds them in Staff accounts. Their hours and visits then appear here.',
+              title: tr('No doctors in this unit yet'),
+              line: tr('An administrator adds them in Staff accounts. Their hours and visits then appear here.'),
             )
           else if (line == null && words.text.trim().isEmpty && show != Attendance.away)
             ..._nobody(rows)
@@ -215,15 +216,15 @@ class _RosterScreenState extends State<RosterScreen> {
     return [
       CareEmpty(
         icon: 'calendar',
-        title: 'Nobody ${past ? 'worked' : 'works'} on ${ClinicClock.long(ClinicClock.onDate(date))}',
+        title: tr('Nobody {0} on {1}', [past ? tr('worked') : tr('works'), ClinicClock.long(ClinicClock.onDate(date))]),
         line: rows.length == 1
-            ? "The unit's doctor is off or on leave."
-            : 'All ${rows.length} doctors are off or on leave.',
-        action: 'See ${ClinicClock.day(ClinicClock.onDate(next))}',
+            ? tr("The unit's doctor is off or on leave.")
+            : tr('All {0} doctors are off or on leave.', [rows.length]),
+        action: tr('See {0}', [ClinicClock.day(ClinicClock.onDate(next))]),
         onAction: () => _go(next),
       ),
       const SizedBox(height: 10),
-      CarePill('See who is away', kind: PillKind.soft, onTap: () => _show(Attendance.away)),
+      CarePill(tr('See who is away'), kind: PillKind.soft, onTap: () => _show(Attendance.away)),
     ];
   }
 
@@ -256,13 +257,13 @@ class _RosterScreenState extends State<RosterScreen> {
                 child: CarePills(
                   pills: [
                     CarePill(
-                      'See their visits',
+                      tr('See their visits'),
                       kind: row.allDayOff ? PillKind.soft : (_books ? PillKind.quietOnStatement : PillKind.onStatement),
                       onTap: () => _seeDay(row),
                     ),
                     if (_books)
                       CarePill(
-                        'Book a visit',
+                        tr('Book a visit'),
                         kind: row.allDayOff ? PillKind.main : PillKind.onStatement,
                         onTap: () => _book(row),
                       ),
@@ -280,9 +281,9 @@ class _RosterScreenState extends State<RosterScreen> {
             labels: [
               for (final which in Attendance.values)
                 '${switch (which) {
-                  Attendance.all => 'Everyone',
-                  Attendance.working => 'Working',
-                  Attendance.away => 'Away',
+                  Attendance.all => tr('Everyone'),
+                  Attendance.working => tr('Working'),
+                  Attendance.away => tr('Away'),
                 }} ${attending(rows, which).length}',
             ],
             at: show.index,
@@ -323,20 +324,20 @@ class _RosterScreenState extends State<RosterScreen> {
     if (asked.isNotEmpty) {
       return CareEmpty(
         icon: 'search',
-        title: 'No doctor matches "$asked"',
-        line: 'Check the spelling, or search by specialty.',
-        action: 'Show every doctor',
+        title: tr('No doctor matches "{0}"', [asked]),
+        line: tr('Check the spelling, or search by specialty.'),
+        action: tr('Show every doctor'),
         onAction: _clear,
       );
     }
     final away = show == Attendance.away;
     return CareEmpty(
       icon: 'stethoscope',
-      title: away ? 'Nobody is away' : 'Nobody works this day',
+      title: away ? tr('Nobody is away') : tr('Nobody works this day'),
       line: away
-          ? 'Doctors who are off or on leave this day appear here.'
-          : 'Doctors with hours on this day appear here.',
-      action: 'Show every doctor',
+          ? tr('Doctors who are off or on leave this day appear here.')
+          : tr('Doctors with hours on this day appear here.'),
+      action: tr('Show every doctor'),
       onAction: () => _show(Attendance.all),
     );
   }
@@ -382,7 +383,7 @@ class _DoctorDay extends StatelessWidget {
           hoursOf(row),
           ...off,
           if (!away || row.visits > 0) visits,
-          if (share != null) '$share% full',
+          if (share != null) tr('{0}% full', [share]),
         ].nonNulls.join(', '),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -447,7 +448,7 @@ class _DoctorDay extends StatelessWidget {
                       Text(visits, style: Words.detail(look.title, weight: 700)),
                       if (share != null)
                         Text(
-                          '$share% full',
+                          tr('{0}% full', [share]),
                           style: Words.detail(full ? look.wait : look.detail, weight: full ? 700 : 500),
                         ),
                     ],

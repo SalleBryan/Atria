@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
 import '../ui/care.dart';
@@ -34,10 +35,10 @@ Future<String?> takeTimeOff(
   builder: (_) => _Take(api: api, clinicianId: clinicianId, name: name, manager: manager, router: GoRouter.of(context)),
 );
 
-const _choices = {
-  'BLOCK': ('Block time', 'Free time only. Refused if a visit is booked inside.'),
-  'LEAVE': ('Take leave', 'Whole days. Patients booked inside are asked to choose a new time.'),
-  'UNAVAILABLE': ('Mark unavailable', 'Short notice. Patients booked inside are asked to choose a new time.'),
+Map<String, (String, String)> get _choices => {
+  'BLOCK': (tr('Block time'), tr('Free time only. Refused if a visit is booked inside.')),
+  'LEAVE': (tr('Take leave'), tr('Whole days. Patients booked inside are asked to choose a new time.')),
+  'UNAVAILABLE': (tr('Mark unavailable'), tr('Short notice. Patients booked inside are asked to choose a new time.')),
 };
 
 class _Take extends StatefulWidget {
@@ -66,7 +67,7 @@ class _TakeState extends State<_Take> with Sends {
   String start = '08:00';
   String end = '12:00';
   final reason = TextEditingController();
-  late final form = CareForm({'reason': () => reason.text.trim().isEmpty ? 'Say why.' : null})..addListener(_drawn);
+  late final form = CareForm({'reason': () => reason.text.trim().isEmpty ? tr('Say why.') : null})..addListener(_drawn);
 
   /// How many visits the time asked about holds, and how many patients are here already.
   ({String asked, int visits, int here})? inside;
@@ -131,9 +132,9 @@ class _TakeState extends State<_Take> with Sends {
 
   @override
   String? inOurWords(ApiError e) {
-    if (e.detail?['rule'] == 'ALREADY_OFF') return 'This time is already taken off.';
+    if (e.detail?['rule'] == 'ALREADY_OFF') return tr('This time is already taken off.');
     if (e.status == 409 && kind == 'BLOCK') {
-      return 'Visits are booked in that time. Move or cancel them first, so each patient is told.';
+      return tr('Visits are booked in that time. Move or cancel them first, so each patient is told.');
     }
     return null;
   }
@@ -152,19 +153,28 @@ class _TakeState extends State<_Take> with Sends {
         final left = (done['unchanged'] as List? ?? const []).length;
         return [
           if (told > 0)
-            'Time off recorded. ${told == 1 ? '1 patient is' : '$told patients are'} asked to choose a new time.'
+            tr('Time off recorded. {0} asked to choose a new time.', [
+              told == 1 ? tr('1 patient is') : tr('{0} patients are', [told]),
+            ])
           else if (left == 0)
-            'Time off recorded. No visits were affected.',
+            tr('Time off recorded. No visits were affected.'),
           if (left > 0)
-            '${left == 1 ? '1 patient is' : '$left patients are'} already here or '
-                '${left == 1 ? 'has' : 'have'} just changed. Tell them yourself.',
+            tr(
+              '{0} already here or '
+              '{1} just changed. Tell them yourself.',
+              [
+                left == 1 ? tr('1 patient is') : tr('{0} patients are', [left]),
+                left == 1 ? tr('has') : tr('have'),
+              ],
+            ),
         ].join(' ');
       },
-      nothing: 'Nothing was changed.',
+      nothing: tr('Nothing was changed.'),
       // Sending it again would record it twice.
-      lost:
-          'The answer did not arrive, so it may have been recorded. '
-          'Close this and look under Time off before trying again.',
+      lost: tr(
+        'The answer did not arrive, so it may have been recorded. '
+        'Close this and look under Time off before trying again.',
+      ),
     );
   }
 
@@ -193,7 +203,7 @@ class _TakeState extends State<_Take> with Sends {
   Widget _date(String label, String value, String first, ValueChanged<String> set, {bool wrong = false}) =>
       CarePressField(
         label: label,
-        words: value == todayIso() ? 'Today' : ClinicClock.long(ClinicClock.onDate(value)),
+        words: value == todayIso() ? tr('Today') : ClinicClock.long(ClinicClock.onDate(value)),
         icon: 'calendar',
         wrong: wrong,
         onTap: busy ? null : () => unawaited(_pick(label, value, first, set)),
@@ -205,13 +215,13 @@ class _TakeState extends State<_Take> with Sends {
     final held = inside != null && inside!.asked == _asking && !backwards && !tooLong ? inside : null;
     return CareSheet(
       icon: 'clock',
-      title: widget.manager ? 'Take time off' : 'Report absence today',
-      line: widget.name ?? 'Patients cannot book this time.',
+      title: widget.manager ? tr('Take time off') : tr('Report absence today'),
+      line: widget.name ?? tr('Patients cannot book this time.'),
       held: busy,
       pills: [
         cancel(),
         CarePill(
-          widget.manager ? 'Take the time' : 'Report absence',
+          widget.manager ? tr('Take the time') : tr('Report absence'),
           busy: busy,
           onTap: busy || backwards || tooLong ? null : () => unawaited(_save()),
         ),
@@ -237,24 +247,26 @@ class _TakeState extends State<_Take> with Sends {
           ]
         else
           Text(
-            'Today only. For any other day, ask the unit manager. '
-            'Patients booked inside are asked to choose a new time.',
+            tr(
+              'Today only. For any other day, ask the unit manager. '
+              'Patients booked inside are asked to choose a new time.',
+            ),
             style: Words.body(look.detail),
           ),
         if (widget.manager) ...[
           const SizedBox(height: 14),
-          _date(leave ? 'First day' : 'Day', from, todayIso(), (date) {
+          _date(leave ? tr('First day') : tr('Day'), from, todayIso(), (date) {
             from = date;
             if (to.compareTo(date) < 0) to = date;
           }),
           if (leave) ...[
             const SizedBox(height: 8),
-            _date('Last day', to, from, (date) => to = date, wrong: tooLong),
+            _date(tr('Last day'), to, from, (date) => to = date, wrong: tooLong),
             if (tooLong)
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
                 child: Text(
-                  'Leave is $maxLeaveDays days at most. Record the rest after.',
+                  tr('Leave is {0} days at most. Record the rest after.', [maxLeaveDays]),
                   style: Words.detail(look.bad, weight: 600),
                 ),
               ),
@@ -262,12 +274,12 @@ class _TakeState extends State<_Take> with Sends {
         ],
         if (!leave) ...[
           const SizedBox(height: 14),
-          CareTick(title: 'The whole day', on: whole, onChanged: busy ? null : (on) => _set(() => whole = on)),
+          CareTick(title: tr('The whole day'), on: whole, onChanged: busy ? null : (on) => _set(() => whole = on)),
         ],
         if (part) ...[
           const SizedBox(height: 10),
           TimePair(
-            labels: const ('From', 'Until'),
+            labels: (tr('From'), tr('Until')),
             start: start,
             end: end,
             enabled: !busy,
@@ -282,7 +294,7 @@ class _TakeState extends State<_Take> with Sends {
           child: KeyedSubtree(
             key: form.place('reason'),
             child: CareField(
-              label: 'Reason',
+              label: tr('Reason'),
               controller: reason,
               focus: form.node('reason'),
               lines: 2,
@@ -290,7 +302,7 @@ class _TakeState extends State<_Take> with Sends {
               enabled: !busy,
               capitals: TextCapitalization.sentences,
               wrong: form.said('reason'),
-              help: 'Kept in the audit log. Patients are told in general terms.',
+              help: tr('Kept in the audit log. Patients are told in general terms.'),
               onChanged: (_) => setState(() => failure = null),
             ),
           ),
@@ -301,19 +313,27 @@ class _TakeState extends State<_Take> with Sends {
   }
 
   Widget _inside(int visits, int here) {
-    if (visits == 0 && here == 0) return const CareSaid('check', 'No visits are booked in this time.');
+    if (visits == 0 && here == 0) return CareSaid('check', tr('No visits are booked in this time.'));
     final one = visits == 1;
     return CareNotice(
       [
         if (here > 0)
           here == 1
-              ? '1 patient is here already and waits for them.'
-              : '$here patients are here already and wait for them.',
+              ? tr('1 patient is here already and waits for them.')
+              : tr('{0} patients are here already and wait for them.', [here]),
         if (visits > 0)
-          '${one ? '1 visit is' : '$visits visits are'} booked in this time. '
-              '${kind == 'BLOCK' ? 'Move or cancel ${one ? 'it' : 'them'} first.' : '${one ? 'That patient' : 'Those patients'} will be asked to choose a new time.'}',
+          tr(
+            '{0} booked in this time. '
+            '{1}',
+            [
+              one ? tr('1 visit is') : tr('{0} visits are', [visits]),
+              kind == 'BLOCK'
+                  ? tr('Move or cancel {0} first.', [one ? tr('it') : tr('them')])
+                  : tr('{0} will be asked to choose a new time.', [one ? tr('That patient') : tr('Those patients')]),
+            ],
+          ),
       ].join(' '),
-      action: 'See that day',
+      action: tr('See that day'),
       onAction: busy ? null : _seeDay,
     );
   }
@@ -357,7 +377,7 @@ class TimePair extends StatelessWidget {
       children: [
         Expanded(child: field(labels.$1, start, onStart)),
         const SizedBox(width: 10),
-        Expanded(child: field(labels.$2, end, onEnd, wrong: backwards ? 'It ends before it starts.' : null)),
+        Expanded(child: field(labels.$2, end, onEnd, wrong: backwards ? tr('It ends before it starts.') : null)),
       ],
     );
   }

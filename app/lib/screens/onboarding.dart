@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../config.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
@@ -13,6 +14,7 @@ import '../ui/expressive.dart';
 import '../ui/icons.dart';
 import '../ui/motion.dart';
 import 'onboarding_stage.dart';
+import 'look_sheet.dart';
 
 /// The web's landing page as a tour to swipe through (web/src/pages/Landing.tsx
 /// and LandingMore.tsx): one section to a page, in its own words and on its own
@@ -46,42 +48,42 @@ class _Tour {
   bool get dark => ground != _Ground.day;
 }
 
-final _tour = [
+List<_Tour> get _tour => [
   _Tour(
     _Ground.blue,
     AtriaConfig.hospital,
-    'Care that keeps time with you.',
-    "Find a clinician, join today's queue or book ahead.",
+    tr('Care that keeps time with you.'),
+    tr("Find a clinician, join today's queue or book ahead."),
   ),
-  const _Tour(
+  _Tour(
     _Ground.photo,
-    'What Atria is',
-    'Three ways to be seen.',
-    'One calendar for every unit, so the time you see is the time you get.',
+    tr('What Atria is'),
+    tr('Three ways to be seen.'),
+    tr('One calendar for every unit, so the time you see is the time you get.'),
   ),
-  const _Tour(
+  _Tour(
     _Ground.day,
-    'How it works, step 1 of 3',
-    'Find care.',
-    'Search a name, a specialty or a unit, and see who has an opening today.',
+    tr('How it works, step 1 of 3'),
+    tr('Find care.'),
+    tr('Search a name, a specialty or a unit, and see who has an opening today.'),
   ),
-  const _Tour(
+  _Tour(
     _Ground.day,
-    'How it works, step 2 of 3',
-    'Book, or join the queue.',
-    "Pick a time, or take a place in today's queue.",
+    tr('How it works, step 2 of 3'),
+    tr('Book, or join the queue.'),
+    tr("Pick a time, or take a place in today's queue."),
   ),
-  const _Tour(
+  _Tour(
     _Ground.day,
-    'How it works, step 3 of 3',
-    'Be reminded.',
-    'A text reaches you before the visit. Move or cancel here if your plans change.',
+    tr('How it works, step 3 of 3'),
+    tr('Be reminded.'),
+    tr('A text reaches you before the visit. Move or cancel here if your plans change.'),
   ),
-  const _Tour(
+  _Tour(
     _Ground.navy,
-    'Your data',
-    'Who sees what, in plain words.',
-    'Only you and your clinician read what you write before a visit. Your account is yours to delete.',
+    tr('Your data'),
+    tr('Who sees what, in plain words.'),
+    tr('Only you and your clinician read what you write before a visit. Your account is yours to delete.'),
   ),
 ];
 
@@ -362,7 +364,7 @@ class _Bar extends StatelessWidget {
     return Column(
       children: [
         Semantics(
-          label: 'Page ${at.round() + 1} of $count',
+          label: tr('Page {0} of {1}', [at.round() + 1, count]),
           child: Row(
             children: [
               for (var i = 0; i < count; i++) ...[
@@ -404,10 +406,11 @@ class _Bar extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text('ATRIA', semanticsLabel: 'Atria', style: Words.name(ink).copyWith(letterSpacing: .8)),
+                child: Text('ATRIA', semanticsLabel: tr('Atria'), style: Words.name(ink).copyWith(letterSpacing: .8)),
               ),
             ),
             const SizedBox(width: 8),
+            LookButton(color: ink),
             AnimatedOpacity(
               opacity: onSkip == null ? 0 : 1,
               duration: AtriaMotion.effectsDefaultDuration,
@@ -419,11 +422,11 @@ class _Bar extends StatelessWidget {
                     onTap: onSkip,
                     radius: 24,
                     ink: ink,
-                    semanticLabel: 'Skip the tour',
+                    semanticLabel: tr('Skip the tour'),
                     builder: (context, _) => Container(
                       constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
                       alignment: Alignment.centerRight,
-                      child: Text('Skip', style: Words.body(ink, weight: 700)),
+                      child: Text(tr('Skip'), style: Words.body(ink, weight: 700)),
                     ),
                   ),
                 ),
@@ -453,17 +456,21 @@ class _Dock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CarePill(last ? 'Create an account' : 'Next', kind: dark ? PillKind.onStatement : PillKind.main, onTap: onNext),
+        CarePill(
+          last ? tr('Create an account') : tr('Next'),
+          kind: dark ? PillKind.onStatement : PillKind.main,
+          onTap: onNext,
+        ),
         const SizedBox(height: 6),
         Pressable(
           onTap: onHave,
           radius: 24,
           ink: ink,
-          semanticLabel: 'I already have an account',
+          semanticLabel: tr('I already have an account'),
           builder: (context, _) => Container(
             constraints: const BoxConstraints(minHeight: 48),
             alignment: Alignment.center,
-            child: Text('I already have an account', style: Words.body(ink, weight: 700)),
+            child: Text(tr('I already have an account'), style: Words.body(ink, weight: 700)),
           ),
         ),
       ],

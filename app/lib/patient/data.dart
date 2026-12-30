@@ -1,9 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
-import '../theme/tokens.dart';
-
-import 'package:flutter/painting.dart';
 
 /// What the patient screens read, loaded once and joined, as
 /// web/src/patient/data.tsx does: the visits with the directory, the units and
@@ -58,17 +58,17 @@ class Clinician {
     final year = registrationYear;
     if (year == null) return null;
     final years = DateTime.now().year - year;
-    if (years < 1) return 'New';
+    if (years < 1) return tr('New');
     final fives = (years ~/ 5) * 5;
     return '${fives == 0 ? years : fives}y+';
   }
 }
 
 /// "Dr Esther Mbarga", or "Your clinician" when there is none yet.
-String clinicianName(Clinician? c) => c?.name ?? 'Your clinician';
+String clinicianName(Clinician? c) => c?.name ?? tr('Your clinician');
 
 /// A language code, as a person reads it.
-String languageName(String code) => const {'en': 'English', 'fr': 'French'}[code] ?? code.toUpperCase();
+String languageName(String code) => {'en': 'English', 'fr': tr('French')}[code] ?? code.toUpperCase();
 
 class Clinic {
   Clinic(this.raw);
@@ -224,6 +224,15 @@ class PatientStore extends ChangeNotifier {
   PatientStore(this.api);
   final Api api;
   DataState state = const DataLoading();
+  int _turn = 0;
+
+  /// The pages are about somebody else now: nothing of the last one stays.
+  void startOver() {
+    _turn++;
+    state = const DataLoading();
+    notifyListeners();
+    unawaited(reload());
+  }
 
   /// A visit just made or changed, shown at once: the page after a booking
   /// does not wait on every list being read again.
@@ -236,6 +245,7 @@ class PatientStore extends ChangeNotifier {
 
   /// Reads everything again. [quiet], what is on screen stays through a failure.
   Future<void> reload({bool quiet = false}) async {
+    final turn = _turn;
     try {
       final results = await Future.wait([
         all(api, '/patients/me/appointments?when=all', 'appointments'),
@@ -244,6 +254,7 @@ class PatientStore extends ChangeNotifier {
         all(api, '/appointment-types', 'appointmentTypes'),
         api.get('/appointment-types').then((r) => [r]),
       ]);
+      if (turn != _turn) return;
       state = DataReady(
         PatientData(
           appointments: results[0].map(Appointment.new).toList(),
@@ -255,7 +266,7 @@ class PatientStore extends ChangeNotifier {
         ),
       );
     } on ApiError catch (e) {
-      if (quiet && state is DataReady) return;
+      if (turn != _turn || (quiet && state is DataReady)) return;
       state = DataFailed(e.message);
     }
     notifyListeners();
@@ -300,8 +311,21 @@ bool choosesOwnTime(AppointmentType? type) => type?.bookableBy != 'STAFF';
 /// UTC+1 all year. A patient abroad still sees the time the clinic expects.
 abstract final class ClinicClock {
   static const offset = Duration(hours: 1);
-  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static List<String> get _weekdays => [tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri'), tr('Sat'), tr('Sun')];
+  static List<String> get _months => [
+    tr('Jan'),
+    tr('Feb'),
+    tr('Mar'),
+    tr('Apr'),
+    tr('May'),
+    tr('Jun'),
+    tr('Jul'),
+    tr('Aug'),
+    tr('Sep'),
+    tr('Oct'),
+    tr('Nov'),
+    tr('Dec'),
+  ];
 
   static DateTime local(DateTime instant) => instant.toUtc().add(offset);
   static String two(int n) => n.toString().padLeft(2, '0');
@@ -326,20 +350,28 @@ abstract final class ClinicClock {
 
   /// "Thursday 1 October 2026".
   static String long(DateTime i) {
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
+    final days = [
+      tr('Monday'),
+      tr('Tuesday'),
+      tr('Wednesday'),
+      tr('Thursday'),
+      tr('Friday'),
+      tr('Saturday'),
+      tr('Sunday'),
+    ];
+    final months = [
+      tr('January'),
+      tr('February'),
+      tr('March'),
+      tr('April'),
+      tr('May'),
+      tr('June'),
+      tr('July'),
+      tr('August'),
+      tr('September'),
+      tr('October'),
+      tr('November'),
+      tr('December'),
     ];
     final l = local(i);
     return '${days[l.weekday - 1]} ${l.day} ${months[l.month - 1]} ${l.year}';
@@ -359,13 +391,16 @@ abstract final class ClinicClock {
   static String shiftDate(String date, int days) => isoDate(onDate(date).add(Duration(days: days)));
 
   /// The day in as few words as it takes: "Today", "Tomorrow", else "Fri 25 Dec".
-  static String near(DateTime i, [DateTime? now]) {
+  static String near(DateTime i, [DateTime? now]) => switch (daysOff(i, now)) {
+    0 => tr('Today'),
+    1 => tr('Tomorrow'),
+    _ => day(i),
+  };
+
+  /// How many calendar days from today a moment is, at the hospital.
+  static int daysOff(DateTime i, [DateTime? now]) {
     DateTime midnight(DateTime d) => DateTime.parse('${isoDate(d)}T00:00:00Z');
-    return switch (midnight(i).difference(midnight(now ?? DateTime.now())).inDays) {
-      0 => 'Today',
-      1 => 'Tomorrow',
-      _ => day(i),
-    };
+    return midnight(i).difference(midnight(now ?? DateTime.now())).inDays;
   }
 }
 
@@ -385,10 +420,10 @@ String until(DateTime instant, [DateTime? now]) {
   final at = now ?? DateTime.now();
   final minutes = (instant.difference(at).inSeconds / 60).round();
   final days = DateTime.parse(ClinicClock.isoDate(instant)).difference(DateTime.parse(ClinicClock.isoDate(at))).inDays;
-  if (days >= 2) return '$days days';
-  if (days == 1) return 'Tomorrow';
+  if (days >= 2) return tr('{0} days', [days]);
+  if (days == 1) return tr('Tomorrow');
   if (minutes >= 60) return '${(minutes / 60).round()} h';
-  return minutes > 0 ? '$minutes min' : 'Now';
+  return minutes > 0 ? tr('{0} min', [minutes]) : tr('Now');
 }
 
 String initials(String? a, String? b) =>
@@ -398,30 +433,23 @@ enum Tone { confirmed, awaiting, cancelled, neutral }
 
 /// What a patient reads for each state, as web/src/patient/data.tsx says it.
 (String, Tone) stateLabel(String state) => switch (state) {
-  'REQUESTED' => ('Closed', Tone.neutral),
-  'DECLINED' => ('Declined', Tone.cancelled),
-  'BOOKED' || 'CONFIRMED' => ('Confirmed', Tone.confirmed),
-  'RESCHEDULED' => ('Moved', Tone.confirmed),
-  'DISRUPTED' => ('New time needed', Tone.awaiting),
-  'ARRIVED' => ('Checked in', Tone.confirmed),
-  'IN_CONSULTATION' => ('In consultation', Tone.confirmed),
-  'COMPLETED' || 'AWAITING_FEEDBACK' => ('Attended', Tone.neutral),
-  'CLINIC_CANCELLED' => ('Cancelled by the hospital', Tone.cancelled),
-  'PATIENT_CANCELLED' => ('Cancelled', Tone.cancelled),
-  'NO_SHOW' => ('Missed', Tone.awaiting),
+  'REQUESTED' => (tr('Closed'), Tone.neutral),
+  'DECLINED' => (tr('Declined'), Tone.cancelled),
+  'BOOKED' || 'CONFIRMED' => (tr('Confirmed'), Tone.confirmed),
+  'RESCHEDULED' => (tr('Moved'), Tone.confirmed),
+  'DISRUPTED' => (tr('New time needed'), Tone.awaiting),
+  'ARRIVED' => (tr('Checked in'), Tone.confirmed),
+  'IN_CONSULTATION' => (tr('In consultation'), Tone.confirmed),
+  'COMPLETED' || 'AWAITING_FEEDBACK' => (tr('Attended'), Tone.neutral),
+  'CLINIC_CANCELLED' => (tr('Cancelled by the hospital'), Tone.cancelled),
+  'PATIENT_CANCELLED' => (tr('Cancelled'), Tone.cancelled),
+  'NO_SHOW' => (tr('Missed'), Tone.awaiting),
   _ => (state, Tone.neutral),
 };
 
-Color toneColour(Tone tone) => switch (tone) {
-  Tone.confirmed => AtriaColors.confirmedInk,
-  Tone.awaiting => AtriaColors.awaitingInk,
-  Tone.cancelled => AtriaColors.cancelledInk,
-  Tone.neutral => AtriaColors.ink700,
-};
-
-const seniorityLabel = {
-  'SENIOR': 'Senior',
-  'EXPERIENCED': 'Experienced',
-  'ESTABLISHED': 'Established',
-  'RECENT': 'Recently qualified',
+Map<String, String> get seniorityLabel => {
+  'SENIOR': tr('Senior'),
+  'EXPERIENCED': tr('Experienced'),
+  'ESTABLISHED': tr('Established'),
+  'RECENT': tr('Recently qualified'),
 };

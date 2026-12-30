@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../l10n/words.dart';
+import '../screens/look_sheet.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'care.dart';
@@ -171,12 +173,14 @@ class EntryPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('ATRIA', semanticsLabel: 'Atria', style: Words.name(look.title).copyWith(letterSpacing: .8)),
-              if (staff) Text('Staff console', style: Words.small(look.detail)),
+              Text('ATRIA', semanticsLabel: tr('Atria'), style: Words.name(look.title).copyWith(letterSpacing: .8)),
+              if (staff) Text(tr('Staff console'), style: Words.small(look.detail)),
             ],
           ),
         ),
         if (link != null) CareLink(link!, onTap: onLink),
+        const SizedBox(width: 6),
+        const LookButton(),
       ],
     ),
   );
@@ -218,14 +222,14 @@ class _Photo extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  staff ? 'The whole day, on one screen.' : 'Care that keeps time with you.',
+                  staff ? tr('The whole day, on one screen.') : tr('Care that keeps time with you.'),
                   style: Words.title(onStatement).copyWith(fontSize: 32, height: 1.12),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   staff
-                      ? 'Bookings, the queue and reminders, as they happen.'
-                      : 'One account on your phone, tablet and laptop.',
+                      ? tr('Bookings, the queue and reminders, as they happen.')
+                      : tr('One account on your phone, tablet and laptop.'),
                   style: Words.body(quietOnStatement),
                 ),
               ],
@@ -322,7 +326,7 @@ class EntryOr extends StatelessWidget {
           line,
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Text('or', style: Words.detail(look.detail)),
+            child: Text(tr('or'), style: Words.detail(look.detail)),
           ),
           line,
         ],
@@ -340,7 +344,7 @@ class GoogleGo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = context.look;
-    final label = busy ? 'Opening Google' : 'Continue with Google';
+    final label = busy ? tr('Opening Google') : tr('Continue with Google');
     return Pressable(
       onTap: busy ? null : onTap,
       radius: 28,

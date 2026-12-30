@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import 'care.dart';
 
@@ -98,7 +99,9 @@ class Pager extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = context.look;
     final more = hasNext ?? page < pages - 1;
-    final count = busy && total == 0 ? '' : (total > 0 ? '$first to $last of $total' : 'No $noun to show');
+    final count = busy && total == 0
+        ? ''
+        : (total > 0 ? tr('{0} to {1} of {2}', [first, last, total]) : tr('No {0} to show', [tr(noun)]));
     return Container(
       constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.fromLTRB(2, 10, 2, 4),
@@ -122,11 +125,11 @@ class Pager extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Page ${page + 1} of $pages', style: Words.detail(look.detail, weight: 600)),
+                Text(tr('Page {0} of {1}', [page + 1, pages]), style: Words.detail(look.detail, weight: 600)),
                 const SizedBox(width: 14),
-                _turn('chevronLeft', 'Previous page', page == 0 || busy ? null : onPrevious),
+                _turn('chevronLeft', tr('Previous page'), page == 0 || busy ? null : onPrevious),
                 const SizedBox(width: 8),
-                _turn('chevronRight', 'Next page', !more || busy ? null : onNext),
+                _turn('chevronRight', tr('Next page'), !more || busy ? null : onNext),
               ],
             ),
         ],

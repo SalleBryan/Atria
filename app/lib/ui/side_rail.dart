@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'bottom_bar.dart';
@@ -146,7 +147,7 @@ class SideRail extends StatelessWidget {
                 radius: 28,
                 scale: .92,
                 ink: look.next,
-                semanticLabel: 'Account',
+                semanticLabel: tr('Account'),
                 builder: (context, _) => SizedBox.square(
                   dimension: 56,
                   child: Center(child: AccountFace(account.face, on: account.on)),

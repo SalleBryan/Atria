@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/answers.dart' show visitDay;
 import '../patient/data.dart';
@@ -81,7 +82,7 @@ class VisitActs {
 
 /// How a visit stands, whatever the day.
 (String, Tone) visitStanding(Appointment visit) {
-  if (visit.raw['outcome'] == 'LEFT_UNSEEN') return ('Left unseen', Tone.neutral);
+  if (visit.raw['outcome'] == 'LEFT_UNSEEN') return (tr('Left unseen'), Tone.neutral);
   final (said, tone) = staffState(visit.state);
   return (
     said,
@@ -176,7 +177,7 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
     }
   }
 
-  String get who => name ?? 'Patient';
+  String get who => name ?? tr('Patient');
 
   Future<void> act(VisitDue what, String path, String said, {bool notCome = false}) async {
     setState(() {
@@ -223,10 +224,10 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
       checking = false;
       fee = found ?? fee;
       checked = found == null
-          ? 'We could not check the payment. Try again in a few seconds.'
-          : 'Checked at ${ClinicClock.time(DateTime.now())}.';
+          ? tr('We could not check the payment. Try again in a few seconds.')
+          : tr('Checked at {0}.', [ClinicClock.time(DateTime.now())]);
     });
-    if (found?.paid ?? false) say(context, '${found!.amount} is paid.');
+    if (found?.paid ?? false) say(context, tr('{0} is paid.', [found!.amount]));
   }
 
   void back() => context.canPop() ? context.pop() : context.go('/console');
@@ -236,30 +237,30 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
     final shown = visit;
     final tablet = context.isTablet;
     return CarePage(
-      top: CareTop(shown == null ? 'Visit' : '', back: 'Back to the schedule', onBack: back),
+      top: CareTop(shown == null ? tr('Visit') : '', back: tr('Back to the schedule'), onBack: back),
       child: shown == null
           ? SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: hidden
                   ? CareEmpty(
                       icon: 'lock',
-                      title: 'This visit is not on a list you can see',
-                      line: 'It may belong to another unit, or the link may be old.',
-                      action: 'Back to the schedule',
+                      title: tr('This visit is not on a list you can see'),
+                      line: tr('It may belong to another unit, or the link may be old.'),
+                      action: tr('Back to the schedule'),
                       onAction: back,
                     )
                   : broken
                   ? CareEmpty(
                       icon: 'calendar',
-                      title: 'The visit could not be loaded',
-                      line: 'Check your connection and try again.',
-                      action: 'Try again',
+                      title: tr('The visit could not be loaded'),
+                      line: tr('Check your connection and try again.'),
+                      action: tr('Try again'),
                       onAction: () {
                         setState(() => broken = false);
                         unawaited(read());
                       },
                     )
-                  : const CareLoading('Loading the visit', height: 320),
+                  : CareLoading(tr('Loading the visit'), height: 320),
             )
           : RefreshIndicator(
               color: context.look.next,
@@ -283,9 +284,15 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
     final acts = VisitActs(visit, store);
     final standing = visitStanding(visit);
     final today = ClinicClock.isoDate(visit.startAt) == todayIso();
-    final span =
-        '${today ? 'today' : ClinicClock.day(visit.startAt)}, '
-        '${ClinicClock.time(visit.startAt)} to ${ClinicClock.time(visit.endAt)}';
+    final span = tr(
+      '{0}, '
+      '{1} to {2}',
+      [
+        today ? tr('today') : ClinicClock.day(visit.startAt),
+        ClinicClock.time(visit.startAt),
+        ClinicClock.time(visit.endAt),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -310,7 +317,9 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
                     ),
                   ),
                   Text(
-                    visit.sessionId != null && visit.position != null ? 'Place ${visit.position}, $span' : span,
+                    visit.sessionId != null && visit.position != null
+                        ? tr('Place {0}, {1}', [visit.position, span])
+                        : span,
                     style: Words.body(look.detail),
                   ),
                 ],
@@ -341,7 +350,7 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
             return column([
               ...main,
               CareTabs(
-                labels: const ['Details', 'Activity'],
+                labels: [tr('Details'), tr('Activity')],
                 at: activityShown ? 1 : 0,
                 onPick: (i) => setState(() => activityShown = i == 1),
               ),
@@ -359,9 +368,9 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
   List<Widget> _main(BuildContext context, Appointment visit, VisitActs acts) {
     final due = _due(context, visit, acts);
     final phones = [
-      ("Patient's phone", visit.raw['patientPhone'] as String?),
+      (tr("Patient's phone"), visit.raw['patientPhone'] as String?),
       if (visit.raw['callbackPhone'] != visit.raw['patientPhone'])
-        ('Call back on', visit.raw['callbackPhone'] as String?),
+        (tr('Call back on'), visit.raw['callbackPhone'] as String?),
     ];
     final moves = acts.canMove && acts.due != VisitDue.newTime;
     return [
@@ -382,14 +391,14 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
           pills: [
             if (moves)
               CarePill(
-                'Move visit',
+                tr('Move visit'),
                 icon: 'repeat',
                 kind: PillKind.soft,
                 onTap: acting == null ? () => unawaited(move()) : null,
               ),
             if (acts.canCancel)
               CarePill(
-                'Cancel visit',
+                tr('Cancel visit'),
                 kind: PillKind.quiet,
                 onTap: acting == null ? () => unawaited(ask(staffCancelVisit(context, store, visit, who))) : null,
               ),
@@ -409,7 +418,7 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
           busy: acting == what && missing == notCome,
           onTap: acting == null ? () => unawaited(act(what, path, said, notCome: notCome)) : null,
         );
-    final here = '$who is here. Arrival recorded.';
+    final here = tr('{0} is here. Arrival recorded.', [who]);
     final owed = acts.takesCash && (fee?.saysFor(visit.state) ?? false) && !fee!.paid ? fee : null;
     final late = minutesLate(visit);
     CareStatement card(String what, String title, List<CarePill> pills, {String? more}) => CareStatement(
@@ -419,37 +428,39 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
       actions: [Expanded(child: CarePills(pills: pills))],
     );
     return switch (acts.due) {
-      VisitDue.came => card('No arrival was recorded', 'Did they come?', [
-        pill(VisitDue.came, 'They came', 'arrive', here),
+      VisitDue.came => card(tr('No arrival was recorded'), tr('Did they come?'), [
+        pill(VisitDue.came, tr('They came'), 'arrive', here),
         pill(
           VisitDue.came,
-          'Did not come',
+          tr('Did not come'),
           'no-show',
-          '$who is recorded as not having come.',
+          tr('{0} is recorded as not having come.', [who]),
           quiet: true,
           notCome: true,
         ),
       ]),
-      VisitDue.newTime => card('The hospital took this time away', 'Choose a new time', [
+      VisitDue.newTime => card(tr('The hospital took this time away'), tr('Choose a new time'), [
         CarePill(
-          'Move visit',
+          tr('Move visit'),
           icon: 'repeat',
           kind: PillKind.onStatement,
           onTap: acting == null ? () => unawaited(move()) : null,
         ),
-        if (acts.canArrive) pill(VisitDue.arrive, 'Record arrival', 'arrive', here, quiet: true),
+        if (acts.canArrive) pill(VisitDue.arrive, tr('Record arrival'), 'arrive', here, quiet: true),
       ]),
       VisitDue.arrive => card(
-        'Not here yet',
-        late > 0 ? '$late ${late == 1 ? 'minute' : 'minutes'} late' : 'Due at ${ClinicClock.time(visit.startAt)}',
-        [pill(VisitDue.arrive, 'Record arrival', 'arrive', here)],
-        more: owed == null ? null : '${owed.amount} to pay at the desk.',
+        tr('Not here yet'),
+        late > 0
+            ? tr('{0} {1} late', [late, late == 1 ? tr('minute') : tr('minutes')])
+            : tr('Due at {0}', [ClinicClock.time(visit.startAt)]),
+        [pill(VisitDue.arrive, tr('Record arrival'), 'arrive', here)],
+        more: owed == null ? null : tr('{0} to pay at the desk.', [owed.amount]),
       ),
-      VisitDue.start => card('Here and waiting', 'Ready to be seen', [
-        pill(VisitDue.start, 'Start consultation', 'start', 'Consultation started.'),
+      VisitDue.start => card(tr('Here and waiting'), tr('Ready to be seen'), [
+        pill(VisitDue.start, tr('Start consultation'), 'start', tr('Consultation started.')),
       ]),
-      VisitDue.complete => card('When you are done', 'Is the visit over?', [
-        pill(VisitDue.complete, 'Complete visit', 'complete', 'Visit completed.'),
+      VisitDue.complete => card(tr('When you are done'), tr('Is the visit over?'), [
+        pill(VisitDue.complete, tr('Complete visit'), 'complete', tr('Visit completed.')),
       ]),
       null when acts.collects && owed != null => _payDue(context, visit, owed),
       null => null,
@@ -459,12 +470,12 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
   /// A fee still owed by somebody who is here. Whoever takes cash records it
   /// as the main step, unless a prompt still waits on a phone.
   Widget _payDue(BuildContext context, Appointment visit, DeskFee owed) => CareStatement(
-    eyebrow: 'To pay at the desk',
+    eyebrow: tr('To pay at the desk'),
     title: owed.amount,
     facts: [
       Text(
         [
-          owed.open ? 'The payer has not approved the mobile payment yet.' : 'Mobile payment not received yet.',
+          owed.open ? tr('The payer has not approved the mobile payment yet.') : tr('Mobile payment not received yet.'),
           ?checked,
         ].join(' '),
         style: Words.body(quietOnStatement),
@@ -476,13 +487,13 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
           pills: [
             if (!owed.open)
               CarePill(
-                'Paid in cash',
+                tr('Paid in cash'),
                 icon: 'checkMark',
                 kind: PillKind.onStatement,
                 onTap: checking ? null : () => unawaited(ask(takeCash(context, api, visit, owed, who))),
               ),
             CarePill(
-              checking ? 'Checking' : 'Check the payment again',
+              checking ? tr('Checking') : tr('Check the payment again'),
               kind: owed.open ? PillKind.onStatement : PillKind.quietOnStatement,
               busy: checking,
               onTap: checking ? null : () => unawaited(check()),
@@ -503,50 +514,50 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
     final reminder = reminderAt(visit, dir?.reminderLeadHours ?? 24);
     String at(DateTime i) => '${visitDay(i)}, ${ClinicClock.time(i)}';
     final by = switch (visit.bookedByRole) {
-      'RECEPTIONIST' => 'A receptionist',
-      'CLINICIAN' => 'A clinician',
-      'CLINIC_MANAGER' => 'The unit manager',
-      _ => 'The patient',
+      'RECEPTIONIST' => tr('A receptionist'),
+      'CLINICIAN' => tr('A clinician'),
+      'CLINIC_MANAGER' => tr('The unit manager'),
+      _ => tr('The patient'),
     };
     final via = switch (visit.channel) {
-      'PHONE' => 'by phone',
-      'WALK_IN' => 'at the desk',
-      'REFERRAL' => 'by referral',
-      'APP' => 'in the app',
-      _ => 'online',
+      'PHONE' => tr('by phone'),
+      'WALK_IN' => tr('at the desk'),
+      'REFERRAL' => tr('by referral'),
+      'APP' => tr('in the app'),
+      _ => tr('online'),
     };
     final scheduled = scheduledStates.contains(visit.state) && !noShowDue(visit);
     return [
       // What the patient wrote is what their clinician came to read.
       if (asks && own) ...[PatientAnswers(api: api, visitId: visit.id), const SizedBox(height: 12)],
       CareFacts(
-        title: 'The visit',
+        title: tr('The visit'),
         facts: [
-          ('Visit', takesText(visit, type)),
-          if (fee?.saysFor(visit.state) ?? false) ('Fee payment', fee!.said),
+          (tr('Visit'), takesText(visit, type)),
+          if (fee?.saysFor(visit.state) ?? false) (tr('Fee payment'), fee!.said),
           ...feeFacts(record?.ledger),
-          ('Unit', dir?.clinic(visit.clinicId)?.name ?? 'Not named'),
-          ('Booked', at(visit.createdAt)),
-          ('Booked by', '$by, $via'),
+          (tr('Unit'), dir?.clinic(visit.clinicId)?.name ?? tr('Not named')),
+          (tr('Booked'), at(visit.createdAt)),
+          (tr('Booked by'), '$by, $via'),
           if (scheduled)
             (
-              'Text reminder',
+              tr('Text reminder'),
               reminder == null
-                  ? 'None, booked after it was due'
+                  ? tr('None, booked after it was due')
                   : reminder.isAfter(DateTime.now())
-                  ? 'Goes out ${at(reminder)}'
-                  : 'Was due ${at(reminder)}',
+                  ? tr('Goes out {0}', [at(reminder)])
+                  : tr('Was due {0}', [at(reminder)]),
             ),
           if (referral != null)
             (
-              'Referred by',
+              tr('Referred by'),
               [
                 referral['referringClinicianName'],
                 referral['referringFacility'],
               ].nonNulls.where((s) => '$s'.isNotEmpty).join(', '),
             ),
-          if (referral?['referralNote'] case final String note) ('Referral note', note),
-          ('Reference', visit.reference),
+          if (referral?['referralNote'] case final String note) (tr('Referral note'), note),
+          (tr('Reference'), visit.reference),
         ],
       ),
       if (visit.clinicianId != null) ...[
@@ -554,8 +565,8 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
         OpenRow(
           face: initials(doctor?.givenName, doctor?.familyName),
           plain: true,
-          title: doctor?.name ?? 'Clinician',
-          line: [doctor?.specialty, own ? 'See your week' : 'See their week'].nonNulls.join(' · '),
+          title: doctor?.name ?? tr('Clinician'),
+          line: [doctor?.specialty, own ? tr('See your week') : tr('See their week')].nonNulls.join(' · '),
           onTap: () => context.go(
             Uri(
               path: '/console/week',
@@ -566,16 +577,16 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
       ],
       if (asks && !own) ...[
         const SizedBox(height: 12),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: 6),
-          child: CareSaid('lock', "The patient's answers are read only by them and their clinician.", small: true),
+          child: CareSaid('lock', tr("The patient's answers are read only by them and their clinician."), small: true),
         ),
       ],
     ];
   }
 
   Widget _activity(Appointment visit) => CareTimeline(
-    title: 'Activity',
+    title: tr('Activity'),
     steps: activity(
       visit,
       record,
@@ -594,12 +605,12 @@ class _StaffVisitScreenState extends State<StaffVisitScreen> {
         CarePill(label, icon: icon, kind: PillKind.soft, onTap: acting == null ? () => unawaited(ask(open())) : null);
     return [
       const SizedBox(height: 24),
-      const CarePart('Put something right'),
+      CarePart(tr('Put something right')),
       const SizedBox(height: 10),
       CarePills(
         pills: [
           if (undo != null) pill(undo.open, () => putRight(context, api, visit, who, undo), icon: 'undo'),
-          if (undoesCash) pill('Undo cash payment', () => undoCash(context, api, visit, fee!, who), icon: 'undo'),
+          if (undoesCash) pill(tr('Undo cash payment'), () => undoCash(context, api, visit, fee!, who), icon: 'undo'),
           if (acts.canLeave) pill(Fix.left.open, () => putRight(context, api, visit, who, Fix.left)),
         ],
       ),

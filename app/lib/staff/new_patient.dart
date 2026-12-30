@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../auth/forms.dart';
 import '../ui/care.dart';
@@ -48,11 +49,11 @@ class _NewPatientState extends State<_NewPatient> {
   final born = TextEditingController();
 
   late final form = CareForm({
-    'given': () => given.text.trim().isEmpty ? 'Enter their given name.' : null,
-    'family': () => family.text.trim().isEmpty ? 'Enter their family name.' : null,
-    'phone': () => isMobile(normalisePhone(phone.text)) ? null : 'Enter a mobile number, such as 6 70 00 00 00.',
+    'given': () => given.text.trim().isEmpty ? tr('Enter their given name.') : null,
+    'family': () => family.text.trim().isEmpty ? tr('Enter their family name.') : null,
+    'phone': () => isMobile(normalisePhone(phone.text)) ? null : tr('Enter a mobile number, such as 6 70 00 00 00.'),
     'born': () => born.text.trim().isNotEmpty && birthDate(born.text) == null
-        ? 'Enter a real date, such as 02/04/1990, or leave it empty.'
+        ? tr('Enter a real date, such as 02/04/1990, or leave it empty.')
         : null,
   });
 
@@ -138,7 +139,7 @@ class _NewPatientState extends State<_NewPatient> {
           reading = false;
         } else {
           failure =
-              '${staffFailure(e)}${e.outcomeUnknown ? ' Look for them in the register first.' : ' Nothing was saved.'}';
+              '${staffFailure(e)}${e.outcomeUnknown ? tr(' Look for them in the register first.') : tr(' Nothing was saved.')}';
         }
       });
     }
@@ -154,13 +155,13 @@ class _NewPatientState extends State<_NewPatient> {
     builder: (context, _) => CareSheet(
       key: const ValueKey('who'),
       icon: 'user',
-      title: 'New patient',
-      line: 'A name and a mobile number are enough. They can create an account later with the same number.',
+      title: tr('New patient'),
+      line: tr('A name and a mobile number are enough. They can create an account later with the same number.'),
       held: busy,
       pills: [
-        CarePill('Cancel', kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
+        CarePill(tr('Cancel'), kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
         CarePill(
-          busy ? 'Checking' : 'Next',
+          busy ? tr('Checking') : tr('Next'),
           busy: busy,
           onTap: busy || _waiting ? null : () => unawaited(_send(_Work.check)),
         ),
@@ -173,7 +174,7 @@ class _NewPatientState extends State<_NewPatient> {
             children: [
               CareField(
                 key: form.place('given'),
-                label: 'Given name',
+                label: tr('Given name'),
                 icon: 'user',
                 controller: given,
                 focus: form.node('given'),
@@ -187,7 +188,7 @@ class _NewPatientState extends State<_NewPatient> {
               const SizedBox(height: 14),
               CareField(
                 key: form.place('family'),
-                label: 'Family name',
+                label: tr('Family name'),
                 icon: 'user',
                 controller: family,
                 focus: form.node('family'),
@@ -204,7 +205,7 @@ class _NewPatientState extends State<_NewPatient> {
                 controller: phone,
                 focus: form.node('phone'),
                 action: TextInputAction.next,
-                help: 'Reminders go here by text message.',
+                help: tr('Reminders go here by text message.'),
                 enabled: !busy,
                 wrong: form.said('phone'),
                 onChanged: (_) => setState(() {
@@ -216,7 +217,7 @@ class _NewPatientState extends State<_NewPatient> {
               CareBornField(
                 key: form.place('born'),
                 controller: born,
-                label: 'Date of birth, if known',
+                label: tr('Date of birth, if known'),
                 focus: form.node('born'),
                 action: TextInputAction.done,
                 enabled: !busy,
@@ -229,20 +230,28 @@ class _NewPatientState extends State<_NewPatient> {
         if (alike != null)
           ..._known(
             alike!,
-            one: 'A patient of this name was born the same day. If this is the same person, choose their record so their history stays together.',
-            many:
-                '${alike!.length} patients of this name were born the same day. If this is one of them, choose their record so their history stays together.',
-            tick: 'This is another person',
+            one: tr(
+              'A patient of this name was born the same day. If this is the same person, choose their record so their history stays together.',
+            ),
+            many: tr(
+              '{0} patients of this name were born the same day. If this is one of them, choose their record so their history stays together.',
+              [alike!.length],
+            ),
+            tick: tr('This is another person'),
             on: another,
             onTick: (on) => setState(() => another = on),
           ),
         if (shared != null)
           ..._known(
             shared!,
-            one: 'A patient already has this number. Families often share a phone: if this is the same person, open their record.',
-            many:
-                '${shared!.length} patients already have this number. Families often share a phone: if this is one of them, open their record.',
-            tick: 'This is someone else sharing the number',
+            one: tr(
+              'A patient already has this number. Families often share a phone: if this is the same person, open their record.',
+            ),
+            many: tr(
+              '{0} patients already have this number. Families often share a phone: if this is one of them, open their record.',
+              [shared!.length],
+            ),
+            tick: tr('This is someone else sharing the number'),
             on: sameNumber,
             onTick: (on) => setState(() => sameNumber = on),
           ),
@@ -272,21 +281,21 @@ class _NewPatientState extends State<_NewPatient> {
     return CareSheet(
       key: const ValueKey('notice'),
       icon: 'shield',
-      title: child ? 'Read aloud to whoever came with $name' : 'Read aloud to $name',
-      line: 'In the language they know best.',
+      title: child ? tr('Read aloud to whoever came with {0}', [name]) : tr('Read aloud to {0}', [name]),
+      line: tr('In the language they know best.'),
       held: busy,
       pills: no
-          ? [CarePill('Close without saving', onTap: () => Navigator.of(context).pop())]
+          ? [CarePill(tr('Close without saving'), onTap: () => Navigator.of(context).pop())]
           : [
               if (widget.books)
                 CarePill(
-                  'Save only',
+                  tr('Save only'),
                   kind: PillKind.soft,
                   busy: work == _Work.save,
                   onTap: busy ? null : () => unawaited(_send(_Work.save)),
                 ),
               CarePill(
-                widget.books ? 'Save and book' : 'Save patient',
+                widget.books ? tr('Save and book') : tr('Save patient'),
                 busy: work == (widget.books ? _Work.book : _Work.save),
                 onTap: busy ? null : () => unawaited(_send(widget.books ? _Work.book : _Work.save)),
               ),
@@ -296,7 +305,7 @@ class _NewPatientState extends State<_NewPatient> {
           initials: [name, family.text.trim()].where((w) => w.isNotEmpty).map((w) => w[0]).join(),
           name: '$name ${family.text.trim()}',
           about: phoneShown(normalisePhone(phone.text)),
-          change: 'Change their details',
+          change: tr('Change their details'),
           onChange: busy ? null : () => setState(() => reading = false),
         ),
         const SizedBox(height: 14),
@@ -307,10 +316,10 @@ class _NewPatientState extends State<_NewPatient> {
           options: Said.values,
           said: said,
           onSaid: busy ? null : (answer) => setState(() => said = answer),
-          wrong: asked && said == null ? 'Choose what they said.' : null,
+          wrong: asked && said == null ? tr('Choose what they said.') : null,
           means: switch (said) {
-            Said.refused => 'Nothing about them is saved. They can still be seen: note their visit on paper.',
-            Said.later => 'For when they cannot answer now. Their record will say the notice is still to be read.',
+            Said.refused => tr('Nothing about them is saved. They can still be seen: note their visit on paper.'),
+            Said.later => tr('For when they cannot answer now. Their record will say the notice is still to be read.'),
             _ => null,
           },
         ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import '../ui/expressive.dart';
@@ -106,8 +107,8 @@ class VisitCard extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Dr Esther Mbarga', style: Words.name(_d.title).copyWith(fontSize: 14, height: 1.2)),
-            Text('NEXT VISIT', style: Words.small(_d.next, weight: 700).copyWith(fontSize: 10, letterSpacing: .8)),
+            Text(tr('Dr Esther Mbarga'), style: Words.name(_d.title).copyWith(fontSize: 14, height: 1.2)),
+            Text(tr('NEXT VISIT'), style: Words.small(_d.next, weight: 700).copyWith(fontSize: 10, letterSpacing: .8)),
           ],
         ),
         const SizedBox(width: 14),
@@ -142,10 +143,15 @@ class _Way {
   final String body;
 }
 
-const _ways = [
-  _Way('Specialist', 'stethoscope', 'Book a specialist', 'Pick a day and a free time, and it is yours.'),
-  _Way('Today', 'users', 'See a doctor today', 'Take a place in the queue and a window to arrive in.'),
-  _Way('Procedure', 'clipboard', 'Have a procedure', 'The unit books it for you, and you confirm you can come.'),
+List<_Way> get _ways => [
+  _Way(tr('Specialist'), 'stethoscope', tr('Book a specialist'), tr('Pick a day and a free time, and it is yours.')),
+  _Way(tr('Today'), 'users', tr('See a doctor today'), tr('Take a place in the queue and a window to arrive in.')),
+  _Way(
+    tr('Procedure'),
+    'clipboard',
+    tr('Have a procedure'),
+    tr('The unit books it for you, and you confirm you can come.'),
+  ),
 ];
 
 /// The three ways to be seen. It plays through them until one is chosen.
@@ -352,7 +358,7 @@ class _WaysCardState extends State<WaysCard> {
             tween: Tween(end: on ? 14 : 19),
             duration: Duration(milliseconds: on ? 1600 : 0),
             curve: Curves.easeOut,
-            builder: (context, place, _) => SizedBox(width: 78, child: _fact('YOUR PLACE', '${place.round()}', 24)),
+            builder: (context, place, _) => SizedBox(width: 78, child: _fact(tr('YOUR PLACE'), '${place.round()}', 24)),
           ),
           Container(
             width: 1,
@@ -360,7 +366,7 @@ class _WaysCardState extends State<WaysCard> {
             margin: const EdgeInsets.symmetric(horizontal: 14),
             color: const Color(0x40FFFFFF),
           ),
-          Expanded(child: _fact('ARRIVE BETWEEN', '10:40 and 11:10', 16)),
+          Expanded(child: _fact(tr('ARRIVE BETWEEN'), tr('10:40 and 11:10'), 16)),
         ],
       ),
     ),
@@ -390,9 +396,9 @@ class _WaysCardState extends State<WaysCard> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Thursday, 08:30', maxLines: 1, style: Words.body(_d.title, weight: 700)),
+                  Text(tr('Thursday, 08:30'), maxLines: 1, style: Words.body(_d.title, weight: 700)),
                   Text(
-                    done ? 'You said you will be there' : 'Confirm the time',
+                    done ? tr('You said you will be there') : tr('Confirm the time'),
                     maxLines: 1,
                     style: Words.small(done ? _d.good : _d.wait),
                   ),
@@ -523,13 +529,13 @@ class _FindPage extends StatelessWidget {
   const _FindPage({required this.on});
   final bool on;
 
-  static const _word = 'Paediatrics';
-  static const _doctors = [
-    ('EM', 'Dr Esther Mbarga', 'Paediatrics'),
-    ('JN', 'Dr Jean-Paul Nkoulou', 'Cardiology'),
-    ('AB', 'Dr Aicha Bello', 'Dermatology'),
-    ('DT', 'Dr Divine Tanyi', 'Paediatrics'),
-    ('ST', 'Dr Samuel Tchoupo', 'Gynaecology'),
+  static String get _word => tr('Paediatrics');
+  static List<(String, String, String)> get _doctors => [
+    ('EM', tr('Dr Esther Mbarga'), tr('Paediatrics')),
+    ('JN', tr('Dr Jean-Paul Nkoulou'), tr('Cardiology')),
+    ('AB', tr('Dr Aicha Bello'), tr('Dermatology')),
+    ('DT', tr('Dr Divine Tanyi'), tr('Paediatrics')),
+    ('ST', tr('Dr Samuel Tchoupo'), tr('Gynaecology')),
   ];
 
   @override
@@ -555,7 +561,10 @@ class _FindPage extends StatelessWidget {
             children: [
               AtriaIcon('search', size: 16, color: _d.nextInk),
               const SizedBox(width: 9),
-              Text(word.isEmpty ? 'Search' : word, style: Words.detail(word.isEmpty ? _d.edge : _d.title, weight: 600)),
+              Text(
+                word.isEmpty ? tr('Search') : word,
+                style: Words.detail(word.isEmpty ? _d.edge : _d.title, weight: 600),
+              ),
               if (typing) Container(width: 2, height: 16, margin: const EdgeInsets.only(left: 2), color: _d.next),
             ],
           ),
@@ -563,7 +572,7 @@ class _FindPage extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            for (final (i, chip) in const ['All units', 'English', 'French'].indexed)
+            for (final (i, chip) in [tr('All units'), 'English', tr('French')].indexed)
               Container(
                 margin: const EdgeInsets.only(right: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
@@ -609,7 +618,7 @@ class _FindPage extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(color: _d.goodSoft, borderRadius: BorderRadius.circular(10)),
-                          child: Text('Today', style: Words.small(_d.good, weight: 700).copyWith(fontSize: 11)),
+                          child: Text(tr('Today'), style: Words.small(_d.good, weight: 700).copyWith(fontSize: 11)),
                         ),
                       ),
                   ],
@@ -693,11 +702,11 @@ class _BookPage extends StatelessWidget {
   Widget _page(bool done) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Dr Esther Mbarga', style: Words.name(_d.title, weight: 700)),
+      Text(tr('Dr Esther Mbarga'), style: Words.name(_d.title, weight: 700)),
       const SizedBox(height: 12),
       Row(
         children: [
-          for (final (i, day) in const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].indexed) ...[
+          for (final (i, day) in [tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri')].indexed) ...[
             if (i > 0) const SizedBox(width: 5),
             Expanded(
               child: Container(
@@ -739,7 +748,7 @@ class _BookPage extends StatelessWidget {
         height: 46,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: done ? _d.next : _d.off, borderRadius: BorderRadius.circular(23)),
-        child: Text(done ? 'Book Wednesday, 10:00' : 'Pick a time', style: Words.detail(_white, weight: 700)),
+        child: Text(done ? tr('Book Wednesday, 10:00') : tr('Pick a time'), style: Words.detail(_white, weight: 700)),
       ),
       const SizedBox(height: 14),
       Container(
@@ -751,8 +760,8 @@ class _BookPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("Today's queue", style: Words.small(_pale)),
-                  Text('Arrive 10:40', style: Words.name(_white)),
+                  Text(tr("Today's queue"), style: Words.small(_pale)),
+                  Text(tr('Arrive 10:40'), style: Words.name(_white)),
                 ],
               ),
             ),
@@ -790,11 +799,11 @@ class _LockPage extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text('09:58', textAlign: TextAlign.center, style: Words.title(_white).copyWith(fontSize: 58, height: 1.1)),
-      Text('Tuesday', textAlign: TextAlign.center, style: Words.detail(_white, weight: 600)),
+      Text(tr('Tuesday'), textAlign: TextAlign.center, style: Words.detail(_white, weight: 600)),
       const SizedBox(height: 20),
-      for (final (i, (icon, app, line, more)) in const [
-        ('phone', 'SMS, now', 'Reminder: Dr Esther Mbarga', 'Tomorrow, 10:00, Paediatrics Unit'),
-        ('mail', 'Email, now', 'Your visit tomorrow', 'Move or cancel in Atria'),
+      for (final (i, (icon, app, line, more)) in [
+        ('phone', tr('SMS, now'), tr('Reminder: Dr Esther Mbarga'), tr('Tomorrow, 10:00, Paediatrics Unit')),
+        ('mail', tr('Email, now'), tr('Your visit tomorrow'), tr('Move or cancel in Atria')),
       ].indexed)
         Padding(
           padding: const EdgeInsets.only(bottom: 9),

@@ -271,17 +271,28 @@ class PressableSurface extends StatelessWidget {
 
 /// A short confirmation, floating above the bottom bar on the fast spring,
 /// as the web's snackbar: dark, rounded, dismissed on its own.
-void say(BuildContext context, String text) {
-  final messenger = ScaffoldMessenger.of(context);
+void say(BuildContext context, String text) => sayOn(ScaffoldMessenger.of(context), text);
+
+/// The same for work that may outlast its page, with something to do about it.
+void sayOn(ScaffoldMessengerState messenger, String text, {String? action, VoidCallback? onAction}) {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(text),
+      // Always white on dark: the theme's own colour turns dark with the page.
+      content: Text(text, style: const TextStyle(color: Color(0xFFF2F6FF))),
       behavior: SnackBarBehavior.floating,
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 108),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        // Told from a dark page too.
+        side: const BorderSide(color: Color(0x24FFFFFF)),
+      ),
       backgroundColor: const Color(0xF20D1B34),
-      duration: const Duration(seconds: 4),
+      duration: Duration(seconds: action == null ? 4 : 8),
+      persist: false,
+      action: action == null
+          ? null
+          : SnackBarAction(label: action, textColor: const Color(0xFFBFD5FE), onPressed: onAction ?? () {}),
     ),
   );
 }

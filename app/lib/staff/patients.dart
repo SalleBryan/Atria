@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
@@ -90,7 +91,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
     final (:patient, :added, :book) = made;
     if (added) {
       unawaited(HapticFeedback.mediumImpact());
-      say(context, '${patient.name} is on the register as ${patient.number}.');
+      say(context, tr('{0} is on the register as {1}.', [patient.name, patient.number]));
       search.again();
     }
     unawaited(context.push(book ? '/console/book?patient=${patient.id}' : '/console/patients/${patient.id}'));
@@ -99,7 +100,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
   Future<void> _sort() async {
     final picked = await pickCare<String>(
       context,
-      title: 'Sort by',
+      title: tr('Sort by'),
       icon: 'listOrdered',
       value: search.order,
       options: [for (final MapEntry(:key, :value) in registerOrders.entries) (value: key, label: value, hint: null)],
@@ -122,12 +123,12 @@ class _PatientsScreenState extends State<PatientsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 14, side, tablet ? 40 : 124),
         children: [
-          StaffTop('Patients', tools: [AddButton('New patient', onTap: () => unawaited(_add()))]),
+          StaffTop(tr('Patients'), tools: [AddButton(tr('New patient'), onTap: () => unawaited(_add()))]),
           if (!isNew) ...[
             const SizedBox(height: 8),
             SearchSuggest(
               controller: words,
-              placeholder: 'Name, mobile or patient number',
+              placeholder: tr('Name, mobile or patient number'),
               onChanged: _type,
               groups: const [],
             ),
@@ -144,14 +145,14 @@ class _PatientsScreenState extends State<PatientsScreen> {
   }
 
   Widget _register() => CareStatement(
-    eyebrow: 'The register',
-    title: '$whole ${whole == 1 ? 'patient' : 'patients'}',
-    facts: [Text('Every search and every record opened is in the audit log.', style: Words.body(quietOnStatement))],
+    eyebrow: tr('The register'),
+    title: '$whole ${whole == 1 ? tr('patient') : tr('patients')}',
+    facts: [Text(tr('Every search and every record opened is in the audit log.'), style: Words.body(quietOnStatement))],
     actions: [
       if (store.books)
         Expanded(
           child: CarePill(
-            'Book a visit',
+            tr('Book a visit'),
             kind: PillKind.onStatement,
             icon: 'calendar',
             onTap: () => unawaited(context.push('/console/book')),
@@ -162,9 +163,9 @@ class _PatientsScreenState extends State<PatientsScreen> {
 
   Widget _nobody() => CareEmpty(
     icon: 'users',
-    title: 'Patients will be listed here',
-    line: 'Each one appears with their patient number, mobile and age.',
-    action: 'New patient',
+    title: tr('Patients will be listed here'),
+    line: tr('Each one appears with their patient number, mobile and age.'),
+    action: tr('New patient'),
     onAction: () => unawaited(_add()),
   );
 
@@ -174,31 +175,35 @@ class _PatientsScreenState extends State<PatientsScreen> {
       return [
         CareEmpty(
           icon: 'users',
-          title: 'The register could not be loaded',
-          line: 'Check your connection and try again.',
-          action: 'Try again',
+          title: tr('The register could not be loaded'),
+          line: tr('Check your connection and try again.'),
+          action: tr('Try again'),
           onAction: search.again,
         ),
       ];
     }
     if (search.tooShort) {
-      return const [
-        CareEmpty(icon: 'search', title: 'Type one more letter', line: 'A search starts at two letters or digits.'),
+      return [
+        CareEmpty(
+          icon: 'search',
+          title: tr('Type one more letter'),
+          line: tr('A search starts at two letters or digits.'),
+        ),
       ];
     }
     final found = search.found;
-    if (found == null) return const [CareLoading('Loading the register', height: 300)];
+    if (found == null) return [CareLoading(tr('Loading the register'), height: 300)];
     if (found.isEmpty) {
       return [
         CareEmpty(
           icon: 'search',
-          title: 'Nobody matches "${search.of}"',
-          line: 'Check the spelling, or search by mobile number.',
-          action: 'Add as a new patient',
+          title: tr('Nobody matches "{0}"', [search.of]),
+          line: tr('Check the spelling, or search by mobile number.'),
+          action: tr('Add as a new patient'),
           onAction: () => unawaited(_add()),
         ),
         const SizedBox(height: 10),
-        CarePill('Clear the search', kind: PillKind.soft, onTap: _clear),
+        CarePill(tr('Clear the search'), kind: PillKind.soft, onTap: _clear),
       ];
     }
     final pages = Pages(found, _rows, page);
@@ -212,8 +217,8 @@ class _PatientsScreenState extends State<PatientsScreen> {
                 liveRegion: true,
                 child: Text(
                   search.more
-                      ? 'The first ${found.length}. Type more to narrow it.'
-                      : '${found.length} ${found.length == 1 ? 'patient' : 'patients'}',
+                      ? tr('The first {0}. Type more to narrow it.', [found.length])
+                      : '${found.length} ${found.length == 1 ? tr('patient') : tr('patients')}',
                   style: Words.body(look.detail),
                 ),
               ),
@@ -225,7 +230,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
               alignment: Alignment.centerRight,
               child: CarePicked(
                 words: registerOrders[search.order]!,
-                hint: 'Choose another order',
+                hint: tr('Choose another order'),
                 onTap: () => unawaited(_sort()),
               ),
             ),
@@ -242,7 +247,12 @@ class _PatientsScreenState extends State<PatientsScreen> {
         ),
       ],
       if (pages.pages > 1)
-        Pager.of(pages, noun: 'patients', onPrevious: () => _turn(pages.page - 1), onNext: () => _turn(pages.page + 1)),
+        Pager.of(
+          pages,
+          noun: tr('patients'),
+          onPrevious: () => _turn(pages.page - 1),
+          onNext: () => _turn(pages.page + 1),
+        ),
     ];
   }
 }
@@ -339,30 +349,30 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
     final shown = patient;
     final side = context.isTablet ? 28.0 : 16.0;
     return CarePage(
-      top: CareTop('Patient record', back: 'Back to patients', onBack: back),
+      top: CareTop(tr('Patient record'), back: tr('Back to patients'), onBack: back),
       child: shown == null
           ? SingleChildScrollView(
               padding: EdgeInsets.all(side),
               child: gone
                   ? CareEmpty(
                       icon: 'user',
-                      title: 'This patient is not on the register',
-                      line: 'The link may be old, or the account may have been deleted.',
-                      action: 'Open the register',
+                      title: tr('This patient is not on the register'),
+                      line: tr('The link may be old, or the account may have been deleted.'),
+                      action: tr('Open the register'),
                       onAction: () => context.go('/console/patients'),
                     )
                   : broken
                   ? CareEmpty(
                       icon: 'user',
-                      title: 'The record could not be loaded',
-                      line: 'Check your connection and try again.',
-                      action: 'Try again',
+                      title: tr('The record could not be loaded'),
+                      line: tr('Check your connection and try again.'),
+                      action: tr('Try again'),
                       onAction: () {
                         setState(() => broken = false);
                         unawaited(read());
                       },
                     )
-                  : const CareLoading('Loading the record', height: 320),
+                  : CareLoading(tr('Loading the record'), height: 320),
             )
           : RefreshIndicator(
               color: context.look.next,
@@ -401,14 +411,14 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
       _facts(p),
       if (keeps && !p.hasAccount)
         CarePill(
-          'Join an account to this record',
+          tr('Join an account to this record'),
           kind: PillKind.soft,
           icon: 'users',
           onTap: () => unawaited(done(joinAccount(context, api, p))),
         ),
-      const CareSaid(
+      CareSaid(
         'shield',
-        'What a patient writes ahead of a visit is never shown here. Opening this record is in the audit log.',
+        tr('What a patient writes ahead of a visit is never shown here. Opening this record is in the audit log.'),
         small: true,
       ),
     ];
@@ -424,9 +434,9 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
         labels: [
           for (final t in tabs)
             switch (t) {
-              _Show.coming => 'Coming ${visits.coming.length}',
-              _Show.history => 'History ${visits.history.length}',
-              _Show.details => 'Details',
+              _Show.coming => tr('Coming {0}', [visits.coming.length]),
+              _Show.history => tr('History {0}', [visits.history.length]),
+              _Show.details => tr('Details'),
             },
         ],
         at: tabs.indexOf(show),
@@ -456,7 +466,7 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
 
   Widget _who(RegisterEntry p) => CareStatement(
     compact: true,
-    eyebrow: p.number ?? 'No patient number',
+    eyebrow: p.number ?? tr('No patient number'),
     title: p.name,
     facts: [
       Text([age(p.born), phoneShown(p.phone)].nonNulls.join(' · '), style: Words.body(quietOnStatement)),
@@ -465,7 +475,7 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
       if (store.books)
         Expanded(
           child: CarePill(
-            'Book a visit',
+            tr('Book a visit'),
             kind: PillKind.onStatement,
             icon: 'calendar',
             onTap: () => unawaited(context.push('/console/book?patient=${p.id}')),
@@ -475,7 +485,7 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
       if (p.phone != null)
         CareIconButton(
           'phone',
-          label: 'Call ${p.name}',
+          label: tr('Call {0}', [p.name]),
           size: 48,
           color: onStatement,
           fill: onStatement.withValues(alpha: .16),
@@ -485,16 +495,16 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
   );
 
   Widget _facts(RegisterEntry p) {
-    String proven(String field) => p.raw[field] == true ? 'verified' : 'not verified';
+    String proven(String field) => p.raw[field] == true ? 'verified' : tr('not verified');
     final born = DateTime.tryParse(p.born ?? '');
     return CareFacts(
-      title: 'On the register',
+      title: tr('On the register'),
       facts: [
-        ('Mobile', p.phone == null ? 'No phone' : '${phoneShown(p.phone)}, ${proven('phoneVerified')}'),
-        ('Email', p.raw['email'] == null ? 'None' : '${p.raw['email']}, ${proven('emailVerified')}'),
-        ('Date of birth', born == null ? 'Not given' : dated(ClinicClock.onDate(p.born!))),
-        ('Account', p.hasAccount ? 'Signs in to Atria' : 'No account yet'),
-        ('Registered', p.raw['source'] == 'DESK' ? 'At the desk' : 'Online'),
+        (tr('Mobile'), p.phone == null ? tr('No phone') : '${phoneShown(p.phone)}, ${proven('phoneVerified')}'),
+        (tr('Email'), p.raw['email'] == null ? tr('None') : '${p.raw['email']}, ${proven('emailVerified')}'),
+        (tr('Date of birth'), born == null ? tr('Not given') : dated(ClinicClock.onDate(p.born!))),
+        (tr('Account'), p.hasAccount ? tr('Signs in to Atria') : tr('No account yet')),
+        (tr('Registered'), p.raw['source'] == 'DESK' ? tr('At the desk') : tr('Online')),
       ],
     );
   }
@@ -505,10 +515,10 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
       return [
         CareEmpty(
           icon: 'calendar',
-          title: 'Their visits will be listed here',
+          title: tr('Their visits will be listed here'),
           line: own
-              ? 'A visit booked with you appears here with its day, time and state.'
-              : 'A visit booked in your unit appears here with its day, time and doctor.',
+              ? tr('A visit booked with you appears here with its day, time and state.')
+              : tr('A visit booked in your unit appears here with its day, time and doctor.'),
         ),
       ];
     }
@@ -517,15 +527,15 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
         show == _Show.coming
             ? CareEmpty(
                 icon: 'calendar',
-                title: 'No visit is coming',
-                line: 'Earlier visits are under History.',
-                action: 'Look at the history',
+                title: tr('No visit is coming'),
+                line: tr('Earlier visits are under History.'),
+                action: tr('Look at the history'),
                 onAction: () => setState(() => picked = _Show.history),
               )
-            : const CareEmpty(
+            : CareEmpty(
                 icon: 'clock',
-                title: 'No earlier visit',
-                line: 'A visit moves here once it is over or cancelled.',
+                title: tr('No earlier visit'),
+                line: tr('A visit moves here once it is over or cancelled.'),
               ),
       ];
     }
@@ -533,7 +543,10 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
     return [
       Padding(
         padding: const EdgeInsets.only(left: 4, bottom: 10),
-        child: Text(own ? 'Your visits with them' : 'Visits in your unit', style: Words.body(context.look.detail)),
+        child: Text(
+          own ? tr('Your visits with them') : tr('Visits in your unit'),
+          style: Words.body(context.look.detail),
+        ),
       ),
       for (final (i, visit) in pages.shown.indexed) ...[
         if (i > 0) const SizedBox(height: 10),
@@ -578,7 +591,7 @@ class _RecordVisit extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(doctor ?? unit ?? 'Visit', style: Words.name(look.title)),
+                Text(doctor ?? unit ?? tr('Visit'), style: Words.name(look.title)),
                 const SizedBox(height: 2),
                 Text(
                   [

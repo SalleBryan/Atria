@@ -1,6 +1,7 @@
 import 'package:amazon_cognito_identity_dart_2/cognito.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart' show ApiError;
 import '../config.dart';
 import 'google.dart' as google;
@@ -31,7 +32,7 @@ class AuthFailure implements Exception {
   static String said(Object failure) => switch (failure) {
     AuthFailure(:final message) => message,
     ApiError(:final message) => message,
-    _ => 'Atria could not be reached. Check the connection and try again.',
+    _ => tr('Atria could not be reached. Check the connection and try again.'),
   };
 
   @override
@@ -217,7 +218,7 @@ class CognitoAuth implements Auth {
     try {
       tokens = await google.signInWithGoogle(returned: returned);
     } on google.GoogleSignInCancelled {
-      throw AuthFailure('Google sign-in was cancelled.');
+      throw AuthFailure(tr('Google sign-in was cancelled.'));
     } on StateError catch (e) {
       throw AuthFailure(e.message);
     }
@@ -244,7 +245,7 @@ class CognitoAuth implements Auth {
   Future<CognitoUser> _signedIn() async {
     final a = _audience ?? Audience.patient;
     final user = await _pool(a).getCurrentUser();
-    if (user == null) throw AuthFailure('Sign in again to continue.');
+    if (user == null) throw AuthFailure(tr('Sign in again to continue.'));
     await user.getSession();
     return user;
   }
@@ -272,7 +273,7 @@ class CognitoAuth implements Auth {
   @override
   Future<SignInStep> confirmAuthenticatorCode(String code) async {
     final user = _pending;
-    if (user == null) throw AuthFailure('Sign in again to continue.');
+    if (user == null) throw AuthFailure(tr('Sign in again to continue.'));
     try {
       await user.sendMFACode(code, 'SOFTWARE_TOKEN_MFA');
       return SignInStep.done;
@@ -284,7 +285,7 @@ class CognitoAuth implements Auth {
   @override
   Future<SignInStep> setNewPassword(String password) async {
     final user = _pending;
-    if (user == null) throw AuthFailure('Sign in again to continue.');
+    if (user == null) throw AuthFailure(tr('Sign in again to continue.'));
     try {
       await user.sendNewPasswordRequiredAnswer(password);
       return SignInStep.done;
@@ -340,29 +341,31 @@ String messageFor(String? code, String? fallback) {
     case 'NotAuthorizedException':
       // An account an administrator deleted (or suspended) is disabled.
       if ((fallback ?? '').toLowerCase().contains('disabled')) {
-        return 'This account has been closed by the hospital. Contact the front desk: it can be restored within 30 days of closing.';
+        return tr(
+          'This account has been closed by the hospital. Contact the front desk: it can be restored within 30 days of closing.',
+        );
       }
-      return 'That email and password do not match.';
+      return tr('That email and password do not match.');
     case 'UserNotFoundException':
-      return 'That email and password do not match.';
+      return tr('That email and password do not match.');
     case 'CodeMismatchException':
-      return 'That code is not right. Check the latest email and try again.';
+      return tr('That code is not right. Check the latest email and try again.');
     case 'ExpiredCodeException':
-      return 'That code has expired. Ask for a new one.';
+      return tr('That code has expired. Ask for a new one.');
     case 'TooManyRequestsException':
     case 'LimitExceededException':
-      return 'Too many attempts. Wait a minute, then try again.';
+      return tr('Too many attempts. Wait a minute, then try again.');
     case 'UsernameExistsException':
-      return 'An account already uses that email. Sign in instead, or reset the password.';
+      return tr('An account already uses that email. Sign in instead, or reset the password.');
     case 'InvalidPasswordException':
-      return 'That password does not meet the rules listed.';
+      return tr('That password does not meet the rules listed.');
     case 'UserNotConfirmedException':
-      return 'Confirm your email first: use the code we sent you.';
+      return tr('Confirm your email first: use the code we sent you.');
     case 'PasswordResetRequiredException':
-      return 'Your password must be reset before you can sign in.';
+      return tr('Your password must be reset before you can sign in.');
     case 'NetworkError':
-      return 'No connection. Check your network and try again.';
+      return tr('No connection. Check your network and try again.');
     default:
-      return fallback ?? 'Sign-in did not complete. Try again.';
+      return fallback ?? tr('Sign-in did not complete. Try again.');
   }
 }

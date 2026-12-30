@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../auth/auth.dart';
 import '../auth/session.dart';
 import '../ui/care_page.dart';
@@ -16,13 +17,13 @@ Future<String?> continueWithGoogle(Session session, {required void Function() re
     return switch (state) {
       SignedIn() => null,
       Unresolved(:final message) => message,
-      _ => 'Google sign-in did not complete. Try again.',
+      _ => tr('Google sign-in did not complete. Try again.'),
     };
   } on AuthFailure catch (e) {
     return e.message;
   } on Object catch (e) {
-    debugPrint('Google sign-in failed: $e');
-    return 'Google sign-in did not complete. Try again.';
+    debugPrint(tr('Google sign-in failed: {0}', [e]));
+    return tr('Google sign-in did not complete. Try again.');
   }
 }
 
@@ -31,10 +32,10 @@ class SigningIn extends StatelessWidget {
   const SigningIn({super.key});
 
   @override
-  Widget build(BuildContext context) => const EntryPage(
-    title: 'Signing you in',
-    lede: Text('One moment while Google confirms it is you.'),
+  Widget build(BuildContext context) => EntryPage(
+    title: tr('Signing you in'),
+    lede: Text(tr('One moment while Google confirms it is you.')),
     dock: [],
-    children: [CareLoading('Signing you in', height: 260)],
+    children: [CareLoading(tr('Signing you in'), height: 260)],
   );
 }

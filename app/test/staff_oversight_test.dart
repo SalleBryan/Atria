@@ -37,11 +37,11 @@ String get today => ClinicClock.isoDate(DateTime.now());
 /// What the page asks the phone to call or to share.
 List<MethodCall> phone(WidgetTester tester) {
   final calls = <MethodCall>[];
-  for (final name in ['plugins.flutter.io/url_launcher', 'dev.fluttercommunity.plus/share']) {
+  for (final name in ['plugins.flutter.io/url_launcher', 'cm.atria/files']) {
     final channel = MethodChannel(name);
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
-      return name.endsWith('share') ? 'success' : true;
+      return call.method == 'save' ? 'content://downloads/1' : true;
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
   }
@@ -189,17 +189,37 @@ void main() {
       if (today.startsWith('2026')) expect(at('Previous period').onTap, isNull);
     });
 
-    testWidgets('is handed to the phone as a file', (tester) async {
+    testWidgets('is saved in the downloads as Excel or a PDF, and opens from there', (tester) async {
       final app = Shown(tester, sizes['phone']!);
       await show(app, '/console/reports');
-      expect(button('Share the report as a file'), findsOneWidget);
+      final asked = phone(tester);
+      await tap(tester, app, button('Download the report'));
+      await app.shoot('report-download');
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Excel'));
+        for (var i = 0; i < 80 && asked.isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final saved = asked.single.arguments as Map;
+      expect(saved['name'], allOf(startsWith('Atria Weekly report'), endsWith('.xlsx')));
+      expect((saved['bytes'] as Uint8List).length, greaterThan(2000));
+      expect(find.text('Saved in your downloads.'), findsOneWidget);
+      await app.shoot('report-saved');
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      expect(asked.last.method, 'open');
+      expect(find.textContaining('CSV'), findsNothing);
     });
 
     testWidgets('a unit nobody has booked with, and no connection, each say so', (tester) async {
       final app = Shown(tester, sizes['phone']!);
       await show(app, '/console/reports', before: (api) => api.hospital.appointments.clear());
       expect(find.textContaining('No visits, '), findsOneWidget);
-      expect(button('Share the report as a file'), findsNothing);
+      expect(button('Download the report'), findsNothing);
       await app.shoot('report-none');
       app.line.down = true;
       await tap(tester, app, button('Previous period'));

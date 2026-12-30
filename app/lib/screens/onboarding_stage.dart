@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import '../ui/icons.dart';
 import '../ui/motion.dart';
@@ -353,14 +354,14 @@ class TourStage extends StatelessWidget {
       one(
         5,
         Offset(stage.center.dx - wide / 2 + 104, lock.top + lock.height * .06),
-        const NoteChip(icon: 'user', text: 'Only you and your clinician'),
+        NoteChip(icon: 'user', text: tr('Only you and your clinician')),
         from: 240,
         phase: 1,
       ),
       one(
         5,
         Offset(stage.center.dx + wide / 2 - 118, lock.bottom - lock.height * .04),
-        const NoteChip(icon: 'clock', text: 'Deleted 90 days after the visit'),
+        NoteChip(icon: 'clock', text: tr('Deleted 90 days after the visit')),
         from: 110,
         phase: 3.4,
       ),

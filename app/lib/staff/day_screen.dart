@@ -4,6 +4,8 @@ import 'data.dart';
 import 'day.dart';
 import 'doctor_day.dart';
 import 'front_desk.dart';
+import 'payment_rules.dart';
+import 'payments.dart' show openPayments;
 import 'unit_board.dart';
 
 /// The day, as the person signed in needs it.
@@ -21,10 +23,16 @@ class _StaffDayScreenState extends State<StaffDayScreen> {
   late final day = StaffDay(widget.store, date: widget.date, clinician: widget.clinician);
   late final reads = UnitReads(widget.store);
 
+  /// What the front desk has left to settle besides arrivals.
+  LiveRead<List<OpenPayment>>? payments;
+
   @override
   void initState() {
     super.initState();
     day.addListener(_follow);
+    if (widget.store.role == StaffRole.receptionist) {
+      payments = openPayments(widget.store)..addListener(() => setState(() {}));
+    }
     _follow();
   }
 
@@ -37,6 +45,7 @@ class _StaffDayScreenState extends State<StaffDayScreen> {
   void dispose() {
     day.dispose();
     reads.dispose();
+    payments?.dispose();
     super.dispose();
   }
 
@@ -47,7 +56,7 @@ class _StaffDayScreenState extends State<StaffDayScreen> {
       StaffRole.clinician => DoctorDay(day: day),
       StaffRole.manager => UnitBoard(day: day, reads: reads),
       // An administrator works in the web's console alone (ADR 0021).
-      StaffRole.receptionist || StaffRole.admin => FrontDesk(day: day),
+      StaffRole.receptionist || StaffRole.admin => FrontDesk(day: day, payments: payments?.value?.length ?? 0),
     },
   );
 }

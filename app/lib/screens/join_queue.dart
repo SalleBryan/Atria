@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../patient/booking.dart';
 import '../patient/data.dart';
 import '../patient/queue_today.dart';
@@ -57,20 +58,20 @@ class _JoinQueueScreenState extends State<JoinQueueScreen> {
   @override
   Widget build(BuildContext context) => CarePage(
     top: CareTop(
-      'See a doctor',
-      back: 'Back',
+      tr('See a doctor'),
+      back: tr('Back'),
       onBack: () => context.canPop() ? context.pop() : context.go('/find-care'),
     ),
     child: ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) => switch (widget.store.state) {
-        DataLoading() => const Center(child: CareLoading('Loading sessions')),
+        DataLoading() => Center(child: CareLoading(tr('Loading sessions'))),
         DataFailed(:final message) => _Cards([
           CareEmpty(
             icon: 'alert',
-            title: 'The sessions could not be read',
+            title: tr('The sessions could not be read'),
             line: message,
-            action: 'Try again',
+            action: tr('Try again'),
             onAction: () => unawaited(widget.store.reload()),
           ),
         ]),
@@ -152,15 +153,15 @@ class _JoinQueueState extends State<JoinQueue> {
         unawaited(widget.store.reload(quiet: true));
         context.go('/visits/${visit.id}');
       case Refused(:final why):
-        _refused('$why No place was taken.');
+        _refused(tr('{0} No place was taken.', [why]));
       case Unsent(:final why, :final outcomeUnknown, :final passing):
         _refused(
           outcomeUnknown
-              ? '$why Look in My visits before you try again, so you do not take two places.'
-              : '$why No place was taken.${passing ? ' Your choice is kept.' : ''}',
+              ? tr('{0} Look in My visits before you try again, so you do not take two places.', [why])
+              : tr('{0} No place was taken.{1}', [why, passing ? tr(' Your choice is kept.') : '']),
         );
       case Gone():
-        _refused('No place was taken.');
+        _refused(tr('No place was taken.'));
     }
   }
 
@@ -171,20 +172,20 @@ class _JoinQueueState extends State<JoinQueue> {
   }
 
   static String _upper(String text) => text[0].toUpperCase() + text.substring(1);
-  static String _left(int n) => '$n ${n == 1 ? 'place' : 'places'} left';
+  static String _left(int n) => tr('{0} {1} left', [n, n == 1 ? tr('place') : tr('places')]);
 
   Widget get _how => CarePoints(
-    title: 'How it works',
+    title: tr('How it works'),
     points: [
-      (icon: null, title: 'Take a place in a session, today or on another day.', line: null),
+      (icon: null, title: tr('Take a place in a session, today or on another day.'), line: null),
       (
         icon: null,
         title: widget.phoneTexts
-            ? 'Come at your arrival time. We text you if the queue moves.'
-            : 'Come at your arrival time. Your ticket shows if the queue moves.',
+            ? tr('Come at your arrival time. We text you if the queue moves.')
+            : tr('Come at your arrival time. Your ticket shows if the queue moves.'),
         line: null,
       ),
-      (icon: null, title: 'Check in at the desk, and a doctor sees you in turn.', line: null),
+      (icon: null, title: tr('Check in at the desk, and a doctor sees you in turn.'), line: null),
     ],
   );
 
@@ -198,7 +199,7 @@ class _JoinQueueState extends State<JoinQueue> {
       actions: [
         // Beside the list, the specialists are already in view.
         if (!context.isTablet && widget.data.bookable.isNotEmpty)
-          Expanded(child: CarePill('Book a specialist', onTap: () => context.go('/find-care'))),
+          Expanded(child: CarePill(tr('Book a specialist'), onTap: () => context.go('/find-care'))),
       ],
     ),
     CareCards(
@@ -227,20 +228,25 @@ class _JoinQueueState extends State<JoinQueue> {
           ? null
           : widget.data.types.where((t) => t.serviceLine == 'GENERAL' && t.offeredAt(unit.id)).firstOrNull;
       if (unit == null) {
-        return _nothing(null, 'Not offered here', 'No unit runs a queue', 'Choose a specialist and a time instead.');
+        return _nothing(
+          null,
+          tr('Not offered here'),
+          tr('No unit runs a queue'),
+          tr('Choose a specialist and a time instead.'),
+        );
       }
       if (every == null) {
         return widget.sessions.failed
             ? _Cards([
                 CareEmpty(
                   icon: 'alert',
-                  title: 'The sessions could not be read',
-                  line: 'Check your connection.',
-                  action: 'Try again',
+                  title: tr('The sessions could not be read'),
+                  line: tr('Check your connection.'),
+                  action: tr('Try again'),
                   onAction: () => unawaited(widget.sessions.read(widget.store.api, units)),
                 ),
               ])
-            : const Center(child: CareLoading('Loading sessions'));
+            : Center(child: CareLoading(tr('Loading sessions')));
       }
 
       final here = every.where((s) => s.clinicId == unit.id).toList();
@@ -249,17 +255,17 @@ class _JoinQueueState extends State<JoinQueue> {
       if (days.isEmpty) {
         return _nothing(
           type,
-          'Nothing published',
-          'No sessions yet',
-          'New sessions show here as soon as they are published. The desk can also add you when you arrive.',
+          tr('Nothing published'),
+          tr('No sessions yet'),
+          tr('New sessions show here as soon as they are published. The desk can also add you when you arrive.'),
         );
       }
       if (next == null) {
         return _nothing(
           type,
-          'No places left',
-          'Every session is full',
-          'Look again later, or ask the desk about new sessions.',
+          tr('No places left'),
+          tr('Every session is full'),
+          tr('Look again later, or ask the desk about new sessions.'),
         );
       }
 
@@ -281,10 +287,10 @@ class _JoinQueueState extends State<JoinQueue> {
               CareStatement(
                 compact: true,
                 eyebrow: shown.date == today || picked != null
-                    ? 'Next places'
+                    ? tr('Next places')
                     : days.contains(today)
-                    ? 'Today is full'
-                    : 'No more places today',
+                    ? tr('Today is full')
+                    : tr('No more places today'),
                 title: '${_upper(dayWord(shown.day))}, ${shown.partWord}',
                 face: context.isTablet
                     ? CareFace(icon: 'users', size: 84, fill: onStatement.withValues(alpha: .16), ink: onStatement)
@@ -293,7 +299,7 @@ class _JoinQueueState extends State<JoinQueue> {
                   Text(unit.name, style: Words.name(onStatement)),
                   const SizedBox(height: 4),
                   Text(
-                    '${shown.start} to ${shown.end} · ${_left(shown.remaining)}',
+                    tr('{0} to {1} · {2}', [shown.start, shown.end, _left(shown.remaining)]),
                     style: Words.detail(quietOnStatement),
                   ),
                 ],
@@ -321,17 +327,17 @@ class _JoinQueueState extends State<JoinQueue> {
                       const SizedBox(height: 12),
                     ],
                     CareAsk(
-                      'Day',
+                      tr('Day'),
                       buttons: [
                         CareIconButton(
                           'calendar',
-                          label: 'Pick a date',
+                          label: tr('Pick a date'),
                           size: 44,
                           iconSize: 18,
                           onTap: () async {
                             final date = await pickCareDate(
                               context,
-                              title: 'Pick a date',
+                              title: tr('Pick a date'),
                               value: day,
                               first: days.first,
                               last: days.last,
@@ -355,13 +361,13 @@ class _JoinQueueState extends State<JoinQueue> {
                               date: date,
                               open: places > 0,
                               checking: false,
-                              says: places > 0 ? '$places ${places == 1 ? 'place' : 'places'}' : 'Full',
+                              says: places > 0 ? '$places ${places == 1 ? tr('place') : tr('places')}' : tr('Full'),
                             );
                           }(),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    const CareAsk('Part of the day'),
+                    CareAsk(tr('Part of the day')),
                     const SizedBox(height: 8),
                     for (final (i, s) in onDay.indexed) ...[
                       if (i > 0) const SizedBox(height: 10),
@@ -382,7 +388,7 @@ class _JoinQueueState extends State<JoinQueue> {
                           const SizedBox(width: 9),
                           Expanded(
                             child: Text(
-                              'No session is published for this day. Choose another day.',
+                              tr('No session is published for this day. Choose another day.'),
                               style: Words.detail(context.look.detail),
                             ),
                           ),
@@ -400,11 +406,13 @@ class _JoinQueueState extends State<JoinQueue> {
             ]),
           ),
           CareDock(
-            ask: 'Choose a part of the day',
-            line: session == null ? null : 'Place ${session.issued + 1}',
-            sub: session == null ? null : '${_upper(dayWord(session.day))}, ${session.start} to ${session.end}',
-            action: 'Take a place',
-            busyAction: 'Taking a place',
+            ask: tr('Choose a part of the day'),
+            line: session == null ? null : tr('Place {0}', [session.issued + 1]),
+            sub: session == null
+                ? null
+                : tr('{0}, {1} to {2}', [_upper(dayWord(session.day)), session.start, session.end]),
+            action: tr('Take a place'),
+            busyAction: tr('Taking a place'),
             busy: busy,
             failure: failure,
             onAction: () => unawaited(take(session!)),
@@ -431,13 +439,13 @@ class SessionOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = context.look;
     final open = session.remaining > 0;
-    final left = '${session.remaining} ${session.remaining == 1 ? 'place' : 'places'} left';
+    final left = tr('{0} {1} left', [session.remaining, session.remaining == 1 ? tr('place') : tr('places')]);
     final part = _JoinQueueState._upper(session.partWord);
-    final hours = '${session.start} to ${session.end}';
+    final hours = tr('{0} to {1}', [session.start, session.end]);
     return CareOption(
       on: on,
       onTap: open ? onTap : null,
-      label: '$part, $hours, ${open ? left : 'full'}',
+      label: '$part, $hours, ${open ? left : tr('full')}',
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: (ink, quiet) => Row(
         children: [
@@ -453,7 +461,7 @@ class SessionOption extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              open ? left : 'Full',
+              open ? left : tr('Full'),
               textAlign: TextAlign.end,
               style: Words.detail(on ? ink : (open ? look.good : look.detail), weight: 700),
             ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'expressive.dart';
@@ -285,7 +286,7 @@ class _SearchSuggestState extends State<SearchSuggest> {
                       widget.onChanged?.call('');
                     },
                     radius: 20,
-                    semanticLabel: 'Clear the search',
+                    semanticLabel: tr('Clear the search'),
                     builder: (context, _) => Padding(
                       padding: const EdgeInsets.all(12),
                       child: AtriaIcon('close', size: 16, color: look.detail),

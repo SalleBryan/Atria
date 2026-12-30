@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
 
@@ -137,7 +138,7 @@ class Schedule {
   final Map<String, PatientName> patients;
   String nameOf(Appointment a) {
     final n = patients[a.patientId]?.full ?? '';
-    return n.isEmpty ? 'Patient' : n;
+    return n.isEmpty ? tr('Patient') : n;
   }
 }
 
@@ -152,11 +153,11 @@ StaffRole roleOf(Me me) {
   return StaffRole.receptionist;
 }
 
-const roleLabel = {
-  StaffRole.receptionist: 'Receptionist',
-  StaffRole.clinician: 'Clinician',
-  StaffRole.manager: 'Unit manager',
-  StaffRole.admin: 'Administrator',
+Map<StaffRole, String> get roleLabel => {
+  StaffRole.receptionist: tr('Receptionist'),
+  StaffRole.clinician: tr('Clinician'),
+  StaffRole.manager: tr('Unit manager'),
+  StaffRole.admin: tr('Administrator'),
 };
 
 /// A visit the staff book with one doctor, at a time; the rest is the queue's or the patient's.
@@ -170,35 +171,35 @@ enum StaffTone { booked, confirmed, awaiting, cancelled, neutral }
 
 /// How the console words a state (web: labels.ts).
 (String, StaffTone) staffState(String state) => switch (state) {
-  'REQUESTED' => ('Closed', StaffTone.neutral),
-  'DECLINED' => ('Declined', StaffTone.cancelled),
-  'BOOKED' => ('Confirmed', StaffTone.booked),
-  'CONFIRMED' => ('Patient confirmed', StaffTone.booked),
-  'RESCHEDULED' => ('Rescheduled', StaffTone.booked),
-  'DISRUPTED' => ('New time needed', StaffTone.awaiting),
-  'ARRIVED' => ('Arrived', StaffTone.confirmed),
-  'IN_CONSULTATION' => ('In consultation', StaffTone.confirmed),
-  'COMPLETED' || 'AWAITING_FEEDBACK' => ('Attended', StaffTone.neutral),
-  'CLINIC_CANCELLED' => ('Cancelled by the hospital', StaffTone.cancelled),
-  'PATIENT_CANCELLED' => ('Cancelled by patient', StaffTone.cancelled),
-  'NO_SHOW' => ('No-show', StaffTone.awaiting),
+  'REQUESTED' => (tr('Closed'), StaffTone.neutral),
+  'DECLINED' => (tr('Declined'), StaffTone.cancelled),
+  'BOOKED' => (tr('Confirmed'), StaffTone.booked),
+  'CONFIRMED' => (tr('Patient confirmed'), StaffTone.booked),
+  'RESCHEDULED' => (tr('Rescheduled'), StaffTone.booked),
+  'DISRUPTED' => (tr('New time needed'), StaffTone.awaiting),
+  'ARRIVED' => (tr('Arrived'), StaffTone.confirmed),
+  'IN_CONSULTATION' => (tr('In consultation'), StaffTone.confirmed),
+  'COMPLETED' || 'AWAITING_FEEDBACK' => (tr('Attended'), StaffTone.neutral),
+  'CLINIC_CANCELLED' => (tr('Cancelled by the hospital'), StaffTone.cancelled),
+  'PATIENT_CANCELLED' => (tr('Cancelled by patient'), StaffTone.cancelled),
+  'NO_SHOW' => (tr('No-show'), StaffTone.awaiting),
   _ => (state, StaffTone.neutral),
 };
 
-const bookedBy = {
-  'PATIENT': 'Booked by the patient',
-  'RECEPTIONIST': 'Booked by a receptionist',
-  'CLINICIAN': 'Booked by a clinician',
-  'CLINIC_MANAGER': 'Booked by the unit manager',
+Map<String, String> get bookedBy => {
+  'PATIENT': tr('Booked by the patient'),
+  'RECEPTIONIST': tr('Booked by a receptionist'),
+  'CLINICIAN': tr('Booked by a clinician'),
+  'CLINIC_MANAGER': tr('Booked by the unit manager'),
 };
 
-const channelLabel = {
-  'ONLINE': 'Atria web',
-  'WEB': 'Atria web',
-  'APP': 'Atria app',
-  'PHONE': 'By phone',
-  'WALK_IN': 'At the desk',
-  'REFERRAL': 'Referred',
+Map<String, String> get channelLabel => {
+  'ONLINE': tr('Atria web'),
+  'WEB': tr('Atria web'),
+  'APP': tr('Atria app'),
+  'PHONE': tr('By phone'),
+  'WALK_IN': tr('At the desk'),
+  'REFERRAL': tr('Referred'),
 };
 
 /// Still holding its time 30 minutes after its end: was the patient there?

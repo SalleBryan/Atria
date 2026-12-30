@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/booking.dart' show unsentText;
 import '../patient/data.dart' show ClinicClock, all;
@@ -19,7 +20,7 @@ class RegisterEntry {
   String? get family => raw['familyName'] as String?;
   String get name {
     final both = [given, family].nonNulls.join(' ').trim();
-    return both.isEmpty ? 'Unnamed patient' : both;
+    return both.isEmpty ? tr('Unnamed patient') : both;
   }
 
   String? get phone => raw['phoneE164'] as String?;
@@ -43,9 +44,9 @@ int? yearsOld(String? born, [DateTime? now]) {
 /// "34 years", from a date of birth.
 String? age(String? born, [DateTime? now]) => switch (yearsOld(born, now)) {
   null => null,
-  < 1 => 'Under 1',
-  1 => '1 year',
-  final int years => '$years years',
+  < 1 => tr('Under 1'),
+  1 => tr('1 year'),
+  final int years => tr('{0} years', [years]),
 };
 
 /// "2 April 1990", by the hospital's clock.
@@ -53,7 +54,7 @@ String dated(DateTime at) => '${int.parse(ClinicClock.date(at))} ${ClinicClock.m
 
 /// A number as people read it out: "+237 6 91 23 45 67".
 String phoneShown(String? phone) {
-  if (phone == null || phone.isEmpty) return 'No phone';
+  if (phone == null || phone.isEmpty) return tr('No phone');
   final home = RegExp(r'^\+237(\d)(\d{2})(\d{2})(\d{2})(\d{2})$').firstMatch(phone);
   if (home != null) return '+237 ${[for (var i = 1; i <= 5; i++) home[i]].join(' ')}';
   final american = RegExp(r'^\+1(\d{3})(\d{3})(\d{4})$').firstMatch(phone);
@@ -65,11 +66,11 @@ String phoneTyped(String? phone) =>
     phone != null && phone.startsWith('+237') ? phoneShown(phone).substring(5) : phone ?? '';
 
 /// The orders the register can be read in, as the API names them.
-const registerOrders = {
-  'date_desc': 'Newest first',
-  'date_asc': 'Oldest first',
-  'name_asc': 'Name, A to Z',
-  'name_desc': 'Name, Z to A',
+Map<String, String> get registerOrders => {
+  'date_desc': tr('Newest first'),
+  'date_asc': tr('Oldest first'),
+  'name_asc': tr('Name, A to Z'),
+  'name_desc': tr('Name, Z to A'),
 };
 
 /// The register's search (FR-STF-06): asked as the desk types, from two
@@ -228,7 +229,8 @@ class PersonChosen extends StatelessWidget {
               ],
             ),
           ),
-          if (onChange != null) CareLink('Change', semanticLabel: change, onTap: onChange),
+          if (onChange != null)
+            CareLink(tr('Change'), semanticLabel: change == null ? null : tr(change!), onTap: onChange),
         ],
       ),
     );
@@ -292,7 +294,7 @@ class _RegisterFinderState extends State<RegisterFinder> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           CareField(
-            label: widget.label,
+            label: tr(widget.label),
             controller: words,
             icon: 'search',
             wrong: found == null || found.isEmpty ? widget.wrong : null,
@@ -300,7 +302,7 @@ class _RegisterFinderState extends State<RegisterFinder> {
           ),
           if (search.failure != null) ...[
             const SizedBox(height: 14),
-            CareNotice(search.failure!, tone: CareTone.bad, action: 'Try again', onAction: search.again),
+            CareNotice(search.failure!, tone: CareTone.bad, action: tr('Try again'), onAction: search.again),
           ] else if (found == null) ...[
             if (widget.start != null) ...[const SizedBox(height: 14), widget.start!],
           ] else if (found.isEmpty) ...[
@@ -308,9 +310,9 @@ class _RegisterFinderState extends State<RegisterFinder> {
             CareEmpty(
               inCard: true,
               icon: 'search',
-              title: 'Nobody matches "${search.of}"',
-              line: widget.noMatch,
-              action: widget.onNew == null ? null : 'Add as a new patient',
+              title: tr('Nobody matches "{0}"', [search.of]),
+              line: tr(widget.noMatch),
+              action: widget.onNew == null ? null : tr('Add as a new patient'),
               onAction: () => widget.onNew!(words.text),
             ),
           ] else ...[
@@ -321,13 +323,13 @@ class _RegisterFinderState extends State<RegisterFinder> {
             if (search.more || found.length > widget.most) ...[
               const SizedBox(height: 12),
               Text(
-                'More patients match. Type more of the name, or the mobile number.',
+                tr('More patients match. Type more of the name, or the mobile number.'),
                 style: Words.detail(look.detail),
               ),
             ],
             if (widget.onNew != null) ...[
               const SizedBox(height: 12),
-              CarePill('Add as a new patient', kind: PillKind.soft, onTap: () => widget.onNew!(words.text)),
+              CarePill(tr('Add as a new patient'), kind: PillKind.soft, onTap: () => widget.onNew!(words.text)),
             ],
           ],
         ],

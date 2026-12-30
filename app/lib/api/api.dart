@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../l10n/words.dart';
 import '../auth/auth.dart';
 import '../config.dart';
 
@@ -30,9 +31,6 @@ class ApiError implements Exception {
 /// Calls to the Atria API, with the signed-in person's access token.
 abstract class Api {
   Future<Map<String, dynamic>> get(String path);
-
-  /// A plain text answer, such as the audit log's CSV export.
-  Future<String> text(String path);
   Future<Map<String, dynamic>> send(String method, String path, [Object? body, Map<String, String>? headers]);
 }
 
@@ -43,22 +41,6 @@ class HttpApi implements Api {
 
   @override
   Future<Map<String, dynamic>> get(String path) => send('GET', path);
-
-  @override
-  Future<String> text(String path) async {
-    final token = await _auth.accessToken();
-    final http.Response response;
-    try {
-      response = await _client.get(
-        Uri.parse('${AtriaConfig.apiBase}$path'),
-        headers: {if (token != null) 'Authorization': 'Bearer $token'},
-      );
-    } on Exception {
-      throw ApiError(0, 'No connection. Check your network and try again.');
-    }
-    if (response.statusCode >= 400) throw ApiError(response.statusCode, 'That could not be fetched.');
-    return response.body;
-  }
 
   @override
   Future<Map<String, dynamic>> send(String method, String path, [Object? body, Map<String, String>? headers]) async {
@@ -76,7 +58,7 @@ class HttpApi implements Api {
     } on Exception catch (e) {
       throw ApiError(
         0,
-        'No connection. Check your network and try again.',
+        tr('No connection. Check your network and try again.'),
         null,
         null,
         method != 'GET' && !_neverLeft(e),
@@ -87,7 +69,7 @@ class HttpApi implements Api {
       final map = decoded is Map<String, dynamic> ? decoded : const <String, dynamic>{};
       throw ApiError(
         response.statusCode,
-        sentence(map['message'] as String? ?? 'Something went wrong.'),
+        sentence(map['message'] as String? ?? tr('Something went wrong.')),
         map['code'] as String?,
         map['detail'] is Map<String, dynamic> ? map['detail'] as Map<String, dynamic> : null,
         // A gateway that gave up on a change may have passed it on first.
@@ -150,6 +132,21 @@ class Me {
 
   /// A deletion waiting out its 30 days: purgeAt, by (SELF or ADMIN).
   Map<String, dynamic>? get deletion => raw['deletion'] as Map<String, dynamic>?;
+
+  /// Whether the hospital asks patients how a visit went (ADR 0041).
+  bool get qualityProgramme => raw['qualityProgramme'] == true;
+
+  /// Below the age of majority: a guardian books for them (ADR 0039).
+  bool get underAge => raw['underAge'] == true;
+
+  /// Who does, by name, or null while nobody is linked.
+  String? get guardian => switch (raw['guardian']) {
+    final Map g => [g['givenName'], g['familyName']].whereType<String>().join(' '),
+    _ => null,
+  };
+
+  /// How many children this person looks after.
+  int get childrenCount => (raw['childrenCount'] as num?)?.toInt() ?? 0;
 
   bool get isStaff => staffId != null;
   bool get isAdmin => roles.contains('TENANT_ADMIN');

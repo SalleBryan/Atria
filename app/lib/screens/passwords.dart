@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../auth/auth.dart';
 import '../auth/forms.dart';
 import '../auth/session.dart';
@@ -40,11 +41,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   late final account = CareForm({
     'name': () {
       final typed = _name;
-      if (typed.isEmpty) return staff ? 'Enter your work email or mobile' : 'Enter your email address';
+      if (typed.isEmpty) return staff ? tr('Enter your work email or mobile') : tr('Enter your email address');
       if (isEmail(typed) || (staff && isMobile(typed))) return null;
       return staff
-          ? 'Enter a full email address or mobile number'
-          : 'Enter a full email address, like name@example.com';
+          ? tr('Enter a full email address or mobile number')
+          : tr('Enter a full email address, like name@example.com');
     },
   });
   late final chosen = CareForm(CarePasswords.rules(password, again));
@@ -126,12 +127,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           final none = staff && e is AuthFailure && e.code == 'InvalidParameterException';
           _fail(
             none
-                ? 'That account has no email to send a code to. Ask your administrator for a new temporary password.'
+                ? tr(
+                    'That account has no email to send a code to. Ask your administrator for a new temporary password.',
+                  )
                 : e,
           );
         }
       case 1:
-        if (code.text.length != CareCode.digits) return _fail('Enter all six digits.', code: true);
+        if (code.text.length != CareCode.digits) return _fail(tr('Enter all six digits.'), code: true);
         _to(2);
       default:
         if (!chosen.ready()) return;
@@ -166,7 +169,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } on Object catch (_) {
       // The password is changed all the same: only the signing in is left.
     }
-    if (mounted) context.go(_signIn, extra: (name.text.trim(), 'Password changed. Sign in with the new one.'));
+    if (mounted) context.go(_signIn, extra: (name.text.trim(), tr('Password changed. Sign in with the new one.')));
   }
 
   @override
@@ -179,30 +182,32 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       listenable: Listenable.merge([account, chosen]),
       builder: (context, _) => EntryPage(
         staff: staff,
-        title: const ['Reset your password', 'Enter the code', 'Choose a new password'][at],
+        title: [tr('Reset your password'), tr('Enter the code'), tr('Choose a new password')][at],
         lede: switch (at) {
-          0 => Text(staff ? 'We send a code to the email on your account.' : 'We send a code to your email address.'),
+          0 => Text(
+            staff ? tr('We send a code to the email on your account.') : tr('We send a code to your email address.'),
+          ),
           1 => EntryLine(
             'If ',
             name.text.trim(),
-            ' has an account, a six-digit code is on its way. It works for one hour.',
+            tr(' has an account, a six-digit code is on its way. It works for one hour.'),
           ),
-          _ => const Text('You sign in with it from now on.'),
+          _ => Text(tr('You sign in with it from now on.')),
         },
-        link: 'Sign in',
+        link: tr('Sign in'),
         onLink: phase != Going.idle ? null : () => context.go(_signIn),
         step: (at: at, of: 3, back: at == 0 ? null : _back),
         help: at != 0
             ? null
             : staff
-            ? 'No email on your account? Ask your administrator for a new temporary password.'
-            : 'Signed up with Google? There is no Atria password to reset. Use Continue with Google to sign in.',
+            ? tr('No email on your account? Ask your administrator for a new temporary password.')
+            : tr('Signed up with Google? There is no Atria password to reset. Use Continue with Google to sign in.'),
         dock: [
           CareGo(
-            const ['Send the code', 'Continue', 'Save new password'][at],
+            [tr('Send the code'), tr('Continue'), tr('Save new password')][at],
             phase: phase,
-            going: const ['Sending the code', '', 'Saving the password'][at],
-            done: 'Password changed',
+            going: [tr('Sending the code'), '', tr('Saving the password')][at],
+            done: tr('Password changed'),
             onTap: next,
           ),
           if (at == 1) ...[
@@ -216,7 +221,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     if (mounted) {
                       setState(() {
                         failure = null;
-                        said = 'A new code is on its way. Only the latest one works.';
+                        said = tr('A new code is on its way. Only the latest one works.');
                       });
                     }
                   } on Object catch (e) {
@@ -235,7 +240,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: switch (at) {
               0 => CareField(
                 key: account.place('name'),
-                label: staff ? 'Work email or mobile' : 'Email address',
+                label: staff ? tr('Work email or mobile') : tr('Email address'),
                 icon: 'mail',
                 controller: name,
                 focus: account.node('name'),
@@ -250,7 +255,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               1 => CareCode(controller: code, wrong: codeWrong, onComplete: () => unawaited(next())),
               _ => CarePasswords(
                 form: chosen,
-                label: 'New password',
+                label: tr('New password'),
                 password: password,
                 again: again,
                 enabled: phase == Going.idle,
@@ -284,7 +289,7 @@ class _NewStaffPasswordScreenState extends State<NewStaffPasswordScreen> {
   late final form = CareForm({
     ...CarePasswords.rules(password, again),
     'password': () => password.text.isNotEmpty && password.text == widget.temporary
-        ? 'Choose a different one from the temporary password'
+        ? tr('Choose a different one from the temporary password')
         : CarePasswords.rules(password, again)['password']!(),
   });
   Going phase = Going.idle;
@@ -318,7 +323,7 @@ class _NewStaffPasswordScreenState extends State<NewStaffPasswordScreen> {
       final step = await widget.session.auth.setNewPassword(password.text);
       if (step == SignInStep.authenticatorCode) {
         await widget.session.auth.signOut();
-        return _fail('Administrators use the Atria console on the web.');
+        return _fail(tr('Administrators use the Atria console on the web.'));
       }
       if (!mounted) return;
       setState(() => phase = Going.done);
@@ -334,13 +339,19 @@ class _NewStaffPasswordScreenState extends State<NewStaffPasswordScreen> {
     listenable: form,
     builder: (context, _) => EntryPage(
       staff: true,
-      title: 'Choose your password',
-      lede: const Text('It replaces the temporary one, which stops working straight away.'),
-      link: 'Sign in',
+      title: tr('Choose your password'),
+      lede: Text(tr('It replaces the temporary one, which stops working straight away.')),
+      link: tr('Sign in'),
       onLink: phase != Going.idle ? null : () => context.go('/staff/sign-in'),
-      help: 'Nobody else can see it, not even your administrator.',
+      help: tr('Nobody else can see it, not even your administrator.'),
       dock: [
-        CareGo('Save and continue', phase: phase, going: 'Saving the password', done: 'Password saved', onTap: save),
+        CareGo(
+          tr('Save and continue'),
+          phase: phase,
+          going: tr('Saving the password'),
+          done: tr('Password saved'),
+          onTap: save,
+        ),
       ],
       children: [
         if (failure != null) EntrySays(failure!),
@@ -348,7 +359,7 @@ class _NewStaffPasswordScreenState extends State<NewStaffPasswordScreen> {
           times: form.refusals,
           child: CarePasswords(
             form: form,
-            label: 'New password',
+            label: tr('New password'),
             password: password,
             again: again,
             enabled: phase == Going.idle,

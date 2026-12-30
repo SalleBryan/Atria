@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../config.dart';
 import '../patient/data.dart' show ClinicClock;
 import '../theme/look.dart';
@@ -54,9 +55,13 @@ class _LegalScreenState extends State<LegalScreen> {
     final all = words;
     final side = context.isTablet ? 28.0 : 16.0;
     return CarePage(
-      top: CareTop('Terms and privacy', back: 'Back', onBack: () => context.canPop() ? context.pop() : context.go('/')),
+      top: CareTop(
+        tr('Terms and privacy'),
+        back: tr('Back'),
+        onBack: () => context.canPop() ? context.pop() : context.go('/'),
+      ),
       child: all == null
-          ? const CareLoading('Loading the text')
+          ? CareLoading(tr('Loading the text'))
           : ListView(
               padding: EdgeInsets.fromLTRB(side, 0, side, 28 + MediaQuery.paddingOf(context).bottom),
               children: [
@@ -90,6 +95,10 @@ class _LegalScreenState extends State<LegalScreen> {
         ),
       ),
     ),
+    if (Reading.language != Language.en) ...[
+      const SizedBox(height: 14),
+      CareSaid('info', tr('This text is only in English for now.')),
+    ],
     const SizedBox(height: 14),
     Rise(
       key: ValueKey('short-$privacy'),
@@ -101,7 +110,10 @@ class _LegalScreenState extends State<LegalScreen> {
             Text('${doc['title']}', style: Words.heading(look.title)),
             const SizedBox(height: 4),
             Text(
-              'Version ${doc['version']}, ${ClinicClock.long(DateTime.parse('${doc['date']}T12:00:00Z')).split(',').first}',
+              tr('Version {0}, {1}', [
+                doc['version'],
+                ClinicClock.long(DateTime.parse('${doc['date']}T12:00:00Z')).split(',').first,
+              ]),
               style: Words.detail(look.detail),
             ),
             const SizedBox(height: 16),

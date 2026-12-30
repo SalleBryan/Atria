@@ -1,18 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
+import 'l10n/words.dart';
+import 'api/acting.dart';
 import 'api/api.dart';
 import 'auth/auth.dart';
 import 'auth/session.dart';
 import 'config.dart';
 import 'demo/demo.dart';
+import 'patient/children.dart';
 import 'patient/data.dart';
 import 'patient/shell.dart';
 import 'staff/account.dart';
 import 'staff/availability.dart';
 import 'staff/data.dart';
+import 'staff/feedback.dart';
 import 'staff/day_screen.dart';
 import 'staff/audit.dart';
 import 'staff/messages.dart';
@@ -21,6 +27,7 @@ import 'staff/queue.dart';
 import 'staff/roster.dart';
 import 'staff/book_for_patient.dart';
 import 'staff/patients.dart';
+import 'staff/payments.dart';
 import 'staff/shell.dart';
 import 'staff/visit.dart';
 import 'staff/week.dart';
@@ -96,6 +103,9 @@ final rootKey = GlobalKey<NavigatorState>();
 GoRouter routerFor(Session session, AppPrefs prefs) {
   PatientStore? store;
   PatientStore storeFor() => store ??= (PatientStore(session.api)..reload());
+  ChildrenStore? children;
+  ChildrenStore childrenFor() => children ??= ChildrenStore(session);
+  session.acting.addListener(() => store?.startOver());
   late final GoRouter router;
   StaffStore? staff;
   StaffStore staffFor() {
@@ -128,6 +138,7 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
     key: const ValueKey('patient-tabs'),
     child: PatientShell(
       store: storeFor(),
+      family: childrenFor(),
       location: state.matchedLocation,
       initials: switch (session.state) {
         SignedIn(:final me) => initials(me.givenName, me.familyName),
@@ -141,6 +152,8 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
     if (session.state is! SignedIn) {
       store = null;
       staff = null;
+      children?.dispose();
+      children = null;
     }
   });
 
@@ -201,7 +214,11 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
       ),
       GoRoute(
         path: '/welcome',
-        builder: (_, _) => OnboardingScreen(onSeen: prefs.markOnboarded),
+        // Drawn in its own colours, whatever the theme, as the web's front page is.
+        builder: (_, _) => Theme(
+          data: atriaTheme(),
+          child: OnboardingScreen(onSeen: prefs.markOnboarded),
+        ),
       ),
       GoRoute(
         path: '/sign-in',
@@ -337,6 +354,18 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
             staffTab(state, MessagesScreen(store: staffFor(), failed: state.uri.queryParameters['show'] == 'FAILED')),
       ),
       GoRoute(
+        path: '/console/payments',
+        // A doctor takes no part in a visit's fee.
+        redirect: (context, state) => staffFor().role == StaffRole.clinician ? '/console' : null,
+        pageBuilder: (context, state) => staffTab(state, PaymentsScreen(store: staffFor())),
+      ),
+      GoRoute(
+        path: '/console/feedback',
+        redirect: (context, state) =>
+            staffFor().role == StaffRole.receptionist || !staffFor().me.qualityProgramme ? '/console' : null,
+        pageBuilder: (context, state) => staffTab(state, FeedbackScreen(store: staffFor())),
+      ),
+      GoRoute(
         path: '/console/reports',
         pageBuilder: (context, state) => staffTab(state, ReportsScreen(store: staffFor())),
       ),
@@ -432,6 +461,7 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
           AccountScreen(
             session: session,
             store: storeFor(),
+            family: childrenFor(),
             open: AccountSection.named(state.uri.queryParameters['section']),
           ),
         ),
@@ -448,6 +478,7 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
               part: AccountSection.named(state.pathParameters['part'])!,
               session: session,
               store: storeFor(),
+              family: childrenFor(),
             ),
           ),
         ],
@@ -506,10 +537,85 @@ class AtriaApp extends StatefulWidget {
 
 class _AtriaAppState extends State<AtriaApp> {
   late final GoRouter router = routerFor(widget.session, widget.prefs);
+  Language language = Reading.language;
+
+  /// The language last seen on the account, so that a later choice here is never undone by it.
+  String? saved;
 
   @override
-  Widget build(BuildContext context) =>
-      MaterialApp.router(title: 'Atria', theme: atriaTheme(), routerConfig: router, debugShowCheckedModeBanner: false);
+  void initState() {
+    super.initState();
+    widget.prefs.addListener(_read);
+    widget.session.addListener(_know);
+  }
+
+  @override
+  void dispose() {
+    widget.prefs.removeListener(_read);
+    widget.session.removeListener(_know);
+    super.dispose();
+  }
+
+  /// Another language: every page is drawn again, and the account keeps it, so
+  /// that texts and emails come in it too.
+  void _read() {
+    if (language == Reading.language) return;
+    language = Reading.language;
+    if (mounted) drawAgain(context);
+    if (widget.session.state case SignedIn(:final me) when me.preferredLanguage != language.code) _keep();
+  }
+
+  void _keep() => unawaited(
+    widget.session.api
+        .send('PATCH', '/me', {'preferredLanguage': saved = language.code})
+        .then<void>((_) => widget.session.refresh())
+        // The pages are in the new language already; it is only not kept on the account.
+        .catchError((Object _) {}),
+  );
+
+  /// The account's own choice wins when somebody signs in. One without any
+  /// takes the language being read (web: LanguageProvider).
+  void _know() {
+    final state = widget.session.state;
+    if (state is! SignedIn) return saved = null;
+    final theirs = state.me.preferredLanguage;
+    if (theirs == null && saved == null) {
+      if (state.audience == Audience.patient && state.me.missing.isEmpty) _keep();
+    } else if (theirs != null && theirs != saved) {
+      saved = theirs;
+      if (Language.of(theirs) case final next?) unawaited(widget.prefs.readIn(next));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ActingScope(
+    acting: widget.session.acting,
+    child: PrefsScope(
+      prefs: widget.prefs,
+      child: ListenableBuilder(
+        listenable: widget.prefs,
+        builder: (context, _) => MaterialApp.router(
+          title: 'Atria',
+          theme: atriaTheme(),
+          darkTheme: atriaTheme(Brightness.dark),
+          themeMode: widget.prefs.theme,
+          routerConfig: router,
+          // Material has no Pidgin of its own; its few words are then English.
+          locale: Locale(Reading.language == Language.fr ? 'fr' : 'en'),
+          supportedLocales: const [Locale('en'), Locale('fr')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          debugShowCheckedModeBanner: false,
+          // The phone's own bar is read on whichever ground is under it.
+          builder: (context, page) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: Theme.of(context).brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: page!,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A link that asked to cancel the visit it leads to.

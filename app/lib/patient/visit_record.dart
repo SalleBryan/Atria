@@ -1,3 +1,4 @@
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../ui/care_page.dart' show Mark;
 import 'answers.dart' show visitDay;
@@ -53,37 +54,44 @@ String? moneyWords(num? amount, String? currency) {
   return '$grouped ${currency ?? 'XAF'}';
 }
 
-const refundName = {'FULL': 'Full refund', 'PARTIAL': 'Partial refund', 'NONE': 'No refund'};
-
-/// What a refund means for the fee, before it is agreed to.
-const refundLine = {
-  'FULL': 'The whole fee is recorded as not owed.',
-  'PARTIAL': 'Part of the fee is recorded as owed.',
-  'NONE': 'The fee is recorded as owed.',
+Map<String, String> get refundName => {
+  'FULL': tr('Full refund'),
+  'PARTIAL': tr('Partial refund'),
+  'NONE': tr('No refund'),
 };
 
-const _outcomes = {
-  'ATTENDED': 'Attended',
-  'CANCELLED_IN_WINDOW': 'Cancelled in time',
-  'CANCELLED_LATE': 'Cancelled late',
-  'NO_SHOW': 'Did not come',
-  'CLINIC_CANCELLED': 'Cancelled by the hospital',
-  'LEFT_UNSEEN': 'Left before being seen',
+/// What a refund means for the fee, before it is agreed to.
+Map<String, String> get refundLine => {
+  'FULL': tr('The whole fee is recorded as not owed.'),
+  'PARTIAL': tr('Part of the fee is recorded as owed.'),
+  'NONE': tr('The fee is recorded as owed.'),
+};
+
+Map<String, String> get visitOutcomes => {
+  'ATTENDED': tr('Attended'),
+  'CANCELLED_IN_WINDOW': tr('Cancelled in time'),
+  'CANCELLED_LATE': tr('Cancelled late'),
+  'NO_SHOW': tr('Did not come'),
+  'CLINIC_CANCELLED': tr('Cancelled by the hospital'),
+  'LEFT_UNSEEN': tr('Left before being seen'),
 };
 
 /// A closed visit's fee entry as two facts (FR-MSR-05, FR-MSR-07). A record
 /// only: the hospital makes any refund itself.
 List<(String, String)> feeFacts(Map<String, dynamic>? entry) {
   if (entry == null) return const [];
-  final amount = moneyWords(entry['amountMinor'] as num?, entry['currency'] as String?) ?? 'No fee band';
+  final amount = moneyWords(entry['amountMinor'] as num?, entry['currency'] as String?) ?? tr('No fee band');
   final practice = entry['practice'] as String?;
   final outcome = entry['outcome'] as String? ?? '';
   return [
-    ('Fee record', practice == null ? amount : '$amount, ${practice.toLowerCase()}'),
+    (tr('Fee record'), practice == null ? amount : '$amount, ${practice.toLowerCase()}'),
     (
-      'Refund',
-      '${refundName[entry['entitlement']] ?? 'No refund'} · ${_outcomes[outcome] ?? outcome}. '
-          'This is a record; the hospital makes any refund itself.',
+      tr('Refund'),
+      tr(
+        '{0} · {1}. '
+        'This is a record; the hospital makes any refund itself.',
+        [refundName[entry['entitlement']] ?? tr('No refund'), visitOutcomes[outcome] ?? outcome],
+      ),
     ),
   ];
 }
@@ -92,11 +100,11 @@ List<(String, String)> feeFacts(Map<String, dynamic>? entry) {
 String bookedBy(Appointment visit) {
   final doctor = visit.bookedByRole == 'CLINICIAN';
   return switch (visit.channel) {
-    'PHONE' => doctor ? 'Your doctor, by phone' : 'The reception, by phone',
-    'WALK_IN' => doctor ? 'Your doctor, in person' : 'The reception',
-    'REFERRAL' => doctor ? 'Your doctor, from your referral' : 'The reception, from your referral',
-    'APP' => 'Atria app',
-    _ => 'Atria web',
+    'PHONE' => doctor ? tr('Your doctor, by phone') : tr('The reception, by phone'),
+    'WALK_IN' => doctor ? tr('Your doctor, in person') : tr('The reception'),
+    'REFERRAL' => doctor ? tr('Your doctor, from your referral') : tr('The reception, from your referral'),
+    'APP' => tr('Atria app'),
+    _ => tr('Atria web'),
   };
 }
 
@@ -105,43 +113,43 @@ typedef Happened = ({String icon, Mark mark, String title, String line});
 
 String _at(DateTime at) => '${visitDay(at)}, ${ClinicClock.time(at)}';
 
-const _staff = {
-  'RECEPTIONIST': 'by a receptionist',
-  'CLINICIAN': 'by the clinician',
-  'CLINIC_MANAGER': 'by the unit manager',
-  'TENANT_ADMIN': 'by an administrator',
+Map<String, String> get _staff => {
+  'RECEPTIONIST': tr('by a receptionist'),
+  'CLINICIAN': tr('by the clinician'),
+  'CLINIC_MANAGER': tr('by the unit manager'),
+  'TENANT_ADMIN': tr('by an administrator'),
 };
 
 /// One entry of a visit's history, as its patient reads it.
 Happened happened(Map<String, dynamic> event) {
   final kind = event['kind'] as String? ?? '';
-  final who = event['byYou'] == true ? 'by you' : _staff[event['actorRole']];
+  final who = event['byYou'] == true ? tr('by you') : _staff[event['actorRole']];
   String by(String what) => who == null ? what : '$what $who';
   final before = DateTime.tryParse('${event['previousStartAt'] ?? ''}');
   final (icon, mark, title) = switch (kind) {
-    'BOOKED' => ('checkMark', Mark.good, by('Booked')),
-    'REQUESTED' => ('clipboard', Mark.good, by('Requested')),
-    'PLACED' => ('calendar', Mark.told, by('Time set')),
-    'CONFIRMED' => ('checkMark', Mark.told, by('Confirmed')),
-    'RESCHEDULED' => ('repeat', Mark.told, by(before == null ? 'Moved' : 'Moved from ${_at(before)}')),
-    'DISRUPTED' => ('alert', Mark.wait, 'New time needed'),
+    'BOOKED' => ('checkMark', Mark.good, by(tr('Booked'))),
+    'REQUESTED' => ('clipboard', Mark.good, by(tr('Requested'))),
+    'PLACED' => ('calendar', Mark.told, by(tr('Time set'))),
+    'CONFIRMED' => ('checkMark', Mark.told, by(tr('Confirmed'))),
+    'RESCHEDULED' => ('repeat', Mark.told, by(before == null ? tr('Moved') : tr('Moved from {0}', [_at(before)]))),
+    'DISRUPTED' => ('alert', Mark.wait, tr('New time needed')),
     'CANCELLED' => (
       'close',
       Mark.bad,
-      event['toState'] == 'CLINIC_CANCELLED' ? 'Cancelled by the hospital' : by('Cancelled'),
+      event['toState'] == 'CLINIC_CANCELLED' ? tr('Cancelled by the hospital') : by(tr('Cancelled')),
     ),
-    'DECLINED' => ('close', Mark.bad, 'Request declined'),
-    'ARRIVED' => ('pin', Mark.told, 'Arrived'),
-    'CONSULTATION_STARTED' => ('stethoscope', Mark.told, 'Consultation started'),
-    'COMPLETED' => ('checkMark', Mark.good, 'Visit completed'),
+    'DECLINED' => ('close', Mark.bad, tr('Request declined')),
+    'ARRIVED' => ('pin', Mark.told, tr('Arrived')),
+    'CONSULTATION_STARTED' => ('stethoscope', Mark.told, tr('Consultation started')),
+    'COMPLETED' => ('checkMark', Mark.good, tr('Visit completed')),
     'NO_SHOW' => (
       'user',
       Mark.bad,
-      event['actorRole'] == 'SYSTEM' ? 'Closed as not attended' : 'Recorded as not attended',
+      event['actorRole'] == 'SYSTEM' ? tr('Closed as not attended') : tr('Recorded as not attended'),
     ),
-    'LEFT_UNSEEN' => ('user', Mark.bad, 'Left before being seen'),
-    'ARRIVAL_UNDONE' => ('repeat', Mark.wait, by('Arrival taken back')),
-    'NO_SHOW_UNDONE' => ('repeat', Mark.wait, by('Missed visit taken back')),
+    'LEFT_UNSEEN' => ('user', Mark.bad, tr('Left before being seen')),
+    'ARRIVAL_UNDONE' => ('repeat', Mark.wait, by(tr('Arrival taken back'))),
+    'NO_SHOW_UNDONE' => ('repeat', Mark.wait, by(tr('Missed visit taken back'))),
     _ => ('bell', Mark.told, sentence(kind.toLowerCase().replaceAll('_', ' ')).replaceFirst(RegExp(r'\.$'), '')),
   };
   final at = DateTime.tryParse('${event['occurredAt'] ?? ''}');
@@ -158,17 +166,17 @@ Happened happened(Map<String, dynamic> event) {
 Happened _reminded(Map<String, dynamic> message) {
   final state = message['deliveryState'] as String? ?? 'SENT';
   final (mark, said) = switch (state) {
-    'SCHEDULED' => (Mark.wait, 'being sent'),
+    'SCHEDULED' => (Mark.wait, tr('being sent')),
     'DELIVERED' => (Mark.good, 'delivered'),
     'FAILED' => (Mark.bad, 'failed'),
-    'CANCELLED' => (Mark.wait, 'not sent'),
+    'CANCELLED' => (Mark.wait, tr('not sent')),
     _ => (Mark.good, 'sent'),
   };
   final at = DateTime.tryParse('${message['settledAt'] ?? message['sentAt'] ?? ''}');
   return (
     icon: state == 'FAILED' ? 'close' : 'bell',
     mark: mark,
-    title: '${message['channel'] == 'SMS' ? 'SMS' : 'Email'} reminder $said',
+    title: tr('{0} reminder {1}', [message['channel'] == 'SMS' ? 'SMS' : tr('Email'), said]),
     line: at == null ? '' : _at(at),
   );
 }
@@ -181,23 +189,23 @@ List<Happened> activity(Appointment visit, VisitRecord? record, {required bool e
   final cancelled = visit.state.endsWith('CANCELLED');
   final off = cancelled || visit.state == 'DISRUPTED';
   final fires = reminderAt(visit, leadHours);
-  final hours = leadHours == 1 ? '1 hour' : '$leadHours hours';
+  final hours = leadHours == 1 ? tr('1 hour') : tr('{0} hours', [leadHours]);
   final events = record?.history ?? const [];
   final reminders = record?.reminders ?? const [];
   return [
     if (events.isNotEmpty)
       for (final event in events) happened(event)
     else ...[
-      (icon: 'checkMark', mark: Mark.good, title: 'Booked in Atria', line: booked),
-      if (emailed) (icon: 'mail', mark: Mark.told, title: 'Confirmation email sent', line: booked),
+      (icon: 'checkMark', mark: Mark.good, title: tr('Booked in Atria'), line: booked),
+      if (emailed) (icon: 'mail', mark: Mark.told, title: tr('Confirmation email sent'), line: booked),
       if (off)
         (
           icon: cancelled ? 'close' : 'alert',
           mark: cancelled ? Mark.bad : Mark.wait,
           title: stateLabel(visit.state).$1,
           line: cancelled
-              ? 'The time went back on the calendar and the reminder was removed'
-              : 'The doctor is no longer available; the reminder was removed',
+              ? tr('The time went back on the calendar and the reminder was removed')
+              : tr('The doctor is no longer available; the reminder was removed'),
         ),
     ],
     if (reminders.isNotEmpty)
@@ -207,11 +215,13 @@ List<Happened> activity(Appointment visit, VisitRecord? record, {required bool e
         icon: 'bell',
         mark: Mark.wait,
         title: fires == null
-            ? 'SMS confirmation sent'
+            ? tr('SMS confirmation sent')
             : fires.isAfter(DateTime.now())
-            ? 'SMS reminder scheduled'
-            : 'SMS reminder',
-        line: fires == null ? 'The visit was less than $hours away when booked' : '${_at(fires)}, $hours before',
+            ? tr('SMS reminder scheduled')
+            : tr('SMS reminder'),
+        line: fires == null
+            ? tr('The visit was less than {0} away when booked', [hours])
+            : tr('{0}, {1} before', [_at(fires), hours]),
       ),
   ];
 }

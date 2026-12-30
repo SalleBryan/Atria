@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/answers.dart' show visitDay;
 import '../patient/booking.dart';
@@ -35,34 +36,36 @@ enum Side {
 /// Each reason carries its answer; "Other" asks outright.
 typedef WhyReason = ({String label, Side? by});
 
-const cancelReasons = <WhyReason>[
-  (label: 'Clinician unavailable', by: Side.hospital),
-  (label: 'Patient called to cancel', by: Side.patient),
-  (label: 'Double booking', by: Side.hospital),
-  (label: 'Unit closure', by: Side.hospital),
-  (label: 'No longer needed', by: Side.patient),
-  (label: 'Other', by: null),
+List<({Side? by, String label})> get cancelReasons => <WhyReason>[
+  (label: kept('Clinician unavailable'), by: Side.hospital),
+  (label: kept('Patient called to cancel'), by: Side.patient),
+  (label: kept('Double booking'), by: Side.hospital),
+  (label: kept('Unit closure'), by: Side.hospital),
+  (label: kept('No longer needed'), by: Side.patient),
+  (label: kept('Other'), by: null),
 ];
 
-const moveReasons = <WhyReason>[
-  (label: 'Patient asked to move it', by: Side.patient),
-  (label: 'Clinician unavailable', by: Side.hospital),
-  (label: 'Double booking', by: Side.hospital),
-  (label: 'Unit schedule changed', by: Side.hospital),
-  (label: 'Other', by: null),
+List<({Side? by, String label})> get moveReasons => <WhyReason>[
+  (label: kept('Patient asked to move it'), by: Side.patient),
+  (label: kept('Clinician unavailable'), by: Side.hospital),
+  (label: kept('Double booking'), by: Side.hospital),
+  (label: kept('Unit schedule changed'), by: Side.hospital),
+  (label: kept('Other'), by: null),
 ];
 
 /// How the patient learns of a change staff made to their visit, as the
 /// sender does it (services/notify/sender.py): by email, or by text when they
 /// have no address and the change was the hospital's.
 String toldText(Appointment visit, Side by, String name) {
-  if (visit.raw['patientHasEmail'] != false) return '$name is told by email.';
+  if (visit.raw['patientHasEmail'] != false) return tr('{0} is told by email.', [name]);
   if (by == Side.patient) {
-    return '$name has no email address, so no notice goes out. They asked for this themselves.';
+    return tr('{0} has no email address, so no notice goes out. They asked for this themselves.', [name]);
   }
   return (visit.raw['patientPhone'] as String?)?.isNotEmpty ?? false
-      ? '$name has no email address, so they are told by text.'
-      : '$name has no email address or phone number here, so Atria cannot tell them. Please find another way.';
+      ? tr('{0} has no email address, so they are told by text.', [name])
+      : tr('{0} has no email address or phone number here, so Atria cannot tell them. Please find another way.', [
+          name,
+        ]);
 }
 
 /// Why, and whose decision: the chips, who called it when the reason does not
@@ -104,7 +107,7 @@ class _Why extends StatelessWidget {
         runSpacing: 8,
         children: [
           for (final option in reasons)
-            CareChoice(option.label, on: reason == option, onTap: busy ? null : () => onReason(option)),
+            CareChoice(tr(option.label), on: reason == option, onTap: busy ? null : () => onReason(option)),
         ],
       ),
       if (reason != null && reason!.by == null) ...[
@@ -135,18 +138,18 @@ class _Why extends StatelessWidget {
 
 /// What the three answers come to: a reason on its own, or "Other" with words.
 String? _missing(WhyReason? reason, Side? by, TextEditingController note, String who) => reason == null
-    ? 'Choose a reason first.'
+    ? tr('Choose a reason first.')
     : by == null
     ? who
     : reason.by == null && note.text.trim().isEmpty
-    ? 'Say why, in a few words.'
+    ? tr('Say why, in a few words.')
     : null;
 
 String _written(WhyReason reason, TextEditingController note) =>
     reason.by == null ? '${reason.label}: ${note.text.trim()}' : reason.label;
 
 String _line(Appointment visit, StaffDirectory? dir) => [
-  '${visitDay(visit.startAt)}, ${ClinicClock.time(visit.startAt)} to ${ClinicClock.time(visit.endAt)}',
+  tr('{0}, {1} to {2}', [visitDay(visit.startAt), ClinicClock.time(visit.startAt), ClinicClock.time(visit.endAt)]),
   dir?.clinician(visit.clinicianId)?.name,
   visit.reference,
 ].nonNulls.join(' · ');
@@ -207,13 +210,21 @@ class _MoveSheetState extends State<_MoveSheet> {
 
   void _moved(Appointment moved) => Navigator.of(context).pop((
     moved,
-    '${visit.reference} moved to ${ClinicClock.day(moved.startAt)}, ${ClinicClock.time(moved.startAt)}. '
-        '${toldText(visit, Side.hospital, widget.name)}',
+    tr(
+      '{0} moved to {1}, {2}. '
+      '{3}',
+      [
+        visit.reference,
+        ClinicClock.day(moved.startAt),
+        ClinicClock.time(moved.startAt),
+        toldText(visit, Side.hospital, widget.name),
+      ],
+    ),
   ));
 
   Future<void> move() async {
     final at = week.time;
-    final missing = at == null ? 'Choose a time first.' : _missing(reason, by, note, 'Say whose move it is.');
+    final missing = at == null ? tr('Choose a time first.') : _missing(reason, by, note, tr('Say whose move it is.'));
     if (missing != null) {
       unawaited(HapticFeedback.heavyImpact());
       setState(() => failure = missing);
@@ -242,10 +253,10 @@ class _MoveSheetState extends State<_MoveSheet> {
       setState(() {
         busy = false;
         failure = gone
-            ? 'That time was just taken. Choose another.'
+            ? tr('That time was just taken. Choose another.')
             : e.outcomeUnknown
             ? staffFailure(e)
-            : '${staffFailure(e)} Nothing was changed.';
+            : tr('{0} Nothing was changed.', [staffFailure(e)]);
       });
       unawaited(HapticFeedback.heavyImpact());
       // The time may have been taken: the week is read again.
@@ -260,15 +271,19 @@ class _MoveSheetState extends State<_MoveSheet> {
     final dir = widget.store.directory;
     return CareSheet(
       icon: 'clock',
-      title: 'Move this visit',
-      line:
-          'The new time is held and the old one freed in one step, and the reminder moves with it. '
-          '${toldText(visit, Side.hospital, widget.name)}',
+      title: tr('Move this visit'),
+      line: tr(
+        'The new time is held and the old one freed in one step, and the reminder moves with it. '
+        '{0}',
+        [toldText(visit, Side.hospital, widget.name)],
+      ),
       held: busy,
       pills: [
-        CarePill('Keep this time', kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
+        CarePill(tr('Keep this time'), kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
         CarePill(
-          busy ? 'Moving' : (at == null ? 'Move visit' : 'Move to ${ClinicClock.time(at)}, ${ClinicClock.day(at)}'),
+          busy
+              ? tr('Moving')
+              : (at == null ? tr('Move visit') : tr('Move to {0}, {1}', [ClinicClock.time(at), ClinicClock.day(at)])),
           busy: busy,
           onTap: at == null || busy ? null : () => unawaited(move()),
         ),
@@ -280,22 +295,22 @@ class _MoveSheetState extends State<_MoveSheet> {
           ignoring: busy,
           child: WeekTimesView(
             week: week,
-            doctor: dir?.clinician(visit.clinicianId)?.name ?? 'The clinician',
+            doctor: dir?.clinician(visit.clinicianId)?.name ?? tr('The clinician'),
             bleed: 20,
           ),
         ),
         const SizedBox(height: 20),
         _Why(
-          ask: 'Why? Kept in the audit log',
+          ask: tr('Why? Kept in the audit log'),
           reasons: moveReasons,
           reason: reason,
           onReason: (r) => setState(() => (reason = r, failure = null)),
-          whose: 'Whose move is it?',
-          sides: const ("The patient's", "The hospital's"),
+          whose: tr('Whose move is it?'),
+          sides: (tr("The patient's"), tr("The hospital's")),
           side: side,
           onSide: (s) => setState(() => side = s),
           note: note,
-          noteLabel: 'Say why, in a few words',
+          noteLabel: tr('Say why, in a few words'),
           busy: busy,
         ),
         if (failure != null) ...[const SizedBox(height: 16), CareNotice(key: _failure, failure!, tone: CareTone.bad)],
@@ -361,7 +376,7 @@ class _CancelSheetState extends State<_CancelSheet> {
   }
 
   Future<void> cancel() async {
-    final missing = _missing(reason, by, note, 'Say who called it off.');
+    final missing = _missing(reason, by, note, tr('Say who called it off.'));
     if (missing != null) {
       unawaited(HapticFeedback.heavyImpact());
       setState(() => failure = missing);
@@ -372,9 +387,8 @@ class _CancelSheetState extends State<_CancelSheet> {
       failure = null;
     });
     final api = widget.store.api;
-    void done() =>
-        Navigator.of(context)
-            .pop('${visit.reference} cancelled. The time is free again. ${toldText(visit, by!, widget.name)}');
+    void done() => Navigator.of(context)
+        .pop(tr('{0} cancelled. The time is free again. {1}', [visit.reference, toldText(visit, by!, widget.name)]));
     try {
       await api.send('DELETE', '/appointments/${Uri.encodeComponent(visit.id)}', {
         'cancelledBy': by!.wire,
@@ -391,7 +405,7 @@ class _CancelSheetState extends State<_CancelSheet> {
       unawaited(HapticFeedback.heavyImpact());
       setState(() {
         busy = false;
-        failure = e.outcomeUnknown ? staffFailure(e) : '${staffFailure(e)} Nothing was changed; try again.';
+        failure = e.outcomeUnknown ? staffFailure(e) : tr('{0} Nothing was changed; try again.', [staffFailure(e)]);
       });
       _show(_failure);
     }
@@ -405,21 +419,24 @@ class _CancelSheetState extends State<_CancelSheet> {
     final late = !lost && by == Side.patient && visit.startAt.difference(DateTime.now()).inMinutes < window;
     final notice = lengthWords(window);
     final (title, line) = lost
-        ? ('The hospital took this time away', 'Nothing is held against the patient, whoever cancels it.')
+        ? (tr('The hospital took this time away'), tr('Nothing is held against the patient, whoever cancels it.'))
         : by == Side.hospital
-        ? ('Cancelled by the hospital', 'Nothing is held against the patient.')
+        ? (tr('Cancelled by the hospital'), tr('Nothing is held against the patient.'))
         : late
-        ? ('Counts as a late cancellation', 'Less than $notice ahead, which is the notice this visit needs.')
-        : ('Cancelled in time', 'More than $notice ahead, so nothing is held against the patient.');
+        ? (
+            tr('Counts as a late cancellation'),
+            tr('Less than {0} ahead, which is the notice this visit needs.', [notice]),
+          )
+        : (tr('Cancelled in time'), tr('More than {0} ahead, so nothing is held against the patient.', [notice]));
     return CareSheet(
       icon: 'calendar',
-      title: 'Cancel this visit?',
-      line: 'The time is free again at once and the reminder is removed. Recorded against your account.',
+      title: tr('Cancel this visit?'),
+      line: tr('The time is free again at once and the reminder is removed. Recorded against your account.'),
       held: busy,
       pills: [
-        CarePill('Keep appointment', kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
+        CarePill(tr('Keep appointment'), kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
         CarePill(
-          busy ? 'Cancelling' : 'Cancel visit',
+          busy ? tr('Cancelling') : tr('Cancel visit'),
           kind: PillKind.danger,
           busy: busy,
           onTap: busy ? null : () => unawaited(cancel()),
@@ -429,16 +446,16 @@ class _CancelSheetState extends State<_CancelSheet> {
         CareLine(at: visit.startAt, name: widget.name, line: _line(visit, widget.store.directory)),
         const SizedBox(height: 18),
         _Why(
-          ask: 'Reason, kept in the audit log',
+          ask: tr('Reason, kept in the audit log'),
           reasons: cancelReasons,
           reason: reason,
           onReason: (r) => _chosen(() => reason = r),
-          whose: 'Who called it off?',
-          sides: const ('The patient', 'The institution'),
+          whose: tr('Who called it off?'),
+          sides: (tr('The patient'), tr('The institution')),
           side: side,
           onSide: (s) => _chosen(() => side = s),
           note: note,
-          noteLabel: 'Say why, in a few words',
+          noteLabel: tr('Say why, in a few words'),
           busy: busy,
         ),
         if (by != null) ...[
@@ -495,8 +512,9 @@ enum Fix {
   missed('Undo missed visit'),
   left('Left unseen');
 
-  const Fix(this.open);
-  final String open;
+  const Fix(this._open);
+  final String _open;
+  String get open => tr(_open);
 }
 
 /// What can still be taken back about this visit, today.
@@ -515,23 +533,25 @@ Fix? undoOf(Appointment visit, {required bool records, DateTime? now}) {
 Future<String?> putRight(BuildContext context, Api api, Appointment visit, String name, Fix fix) {
   final (title, line, go, said) = switch (fix) {
     Fix.arrival => (
-      'Undo the arrival of $name',
-      'The visit goes back to how it was. The reason is kept with your name and the time.',
-      'Undo arrival',
-      'The arrival of $name is taken back.',
+      tr('Undo the arrival of {0}', [name]),
+      tr('The visit goes back to how it was. The reason is kept with your name and the time.'),
+      tr('Undo arrival'),
+      tr('The arrival of {0} is taken back.', [name]),
     ),
     Fix.missed => (
-      'Undo the missed visit of $name',
-      'It no longer counts as missed. If they are here, record their arrival next. '
-          'The reason is kept with your name and the time.',
-      'Undo missed visit',
-      '$name is no longer recorded as missed.',
+      tr('Undo the missed visit of {0}', [name]),
+      tr(
+        'It no longer counts as missed. If they are here, record their arrival next. '
+        'The reason is kept with your name and the time.',
+      ),
+      tr('Undo missed visit'),
+      tr('{0} is no longer recorded as missed.', [name]),
     ),
     Fix.left => (
-      '$name left before being seen',
-      'The visit closes as cancelled by the patient, with a full refund recorded. This cannot be undone.',
-      'Record that they left',
-      '$name is recorded as having left before being seen.',
+      tr('{0} left before being seen', [name]),
+      tr('The visit closes as cancelled by the patient, with a full refund recorded. This cannot be undone.'),
+      tr('Record that they left'),
+      tr('{0} is recorded as having left before being seen.', [name]),
     ),
   };
   return askStaff(
@@ -586,11 +606,13 @@ class DeskFee {
   String get said {
     if (paid && byCash) {
       final by = raw['takenBy'] as String?;
-      final at = takenAt == null ? '' : ' at ${ClinicClock.time(takenAt!)}';
-      return by == null ? '$amount paid in cash$at' : '$amount paid in cash, taken by $by$at';
+      final at = takenAt == null ? '' : tr(' at {0}', [ClinicClock.time(takenAt!)]);
+      return by == null
+          ? tr('{0} paid in cash{1}', [amount, at])
+          : tr('{0} paid in cash, taken by {1}{2}', [amount, by, at]);
     }
-    if (paid) return 'Paid in full, $amount by mobile money';
-    return open ? '$amount, waiting for the payer to approve' : 'Not paid, $amount owed';
+    if (paid) return tr('Paid in full, {0} by mobile money', [amount]);
+    return open ? tr('{0}, waiting for the payer to approve', [amount]) : tr('Not paid, {0} owed', [amount]);
   }
 
   static String _path(String id) => '/appointments/${Uri.encodeComponent(id)}/payment';
@@ -618,10 +640,10 @@ Future<String?> takeCash(BuildContext context, Api api, Appointment visit, DeskF
   return askStaff(
     context,
     icon: 'wallet',
-    title: '${fee.amount} in cash?',
-    line: 'Count the money first. Atria records that $name paid, with your name and the time.',
-    go: 'Paid in cash',
-    said: '$name paid ${fee.amount} in cash.',
+    title: tr('{0} in cash?', [fee.amount]),
+    line: tr('Count the money first. Atria records that {0} paid, with your name and the time.', [name]),
+    go: tr('Paid in cash'),
+    said: tr('{0} paid {1} in cash.', [name, fee.amount]),
     act: (_) async {
       try {
         await api.send('POST', '${DeskFee._path(visit.id)}/cash', {'attemptId': attempt});
@@ -630,13 +652,13 @@ Future<String?> takeCash(BuildContext context, Api api, Appointment visit, DeskF
         final now = await DeskFee.read(api, visit.id);
         if (now != null && now.paid && now.byCash) return null;
         if (e.outcomeUnknown || e.status == 0) {
-          return 'No answer came back, so it may not be recorded. Try again; it is never recorded twice.';
+          return tr('No answer came back, so it may not be recorded. Try again; it is never recorded twice.');
         }
-        if (now?.paid ?? false) return 'This visit is already paid. Do not take the money.';
+        if (now?.paid ?? false) return tr('This visit is already paid. Do not take the money.');
         if (now?.open ?? false) {
-          return "A mobile payment is waiting on the patient's phone. Check that payment first.";
+          return tr("A mobile payment is waiting on the patient's phone. Check that payment first.");
         }
-        return 'The cash was not recorded. Read the visit again, then try once more.';
+        return tr('The cash was not recorded. Read the visit again, then try once more.');
       }
     },
   );
@@ -646,13 +668,15 @@ Future<String?> takeCash(BuildContext context, Api api, Appointment visit, DeskF
 Future<String?> undoCash(BuildContext context, Api api, Appointment visit, DeskFee fee, String name) => askStaff(
   context,
   icon: 'undo',
-  title: 'Undo the cash payment of $name',
-  line:
-      'The ${fee.amount} is no longer counted, and the visit is unpaid again. '
-      'What was recorded stays in the audit log, with your reason.',
-  go: 'Undo cash payment',
+  title: tr('Undo the cash payment of {0}', [name]),
+  line: tr(
+    'The {0} is no longer counted, and the visit is unpaid again. '
+    'What was recorded stays in the audit log, with your reason.',
+    [fee.amount],
+  ),
+  go: tr('Undo cash payment'),
   reason: true,
-  said: 'The cash payment of $name is taken back.',
+  said: tr('The cash payment of {0} is taken back.', [name]),
   act: (reason) async {
     try {
       await api.send('POST', '${DeskFee._path(visit.id)}/cash/undo', {'reason': reason});
@@ -661,7 +685,7 @@ Future<String?> undoCash(BuildContext context, Api api, Appointment visit, DeskF
       final now = await DeskFee.read(api, visit.id);
       return now != null && now.byCash && !now.paid
           ? null
-          : 'That was not taken back. It can only be done on the day the cash was taken.';
+          : tr('That was not taken back. It can only be done on the day the cash was taken.');
     }
   },
 );
@@ -677,9 +701,21 @@ Future<String?> askStaff(
   required String said,
   required Future<String?> Function(String reason) act,
   bool reason = false,
+  String reasonLabel = 'Reason, kept in the audit log',
+  String reasonMissing = 'Say why, in a few words.',
 }) => showCareSheet<String>(
   context,
-  builder: (_) => _AskSheet(icon: icon, title: title, line: line, go: go, said: said, act: act, reason: reason),
+  builder: (_) => _AskSheet(
+    icon: icon,
+    title: title,
+    line: line,
+    go: go,
+    said: said,
+    act: act,
+    reason: reason,
+    reasonLabel: reasonLabel,
+    reasonMissing: reasonMissing,
+  ),
 );
 
 /// One question, a reason where one is kept, and one thing done.
@@ -692,6 +728,8 @@ class _AskSheet extends StatefulWidget {
     required this.said,
     required this.act,
     required this.reason,
+    required this.reasonLabel,
+    required this.reasonMissing,
   });
   final String icon;
   final String title;
@@ -699,6 +737,8 @@ class _AskSheet extends StatefulWidget {
   final String go;
   final String said;
   final bool reason;
+  final String reasonLabel;
+  final String reasonMissing;
 
   /// Says why it could not be done, or null once it is.
   final Future<String?> Function(String reason) act;
@@ -722,7 +762,7 @@ class _AskSheetState extends State<_AskSheet> {
     final reason = why.text.trim();
     if (widget.reason && reason.isEmpty) {
       unawaited(HapticFeedback.heavyImpact());
-      setState(() => failure = 'Say why, in a few words.');
+      setState(() => failure = tr(widget.reasonMissing));
       return;
     }
     setState(() {
@@ -746,13 +786,13 @@ class _AskSheetState extends State<_AskSheet> {
     line: widget.line,
     held: busy,
     pills: [
-      CarePill('Go back', kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
+      CarePill(tr('Go back'), kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
       CarePill(widget.go, busy: busy, onTap: busy ? null : () => unawaited(_go())),
     ],
     children: [
       if (widget.reason)
         CareField(
-          label: 'Reason, kept in the audit log',
+          label: tr(widget.reasonLabel),
           controller: why,
           lines: 2,
           max: 400,

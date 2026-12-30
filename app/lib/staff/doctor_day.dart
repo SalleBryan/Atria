@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
 import '../patient/intake.dart';
@@ -27,7 +28,12 @@ class DoctorDay extends StatelessWidget {
   const DoctorDay({super.key, required this.day});
   final StaffDay day;
 
-  static const _tabs = [('see', 'To see'), ('check', 'Did they come?'), ('seen', 'Seen'), ('all', 'All')];
+  static List<(String, String)> get _tabs => [
+    ('see', tr('To see')),
+    ('check', tr('Did they come?')),
+    ('seen', tr('Seen')),
+    ('all', tr('All')),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -48,13 +54,15 @@ class DoctorDay extends StatelessWidget {
           CareEmpty(
             icon: 'calendar',
             title: day.today
-                ? 'Your patients for today will be here'
-                : 'Nobody is booked with you on ${ClinicClock.day(ClinicClock.onDate(day.date))}',
+                ? tr('Your patients for today will be here')
+                : tr('Nobody is booked with you on {0}', [ClinicClock.day(ClinicClock.onDate(day.date))]),
             line: store.runsQueue
-                ? 'Patients you call from the queue are listed on the day you see them.'
-                : 'Each visit booked with you appears here, with a button to start the consultation. '
-                      'Patients can book only in the hours you are available.',
-            action: store.runsQueue ? null : 'See your hours',
+                ? tr('Patients you call from the queue are listed on the day you see them.')
+                : tr(
+                    'Each visit booked with you appears here, with a button to start the consultation. '
+                    'Patients can book only in the hours you are available.',
+                  ),
+            action: store.runsQueue ? null : tr('See your hours'),
             onAction: () => context.go('/console/availability'),
           )
         else
@@ -86,11 +94,11 @@ class DoctorDay extends StatelessWidget {
         Rise(
           child: CareEmpty(
             icon: 'check',
-            title: 'You have seen everyone booked today',
+            title: tr('You have seen everyone booked today'),
             line: check == 0
-                ? 'New visits booked for today will appear here.'
-                : '${count(check, 'visit')} ended with no arrival recorded. Say whether they came.',
-            action: 'See tomorrow',
+                ? tr('New visits booked for today will appear here.')
+                : tr('{0} ended with no arrival recorded. Say whether they came.', [count(check, 'visit')]),
+            action: tr('See tomorrow'),
             onAction: () => day.go(date: ClinicClock.shiftDate(todayIso(), 1)),
           ),
         ),
@@ -106,13 +114,13 @@ class DoctorDay extends StatelessWidget {
           own: true,
           what: _what(view, visit),
           pills: switch (visit.state) {
-            'IN_CONSULTATION' => [pill('Complete visit', DayAction.complete)],
+            'IN_CONSULTATION' => [pill(tr('Complete visit'), DayAction.complete)],
             // A place in the queue is started by calling it, on the queue itself.
-            'ARRIVED' => visit.sessionId == null ? [pill('Start consultation', DayAction.start)] : const [],
+            'ARRIVED' => visit.sessionId == null ? [pill(tr('Start consultation'), DayAction.start)] : const [],
             'DISRUPTED' => const [],
             _ => switch (groupOf(visit)) {
               DeskGroup.check => cameOrNot(context, day, visit),
-              DeskGroup.due when day.today => [pill('They are here', DayAction.arrive)],
+              DeskGroup.due when day.today => [pill(tr('They are here'), DayAction.arrive)],
               _ => const [],
             },
           },
@@ -129,16 +137,16 @@ class DoctorDay extends StatelessWidget {
   /// Why this patient is on the card, and when they are booked.
   String _what(DoctorDayView view, Appointment visit) {
     final time = ClinicClock.time(visit.startAt);
-    if (groupOf(visit) == DeskGroup.check) return 'No arrival recorded, $time';
+    if (groupOf(visit) == DeskGroup.check) return tr('No arrival recorded, {0}', [time]);
     final now = day.today && visit == view.now?.visit ? view.now?.stage : null;
     if (now == Stage.next) {
       final late = minutesLate(visit);
-      return late > 0 ? 'Next, $time, $late min late' : 'Next, not here yet, $time';
+      return late > 0 ? tr('Next, {0}, {1} min late', [time, late]) : tr('Next, not here yet, {0}', [time]);
     }
     final what = switch (now) {
-      Stage.seeing => 'With you now',
-      Stage.ready => 'Ready for you',
-      _ => standingOf(visit, today: day.today, own: true)?.text ?? 'Expected',
+      Stage.seeing => tr('With you now'),
+      Stage.ready => tr('Ready for you'),
+      _ => standingOf(visit, today: day.today, own: true)?.text ?? tr('Expected'),
     };
     return '$what, $time';
   }
@@ -161,7 +169,7 @@ class DoctorDay extends StatelessWidget {
     final listed = of(show);
     return [
       if (day.today && view.day.check.isNotEmpty && show != 'check') ...[
-        SettleLine('${count(view.day.check.length, 'arrival')} to settle', onTap: () => day.go(show: 'check')),
+        SettleLine(tr('{0} to settle', [count(view.day.check.length, 'arrival')]), onTap: () => day.go(show: 'check')),
         const SizedBox(height: 8),
       ],
       if (day.today) ...[
@@ -181,7 +189,7 @@ class DoctorDay extends StatelessWidget {
             name: day.nameOf(visit),
             detail: [
               placeOrDoctor(day.store, visit, own: true),
-              day.store.directory?.type(visit.typeId)?.name ?? 'Visit',
+              day.store.directory?.type(visit.typeId)?.name ?? tr('Visit'),
             ],
             standing: groupOf(visit) == DeskGroup.check ? null : standingOf(visit, today: day.today, own: true),
             on: beside && visit == front,
@@ -194,22 +202,22 @@ class DoctorDay extends StatelessWidget {
         )
       else
         switch (show) {
-          'seen' => const CareEmpty(
+          'seen' => CareEmpty(
             icon: 'check',
-            title: 'Nobody seen yet today',
-            line: 'Visits you complete are kept here.',
+            title: tr('Nobody seen yet today'),
+            line: tr('Visits you complete are kept here.'),
           ),
-          'check' => const CareEmpty(
+          'check' => CareEmpty(
             icon: 'check',
-            title: 'Nothing left to check',
-            line: 'Visits that end with no arrival recorded are asked about here.',
+            title: tr('Nothing left to check'),
+            line: tr('Visits that end with no arrival recorded are asked about here.'),
           ),
           _ => CareEmpty(
             icon: 'users',
-            title: view.now != null ? 'Nobody after this patient' : 'Nobody is left to see',
+            title: view.now != null ? tr('Nobody after this patient') : tr('Nobody is left to see'),
             line: day.store.runsQueue
-                ? 'The next patient comes from the queue.'
-                : 'New visits booked for today will appear here.',
+                ? tr('The next patient comes from the queue.')
+                : tr('New visits booked for today will appear here.'),
           ),
         },
     ];
@@ -222,11 +230,11 @@ class _CallNext extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CareStatement(
-    eyebrow: 'The queue',
-    title: 'Call your next patient',
+    eyebrow: tr('The queue'),
+    title: tr('Call your next patient'),
     facts: [
       Text(
-        'The queue shows who has arrived and whose turn it is. The patient you call opens here.',
+        tr('The queue shows who has arrived and whose turn it is. The patient you call opens here.'),
         style: Words.body(quietOnStatement),
       ),
     ],
@@ -235,7 +243,7 @@ class _CallNext extends StatelessWidget {
         child: CarePills(
           pills: [
             CarePill(
-              'Open the queue',
+              tr('Open the queue'),
               icon: 'listOrdered',
               kind: PillKind.onStatement,
               onTap: () => context.go('/console/queue'),
@@ -290,8 +298,9 @@ class _PatientAnswersState extends State<PatientAnswers> {
             onTap: () => unawaited(_toggle()),
             radius: 24,
             ink: look.next,
-            semanticLabel:
-                '${open ? 'Hide' : 'Show'} the answers before the visit. Only you and the patient read these',
+            semanticLabel: tr('{0} the answers before the visit. Only you and the patient read these', [
+              open ? tr('Hide') : tr('Show'),
+            ]),
             builder: (context, _) => Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
               child: Row(
@@ -302,13 +311,13 @@ class _PatientAnswersState extends State<PatientAnswers> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Answers before the visit', style: Words.body(look.title, weight: 700)),
-                        Text('Only you and the patient read these', style: Words.detail(look.detail)),
+                        Text(tr('Answers before the visit'), style: Words.body(look.title, weight: 700)),
+                        Text(tr('Only you and the patient read these'), style: Words.detail(look.detail)),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(open ? 'Hide' : 'Show', style: Words.detail(look.nextInk, weight: 700)),
+                  Text(open ? tr('Hide') : tr('Show'), style: Words.detail(look.nextInk, weight: 700)),
                 ],
               ),
             ),
@@ -327,12 +336,15 @@ class _PatientAnswersState extends State<PatientAnswers> {
   }
 
   Widget _said(Look look) {
-    if (failed) return Text('The answers could not be read. Try again.', style: Words.body(look.bad));
-    if (care == null) return const CareLoading('Reading the answers', height: 72);
+    if (failed) return Text(tr('The answers could not be read. Try again.'), style: Words.body(look.bad));
+    if (care == null) return CareLoading(tr('Reading the answers'), height: 72);
     final form = IntakeForm.of(care?['form']);
     final answers = (care?['answers'] as Map?)?.cast<String, Object?>();
     if (form == null || answers == null) {
-      return Text('The patient has not answered yet. They can until the visit starts.', style: Words.body(look.detail));
+      return Text(
+        tr('The patient has not answered yet. They can until the visit starts.'),
+        style: Words.body(look.detail),
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,7 +376,15 @@ class HoursNews extends StatefulWidget {
 
 class _HoursNewsState extends State<HoursNews> {
   static const _spelled = 3;
-  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  static List<String> get _days => [
+    tr('Monday'),
+    tr('Tuesday'),
+    tr('Wednesday'),
+    tr('Thursday'),
+    tr('Friday'),
+    tr('Saturday'),
+    tr('Sunday'),
+  ];
   List<Map<String, dynamic>> changes = const [];
   String? upTo;
   bool failed = false;
@@ -408,29 +428,29 @@ class _HoursNewsState extends State<HoursNews> {
     }
   }
 
-  static String _span(Object? hours) => hours is Map ? '${hours['start']} to ${hours['end']}' : 'Day off';
+  static String _span(Object? hours) => hours is Map ? tr('{0} to {1}', [hours['start'], hours['end']]) : tr('Day off');
 
   static String _what(Map<String, dynamic> c) => c['what'] == 'HOURS'
-      ? 'Working hours:'
+      ? tr('Working hours:')
       : switch ((c['kind'], c['givenBack'] == true)) {
-          ('LEAVE', false) => 'Leave added:',
-          ('LEAVE', true) => 'Leave removed:',
-          ('BLOCK', false) => 'Time blocked:',
-          ('BLOCK', true) => 'Time no longer blocked:',
-          (_, false) => 'Marked unavailable:',
-          (_, true) => 'Available again:',
+          ('LEAVE', false) => tr('Leave added:'),
+          ('LEAVE', true) => tr('Leave removed:'),
+          ('BLOCK', false) => tr('Time blocked:'),
+          ('BLOCK', true) => tr('Time no longer blocked:'),
+          (_, false) => tr('Marked unavailable:'),
+          (_, true) => tr('Available again:'),
         };
 
   static String _said(Map<String, dynamic> c) {
     if (c['what'] == 'HOURS') {
       return [
         for (final d in (c['days'] as List? ?? const []).cast<Map<String, dynamic>>())
-          '${_days[(d['weekday'] as num).toInt()]}, ${_span(d['after'])} (was ${_span(d['before'])})',
+          tr('{0}, {1} (was {2})', [_days[(d['weekday'] as num).toInt()], _span(d['after']), _span(d['before'])]),
       ].join('. ');
     }
     String day(Object? date) => ClinicClock.day(ClinicClock.onDate('$date'));
-    final when = c['from'] == c['to'] ? day(c['from']) : '${day(c['from'])} to ${day(c['to'])}';
-    return c['startTime'] == null ? when : '$when, ${c['startTime']} to ${c['endTime']}';
+    final when = c['from'] == c['to'] ? day(c['from']) : tr('{0} to {1}', [day(c['from']), day(c['to'])]);
+    return c['startTime'] == null ? when : tr('{0}, {1} to {2}', [when, c['startTime'], c['endTime']]);
   }
 
   @override
@@ -438,7 +458,7 @@ class _HoursNewsState extends State<HoursNews> {
     final look = context.look;
     if (changes.isEmpty || upTo == null) return const SizedBox.shrink();
     final last = DateTime.parse('${changes.last['at']}');
-    final names = {for (final c in changes) c['by'] as String?}.nonNulls.join(' and ');
+    final names = {for (final c in changes) c['by'] as String?}.nonNulls.join(tr(' and '));
     final moment = '${ClinicClock.day(last)}, ${ClinicClock.time(last)}';
     return Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -453,7 +473,7 @@ class _HoursNewsState extends State<HoursNews> {
             children: [
               Semantics(
                 header: true,
-                child: Text('Your schedule changed', style: Words.name(look.onSoft, weight: 700)),
+                child: Text(tr('Your schedule changed'), style: Words.name(look.onSoft, weight: 700)),
               ),
               for (final c in changes.take(_spelled)) ...[
                 const SizedBox(height: 4),
@@ -476,23 +496,26 @@ class _HoursNewsState extends State<HoursNews> {
               if (changes.length > _spelled) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'And ${count(changes.length - _spelled, 'more change', 'more changes')}',
+                  tr('And {0}', [count(changes.length - _spelled, 'more change')]),
                   style: Words.detail(look.onSoft),
                 ),
               ],
               const SizedBox(height: 6),
-              Text(names.isEmpty ? moment : 'Changed by $names, $moment', style: Words.small(look.onSoft)),
+              Text(
+                names.isEmpty ? moment : tr('Changed by {0}, {1}', [names, moment]),
+                style: Words.small(look.onSoft),
+              ),
               if (failed) ...[
                 const SizedBox(height: 6),
-                Text('That did not go through. Try again.', style: Words.detail(look.bad, weight: 700)),
+                Text(tr('That did not go through. Try again.'), style: Words.detail(look.bad, weight: 700)),
               ],
               Transform.translate(
                 offset: const Offset(-6, 0),
                 child: Wrap(
                   spacing: 14,
                   children: [
-                    if (!widget.here) CareLink('See my hours', onTap: () => context.go('/console/availability')),
-                    CareLink('Got it', onTap: () => unawaited(_dismiss())),
+                    if (!widget.here) CareLink(tr('See my hours'), onTap: () => context.go('/console/availability')),
+                    CareLink(tr('Got it'), onTap: () => unawaited(_dismiss())),
                   ],
                 ),
               ),

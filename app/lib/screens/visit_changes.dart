@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/answers.dart';
 import '../patient/booking.dart';
@@ -31,9 +32,11 @@ void _done(BuildContext context, PatientStore store, Appointment visit, String s
   if (context.mounted) say(context, said);
 }
 
-String _movedText(Appointment visit) =>
-    'Moved to ${dayWord(visit.startAt)} at ${ClinicClock.time(visit.startAt)}. '
-    'Your reference stays ${visit.reference}.';
+String _movedText(Appointment visit) => tr(
+  'Moved to {0} at {1}. '
+  'Your reference stays {2}.',
+  [dayWord(visit.startAt), ClinicClock.time(visit.startAt), visit.reference],
+);
 
 Future<Appointment> _askToMove(Api api, Appointment visit, DateTime at, {String? why}) async {
   final body = {'startAt': wire(at), if (why != null && why.isNotEmpty) 'reason': why};
@@ -110,10 +113,10 @@ class _MoveSheetState extends State<_MoveSheet> {
       setState(() {
         busy = false;
         failure = gone
-            ? 'That time was just taken. Choose another.'
+            ? tr('That time was just taken. Choose another.')
             : e.outcomeUnknown
             ? unsentText(e)
-            : '${failureText(e)} Nothing was changed.';
+            : tr('{0} Nothing was changed.', [failureText(e)]);
       });
       unawaited(HapticFeedback.heavyImpact());
       // The time may have been taken: the week is read again.
@@ -134,13 +137,15 @@ class _MoveSheetState extends State<_MoveSheet> {
     final at = week.time;
     return CareSheet(
       icon: 'clock',
-      title: 'Move this visit',
-      line: 'Your reference stays the same. The old time is freed, and your reminder moves with it.',
+      title: tr('Move this visit'),
+      line: tr('Your reference stays the same. The old time is freed, and your reminder moves with it.'),
       held: busy,
       pills: [
-        CarePill('Keep this time', kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
+        CarePill(tr('Keep this time'), kind: PillKind.soft, onTap: busy ? null : () => Navigator.of(context).pop()),
         CarePill(
-          busy ? 'Moving' : (at == null ? 'Move visit' : 'Move to ${ClinicClock.time(at)}, ${ClinicClock.day(at)}'),
+          busy
+              ? tr('Moving')
+              : (at == null ? tr('Move visit') : tr('Move to {0}, {1}', [ClinicClock.time(at), ClinicClock.day(at)])),
           busy: busy,
           onTap: at == null || busy ? null : () => unawaited(move()),
         ),
@@ -155,7 +160,7 @@ class _MoveSheetState extends State<_MoveSheet> {
         if (failure != null) ...[const SizedBox(height: 16), CareNotice(key: _failure, failure!, tone: CareTone.bad)],
         const SizedBox(height: 20),
         CareField(
-          label: 'Tell the unit why (optional)',
+          label: tr('Tell the unit why (optional)'),
           controller: note,
           lines: 2,
           max: 400,
@@ -170,7 +175,13 @@ class _MoveSheetState extends State<_MoveSheet> {
 // --------------------------------------------------------------- cancelling
 
 /// The reasons offered, as the record keeps them.
-const _reasons = ['Feeling better', 'Schedule clash', 'Cost', 'Booked elsewhere', 'Other'];
+List<String> get _reasons => [
+  kept('Feeling better'),
+  kept('Schedule clash'),
+  kept('Cost'),
+  kept('Booked elsewhere'),
+  kept('Other'),
+];
 
 /// How long before a visit cancelling is free, where neither it nor its type says.
 const _defaultWindow = 1440;
@@ -244,11 +255,13 @@ class _CancelSheetState extends State<_CancelSheet> {
       visit: changed(widget.visit, {'state': 'PATIENT_CANCELLED', ...answer}),
       said: ticket
           ? late
-                ? 'You gave up your place, $ref. It was close to your arrival time, so it is recorded as late.'
-                : 'You gave up your place, $ref. You do not need to come.'
+                ? tr('You gave up your place, {0}. It was close to your arrival time, so it is recorded as late.', [
+                    ref,
+                  ])
+                : tr('You gave up your place, {0}. You do not need to come.', [ref])
           : late
-          ? 'Visit $ref cancelled. It was inside ${lengthWords(window)}, so it is recorded as late.'
-          : 'Visit $ref cancelled. The time is free for someone else, and your reminder is removed.',
+          ? tr('Visit {0} cancelled. It was inside {1}, so it is recorded as late.', [ref, lengthWords(window)])
+          : tr('Visit {0} cancelled. The time is free for someone else, and your reminder is removed.', [ref]),
     ));
   }
 
@@ -286,38 +299,56 @@ class _CancelSheetState extends State<_CancelSheet> {
     final refund = terms?.entitlement ?? (late ? 'PARTIAL' : 'FULL');
     final flagged = !lost && (terms == null ? late : refund != 'FULL');
     final away = ahead.inHours >= 48
-        ? '${(ahead.inHours / 24).round()} days'
+        ? tr('{0} days', [(ahead.inHours / 24).round()])
         : lengthWords((ahead.inMinutes / 60).round().clamp(1, 48) * 60);
     final (title, line) = lost
-        ? ('Nothing is recorded against you', 'The hospital took this time away, so cancelling it is never late.')
+        ? (
+            tr('Nothing is recorded against you'),
+            tr('The hospital took this time away, so cancelling it is never late.'),
+          )
         : late
         ? (
-            'This will be recorded as late',
-            'The visit is $away away, inside the ${lengthWords(window).replaceFirst(RegExp(r's$'), '')} notice period.',
+            tr('This will be recorded as late'),
+            tr('The visit is {0} away, inside the {1} notice period.', [
+              away,
+              Reading.language == Language.en
+                  ? lengthWords(window).replaceFirst(RegExp(r's$'), '')
+                  : lengthWords(window),
+            ]),
           )
         : (
-            'You are in time',
-            'The visit is $away away. Only a cancellation inside ${lengthWords(window)} is recorded as late.',
+            tr('You are in time'),
+            tr('The visit is {0} away. Only a cancellation inside {1} is recorded as late.', [
+              away,
+              lengthWords(window),
+            ]),
           );
     final ink = flagged ? look.wait : look.detail;
     return CareSheet(
       icon: 'calendar',
-      title: ticket ? 'Give up your place?' : 'Cancel this visit?',
+      title: ticket ? tr('Give up your place?') : tr('Cancel this visit?'),
       line: lost
-          ? 'The hospital could not keep this time. Cancelling closes the visit instead of choosing a new time.'
+          ? tr('The hospital could not keep this time. Cancelling closes the visit instead of choosing a new time.')
           : ticket
-          ? 'Your place is taken off the queue and your reminder is removed. You can take another place at any time.'
-          : 'The time goes back on the calendar straight away and your reminder is removed.'
-                '${widget.emailed ? ' We email you a notice.' : ''}',
+          ? tr(
+              'Your place is taken off the queue and your reminder is removed. You can take another place at any time.',
+            )
+          : tr(
+              'The time goes back on the calendar straight away and your reminder is removed.'
+              '{0}',
+              [widget.emailed ? tr(' We email you a notice.') : ''],
+            ),
       held: busy,
       pills: [
         CarePill(
-          ticket ? 'Keep my place' : 'Keep my visit',
+          ticket ? tr('Keep my place') : tr('Keep my visit'),
           kind: PillKind.soft,
           onTap: busy ? null : () => Navigator.of(context).pop(),
         ),
         CarePill(
-          busy ? (ticket ? 'Giving it up' : 'Cancelling') : (ticket ? 'Give up my place' : 'Cancel visit'),
+          busy
+              ? (ticket ? tr('Giving it up') : tr('Cancelling'))
+              : (ticket ? tr('Give up my place') : tr('Cancel visit')),
           kind: PillKind.danger,
           busy: busy,
           onTap: busy ? null : () => unawaited(cancel()),
@@ -359,7 +390,7 @@ class _CancelSheetState extends State<_CancelSheet> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   CareChip(
-                    refundName[refund] ?? 'No refund',
+                    refundName[refund] ?? tr('No refund'),
                     tone: switch (refund) {
                       'FULL' => Tone.confirmed,
                       'PARTIAL' => Tone.awaiting,
@@ -368,19 +399,21 @@ class _CancelSheetState extends State<_CancelSheet> {
                     onTone: flagged,
                   ),
                   if (terms?.amount case final String fee)
-                    Text('Visit fee $fee', style: Words.detail(look.title, weight: 700)),
+                    Text(tr('Visit fee {0}', [fee]), style: Words.detail(look.title, weight: 700)),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                '${refundLine[refund] ?? refundLine['NONE']!} This is a record only: cancelling here moves no money.',
+                tr('{0} This is a record only: cancelling here moves no money.', [
+                  refundLine[refund] ?? refundLine['NONE']!,
+                ]),
                 style: Words.detail(ink),
               ),
             ],
           ),
         ),
         const SizedBox(height: 20),
-        const CareAsk('Why? You do not have to say'),
+        CareAsk(tr('Why? You do not have to say')),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -388,7 +421,7 @@ class _CancelSheetState extends State<_CancelSheet> {
           children: [
             for (final option in _reasons)
               CareChoice(
-                option,
+                tr(option),
                 on: reason == option,
                 onTap: busy ? null : () => setState(() => reason = reason == option ? null : option),
               ),
@@ -397,7 +430,7 @@ class _CancelSheetState extends State<_CancelSheet> {
         if (reason == 'Other') ...[
           const SizedBox(height: 14),
           CareField(
-            label: 'Your reason, in a few words',
+            label: tr('Your reason, in a few words'),
             controller: other,
             lines: 2,
             max: 300,
@@ -483,8 +516,11 @@ class _NewTimeOfferState extends State<NewTimeOffer> {
         context,
         widget.store,
         moved,
-        'Booked for ${dayWord(moved.startAt)} at ${ClinicClock.time(moved.startAt)}. '
-        'Your reference stays ${moved.reference}.',
+        tr(
+          'Booked for {0} at {1}. '
+          'Your reference stays {2}.',
+          [dayWord(moved.startAt), ClinicClock.time(moved.startAt), moved.reference],
+        ),
       );
     } on ApiError catch (e) {
       if (!mounted) return;
@@ -494,13 +530,13 @@ class _NewTimeOfferState extends State<NewTimeOffer> {
         unsure = e.outcomeUnknown;
         if (e.status == 409) {
           // The time is gone, or the server names another reason.
-          failure = refusalText(e) ?? 'That time was just taken. Choose another.';
+          failure = refusalText(e) ?? tr('That time was just taken. Choose another.');
           offers = offers?.where((t) => t != at).toList();
         } else {
           failure = e.outcomeUnknown
-              ? '${unsentText(e)} Check your visit before choosing again.'
+              ? tr('{0} Check your visit before choosing again.', [unsentText(e)])
               : e.passing
-              ? '${unsentText(e)} Your visit has not moved. The times above are still here.'
+              ? tr('{0} Your visit has not moved. The times above are still here.', [unsentText(e)])
               : failureText(e);
         }
       });
@@ -515,16 +551,16 @@ class _NewTimeOfferState extends State<NewTimeOffer> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (times == null)
-          const CareLoading('Finding the next free times', height: 120)
+          CareLoading(tr('Finding the next free times'), height: 120)
         else if (unread)
           CareNotice(
-            'The free times could not be read. Check your connection.',
+            tr('The free times could not be read. Check your connection.'),
             tone: CareTone.bad,
-            action: 'Try again',
+            action: tr('Try again'),
             onAction: () => unawaited(read()),
           )
         else if (times.isEmpty)
-          Text('No free time this week with the same doctor. Look at other weeks.', style: Words.body(look.title))
+          Text(tr('No free time this week with the same doctor. Look at other weeks.'), style: Words.body(look.title))
         else
           for (final (i, at) in times.indexed) ...[if (i > 0) const SizedBox(height: 10), _time(look, at)],
         if (failure != null) ...[
@@ -532,7 +568,7 @@ class _NewTimeOfferState extends State<NewTimeOffer> {
           CareNotice(
             failure!,
             tone: CareTone.bad,
-            action: unsure ? 'Check my visit' : null,
+            action: unsure ? tr('Check my visit') : null,
             onAction: () {
               setState(() {
                 unsure = false;
@@ -543,7 +579,12 @@ class _NewTimeOfferState extends State<NewTimeOffer> {
           ),
         ],
         const SizedBox(height: 12),
-        CarePill('Other times', icon: 'calendar', kind: PillKind.quiet, onTap: taking == null ? widget.onMore : null),
+        CarePill(
+          tr('Other times'),
+          icon: 'calendar',
+          kind: PillKind.quiet,
+          onTap: taking == null ? widget.onMore : null,
+        ),
       ],
     );
   }
@@ -556,7 +597,7 @@ class _NewTimeOfferState extends State<NewTimeOffer> {
         onTap: taking == null ? () => unawaited(take(at)) : null,
         radius: 22,
         ink: look.next,
-        semanticLabel: 'Book $day at ${ClinicClock.time(at)}',
+        semanticLabel: tr('Book {0} at {1}', [day, ClinicClock.time(at)]),
         builder: (context, pressed) => AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           constraints: const BoxConstraints(minHeight: 60),
@@ -573,8 +614,8 @@ class _NewTimeOfferState extends State<NewTimeOffer> {
                   alignment: Alignment.centerRight,
                   widthFactor: 1,
                   child: taking == at
-                      ? LoadingIndicator(size: 22, color: look.next, label: 'Booking')
-                      : Text('Book', style: Words.body(look.nextInk, weight: 700)),
+                      ? LoadingIndicator(size: 22, color: look.next, label: tr('Booking'))
+                      : Text(tr('Book'), style: Words.body(look.nextInk, weight: 700)),
                 ),
               ),
             ],

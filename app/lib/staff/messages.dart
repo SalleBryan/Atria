@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
@@ -112,27 +113,28 @@ class _MessagesScreenState extends State<MessagesScreen> {
       builder: (sheet) => CareSheet(
         icon: 'mail',
         title: m.who,
-        line: '${m.kind}, by ${m.by.toLowerCase()} at ${ClinicClock.time(m.at)}',
+        line: tr('{0}, by {1} at {2}', [m.kind, m.by.toLowerCase(), ClinicClock.time(m.at)]),
         pills: [
           if (m.visitAt != null)
             CarePill(
-              'See the visit',
+              tr('See the visit'),
               kind: m.phone == null ? PillKind.main : PillKind.soft,
               onTap: () => Navigator.of(sheet).pop(() => unawaited(context.push('/console/visits/${m.visitId}'))),
             ),
           if (m.phone != null)
-            CarePill('Call', icon: 'phone', onTap: () => Navigator.of(sheet).pop(() => _call(m)))
+            CarePill(tr('Call'), icon: 'phone', onTap: () => Navigator.of(sheet).pop(() => _call(m)))
           else if (m.visitAt == null)
-            CarePill('Close', kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop()),
+            CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop()),
         ],
         children: [
           CareFacts(
             title: m.went.label,
             facts: [
-              ('Why', m.why ?? ''),
-              if (m.why != null) ('What the service said', m.reason ?? ''),
-              ('Phone', m.phone == null ? 'No phone on file' : phoneShown(m.phone)),
-              if (m.visitAt case final at?) ('Visit', '${ClinicClock.day(at)} at ${ClinicClock.time(at)}'),
+              (tr('Why'), m.why ?? ''),
+              if (m.why != null) (tr('What the service said'), m.reason ?? ''),
+              (tr('Phone'), m.phone == null ? tr('No phone on file') : phoneShown(m.phone)),
+              if (m.visitAt case final at?)
+                (tr('Visit'), tr('{0} at {1}', [ClinicClock.day(at), ClinicClock.time(at)])),
             ],
           ),
         ],
@@ -146,7 +148,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final tablet = context.isTablet;
     final side = tablet ? 24.0 : 16.0;
     final all = live.value;
-    final when = today ? 'Today' : ClinicClock.day(ClinicClock.onDate(date));
+    final when = today ? tr('Today') : ClinicClock.day(ClinicClock.onDate(date));
     return RefreshIndicator(
       color: context.look.next,
       onRefresh: live.read,
@@ -155,39 +157,39 @@ class _MessagesScreenState extends State<MessagesScreen> {
         padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 14, side, tablet ? 40 : 124),
         children: [
           ShownTop(
-            'Messages',
+            tr('Messages'),
             words: [
               when,
               switch (channel) {
                 'SMS' => 'texts',
                 'EMAIL' => 'emails',
-                _ => 'text and email',
+                _ => tr('text and email'),
               },
             ].join(', '),
-            hint: 'Change what is shown',
+            hint: tr('Change what is shown'),
             onChange: () => unawaited(_change()),
-            back: 'Previous day',
-            next: 'Next day',
+            back: tr('Previous day'),
+            next: tr('Next day'),
             onBack: () => _go(ClinicClock.shiftDate(date, -1)),
             onNext: today ? null : () => _go(ClinicClock.shiftDate(date, 1)),
           ),
           const SizedBox(height: 10),
           if (all == null)
             live.failure == null
-                ? const CareLoading('Loading the messages', height: 300)
+                ? CareLoading(tr('Loading the messages'), height: 300)
                 : CareEmpty(
                     icon: 'mail',
-                    title: 'The messages could not be loaded',
-                    line: 'Check your connection and try again.',
-                    action: 'Try again',
+                    title: tr('The messages could not be loaded'),
+                    line: tr('Check your connection and try again.'),
+                    action: tr('Try again'),
                     onAction: live.again,
                   )
           else if (all.isEmpty)
             CareEmpty(
               icon: 'mail',
-              title: today ? 'Nothing has gone out yet today' : 'Nothing went out on $when',
-              line: 'Confirmations, reminders and changes are listed here as they go out, the failed ones first.',
-              action: today ? 'See yesterday' : 'Go to today',
+              title: today ? tr('Nothing has gone out yet today') : tr('Nothing went out on {0}', [when]),
+              line: tr('Confirmations, reminders and changes are listed here as they go out, the failed ones first.'),
+              action: today ? tr('See yesterday') : tr('Go to today'),
               onAction: () => _go(today ? ClinicClock.shiftDate(date, -1) : todayIso()),
             )
           else
@@ -215,9 +217,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
           const SizedBox(height: 4),
           CareTabs(
             labels: [
-              'All ${listed.length}',
+              tr('All {0}', [listed.length]),
               for (final went in offered) '${went.label} ${counts[went]}',
-              if (!beside) 'Charts',
+              if (!beside) tr('Charts'),
             ],
             at: drawn ? offered.length + 1 : (show == null ? 0 : offered.indexOf(show!) + 1),
             onPick: (i) => i > offered.length ? _show(null, drawn: true) : _show(i == 0 ? null : offered[i - 1]),
@@ -239,7 +241,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
             if (pages.pages > 1)
               Pager.of(
                 pages,
-                noun: 'messages',
+                noun: tr('messages'),
                 onPrevious: () => setState(() => page = pages.page - 1),
                 onNext: () => setState(() => page = pages.page + 1),
               ),
@@ -273,11 +275,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final failed = show == Went.failed;
     return CareEmpty(
       icon: 'mail',
-      title: failed ? 'No message has failed' : 'No message matches',
+      title: failed ? tr('No message has failed') : tr('No message matches'),
       line: failed
-          ? 'One that does not reach its patient appears here with the number to phone.'
-          : 'Others went out that day.',
-      action: 'Show them all',
+          ? tr('One that does not reach its patient appears here with the number to phone.')
+          : tr('Others went out that day.'),
+      action: tr('Show them all'),
       onAction: () {
         channel = null;
         _show(null);
@@ -286,10 +288,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
   }
 
   List<Widget> _charts(List<LoggedMessage> listed, MessageCounts counts) => [
-    CareRing(title: 'What became of them', parts: _parts(context, counts), whole: 'messages'),
+    CareRing(title: tr('What became of them'), parts: _parts(context, counts), whole: 'messages'),
     const SizedBox(height: 14),
     CareBars(
-      title: 'By kind of message',
+      title: tr('By kind of message'),
       rows: [for (final k in kindsOf(listed)) (id: k.id, label: k.label, parts: _parts(context, k.counts))],
     ),
   ];
@@ -382,7 +384,7 @@ class _MessageCard extends StatelessWidget {
               child: Semantics(
                 label: m.who,
                 child: CarePill(
-                  'Call ${phoneShown(m.phone)}',
+                  tr('Call {0}', [phoneShown(m.phone)]),
                   icon: 'phone',
                   kind: first ? PillKind.main : PillKind.soft,
                   onTap: onCall,
@@ -412,32 +414,32 @@ class _AskState extends State<_Ask> {
   @override
   Widget build(BuildContext context) => CareSheet(
     icon: 'mail',
-    title: 'What to show',
-    line: 'A day of messages, and how they were sent.',
+    title: tr('What to show'),
+    line: tr('A day of messages, and how they were sent.'),
     pills: [
-      CarePill('Close', kind: PillKind.soft, onTap: () => Navigator.of(context).pop()),
-      CarePill('Show them', onTap: () => Navigator.of(context).pop(asked)),
+      CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(context).pop()),
+      CarePill(tr('Show them'), onTap: () => Navigator.of(context).pop(asked)),
     ],
     children: [
       CarePressField(
-        label: 'Day',
+        label: tr('Day'),
         icon: 'calendar',
-        words: asked.date == todayIso() ? 'Today' : ClinicClock.long(ClinicClock.onDate(asked.date)),
+        words: asked.date == todayIso() ? tr('Today') : ClinicClock.long(ClinicClock.onDate(asked.date)),
         onTap: () async {
           final picked = await pickCareDate(
             context,
             value: asked.date,
             first: ClinicClock.shiftDate(todayIso(), -_backDays),
             last: todayIso(),
-            title: 'Pick a day',
+            title: tr('Pick a day'),
           );
           if (picked != null) setState(() => asked = (date: picked, channel: asked.channel));
         },
       ),
       const SizedBox(height: 18),
       ChoiceLine(
-        'Sent by',
-        options: const [(null, 'Text and email'), ('SMS', 'Text'), ('EMAIL', 'Email')],
+        tr('Sent by'),
+        options: [(null, tr('Text and email')), ('SMS', tr('Text')), ('EMAIL', tr('Email'))],
         value: asked.channel,
         onPick: (channel) => setState(() => asked = (date: asked.date, channel: channel)),
       ),

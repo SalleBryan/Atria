@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
+import '../config.dart';
+import '../files/download.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
@@ -18,9 +21,9 @@ import 'audit_rules.dart';
 import 'data.dart';
 import 'day.dart';
 import 'day_rules.dart';
-import 'files.dart';
 import 'refusals.dart';
 import 'shown_top.dart';
+import 'staff_files.dart';
 
 /// The log is read again only now and then; pulling the page down reads it at once.
 const _every = Duration(minutes: 5);
@@ -157,7 +160,7 @@ class _AuditScreenState extends State<AuditScreen> {
       value: week,
       first: ClinicClock.shiftDate(todayIso(), -730),
       last: todayIso(),
-      title: 'Pick a week',
+      title: tr('Pick a week'),
     );
     if (picked != null) _toWeek(mondayOf(picked));
   }
@@ -170,20 +173,24 @@ class _AuditScreenState extends State<AuditScreen> {
     if (to != null && mounted) _ask(to);
   }
 
-  Future<void> _export() async {
+  Future<void> _download() async {
+    final format = await askFormat(
+      context,
+      title: tr('Download the log'),
+      line: tr('It is saved in your downloads, and the download is recorded in the log.'),
+      excel: tr('Every column, to search and sort'),
+    );
+    if (format == null || !mounted) return;
     setState(() => busy = true);
-    var said = 'The export is recorded in the log.';
     try {
-      final csv = await store.api.text('/audit/export?${Uri(queryParameters: _filters).query}');
-      if (!await shareFile(fileName(['Audit log', '${_filters['from']} to ${asked.until}'], 'csv'), csv)) {
-        said = 'The export could not be made.';
-      }
+      final file = await store.api.get('/audit/export?${Uri(queryParameters: _filters).query}');
+      if (!mounted) return;
+      final unit = store.directory?.clinic(store.clinicId)?.name ?? AtriaConfig.hospital;
+      await download(context, format, auditFile(file, unit: unit));
     } on ApiError catch (e) {
-      said = staffFailure(e);
+      if (mounted) say(context, staffFailure(e));
     }
-    if (!mounted) return;
-    setState(() => busy = false);
-    say(context, said);
+    if (mounted) setState(() => busy = false);
   }
 
   @override
@@ -199,7 +206,7 @@ class _AuditScreenState extends State<AuditScreen> {
         padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 14, side, tablet ? 40 : 124),
         children: [
           everything ? _logTop() : _weekTop(),
-          CareTabs(labels: const ['Moved or cancelled', 'Every action'], at: everything ? 1 : 0, onPick: _tab),
+          CareTabs(labels: [tr('Moved or cancelled'), tr('Every action')], at: everything ? 1 : 0, onPick: _tab),
           const SizedBox(height: 12),
           if (everything) ..._everyAction() else _week(),
         ],
@@ -214,12 +221,12 @@ class _AuditScreenState extends State<AuditScreen> {
   Widget _weekTop() {
     String day(String date) => ClinicClock.day(ClinicClock.onDate(date));
     return ShownTop(
-      'Audit log',
-      words: thisWeek ? 'This week' : '${day(week)} to ${day(ClinicClock.shiftDate(week, 6))}',
-      hint: 'Pick a week',
+      tr('Audit log'),
+      words: thisWeek ? tr('This week') : tr('{0} to {1}', [day(week), day(ClinicClock.shiftDate(week, 6))]),
+      hint: tr('Pick a week'),
       onChange: () => unawaited(_pickWeek()),
-      back: 'Previous week',
-      next: 'Next week',
+      back: tr('Previous week'),
+      next: tr('Next week'),
       onBack: () => _toWeek(ClinicClock.shiftDate(week, -7)),
       onNext: thisWeek ? null : () => _toWeek(ClinicClock.shiftDate(week, 7)),
     );
@@ -230,15 +237,15 @@ class _AuditScreenState extends State<AuditScreen> {
     final found = changes.value;
     if (found == null) {
       return changes.failure == null
-          ? const CareLoading('Loading the week', height: 300)
-          : _broken('The week could not be loaded', changes.again);
+          ? CareLoading(tr('Loading the week'), height: 300)
+          : _broken(tr('The week could not be loaded'), changes.again);
     }
     if (found.actors.isEmpty) {
       return CareEmpty(
         icon: 'calendar',
-        title: 'Staff moved or cancelled no visit ${thisWeek ? 'this' : 'that'} week',
-        line: 'When they do, each one is listed here with who did it and why.',
-        action: thisWeek ? 'See last week' : 'Back to this week',
+        title: tr('Staff moved or cancelled no visit {0} week', [thisWeek ? tr('this') : tr('that')]),
+        line: tr('When they do, each one is listed here with who did it and why.'),
+        action: thisWeek ? tr('See last week') : tr('Back to this week'),
         onAction: () => _toWeek(thisWeek ? ClinicClock.shiftDate(week, -7) : mondayOf(todayIso())),
       );
     }
@@ -247,31 +254,33 @@ class _AuditScreenState extends State<AuditScreen> {
       front: (beside) => [
         if (beside)
           CareBars(
-            title: 'By person',
+            title: tr('By person'),
             rows: [
               for (final a in found.actors)
                 (
                   id: a.id,
                   label: a.name,
                   parts: [
-                    (label: 'Moved', color: look.next, value: a.moved),
-                    (label: 'Cancelled', color: const Color(0xFFF59E0B), value: a.cancelled),
-                    (label: 'Need a new time', color: const Color(0xFFDC2626), value: a.disrupted),
+                    (label: tr('Moved'), color: look.next, value: a.moved),
+                    (label: tr('Cancelled'), color: const Color(0xFFF59E0B), value: a.cancelled),
+                    (label: tr('Need a new time'), color: const Color(0xFFDC2626), value: a.disrupted),
                   ],
                 ),
             ],
           ),
       ],
       list: (_) => [
-        _Counted('${count(found.total, 'visit')} changed by staff', found.flagged, 'flagged for review'),
+        _Counted(tr('{0} changed by staff', [count(found.total, 'visit')]), found.flagged, tr('flagged for review')),
         const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             found.flagged > 0
-                ? 'Flagged means the person has a visit of their own with the same clinician within a day of it. '
-                      'Ask them before you judge.'
-                : "Moved, cancelled, or left without a time by a doctor's time off. Not by patients.",
+                ? tr(
+                    'Flagged means the person has a visit of their own with the same clinician within a day of it. '
+                    'Ask them before you judge.',
+                  )
+                : tr("Moved, cancelled, or left without a time by a doctor's time off. Not by patients."),
             style: Words.detail(look.detail),
           ),
         ),
@@ -304,7 +313,7 @@ class _AuditScreenState extends State<AuditScreen> {
         if (pages.pages > 1)
           Pager.of(
             pages,
-            noun: 'people',
+            noun: tr('people'),
             onPrevious: () => setState(() => page = pages.page - 1),
             onNext: () => setState(() => page = pages.page + 1),
           ),
@@ -318,25 +327,25 @@ class _AuditScreenState extends State<AuditScreen> {
     final until = asked.until == todayIso() ? null : ClinicClock.day(ClinicClock.onDate(asked.until));
     final who = actors.where((a) => a.id == asked.who).firstOrNull?.name;
     return ShownTop(
-      'Audit log',
+      tr('Audit log'),
       words: [
         if (until == null)
-          asked.days == 1 ? 'Today' : 'Last ${asked.days} days'
+          asked.days == 1 ? tr('Today') : tr('Last {0} days', [asked.days])
         else
-          asked.days == 1 ? until : '${asked.days} days up to $until',
+          asked.days == 1 ? until : tr('{0} days up to {1}', [asked.days, until]),
         ?who,
         if (asked.did != null) capital(didWords(asked.did!)),
         ?asked.kind?.only,
       ].join(', '),
-      hint: 'Change what is shown',
+      hint: tr('Change what is shown'),
       onChange: () => unawaited(_change()),
       tools: [
         if ((log?.value?.count ?? 0) > 0)
           CareIconButton(
             'download',
-            label: 'Export the log',
+            label: tr('Download the log'),
             fill: context.look.card,
-            onTap: busy ? null : () => unawaited(_export()),
+            onTap: busy ? null : () => unawaited(_download()),
           ),
       ],
     );
@@ -348,9 +357,9 @@ class _AuditScreenState extends State<AuditScreen> {
     if (found == null) {
       return [
         if (log?.failure == null)
-          const CareLoading('Loading the log', height: 300)
+          CareLoading(tr('Loading the log'), height: 300)
         else
-          _broken('The log could not be loaded', log!.again),
+          _broken(tr('The log could not be loaded'), log!.again),
       ];
     }
     final entries = [for (final e in found.entries) AuditEntry(e, store.directory)];
@@ -363,24 +372,24 @@ class _AuditScreenState extends State<AuditScreen> {
           if (entries.isEmpty && narrowed)
             CareEmpty(
               icon: 'search',
-              title: 'No action matches',
-              line: 'Others were recorded in this period.',
-              action: 'Clear the filters',
+              title: tr('No action matches'),
+              line: tr('Others were recorded in this period.'),
+              action: tr('Clear the filters'),
               onAction: () => _ask((days: asked.days, until: asked.until, who: null, did: null, kind: null)),
             )
           else if (entries.isEmpty)
             CareEmpty(
               icon: 'shield',
-              title: 'Nothing recorded in this period',
-              line: "Who signed in, opened a patient's record or changed something appears here, day by day.",
-              action: asked.days == last ? null : 'Look at the last $last days',
+              title: tr('Nothing recorded in this period'),
+              line: tr("Who signed in, opened a patient's record or changed something appears here, day by day."),
+              action: asked.days == last ? null : tr('Look at the last {0} days', [last]),
               onAction: () => _ask((days: last, until: asked.until, who: null, did: null, kind: null)),
             )
           else ...[
             _Counted(
               count(found.count, 'action'),
               entries.where((e) => e.flags.isNotEmpty).length,
-              'on this page to review',
+              tr('on this page to review'),
             ),
             for (final (:day, entries: those) in auditByDay(entries)) ...[
               Padding(
@@ -413,15 +422,15 @@ class _AuditScreenState extends State<AuditScreen> {
 
   String _dayName(String day) {
     final said = ClinicClock.day(ClinicClock.onDate(day));
-    if (day == todayIso()) return 'Today';
-    return day == ClinicClock.shiftDate(todayIso(), -1) ? 'Yesterday, $said' : said;
+    if (day == todayIso()) return tr('Today');
+    return day == ClinicClock.shiftDate(todayIso(), -1) ? tr('Yesterday, {0}', [said]) : said;
   }
 
   Widget _broken(String title, VoidCallback again) => CareEmpty(
     icon: 'shield',
     title: title,
-    line: 'Check your connection and try again.',
-    action: 'Try again',
+    line: tr('Check your connection and try again.'),
+    action: tr('Try again'),
     onAction: again,
   );
 }
@@ -446,7 +455,7 @@ class _Counted extends StatelessWidget {
             if (flagged > 0)
               TextSpan(text: '$flagged $why', style: Words.body(look.wait, weight: 700))
             else
-              const TextSpan(text: 'none flagged for review'),
+              TextSpan(text: tr('none flagged for review')),
           ],
         ),
         style: Words.body(look.detail),
@@ -498,7 +507,7 @@ class _ChangeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = context.look;
-    final at = '${ClinicClock.day(change.at)} at ${ClinicClock.time(change.at)}';
+    final at = tr('{0} at {1}', [ClinicClock.day(change.at), ClinicClock.time(change.at)]);
     final patients = change.visitId == null ? needNewTime(change.patients) : null;
     return CareCard(
       radius: 24,
@@ -568,7 +577,7 @@ class _EntryCard extends StatelessWidget {
                     style: Words.body(look.title),
                   ),
                   if (e.changed != null) Text(e.changed!, style: Words.detail(look.title)),
-                  if (e.reason != null) Text('Reason given: ${e.reason}', style: Words.detail(look.title)),
+                  if (e.reason != null) Text(tr('Reason given: {0}', [e.reason]), style: Words.detail(look.title)),
                   const SizedBox(height: 3),
                   Wrap(
                     spacing: 12,
@@ -594,20 +603,23 @@ class _Rules extends StatelessWidget {
   const _Rules();
 
   @override
-  Widget build(BuildContext context) => const ChartCard(
-    title: 'How the log is kept',
+  Widget build(BuildContext context) => ChartCard(
+    title: tr('How the log is kept'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CareSaid('eye', "Every time staff sign in, or open or change a patient's record or the hospital's settings."),
+        CareSaid(
+          'eye',
+          tr("Every time staff sign in, or open or change a patient's record or the hospital's settings."),
+        ),
         SizedBox(height: 12),
-        CareSaid('lock', 'A sign-in shows here a few minutes later. Passwords and codes are never kept.'),
+        CareSaid('lock', tr('A sign-in shows here a few minutes later. Passwords and codes are never kept.')),
         SizedBox(height: 12),
-        CareSaid('shield', 'No one can change or delete an entry.'),
+        CareSaid('shield', tr('No one can change or delete an entry.')),
         SizedBox(height: 12),
-        CareSaid('user', 'The log counts the patients an action touched. It never names them.'),
+        CareSaid('user', tr('The log counts the patients an action touched. It never names them.')),
         SizedBox(height: 12),
-        CareSaid('download', 'The export names their records, and is itself recorded.'),
+        CareSaid('download', tr('The download names their records, and is itself recorded.')),
       ],
     ),
   );
@@ -636,65 +648,70 @@ class _AskState extends State<_Ask> {
     final current = until == todayIso();
     return CareSheet(
       icon: 'shield',
-      title: 'What to show',
-      line: 'The log is kept for good, so any day can be read.',
+      title: tr('What to show'),
+      line: tr('The log is kept for good, so any day can be read.'),
       pills: [
-        CarePill('Close', kind: PillKind.soft, onTap: () => Navigator.of(context).pop()),
+        CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(context).pop()),
         CarePill(
-          'Show the log',
+          tr('Show the log'),
           onTap: () => Navigator.of(context).pop((days: days, until: until, who: who, did: did, kind: kind)),
         ),
       ],
       children: [
         ChoiceLine(
-          'Period',
+          tr('Period'),
           options: [
             for (final n in _periods)
-              (n, n == 1 ? (current ? 'Today' : '1 day') : (current ? 'Last $n days' : '$n days')),
+              (
+                n,
+                n == 1
+                    ? (current ? tr('Today') : tr('1 day'))
+                    : (current ? tr('Last {0} days', [n]) : tr('{0} days', [n])),
+              ),
           ],
           value: days,
           onPick: (n) => setState(() => days = n),
         ),
         const SizedBox(height: 18),
         CarePressField(
-          label: 'Up to',
+          label: tr('Up to'),
           icon: 'calendar',
-          words: current ? 'Today' : ClinicClock.long(ClinicClock.onDate(until)),
+          words: current ? tr('Today') : ClinicClock.long(ClinicClock.onDate(until)),
           onTap: () async {
             final picked = await pickCareDate(
               context,
               value: until,
               first: ClinicClock.shiftDate(todayIso(), -3650),
               last: todayIso(),
-              title: 'Last day to show',
+              title: tr('Last day to show'),
             );
             if (picked != null) setState(() => until = picked);
           },
         ),
         const SizedBox(height: 18),
         ChoiceLine<AuditKind?>(
-          'Show',
-          options: [(null, 'Everything'), for (final k in AuditKind.values) (k, k.only)],
+          tr('Show'),
+          options: [(null, tr('Everything')), for (final k in AuditKind.values) (k, k.only)],
           value: kind,
           onPick: (k) => setState(() => kind = k),
         ),
         const SizedBox(height: 18),
         CareSelect<String?>(
-          label: 'Who',
+          label: tr('Who'),
           icon: 'user',
           value: who,
           options: [
-            (value: null, label: 'Anyone', hint: null),
+            (value: null, label: tr('Anyone'), hint: null),
             for (final a in widget.actors) (value: a.id, label: a.name, hint: null),
           ],
           onPick: (id) => setState(() => who = id),
         ),
         const SizedBox(height: 14),
         CareSelect<String?>(
-          label: 'Action',
+          label: tr('Action'),
           value: did,
           options: [
-            (value: null, label: 'Any action', hint: null),
+            (value: null, label: tr('Any action'), hint: null),
             for (final id in widget.actions) (value: id, label: capital(didWords(id)), hint: null),
           ],
           onPick: (id) => setState(() => did = id),

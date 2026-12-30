@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../api/api.dart';
 import '../auth/auth.dart';
 import 'mock_api.dart';
+import 'mock_family.dart';
 
 /// The people the demo signs in as, the web preview's personas
 /// (web/src/dev/Preview.tsx). The email picks who; any password but "wrong"
@@ -248,15 +249,10 @@ class DemoApi implements Api {
   DemoApi(this._auth);
   final DemoAuth _auth;
   final hospital = MockHospital();
+  late final family = MockFamily(hospital);
 
   @override
   Future<Map<String, dynamic>> get(String path) => send('GET', path);
-
-  @override
-  Future<String> text(String path) async {
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    return hospital.auditCsv(path);
-  }
 
   @override
   Future<Map<String, dynamic>> send(String method, String path, [Object? body, Map<String, String>? headers]) async {
@@ -276,11 +272,19 @@ class DemoApi implements Api {
     } else if (path == '/me/phone/verify') {
       me.verify('${(body as Map)['code']}');
     }
+    if (staff == null) {
+      if (family.answer(method, path, body, me) case final Map<String, dynamic> found) {
+        return jsonDecode(jsonEncode(found)) as Map<String, dynamic>;
+      }
+      hospital.asked = headers?['X-Atria-For'] ?? 'pp-preview';
+    }
     if (path == '/me' || path.startsWith('/me/')) {
       if (staff != null) {
         return {
           ...staff,
           'tenantId': 't-cm-001',
+          'qualityProgramme': true,
+          'preferredLanguage': me.language,
           'phoneE164': '+12025550142',
           'phoneVerified': true,
           'patientProfileId': null,
@@ -308,6 +312,9 @@ class DemoApi implements Api {
         'phoneVerified': me.phone != null && me.verified,
         'phoneCodes': me.phone != null,
         'languages': [me.language],
+        'underAge': family.underAge,
+        'guardian': family.guardian,
+        'childrenCount': family.children.length,
         'permissions': <String, String>{},
         'landing': ['Upcoming visits'],
       };

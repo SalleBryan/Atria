@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import 'data.dart';
 
@@ -23,18 +24,18 @@ class QueueSession {
   int get issued => (raw['issuedTickets'] as num?)?.toInt() ?? capacity - remaining;
   int get clinicians => (raw['rosteredClinicianCount'] as num?)?.toInt() ?? 1;
   String get part => switch (raw['partOfDay']) {
-    'MORNING' => 'Morning session',
-    'AFTERNOON' => 'Afternoon session',
-    'EVENING' => 'Evening session',
-    _ => 'Session',
+    'MORNING' => tr('Morning session'),
+    'AFTERNOON' => tr('Afternoon session'),
+    'EVENING' => tr('Evening session'),
+    _ => tr('Session'),
   };
 
   /// "morning", for the middle of a sentence.
   String get partWord => switch (raw['partOfDay']) {
-    'MORNING' => 'morning',
-    'AFTERNOON' => 'afternoon',
-    'EVENING' => 'evening',
-    _ => '$start to $end',
+    'MORNING' => tr('morning'),
+    'AFTERNOON' => tr('afternoon'),
+    'EVENING' => tr('evening'),
+    _ => tr('{0} to {1}', [start, end]),
   };
   DateTime get day => DateTime.parse('${date}T12:00:00Z');
 }
@@ -172,54 +173,63 @@ Appointment? placeToday(List<Appointment> all, List<QueueSession> sessions, [Dat
   final held = placeToday(data.appointments, sessions ?? const [], now);
   if (held != null) {
     final state = switch (held.state) {
-      'BOOKED' || 'CONFIRMED' => 'arrive ${ClinicClock.time(held.startAt)}',
+      'BOOKED' || 'CONFIRMED' => tr('arrive {0}', [ClinicClock.time(held.startAt)]),
       _ => stateLabel(held.state).$1,
     };
     return (
-      title: 'You have a place today',
-      line: 'Outpatient queue, place ${held.position ?? ''} · $state',
+      title: tr('You have a place today'),
+      line: tr('Outpatient queue, place {0} · {1}', [held.position ?? '', state]),
       to: '/visits/${held.id}',
     );
   }
   if (sessions == null) {
     return (
-      title: 'See a doctor',
+      title: tr('See a doctor'),
       line: failed
-          ? "Take a place in the outpatient queue. We could not check today's sessions."
-          : "Checking today's sessions",
+          ? tr("Take a place in the outpatient queue. We could not check today's sessions.")
+          : tr("Checking today's sessions"),
       to: queue,
     );
   }
   switch (queueOffer(sessions, now)) {
     case PlaceToday(:final session, :final started):
-      final places = '${session.remaining} ${session.remaining == 1 ? 'place' : 'places'} left';
-      final line = started ? '$places, open until ${session.end}' : '$places, ${session.start} to ${session.end}';
+      final places = tr('{0} {1} left', [session.remaining, session.remaining == 1 ? tr('place') : tr('places')]);
+      final line = started
+          ? tr('{0}, open until {1}', [places, session.end])
+          : tr('{0}, {1} to {2}', [places, session.start, session.end]);
       // With several queues open, the one described here is the one it opens on.
       final several = sessions.map((s) => s.clinicId).toSet().length > 1;
       final unit = several ? units.where((u) => u.id == session.clinicId).firstOrNull : null;
       return (
-        title: 'See a doctor today',
+        title: tr('See a doctor today'),
         line: unit == null ? line : '${unit.name}. $line',
         to: unit == null ? queue : '$queue?unit=${Uri.encodeQueryComponent(unit.id)}',
       );
     case PlaceLater(:final session, :final full):
       return (
-        title: 'See a doctor',
-        line:
-            '${full ? 'Today is full.' : 'No sessions left today.'} '
-            'Next: ${ClinicClock.day(session.day)}, ${session.start} to ${session.end}',
+        title: tr('See a doctor'),
+        line: tr(
+          '{0} '
+          'Next: {1}, {2} to {3}',
+          [
+            full ? tr('Today is full.') : tr('No sessions left today.'),
+            ClinicClock.day(session.day),
+            session.start,
+            session.end,
+          ],
+        ),
         to: queue,
       );
     case AllFull():
       return (
-        title: 'See a doctor',
-        line: 'Every published session is full. The desk can tell you about new ones.',
+        title: tr('See a doctor'),
+        line: tr('Every published session is full. The desk can tell you about new ones.'),
         to: queue,
       );
     case NonePublished():
       return (
-        title: 'See a doctor',
-        line: 'No sessions are published yet. The desk can add you when you arrive.',
+        title: tr('See a doctor'),
+        line: tr('No sessions are published yet. The desk can add you when you arrive.'),
         to: queue,
       );
   }

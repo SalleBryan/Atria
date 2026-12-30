@@ -69,6 +69,9 @@ void main() {
     testWidgets('an arrival never recorded is settled from its own list', (tester) async {
       final app = Shown(tester, sizes['phone']!);
       await app.open('/console', audience: Audience.staff, email: desk, before: aDay);
+      // A payment waits as well, so the line asks which of the two.
+      await tap(tester, app, find.textContaining(' and 1 arrival to settle'));
+      expect(find.text('What to settle'), findsOneWidget);
       await tap(tester, app, find.text('1 arrival to settle'));
       await app.shoot('day-desk-settle');
       await tap(tester, app, pill('Did not come'));

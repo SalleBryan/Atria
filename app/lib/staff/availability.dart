@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
@@ -137,8 +138,8 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     } on ApiError catch (e) {
       // Saving the same week twice changes nothing more, so it can be sent again.
       return e.outcomeUnknown
-          ? 'The answer did not arrive, so the hours may have been saved. Saving again is safe.'
-          : '${staffFailure(e)} Nothing was changed.';
+          ? tr('The answer did not arrive, so the hours may have been saved. Saving again is safe.')
+          : tr('{0} Nothing was changed.', [staffFailure(e)]);
     }
     // The draft stays on screen until the saved week is there to take its place.
     await live?.read();
@@ -164,7 +165,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       busy = false;
       refused = failure;
     });
-    if (failure == null) _said('Hours saved. Visits already booked stay as they are.');
+    if (failure == null) _said(tr('Hours saved. Visits already booked stay as they are.'));
   }
 
   void _said(String words) {
@@ -190,13 +191,20 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       askStaff(
         context,
         icon: 'calendar',
-        title: 'Give this time back?',
-        line:
-            '${offName(off.kind)}, ${off.dates(todayIso())}, ${off.times.toLowerCase()}. '
-            'Patients can book it again at once.'
-            '${off.kind == 'BLOCK' ? '' : ' Those already asked to choose a new time keep their new choice.'}',
-        go: 'Give back',
-        said: 'Time given back. It can be booked again.',
+        title: tr('Give this time back?'),
+        line: tr(
+          '{0}, {1}, {2}. '
+          'Patients can book it again at once.'
+          '{3}',
+          [
+            offName(off.kind),
+            off.dates(todayIso()),
+            off.times.toLowerCase(),
+            off.kind == 'BLOCK' ? '' : tr(' Those already asked to choose a new time keep their new choice.'),
+          ],
+        ),
+        go: tr('Give back'),
+        said: tr('Time given back. It can be booked again.'),
         act: (_) async {
           try {
             await store.api.send(
@@ -206,8 +214,8 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
             return null;
           } on ApiError catch (e) {
             return e.outcomeUnknown
-                ? 'The answer did not arrive, so it may have been given back. Close this and look under Time off.'
-                : '${staffFailure(e)} Nothing was changed.';
+                ? tr('The answer did not arrive, so it may have been given back. Close this and look under Time off.')
+                : tr('{0} Nothing was changed.', [staffFailure(e)]);
           }
         },
       ),
@@ -219,10 +227,10 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       askStaff(
         context,
         icon: 'clock',
-        title: "Use the unit's hours?",
-        line: "These hours are replaced by the unit's opening hours, now and whenever they change.",
-        go: 'Use them',
-        said: "The unit's hours apply from now.",
+        title: tr("Use the unit's hours?"),
+        line: tr("These hours are replaced by the unit's opening hours, now and whenever they change."),
+        go: tr('Use them'),
+        said: tr("The unit's hours apply from now."),
         act: (_) => _put(const {}),
       ),
     ),
@@ -231,8 +239,8 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
   Future<void> _pick() async {
     final picked = await pickCare<String>(
       context,
-      title: 'Choose a doctor',
-      line: store.directory?.clinic(store.me.clinicId)?.name ?? 'Your unit',
+      title: tr('Choose a doctor'),
+      line: store.directory?.clinic(store.me.clinicId)?.name ?? tr('Your unit'),
       icon: 'stethoscope',
       value: id,
       options: [for (final c in colleagues) (value: c.id, label: c.name, hint: c.specialty)],
@@ -276,7 +284,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               (tablet ? 40 : 124) + (waiting ? ((refused ?? wrongWith(draft!)) == null ? 96 : 190) : 0),
             ),
             children: [
-              const StaffTop('Availability'),
+              StaffTop(tr('Availability')),
               if (own) HoursNews(store: store, here: true),
               const SizedBox(height: 10),
               ..._page(),
@@ -323,27 +331,27 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
   List<Widget> _page() {
     CareEmpty broken(VoidCallback again) => CareEmpty(
       icon: 'clock',
-      title: 'The hours could not be loaded',
-      line: 'Check your connection and try again.',
-      action: 'Try again',
+      title: tr('The hours could not be loaded'),
+      line: tr('Check your connection and try again.'),
+      action: tr('Try again'),
       onAction: again,
     );
-    const loading = CareLoading('Loading hours and time off', height: 300);
+    final loading = CareLoading(tr('Loading hours and time off'), height: 300);
     if (!own && store.directory == null) {
       return [store.failure == null ? loading : broken(() => unawaited(store.load()))];
     }
     if (id == null) {
       return [
         own
-            ? const CareEmpty(
+            ? CareEmpty(
                 icon: 'stethoscope',
-                title: 'No schedule on this account',
-                line: 'An administrator links your account to your unit. Your hours and time off then appear here.',
+                title: tr('No schedule on this account'),
+                line: tr('An administrator links your account to your unit. Your hours and time off then appear here.'),
               )
-            : const CareEmpty(
+            : CareEmpty(
                 icon: 'stethoscope',
-                title: 'No doctors in this unit yet',
-                line: 'An administrator adds them in Staff accounts. Their hours and time off then appear here.',
+                title: tr('No doctors in this unit yet'),
+                line: tr('An administrator adds them in Staff accounts. Their hours and time off then appear here.'),
               ),
       ];
     }
@@ -364,13 +372,16 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
           _now(shown),
           if (beside) ...[
             const SizedBox(height: 22),
-            const CarePart('Time off'),
+            CarePart(tr('Time off')),
             const SizedBox(height: 10),
             ..._offs(shown),
           ] else ...[
             const SizedBox(height: 10),
             CareTabs(
-              labels: ['Week', 'Time off ${shown.timeOff.length}'],
+              labels: [
+                tr('Week'),
+                tr('Time off {0}', [shown.timeOff.length]),
+              ],
               at: tab,
               onPick: (i) => setState(() => tab = i),
             ),
@@ -393,22 +404,29 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     };
     return CareStatement(
       compact: true,
-      eyebrow: 'Today',
+      eyebrow: tr('Today'),
       title: today.said,
       standing: standing,
       facts: [
         Text(
           total.days == 0
-              ? 'No working hours yet'
-              : '${shown.usesUnitHours ? "The unit's hours" : 'Own hours'}: '
-                    '${count(total.days, 'day')}, ${spell(total.minutes)} a week',
+              ? tr('No working hours yet')
+              : tr(
+                  '{0}: '
+                  '{1}, {2} a week',
+                  [
+                    shown.usesUnitHours ? tr("The unit's hours") : tr('Own hours'),
+                    count(total.days, 'day'),
+                    spell(total.minutes),
+                  ],
+                ),
           style: Words.body(quiet),
         ),
       ],
       actions: [
         Expanded(
           child: CarePill(
-            writes ? 'Take time off' : 'Report absence today',
+            writes ? tr('Take time off') : tr('Report absence today'),
             kind: standing == Standing.on ? PillKind.onStatement : PillKind.main,
             icon: 'clock',
             onTap: _take,
@@ -425,11 +443,11 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
         if (!writes) ...[_SetBy(shown, own: own), const SizedBox(height: 12)],
         CareEmpty(
           icon: 'clock',
-          title: 'No working hours yet',
+          title: tr('No working hours yet'),
           line: writes
-              ? 'Patients can book once there are hours. Start from Monday to Friday and change what you need.'
-              : 'The unit manager sets them. They then appear here day by day.',
-          action: writes ? 'Set the hours' : null,
+              ? tr('Patients can book once there are hours. Start from Monday to Friday and change what you need.')
+              : tr('The unit manager sets them. They then appear here day by day.'),
+          action: writes ? tr('Set the hours') : null,
           onAction: () => _change(plainWeek()),
         ),
       ];
@@ -462,7 +480,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       ],
       if (writes && !shown.usesUnitHours && draft == null && shown.unitHours.isNotEmpty) ...[
         const SizedBox(height: 14),
-        CarePill("Use the unit's hours", kind: PillKind.soft, onTap: _useUnits),
+        CarePill(tr("Use the unit's hours"), kind: PillKind.soft, onTap: _useUnits),
       ],
       if (!writes && !alone) ...[const SizedBox(height: 14), _SetBy(shown, own: own)],
     ];
@@ -473,10 +491,12 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       return [
         CareEmpty(
           icon: 'calendar',
-          title: 'No time off ahead',
+          title: tr('No time off ahead'),
           line: own
-              ? 'Leave and blocked hours will be listed here, soonest first.'
-              : 'Leave and blocked hours of ${clinician?.name ?? 'this doctor'} will be listed here, soonest first.',
+              ? tr('Leave and blocked hours will be listed here, soonest first.')
+              : tr('Leave and blocked hours of {0} will be listed here, soonest first.', [
+                  clinician?.name ?? tr('this doctor'),
+                ]),
         ),
       ];
     }
@@ -514,7 +534,7 @@ class _Whose extends StatelessWidget {
     leading: CareFace(words: initials(clinician.givenName, clinician.familyName), size: 46),
     title: clinician.name,
     detail: clinician.specialty,
-    semanticLabel: onTap == null ? null : '${clinician.name}. Choose another doctor',
+    semanticLabel: onTap == null ? null : tr('{0}. Choose another doctor', [clinician.name]),
     onTap: onTap,
   );
 }
@@ -540,7 +560,7 @@ class _Day extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = context.look;
     final backwards = hours.on && hours.end.compareTo(hours.start) <= 0;
-    final said = hours.on ? '${hours.start} to ${hours.end}' : 'Day off';
+    final said = hours.on ? tr('{0} to {1}', [hours.start, hours.end]) : tr('Day off');
     Widget words({bool opens = false}) => Container(
       constraints: BoxConstraints(minHeight: opens ? 48 : 32),
       alignment: Alignment.centerLeft,
@@ -586,14 +606,14 @@ class _Day extends StatelessWidget {
                         radius: 14,
                         scale: .985,
                         ink: look.next,
-                        semanticLabel: '$name, $said. Change the hours',
+                        semanticLabel: tr('{0}, {1}. Change the hours', [name, said]),
                         builder: (context, _) => words(opens: true),
                       )
                     : words(),
               ),
               if (onTurn != null) ...[
                 const SizedBox(width: 12),
-                CareSwitch(label: 'Works on $name', on: hours.on, onChanged: onTurn),
+                CareSwitch(label: tr('Works on {0}', [name]), on: hours.on, onChanged: onTurn),
               ],
             ],
           ),
@@ -626,11 +646,11 @@ class _DaySheetState extends State<_DaySheet> {
     return CareSheet(
       icon: 'clock',
       title: widget.name,
-      line: 'Hours patients can book',
+      line: tr('Hours patients can book'),
       pills: [
-        CarePill('Cancel', kind: PillKind.soft, onTap: () => Navigator.of(context).pop()),
+        CarePill(tr('Cancel'), kind: PillKind.soft, onTap: () => Navigator.of(context).pop()),
         CarePill(
-          'Use these hours',
+          tr('Use these hours'),
           onTap: backwards
               ? null
               : () => Navigator.of(context).pop((hours: (on: true, start: start, end: end), everywhere: everywhere)),
@@ -638,7 +658,7 @@ class _DaySheetState extends State<_DaySheet> {
       ],
       children: [
         TimePair(
-          labels: const ('Starts', 'Ends'),
+          labels: (tr('Starts'), tr('Ends')),
           start: start,
           end: end,
           onStart: (at) => setState(() => start = at),
@@ -646,7 +666,7 @@ class _DaySheetState extends State<_DaySheet> {
         ),
         const SizedBox(height: 14),
         CareTick(
-          title: 'Same hours on every working day',
+          title: tr('Same hours on every working day'),
           on: everywhere,
           onChanged: (on) => setState(() => everywhere = on),
         ),
@@ -689,7 +709,7 @@ class _Off extends StatelessWidget {
                         _ => look.bad,
                       }, weight: 700),
                     ),
-                    Text('${off.times}${under ? ', now' : ''}', style: Words.detail(look.detail)),
+                    Text('${off.times}${under ? tr(', now') : ''}', style: Words.detail(look.detail)),
                   ],
                 ),
                 if (off.reason != null) ...[
@@ -701,7 +721,7 @@ class _Off extends StatelessWidget {
           ),
           if (onGive != null) ...[
             const SizedBox(width: 10),
-            CareLink('Give back', semanticLabel: 'Give back: $dates', onTap: onGive),
+            CareLink(tr('Give back'), semanticLabel: tr('Give back: {0}', [dates]), onTap: onGive),
           ],
         ],
       ),
@@ -720,20 +740,33 @@ class _SetBy extends StatelessWidget {
   Widget build(BuildContext context) {
     final names = found.managers;
     if (names.isEmpty) {
-      return const CareNotice(
-        'This unit has no manager. Its hours and leave cannot be changed until an administrator gives it one '
-        'in Staff accounts.',
+      return CareNotice(
+        tr(
+          'This unit has no manager. Its hours and leave cannot be changed until an administrator gives it one '
+          'in Staff accounts.',
+        ),
       );
     }
-    final who = names.length == 1 ? names.single : '${names.take(names.length - 1).join(', ')} or ${names.last}';
+    final who = names.length == 1
+        ? names.single
+        : tr('{0} or {1}', [names.take(names.length - 1).join(', '), names.last]);
     final changed = found.changedAt;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: CareSaid(
         'user',
-        'Unit manager: $who. '
-            '${own ? 'Ask them to change your hours or give you leave.' : 'Only the unit manager changes hours and leave.'}'
-            '${changed == null ? '' : ' Hours last changed on ${ClinicClock.day(changed)}.'}',
+        tr(
+          'Unit manager: {0}. '
+          '{1}'
+          '{2}',
+          [
+            who,
+            own
+                ? tr('Ask them to change your hours or give you leave.')
+                : tr('Only the unit manager changes hours and leave.'),
+            changed == null ? '' : tr(' Hours last changed on {0}.', [ClinicClock.day(changed)]),
+          ],
+        ),
         small: true,
       ),
     );
@@ -762,8 +795,11 @@ class _OutsideState extends State<_Outside> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CareNotice(
-          '${count(visits.length, 'visit')} outside these hours. Booked before the hours changed, and still booked. '
-          'Move or cancel each one, so the patient is told.',
+          tr(
+            '{0} outside these hours. Booked before the hours changed, and still booked. '
+            'Move or cancel each one, so the patient is told.',
+            [count(visits.length, 'visit')],
+          ),
         ),
         for (final visit in all ? visits : visits.take(_few)) ...[
           const SizedBox(height: 8),
@@ -771,7 +807,7 @@ class _OutsideState extends State<_Outside> {
             icon: 'calendar',
             title: switch (DateTime.tryParse('${visit['startAt']}')) {
               final DateTime at => '${ClinicClock.day(at)}, ${ClinicClock.time(at)}',
-              _ => 'Visit',
+              _ => tr('Visit'),
             },
             detail: visit['reference'] as String?,
             fill: look.card,
@@ -780,7 +816,7 @@ class _OutsideState extends State<_Outside> {
         ],
         if (!all && visits.length > _few) ...[
           const SizedBox(height: 8),
-          CarePill('See all ${visits.length}', kind: PillKind.soft, onTap: () => setState(() => all = true)),
+          CarePill(tr('See all {0}', [visits.length]), kind: PillKind.soft, onTap: () => setState(() => all = true)),
         ],
       ],
     );
@@ -819,12 +855,12 @@ class _SaveBar extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   liveRegion: true,
-                  child: Text('${count(days, 'day')} changed', style: Words.body(onStatement, weight: 700)),
+                  child: Text(tr('{0} changed', [count(days, 'day')]), style: Words.body(onStatement, weight: 700)),
                 ),
               ),
-              CarePill('Undo', kind: PillKind.quietOnStatement, expand: false, onTap: busy ? null : onUndo),
+              CarePill(tr('Undo'), kind: PillKind.quietOnStatement, expand: false, onTap: busy ? null : onUndo),
               const SizedBox(width: 8),
-              CarePill('Save', kind: PillKind.onStatement, expand: false, busy: busy, onTap: busy ? null : onSave),
+              CarePill(tr('Save'), kind: PillKind.onStatement, expand: false, busy: busy, onTap: busy ? null : onSave),
             ],
           ),
         ],

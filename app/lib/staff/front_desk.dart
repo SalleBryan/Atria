@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
 import '../ui/care.dart';
@@ -18,10 +19,18 @@ import 'day_rules.dart';
 /// visit chosen from it, while there is something to record about it. What is
 /// left to settle is one line over it. The rest are cards with one button.
 class FrontDesk extends StatelessWidget {
-  const FrontDesk({super.key, required this.day});
+  const FrontDesk({super.key, required this.day, this.payments = 0});
   final StaffDay day;
 
-  static const _tabs = [('due', 'To arrive'), ('here', 'Here'), ('check', 'Did they come?'), ('all', 'All')];
+  /// The mobile payments nobody has answered for (ADR 0035).
+  final int payments;
+
+  static List<(String, String)> get _tabs => [
+    ('due', tr('To arrive')),
+    ('here', tr('Here')),
+    ('check', tr('Did they come?')),
+    ('all', tr('All')),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +86,7 @@ class FrontDesk extends StatelessWidget {
     final of = DeskDay(theirs);
     final visit = _of(of, beside: beside);
     return [
-      if (!beside) ..._unsettled(of),
+      if (!beside) ..._unsettled(context, of),
       if (visit != null) ...[
         Rise(
           key: ValueKey(visit.id),
@@ -88,7 +97,7 @@ class FrontDesk extends StatelessWidget {
             pills: switch (groupOf(visit)) {
               DeskGroup.check => cameOrNot(context, day, visit),
               DeskGroup.due when day.today && visit.state != 'DISRUPTED' => [
-                recordPill(context, day, visit, 'Arrived', DayAction.arrive),
+                recordPill(context, day, visit, tr('Arrived'), DayAction.arrive),
               ],
               _ => const [],
             },
@@ -101,20 +110,48 @@ class FrontDesk extends StatelessWidget {
 
   String _what(DeskDay of, Appointment visit) {
     final time = ClinicClock.time(visit.startAt);
-    if (groupOf(visit) == DeskGroup.check) return 'No arrival recorded, $time';
+    if (groupOf(visit) == DeskGroup.check) return tr('No arrival recorded, {0}', [time]);
     if (day.today && visit == of.next) {
       final late = minutesLate(visit);
-      return late > 0 ? 'Next to arrive, $time, $late min late' : 'Next to arrive, $time';
+      return late > 0 ? tr('Next to arrive, {0}, {1} min late', [time, late]) : tr('Next to arrive, {0}', [time]);
     }
-    return '${standingOf(visit, today: day.today)?.text ?? 'Expected'}, $time';
+    return '${standingOf(visit, today: day.today)?.text ?? tr('Expected')}, $time';
   }
 
-  List<Widget> _unsettled(DeskDay of) => [
-    if (day.today && !_searching && _show != 'check' && of.check.isNotEmpty) ...[
-      SettleLine('${count(of.check.length, 'arrival')} to settle', onTap: () => day.go(show: 'check')),
+  /// Payments to look into and arrivals never recorded, in one line. With both it asks which.
+  List<Widget> _unsettled(BuildContext context, DeskDay of) {
+    if (!day.today || _searching) return const [];
+    final arrivals = _show == 'check' ? 0 : of.check.length;
+    if (arrivals == 0 && payments == 0) return const [];
+    void toArrivals() => day.go(show: 'check');
+    void toPayments() => context.go('/console/payments');
+    final said = [
+      if (payments > 0) count(payments, 'payment'),
+      if (arrivals > 0) count(arrivals, 'arrival'),
+    ].join(tr(' and '));
+    return [
+      SettleLine(
+        tr('{0} to settle', [said]),
+        onTap: payments == 0
+            ? toArrivals
+            : arrivals == 0
+            ? toPayments
+            : () => unawaited(
+                pickAction(
+                  context,
+                  tr('What to settle'),
+                  icon: 'alert',
+                  line: tr('Both can wait, but not past today.'),
+                  [
+                    (icon: 'wallet', label: tr('{0} to look into', [count(payments, 'payment')]), run: toPayments),
+                    (icon: 'clock', label: tr('{0} to settle', [count(arrivals, 'arrival')]), run: toArrivals),
+                  ],
+                ),
+              ),
+      ),
       const SizedBox(height: 14),
-    ],
-  ];
+    ];
+  }
 
   List<Widget> _list(BuildContext context, List<Appointment> theirs, String? clinician, {required bool beside}) {
     final of = DeskDay(theirs);
@@ -131,7 +168,7 @@ class FrontDesk extends StatelessWidget {
       _ => of.all.length,
     };
     return [
-      if (beside) ..._unsettled(of),
+      if (beside) ..._unsettled(context, of),
       if (!_searching) ...[
         if (day.today)
           CareTabs(
@@ -164,7 +201,7 @@ class FrontDesk extends StatelessWidget {
             busy: day.busy,
             onOpen: () => beside ? day.pick(visit) : openVisit(context, visit),
             // One without a time is opened to be given one, not marked as here.
-            act: day.today && groupOf(visit) == DeskGroup.due && visit.state != 'DISRUPTED' ? 'Arrived' : null,
+            act: day.today && groupOf(visit) == DeskGroup.due && visit.state != 'DISRUPTED' ? tr('Arrived') : null,
             onAct: () => unawaited(day.record(context, visit, DayAction.arrive)),
             onAnswer: groupOf(visit) == DeskGroup.check && !beside
                 ? (came) => unawaited(day.record(context, visit, came ? DayAction.arrive : DayAction.missed))
@@ -176,27 +213,30 @@ class FrontDesk extends StatelessWidget {
       else if (_show == 'due' && front != null)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Text('Nobody else is expected after ${day.nameOf(front)}.', style: Words.body(context.look.detail)),
+          child: Text(
+            tr('Nobody else is expected after {0}.', [day.nameOf(front)]),
+            style: Words.body(context.look.detail),
+          ),
         )
       else
         switch (_show) {
-          'here' => const CareEmpty(
+          'here' => CareEmpty(
             icon: 'users',
-            title: 'Nobody is waiting',
-            line: 'People you mark as arrived stay here until they have been seen.',
+            title: tr('Nobody is waiting'),
+            line: tr('People you mark as arrived stay here until they have been seen.'),
           ),
-          'check' => const CareEmpty(
+          'check' => CareEmpty(
             icon: 'check',
-            title: 'Nothing left to check',
-            line: 'Visits that end with no arrival recorded are asked about here.',
+            title: tr('Nothing left to check'),
+            line: tr('Visits that end with no arrival recorded are asked about here.'),
           ),
           _ => CareEmpty(
             icon: 'check',
-            title: 'Nobody else is expected today',
+            title: tr('Nobody else is expected today'),
             line: of.check.isEmpty
-                ? 'Everyone booked has arrived, been seen or cancelled.'
-                : '${count(of.check.length, 'visit')} ended with no arrival recorded.',
-            action: of.check.isEmpty ? null : 'Check them',
+                ? tr('Everyone booked has arrived, been seen or cancelled.')
+                : tr('{0} ended with no arrival recorded.', [count(of.check.length, 'visit')]),
+            action: of.check.isEmpty ? null : tr('Check them'),
             onAction: () => day.go(show: 'check'),
           ),
         },
@@ -213,9 +253,9 @@ class _NoVisits extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CareEmpty(
     icon: 'calendar',
-    title: clinician != null ? 'Nobody is booked with $clinician on this day' : nobodyOn(day),
-    line: 'Each person booked appears here with their time, their doctor and a button to mark them as arrived.',
-    action: clinician != null ? 'Show every clinician' : 'Book a visit',
+    title: clinician != null ? tr('Nobody is booked with {0} on this day', [clinician]) : nobodyOn(day),
+    line: tr('Each person booked appears here with their time, their doctor and a button to mark them as arrived.'),
+    action: clinician != null ? tr('Show every clinician') : tr('Book a visit'),
     onAction: () => clinician != null ? day.go(everyone: true) : context.go('/console/patients'),
   );
 }

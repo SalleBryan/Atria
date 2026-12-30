@@ -1,3 +1,4 @@
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import 'data.dart';
 
@@ -11,26 +12,27 @@ enum Went {
   /// Held back by Atria, so it never left.
   held('CANCELLED', 'Not sent');
 
-  const Went(this.code, this.label);
+  const Went(this.code, this._label);
   final String code;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   static Went of(Object? code) => values.where((w) => w.code == code).firstOrNull ?? sent;
 }
 
-const messageKinds = {
-  'BOOKING_CONFIRMATION': 'Booking confirmed',
-  'BOOKING_CANCELLATION': 'Visit cancelled',
-  'APPOINTMENT_REMINDER': 'Reminder',
-  'BOOKING_RESCHEDULED': 'Visit moved',
-  'BOOKING_DISRUPTED': 'New time needed',
-  'QUEUE_MOVED': 'Queue moved',
-  'EARLY_CALL_INVITE': 'Come earlier',
-  'BOOKING_DECLINED': 'Request declined',
-  'TICKET_CONFIRMATION': 'Queue place',
+Map<String, String> get messageKinds => {
+  'BOOKING_CONFIRMATION': tr('Booking confirmed'),
+  'BOOKING_CANCELLATION': tr('Visit cancelled'),
+  'APPOINTMENT_REMINDER': tr('Reminder'),
+  'BOOKING_RESCHEDULED': tr('Visit moved'),
+  'BOOKING_DISRUPTED': tr('New time needed'),
+  'QUEUE_MOVED': tr('Queue moved'),
+  'EARLY_CALL_INVITE': tr('Come earlier'),
+  'BOOKING_DECLINED': tr('Request declined'),
+  'TICKET_CONFIRMATION': tr('Queue place'),
 };
 
-const messageChannels = {'SMS': 'Text', 'EMAIL': 'Email', 'VOICE': 'Voice call'};
+Map<String, String> get messageChannels => {'SMS': tr('Text'), 'EMAIL': tr('Email'), 'VOICE': tr('Voice call')};
 
 /// One line of the message log, with the number on file now.
 class LoggedMessage {
@@ -62,15 +64,15 @@ class LoggedMessage {
 
   String get kind => messageKinds[kindCode] ?? kindCode;
   String get by => messageChannels[channel] ?? channel;
-  String get who => name ?? 'Unknown patient';
+  String get who => name ?? tr('Unknown patient');
 
   /// Whether it is one the desk has to make good with a call.
   bool get toCall => went == Went.failed && phone != null;
 
   /// Why it did not arrive, in words the desk can act on; null where it did.
   String? get why {
-    if (feedback == 'BOUNCE') return 'The email address does not exist or is full.';
-    if (feedback == 'COMPLAINT') return 'The patient marked it as spam.';
+    if (feedback == 'BOUNCE') return tr('The email address does not exist or is full.');
+    if (feedback == 'COMPLAINT') return tr('The patient marked it as spam.');
     return went == Went.delivered ? null : reasonWords(reason, channel);
   }
 }
@@ -79,27 +81,31 @@ class LoggedMessage {
 String? reasonWords(String? reason, String channel) {
   if (reason == null || reason.isEmpty) return null;
   final text = reason.toLowerCase();
-  final address = channel == 'SMS' ? 'mobile number' : 'email address';
-  if (text.startsWith('no sms address') || text.startsWith('no email address')) return 'No $address on file.';
-  if (text.contains('cancelled before the reminder')) return 'Held back: the visit was cancelled.';
-  if (text.contains('did not go out')) return 'The reminder was due and did not go out. Phone the patient.';
-  if (text.contains('already passed')) return 'Held back: its time had already passed.';
-  if (text.contains('sms budget')) return "The day's budget for texts was used up.";
+  final address = channel == 'SMS' ? tr('mobile number') : tr('email address');
+  if (text.startsWith('no sms address') || text.startsWith('no email address')) return tr('No {0} on file.', [address]);
+  if (text.contains('cancelled before the reminder')) return tr('Held back: the visit was cancelled.');
+  if (text.contains('did not go out')) return tr('The reminder was due and did not go out. Phone the patient.');
+  if (text.contains('already passed')) return tr('Held back: its time had already passed.');
+  if (text.contains('sms budget')) return tr("The day's budget for texts was used up.");
   final moved = RegExp(r'^the appointment is (\w+)').firstMatch(text)?.group(1);
-  if (moved != null) return 'Held back: the visit was already "${staffState(moved.toUpperCase()).$1}".';
-  if (text.contains('sandbox')) return 'Atria is in test mode and only reaches approved numbers and addresses.';
+  if (moved != null) return tr('Held back: the visit was already "{0}".', [staffState(moved.toUpperCase()).$1]);
+  if (text.contains('sandbox')) return tr('Atria is in test mode and only reaches approved numbers and addresses.');
   if (text.contains('accessdenied') || text.contains('not authorized')) {
-    return 'The system could not send it. Tell your administrator.';
+    return tr('The system could not send it. Tell your administrator.');
   }
-  if (text.contains('not verified') || text.contains('rejected')) return 'The $address refused it.';
+  if (text.contains('not verified') || text.contains('rejected')) return tr('The {0} refused it.', [address]);
   if (text.contains('bounce')) {
-    return channel == 'SMS' ? 'The mobile number does not exist.' : 'The email address does not exist or is full.';
+    return channel == 'SMS'
+        ? tr('The mobile number does not exist.')
+        : tr('The email address does not exist or is full.');
   }
-  if (text.contains('throttl')) return 'The sending service was busy and it did not go out.';
-  if (text.contains('could not be rendered')) return 'The message could not be put together. Tell your administrator.';
+  if (text.contains('throttl')) return tr('The sending service was busy and it did not go out.');
+  if (text.contains('could not be rendered')) {
+    return tr('The message could not be put together. Tell your administrator.');
+  }
   return channel == 'SMS'
-      ? 'The network did not deliver it. The phone may be off or out of reach.'
-      : 'It could not be sent.';
+      ? tr('The network did not deliver it. The phone may be off or out of reach.')
+      : tr('It could not be sent.');
 }
 
 typedef MessageCounts = Map<Went, int>;
@@ -115,15 +121,19 @@ MessageCounts countsOf(Iterable<LoggedMessage> messages) => {
   final gone = failed + sent + arrived;
   if (failed > 0) {
     return (
-      strong: '$failed of $gone ${gone == 1 ? 'message' : 'messages'} did not arrive',
+      strong: tr('{0} of {1} {2} did not arrive', [failed, gone, gone == 1 ? tr('message') : tr('messages')]),
       rest: null,
       tone: Tone.cancelled,
     );
   }
-  if (sent > 0) return (strong: 'No message has failed', rest: '$gone sent', tone: Tone.neutral);
-  if (arrived > 0) return (strong: 'Every message arrived', rest: '$gone sent', tone: Tone.confirmed);
+  if (sent > 0) return (strong: tr('No message has failed'), rest: tr('{0} sent', [gone]), tone: Tone.neutral);
+  if (arrived > 0) return (strong: tr('Every message arrived'), rest: tr('{0} sent', [gone]), tone: Tone.confirmed);
   final held = counts[Went.held]!;
-  return (strong: '$held ${held == 1 ? 'message' : 'messages'} held back', rest: null, tone: Tone.neutral);
+  return (
+    strong: tr('{0} {1} held back', [held, held == 1 ? tr('message') : tr('messages')]),
+    rest: null,
+    tone: Tone.neutral,
+  );
 }
 
 /// The messages by kind, the most sent first, each with what became of them.

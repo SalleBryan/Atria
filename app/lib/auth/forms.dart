@@ -6,6 +6,8 @@ library;
 
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
+
 /// The region pack's home country (spec/atria_spec/region_packs.py, CM).
 const homeDialCode = '+237';
 final _homeMobile = RegExp(r'^\+2376\d{8}$');
@@ -20,12 +22,12 @@ class PasswordRule {
 }
 
 List<PasswordRule> passwordRules(String password) => [
-  PasswordRule('At least $minPasswordLength characters', password.length >= minPasswordLength),
+  PasswordRule(tr('At least {0} characters', [minPasswordLength]), password.length >= minPasswordLength),
   PasswordRule(
-    'Upper and lower case letters',
+    tr('Upper and lower case letters'),
     RegExp(r'\p{Lu}', unicode: true).hasMatch(password) && RegExp(r'\p{Ll}', unicode: true).hasMatch(password),
   ),
-  PasswordRule('A number', RegExp(r'\d').hasMatch(password)),
+  PasswordRule(tr('A number'), RegExp(r'\d').hasMatch(password)),
 ];
 
 /// "6 70 00 00 00" as +237670000000; a number typed with its own country

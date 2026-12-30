@@ -1,28 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../ui/bottom_bar.dart';
 import '../ui/expressive.dart';
 import '../ui/layout.dart';
 import '../ui/side_rail.dart';
+import '../screens/children.dart';
+import 'children.dart';
 import 'data.dart';
 
 /// The patient app's frame, as the web's (web/src/patient/PatientShell.tsx):
 /// on a phone the floating menu with the account in a circle of its own; on a
 /// tablet a rail with no box around it, the account at its foot.
 class PatientShell extends StatelessWidget {
-  const PatientShell({super.key, required this.child, required this.store, required this.location, this.initials = ''});
+  const PatientShell({
+    super.key,
+    required this.child,
+    required this.store,
+    required this.family,
+    required this.location,
+    this.initials = '',
+  });
   final Widget child;
   final PatientStore store;
+  final ChildrenStore family;
   final String location;
 
   /// The signed-in person's initials, for the way to their account.
   final String initials;
 
-  static const _places = [
-    ('/home', 'Home', 'home'),
-    ('/find-care', 'Find care', 'search'),
-    ('/visits', 'My visits', 'calendar'),
+  static List<(String, String, String)> get _places => [
+    ('/home', tr('Home'), 'home'),
+    ('/find-care', tr('Find care', const [], 'menu'), 'search'),
+    ('/visits', tr('My visits'), 'calendar'),
   ];
 
   @override
@@ -43,7 +54,7 @@ class PatientShell extends StatelessWidget {
               icon: icon,
               onTap: () => context.go(path),
               count: path == '/visits' ? ahead : 0,
-              countLabel: '$ahead upcoming',
+              countLabel: tr('{0} upcoming', [ahead]),
             ),
         ];
         final me = (face: initials, on: account, onTap: () => context.go('/account'));
@@ -52,6 +63,15 @@ class PatientShell extends StatelessWidget {
             : BottomBar(places: places, at: at, account: me);
       },
     );
-    return MenuFrame(menu: menu, child: page);
+    return MenuFrame(
+      menu: menu,
+      child: Column(
+        children: [
+          // An account is always one's own.
+          if (!account) WhoseVisits(store: family),
+          Expanded(child: page),
+        ],
+      ),
+    );
   }
 }

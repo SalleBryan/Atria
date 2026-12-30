@@ -1,3 +1,4 @@
+import '../l10n/words.dart';
 import '../ui/filters.dart';
 import '../ui/search.dart';
 import 'data.dart';
@@ -25,7 +26,7 @@ CareChoices careChoices(List<Clinician> clinicians, List<Clinic> clinics) => Car
   ],
 );
 
-String _many(int? count) => count == 1 ? '1 doctor' : '${count ?? 0} doctors';
+String _many(int? count) => count == 1 ? tr('1 doctor') : tr('{0} doctors', [count ?? 0]);
 
 List<SuggestionGroup> careSuggestions(
   List<Clinician> clinicians,
@@ -40,7 +41,7 @@ List<SuggestionGroup> careSuggestions(
   return [
     SuggestionGroup(
       id: 'clinicians',
-      label: 'Doctors',
+      label: tr('Doctors'),
       icon: 'user',
       items: [
         for (final c in clinicians)
@@ -55,7 +56,7 @@ List<SuggestionGroup> careSuggestions(
     ),
     SuggestionGroup(
       id: 'specialties',
-      label: 'Specialties',
+      label: tr('Specialties'),
       icon: 'stethoscope',
       items: [
         for (final o in choices.specialties)
@@ -64,7 +65,7 @@ List<SuggestionGroup> careSuggestions(
     ),
     SuggestionGroup(
       id: 'clinics',
-      label: 'Units',
+      label: tr('Units'),
       icon: 'building',
       items: [
         for (final o in choices.clinics)
@@ -79,7 +80,7 @@ List<SuggestionGroup> careSuggestions(
     ),
     SuggestionGroup(
       id: 'languages',
-      label: 'Speaks',
+      label: tr('Speaks'),
       icon: 'globe',
       items: [
         for (final o in choices.languages)

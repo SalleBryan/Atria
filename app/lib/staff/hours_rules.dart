@@ -1,3 +1,4 @@
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import 'day_rules.dart';
 
@@ -11,7 +12,7 @@ int toMinutes(String clock) => int.parse(clock.substring(0, 2)) * 60 + int.parse
 /// "7 h 30", "8 h" or "45 min".
 String spell(int minutes) {
   final (h, m) = (minutes ~/ 60, minutes % 60);
-  if (h == 0) return '$m min';
+  if (h == 0) return tr('{0} min', [m]);
   return m == 0 ? '$h h' : '$h h ${ClinicClock.two(m)}';
 }
 
@@ -68,33 +69,35 @@ Span? spanOf(List<RosterRow> rows) => spanOver([
 String? rosterLine(List<RosterRow> rows, {required bool today, bool past = false}) {
   final working = attending(rows, Attendance.working);
   if (working.isEmpty) return null;
-  final of = rows.length == 1 ? 'doctor' : 'doctors';
+  final of = rows.length == 1 ? tr('doctor') : tr('doctors');
   if (!today) {
-    final work = past ? 'worked' : (working.length == 1 ? 'works' : 'work');
-    return '${working.length} of ${rows.length} $of $work this day';
+    final work = past ? tr('worked') : (working.length == 1 ? tr('works') : tr('work'));
+    return tr('{0} of {1} {2} {3} this day', [working.length, rows.length, of, work]);
   }
   final now = working.where((r) => r.status == 'ON_SHIFT').length;
-  if (now > 0) return '$now of ${rows.length} $of ${now == 1 ? 'is' : 'are'} working now';
+  if (now > 0) return tr('{0} of {1} {2} {3} working now', [now, rows.length, of, now == 1 ? tr('is') : tr('are')]);
   // Between two stretches of work, such as a lunch hour everyone blocks.
-  if (working.any((r) => r.status == 'UNAVAILABLE')) return 'Nobody is working just now';
+  if (working.any((r) => r.status == 'UNAVAILABLE')) return tr('Nobody is working just now');
   final later = working.where((r) => r.status == 'LATER').toList()
     ..sort((a, b) => (a.startsAt ?? '').compareTo(b.startsAt ?? ''));
-  if (later.isEmpty) return 'Everyone has finished for today';
-  return 'Nobody has started yet. ${later.first.name} is first, at ${later.first.startsAt}.';
+  if (later.isEmpty) return tr('Everyone has finished for today');
+  return tr('Nobody has started yet. {0} is first, at {1}.', [later.first.name, later.first.startsAt]);
 }
 
-const offKinds = {'BLOCK': 'Blocked', 'LEAVE': 'Leave', 'UNAVAILABLE': 'Unavailable'};
+Map<String, String> get offKinds => {'BLOCK': tr('Blocked'), 'LEAVE': tr('Leave'), 'UNAVAILABLE': tr('Unavailable')};
 
 String offName(String kind) => offKinds[kind] ?? offKinds['UNAVAILABLE']!;
 
 /// The time taken out of a doctor's day, a line for each.
 List<String> offLines(RosterRow row) => [
   for (final t in row.timeOff)
-    t.from == null || t.to == null ? '${offName(t.kind)} all day' : '${offName(t.kind)} ${t.from} to ${t.to}',
+    t.from == null || t.to == null
+        ? tr('{0} all day', [offName(t.kind)])
+        : tr('{0} {1} to {2}', [offName(t.kind), t.from, t.to]),
 ];
 
 String hoursOf(RosterRow row) =>
-    row.allDayOff || row.startsAt == null ? 'Not working' : '${row.startsAt} to ${row.endsAt}';
+    row.allDayOff || row.startsAt == null ? tr('Not working') : tr('{0} to {1}', [row.startsAt, row.endsAt]);
 
 // ------------------------------------------------------ hours and time off
 
@@ -103,7 +106,15 @@ typedef DayHours = ({bool on, String start, String end});
 /// Weekday 0 is Monday, as the API counts.
 typedef WeekHours = Map<String, DayHours>;
 
-const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+List<String> get weekdayNames => [
+  tr('Monday'),
+  tr('Tuesday'),
+  tr('Wednesday'),
+  tr('Thursday'),
+  tr('Friday'),
+  tr('Saturday'),
+  tr('Sunday'),
+];
 
 WeekHours weekFrom(Map<String, dynamic>? hours) => {
   for (var d = 0; d < 7; d++)
@@ -141,10 +152,10 @@ List<String> changedDays(WeekHours was, WeekHours now) => [
 String? wrongWith(WeekHours week) {
   for (final MapEntry(:key, :value) in week.entries) {
     if (value.on && value.end.compareTo(value.start) <= 0) {
-      return '${weekdayNames[int.parse(key)]} ends before it starts.';
+      return tr('{0} ends before it starts.', [weekdayNames[int.parse(key)]]);
     }
   }
-  return week.values.any((d) => d.on) ? null : 'Keep at least one working day. To be away, take time off instead.';
+  return week.values.any((d) => d.on) ? null : tr('Keep at least one working day. To be away, take time off instead.');
 }
 
 /// The longest leave one request covers (core/schedule.py, MAX_LEAVE_DAYS).
@@ -175,11 +186,11 @@ class TimeOff {
       (startTime == null || endTime == null || (startTime!.compareTo(time) <= 0 && time.compareTo(endTime!) < 0));
 
   String dates(String today) {
-    String day(String date) => date == today ? 'Today' : ClinicClock.day(ClinicClock.onDate(date));
-    return from == to ? day(from) : '${day(from)} to ${day(to)}';
+    String day(String date) => date == today ? tr('Today') : ClinicClock.day(ClinicClock.onDate(date));
+    return from == to ? day(from) : tr('{0} to {1}', [day(from), day(to)]);
   }
 
-  String get times => startTime == null ? 'All day' : '$startTime to $endTime';
+  String get times => startTime == null ? tr('All day') : tr('{0} to {1}', [startTime, endTime]);
 }
 
 /// What a clinician's hours and time off are (GET /clinicians/{id}/availability).
@@ -216,12 +227,12 @@ bool mayGive(TimeOff off, {required bool writes, required String today}) =>
 ({String said, bool away, bool works}) todayOf(HoursFound found, DateTime at) {
   final date = ClinicClock.isoDate(at), time = ClinicClock.time(at);
   final day = found.inForce['${ClinicClock.local(at).weekday - 1}'] as Map?;
-  if (day == null) return (said: 'Not working today', away: false, works: false);
+  if (day == null) return (said: tr('Not working today'), away: false, works: false);
   final (start, end) = ('${day['start']}', '${day['end']}');
   // Once the day is over, an hour off in the evening changes nothing.
   final off = found.timeOff
       .where((t) => t.under(date, time) && (t.startTime == null || time.compareTo(end) < 0))
       .firstOrNull;
-  if (off == null) return (said: '$start to $end', away: false, works: true);
-  return (said: off.endTime == null ? 'Away today' : 'Away until ${off.endTime}', away: true, works: true);
+  if (off == null) return (said: tr('{0} to {1}', [start, end]), away: false, works: true);
+  return (said: off.endTime == null ? tr('Away today') : tr('Away until {0}', [off.endTime]), away: true, works: true);
 }

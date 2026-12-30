@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
@@ -38,10 +39,10 @@ enum DayAction {
   final String after;
 
   String said(String name) => switch (this) {
-    arrive => '$name is here.',
-    missed => '$name is recorded as not having come.',
-    start => 'Consultation with $name started.',
-    complete => 'Visit with $name completed.',
+    arrive => tr('{0} is here.', [name]),
+    missed => tr('{0} is recorded as not having come.', [name]),
+    start => tr('Consultation with {0} started.', [name]),
+    complete => tr('Visit with {0} completed.', [name]),
   };
 }
 
@@ -99,7 +100,7 @@ class StaffDay extends ChangeNotifier {
       _moved[v.id] == null ? v : Appointment({...v.raw, 'state': _moved[v.id]}),
   ];
 
-  String nameOf(Appointment visit) => live.value?.nameOf(visit) ?? 'Patient';
+  String nameOf(Appointment visit) => live.value?.nameOf(visit) ?? tr('Patient');
 
   void go({String? date, String? show, String? clinician, bool everyone = false}) {
     if (date != null && date != this.date) {
@@ -156,7 +157,7 @@ class StaffDay extends ChangeNotifier {
       if (context.mounted) say(context, action.said(nameOf(visit)));
     } on ApiError catch (e) {
       if (_gone) return;
-      wrong = e.status == 0 ? 'That did not go through. Try again.' : sentence(e.message);
+      wrong = e.status == 0 ? tr('That did not go through. Try again.') : sentence(e.message);
     }
     busy = null;
     notifyListeners();
@@ -196,12 +197,12 @@ class DayPage extends StatelessWidget {
           if (day.wrong != null) ...[CareNotice(day.wrong!, tone: CareTone.bad), const SizedBox(height: 14)],
           if (day.live.value == null)
             day.live.failure == null
-                ? const CareLoading('Loading the day', height: 300)
+                ? CareLoading(tr('Loading the day'), height: 300)
                 : CareEmpty(
                     icon: 'calendar',
-                    title: 'The day could not be loaded',
-                    line: 'Check your connection and try again.',
-                    action: 'Try again',
+                    title: tr('The day could not be loaded'),
+                    line: tr('Check your connection and try again.'),
+                    action: tr('Try again'),
                     onAction: day.live.again,
                   )
           else
@@ -306,7 +307,7 @@ class _DayHeadState extends State<DayHead> {
       value: widget.day.date,
       first: ClinicClock.shiftDate(todayIso(), -730),
       last: ClinicClock.shiftDate(todayIso(), 365),
-      title: 'Pick a day',
+      title: tr('Pick a day'),
     );
     if (picked != null) widget.day.go(date: picked);
   }
@@ -322,13 +323,13 @@ class _DayHeadState extends State<DayHead> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         StaffTop(
-          day.today ? 'Today' : name,
+          day.today ? tr('Today') : name,
           line: widget.line ?? (day.today ? name : null),
           tools: [
             if (onClinician != null)
               CareIconButton(
                 searching ? 'close' : 'search',
-                label: searching ? 'Close the search' : 'Search',
+                label: searching ? tr('Close the search') : tr('Search'),
                 fill: look.card,
                 onTap: () {
                   search.clear();
@@ -336,14 +337,14 @@ class _DayHeadState extends State<DayHead> {
                   setState(() => searching = !searching);
                 },
               ),
-            CareIconButton('calendar', label: 'Pick a day', fill: look.card, onTap: () => unawaited(_pickDay())),
-            if (store.books) AddButton('Book a visit', onTap: () => context.push('/console/book')),
+            CareIconButton('calendar', label: tr('Pick a day'), fill: look.card, onTap: () => unawaited(_pickDay())),
+            if (store.books) AddButton(tr('Book a visit'), onTap: () => context.push('/console/book')),
           ],
           links: [
-            if (!day.today) CareLink('Today', onTap: () => day.go(date: todayIso())),
+            if (!day.today) CareLink(tr('Today'), onTap: () => day.go(date: todayIso())),
             CareLink(
-              'Week',
-              semanticLabel: 'See the week',
+              tr('Week'),
+              semanticLabel: tr('See the week'),
               onTap: () => context.go(
                 Uri(path: '/console/week', queryParameters: {'date': day.date, 'clinician': ?day.clinician}).toString(),
               ),
@@ -361,12 +362,12 @@ class _DayHeadState extends State<DayHead> {
                   child: SearchSuggest(
                     controller: search,
                     autofocus: true,
-                    placeholder: 'Patient, clinician or reference',
+                    placeholder: tr('Patient, clinician or reference'),
                     onChanged: day.search,
                     groups: [
                       SuggestionGroup(
                         id: 'clinicians',
-                        label: 'Clinicians',
+                        label: tr('Clinicians'),
                         icon: 'user',
                         items: [
                           for (final c in store.clinicians)
@@ -374,7 +375,7 @@ class _DayHeadState extends State<DayHead> {
                               id: c.id,
                               label: c.name,
                               match: [c.givenName, c.familyName].nonNulls.join(' '),
-                              hint: 'Show only their visits',
+                              hint: tr('Show only their visits'),
                               onPick: () {
                                 search.clear();
                                 day.search('');
@@ -452,7 +453,7 @@ class _DayTilesState extends State<DayTiles> {
           radius: 18,
           scale: .94,
           ink: on ? look.card : look.next,
-          semanticLabel: '${ClinicClock.long(at)}${day == today ? ', today' : ''}',
+          semanticLabel: '${ClinicClock.long(at)}${day == today ? tr(', today') : ''}',
           builder: (context, pressed) => AnimatedContainer(
             duration: AtriaMotion.spatialFastDuration,
             curve: AtriaMotion.spatialFast,
@@ -511,19 +512,19 @@ class _DayTilesState extends State<DayTiles> {
     );
     return Semantics(
       container: true,
-      label: 'Days',
+      label: tr('Days'),
       child: ClipRect(
         clipper: const _Sides(),
         child: context.isTablet
             ? Row(
                 children: [
-                  CareIconButton('chevronLeft', label: 'Previous week', onTap: () => _turn(_at - 1)),
+                  CareIconButton('chevronLeft', label: tr('Previous week'), onTap: () => _turn(_at - 1)),
                   const SizedBox(width: 4),
                   Expanded(
                     child: ClipRect(clipper: const _Sides(), child: weeks),
                   ),
                   const SizedBox(width: 4),
-                  CareIconButton('chevronRight', label: 'Next week', onTap: () => _turn(_at + 1)),
+                  CareIconButton('chevronRight', label: tr('Next week'), onTap: () => _turn(_at + 1)),
                 ],
               )
             : weeks,
@@ -637,14 +638,14 @@ class DayVisit extends StatelessWidget {
           ];
           final more = onMore == null
               ? null
-              : CareIconButton('dots', label: 'More for $name', color: look.detail, onTap: free(onMore));
+              : CareIconButton('dots', label: tr('More for {0}', [name]), color: look.detail, onTap: free(onMore));
           final opens = Pressable(
             onTap: onOpen,
             radius: 24,
             scale: .985,
             ink: look.next,
             semanticLabel: [
-              lead == null ? time : 'Place $lead',
+              lead == null ? time : tr('Place {0}', [lead]),
               name,
               ...lines,
               standing?.text,
@@ -706,8 +707,8 @@ class DayVisit extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                   child: CarePills(
                     pills: [
-                      CarePill('They came', kind: PillKind.soft, busy: working, onTap: free(() => onAnswer!(true))),
-                      CarePill('Did not come', kind: PillKind.soft, onTap: free(() => onAnswer!(false))),
+                      CarePill(tr('They came'), kind: PillKind.soft, busy: working, onTap: free(() => onAnswer!(true))),
+                      CarePill(tr('Did not come'), kind: PillKind.soft, onTap: free(() => onAnswer!(false))),
                     ],
                   ),
                 ),
@@ -747,7 +748,7 @@ class NowCard extends StatelessWidget {
     final line = [
       placeOrDoctor(day.store, visit, own: own),
       dir?.type(visit.typeId)?.name,
-      if (own) '${minutesOf(visit)} min',
+      if (own) tr('{0} min', [minutesOf(visit)]),
     ].nonNulls.join(' · ');
     return CareStatement(
       eyebrow: what,
@@ -760,7 +761,7 @@ class NowCard extends StatelessWidget {
             pills: [
               ...pills,
               CarePill(
-                'Open visit',
+                tr('Open visit'),
                 kind: calm ? PillKind.soft : PillKind.quietOnStatement,
                 onTap: () => openVisit(context, visit),
               ),
@@ -774,7 +775,7 @@ class NowCard extends StatelessWidget {
 
 /// Whom a visit is with, for a list: a place in the queue has nobody named yet (FR-BKG-11).
 String? placeOrDoctor(StaffStore store, Appointment visit, {bool own = false}) {
-  if (visit.sessionId != null) return 'Place ${visit.position ?? ''}'.trim();
+  if (visit.sessionId != null) return tr('Place {0}', [visit.position ?? '']).trim();
   return own ? null : store.directory?.clinician(visit.clinicianId)?.name;
 }
 
@@ -784,14 +785,14 @@ void openVisit(BuildContext context, Appointment visit) =>
 /// The two answers to whether somebody came, on the strong card.
 List<CarePill> cameOrNot(BuildContext context, StaffDay day, Appointment visit) => [
   CarePill(
-    'They came',
+    tr('They came'),
     icon: 'checkMark',
     kind: PillKind.onStatement,
     busy: day.busy == visit.id,
     onTap: day.busy == null ? () => unawaited(day.record(context, visit, DayAction.arrive)) : null,
   ),
   CarePill(
-    'Did not come',
+    tr('Did not come'),
     kind: PillKind.quietOnStatement,
     onTap: day.busy == null ? () => unawaited(day.record(context, visit, DayAction.missed)) : null,
   ),
@@ -818,7 +819,7 @@ class DayCounts extends StatelessWidget {
     final n = countDay(visits);
     return Semantics(
       container: true,
-      label: 'The day in numbers',
+      label: tr('The day in numbers'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Wrap(
@@ -826,10 +827,10 @@ class DayCounts extends StatelessWidget {
           runSpacing: 2,
           children: [
             for (final said in [
-              '${n.booked} booked',
-              if (!ahead && n.arrived > 0) '${n.arrived} arrived',
-              if (!ahead && n.waiting > 0) '${n.waiting} waiting',
-              if (!ahead && n.missed > 0) '${n.missed} did not come',
+              tr('{0} booked', [n.booked]),
+              if (!ahead && n.arrived > 0) tr('{0} arrived', [n.arrived]),
+              if (!ahead && n.waiting > 0) tr('{0} waiting', [n.waiting]),
+              if (!ahead && n.missed > 0) tr('{0} did not come', [n.missed]),
             ])
               Text(said, style: Words.detail(context.look.detail, weight: 600)),
           ],
@@ -888,7 +889,7 @@ class NarrowedTo extends StatelessWidget {
         onTap: onClear,
         radius: 22,
         ink: look.next,
-        semanticLabel: '$name. $every',
+        semanticLabel: '$name. ${tr(every)}',
         builder: (context, _) => Container(
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1034,7 +1035,7 @@ class LoadCard extends StatelessWidget {
           standing?.$1,
           left,
           right,
-          if (share != null) '${(share! * 100).round()}% full',
+          if (share != null) tr('{0}% full', [(share! * 100).round()]),
         ].nonNulls.join(', '),
         child: Column(
           children: [
@@ -1111,8 +1112,8 @@ class DayColumns extends StatelessWidget {
 
 /// Said where the day has nobody in it.
 String nobodyOn(StaffDay day) => day.today
-    ? "Today's visits will be listed here"
-    : 'Nobody is booked on ${ClinicClock.day(ClinicClock.onDate(day.date))}';
+    ? tr("Today's visits will be listed here")
+    : tr('Nobody is booked on {0}', [ClinicClock.day(ClinicClock.onDate(day.date))]);
 
 /// Nobody that day answers to what was searched for.
 class NoMatch extends StatelessWidget {
@@ -1122,9 +1123,9 @@ class NoMatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CareEmpty(
     icon: 'search',
-    title: 'No visit on this day matches "${words.trim()}"',
-    line: 'They may be booked on another day, or not yet on the register.',
-    action: 'Look in the register',
+    title: tr('No visit on this day matches "{0}"', [words.trim()]),
+    line: tr('They may be booked on another day, or not yet on the register.'),
+    action: tr('Look in the register'),
     onAction: () => context.go('/console/patients'),
   );
 }
@@ -1168,11 +1169,11 @@ class _PagedDayState extends State<PagedDay> {
 
 /// How a visit was booked, as the desk says it.
 String? channelOf(Appointment visit) => switch (visit.channel) {
-  'ONLINE' || 'WEB' || null => 'Online',
-  'APP' => 'In the app',
-  'PHONE' => 'By phone',
-  'WALK_IN' => 'At the desk',
-  'REFERRAL' => 'By referral',
+  'ONLINE' || 'WEB' || null => tr('Online'),
+  'APP' => tr('In the app'),
+  'PHONE' => tr('By phone'),
+  'WALK_IN' => tr('At the desk'),
+  'REFERRAL' => tr('By referral'),
   _ => null,
 };
 
@@ -1187,20 +1188,51 @@ class DayFacts extends StatelessWidget {
     String at(DateTime i) => '${ClinicClock.day(i)}, ${ClinicClock.time(i)}';
     final reminder = reminderAt(visit, day.store.directory?.reminderLeadHours ?? 24);
     return CareFacts(
-      title: 'The booking',
+      title: tr('The booking'),
       facts: [
-        ('Reference', visit.reference),
-        ('Booked', [channelOf(visit), at(visit.createdAt)].nonNulls.join(' · ')),
+        (tr('Reference'), visit.reference),
+        (tr('Booked'), [channelOf(visit), at(visit.createdAt)].nonNulls.join(' · ')),
         if (groupOf(visit) == DeskGroup.due)
           (
-            'Text reminder',
+            tr('Text reminder'),
             reminder == null
-                ? 'None, booked after it was due'
+                ? tr('None, booked after it was due')
                 : reminder.isAfter(DateTime.now())
-                ? 'Goes out ${at(reminder)}'
-                : 'Was due ${at(reminder)}',
+                ? tr('Goes out {0}', [at(reminder)])
+                : tr('Was due {0}', [at(reminder)]),
           ),
       ],
     );
   }
+}
+
+/// The rest of what can be done about somebody, behind three dots.
+Future<void> pickAction(
+  BuildContext context,
+  String name,
+  List<({String icon, String label, VoidCallback run})> actions, {
+  String icon = 'user',
+  String line = 'What happened, or what should change.',
+}) async {
+  final run = await showCareSheet<VoidCallback>(
+    context,
+    builder: (sheet) => CareSheet(
+      icon: icon,
+      title: name,
+      line: tr(line),
+      pills: [CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
+      children: [
+        for (final (i, action) in actions.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          CareRow(
+            icon: action.icon,
+            title: action.label,
+            fill: sheet.look.ground,
+            onTap: () => Navigator.of(sheet).pop(action.run),
+          ),
+        ],
+      ],
+    ),
+  );
+  if (context.mounted) run?.call();
 }

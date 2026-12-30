@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../auth/forms.dart';
 import '../patient/booking.dart' show dayWord, newUuid, wire;
@@ -32,10 +33,12 @@ enum Channel {
   walkIn('WALK_IN', 'Walk-in', 'They are at the desk. Booked for today.'),
   referral('REFERRAL', 'Referral', 'Sent by another facility. Specialist visits and procedures only.');
 
-  const Channel(this.wire, this.words, this.hint);
+  const Channel(this.wire, this._words, this._hint);
   final String wire;
-  final String words;
-  final String hint;
+  final String _words;
+  String get words => tr(_words);
+  final String _hint;
+  String get hint => tr(_hint);
 }
 
 /// What a booking still needs, in the order it is asked.
@@ -48,8 +51,9 @@ enum Part {
   time('Choose a day and time.'),
   place('Choose a part of the day.');
 
-  const Part(this.need);
-  final String need;
+  const Part(this._need);
+  final String _need;
+  String get need => tr(_need);
 }
 
 enum _Step { who, how, whom, when }
@@ -125,10 +129,11 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
   final note = TextEditingController();
   late final form = CareForm({
     'callback': () => channel == Channel.phone && !isMobile(_number)
-        ? 'Enter a number to call back on, such as 6 70 00 00 00.'
+        ? tr('Enter a number to call back on, such as 6 70 00 00 00.')
         : null,
-    'facility': () =>
-        channel == Channel.referral && facility.text.trim().length < 2 ? 'Enter the facility that sent them.' : null,
+    'facility': () => channel == Channel.referral && facility.text.trim().length < 2
+        ? tr('Enter the facility that sent them.')
+        : null,
   });
 
   late String? clinicianId = store.ownCalendar ? store.me.staffId : widget.clinicianId;
@@ -193,8 +198,8 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
       if (!mounted) return;
       setState(() {
         unread = e.status == 404
-            ? 'That patient is not on the register. Search for them here.'
-            : 'The patient could not be loaded. Search for them here.';
+            ? tr('That patient is not on the register. Search for them here.')
+            : tr('The patient could not be loaded. Search for them here.');
         step = _Step.who;
       });
     }
@@ -320,7 +325,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
   Future<void> _new(String words) async {
     final made = await newPatient(context, api, start: words, books: false);
     if (made == null || !mounted) return;
-    if (made.added) say(context, '${made.patient.name} is on the register as ${made.patient.number}.');
+    if (made.added) say(context, tr('{0} is on the register as {1}.', [made.patient.name, made.patient.number]));
     _choose(made.patient);
   }
 
@@ -376,7 +381,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
       final String said;
       if (seat != null) {
         made = Appointment(await api.send('POST', '/sessions/${Uri.encodeComponent(seat.id)}/tickets', reached));
-        said = '${who.name} has place ${made.position}.';
+        said = tr('{0} has place {1}.', [who.name, made.position]);
       } else {
         made = Appointment(
           await api.send(
@@ -396,7 +401,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
             {'Idempotency-Key': 'desk-$opening-${who.id}-${wire(at)}-${clinician!.id}'},
           ),
         );
-        said = 'Booked ${made.reference} for ${who.name}.';
+        said = tr('Booked {0} for {1}.', [made.reference, who.name]);
       }
       if (!mounted) return;
       unawaited(HapticFeedback.mediumImpact());
@@ -410,14 +415,16 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
         busy = false;
         failure = switch ((e.outcomeUnknown, seat != null)) {
           // Its key makes the server answer with the first booking.
-          (true, false) =>
+          (true, false) => tr(
             'The connection dropped, so the visit may or may not be booked. Press Book visit again: '
-                'it cannot be booked twice.',
-          (true, true) =>
+            'it cannot be booked twice.',
+          ),
+          (true, true) => tr(
             'The connection dropped, so the place may or may not be given. Press Give a place again: '
-                'nobody can hold two places in one session.',
-          (false, true) => '${staffFailure(e)} No place was given.',
-          (false, false) => '${staffFailure(e)} Nothing was booked.',
+            'nobody can hold two places in one session.',
+          ),
+          (false, true) => tr('{0} No place was given.', [staffFailure(e)]),
+          (false, false) => tr('{0} Nothing was booked.', [staffFailure(e)]),
         };
       });
       if (e.outcomeUnknown) return;
@@ -441,7 +448,11 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
         if (!left) _back();
       },
       child: CarePage(
-        top: CareTop('Book for a patient', back: tablet || _first ? 'Back' : 'Back to the step before', onBack: _back),
+        top: CareTop(
+          tr('Book for a patient'),
+          back: tablet || _first ? tr('Back') : tr('Back to the step before'),
+          onBack: _back,
+        ),
         child: _body(context, tablet),
       ),
     );
@@ -453,12 +464,12 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
     if (dir == null) {
       return alone(
         store.failure == null
-            ? const CareLoading('Loading the doctors', height: 320)
+            ? CareLoading(tr('Loading the doctors'), height: 320)
             : CareEmpty(
                 icon: 'stethoscope',
-                title: 'The doctors could not be loaded',
-                line: 'Check your connection and try again.',
-                action: 'Try again',
+                title: tr('The doctors could not be loaded'),
+                line: tr('Check your connection and try again.'),
+                action: tr('Try again'),
                 onAction: () => unawaited(store.load()),
               ),
       );
@@ -467,11 +478,12 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
       return alone(
         CareEmpty(
           icon: 'listOrdered',
-          title: 'Your patients come through the queue',
-          line:
-              "Add them to today's queue. To send someone to a specialist, give them a referral and a receptionist "
-              'books the visit.',
-          action: 'Open the queue',
+          title: tr('Your patients come through the queue'),
+          line: tr(
+            "Add them to today's queue. To send someone to a specialist, give them a referral and a receptionist "
+            'books the visit.',
+          ),
+          action: tr('Open the queue'),
           onAction: () => context.go('/console/queue'),
         ),
       );
@@ -480,9 +492,9 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
       return alone(
         CareEmpty(
           icon: 'stethoscope',
-          title: 'No doctors to book with yet',
-          line: 'Doctors of your unit appear here once an administrator adds them.',
-          action: 'Back to the schedule',
+          title: tr('No doctors to book with yet'),
+          line: tr('Doctors of your unit appear here once an administrator adds them.'),
+          action: tr('Back to the schedule'),
           onAction: () => context.go('/console'),
         ),
       );
@@ -500,11 +512,11 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
     );
     if (tablet) {
       final asks = [
-        card('Patient', _who(most: 4)),
-        card('How they reached you', _how(hints: false)),
-        if (steps.contains(_Step.whom)) card('Doctor and visit', _with()),
+        card(tr('Patient'), _who(most: 4)),
+        card(tr('How they reached you'), _how(hints: false)),
+        if (steps.contains(_Step.whom)) card(tr('Doctor and visit'), _with()),
       ];
-      final when = card(queued ? 'Place in the queue' : 'Day and time', _when());
+      final when = card(queued ? tr('Place in the queue') : tr('Day and time'), _when());
       return Column(
         children: [
           Expanded(
@@ -554,10 +566,10 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
             at: steps.indexOf(step),
             of: steps.length,
             name: switch (step) {
-              _Step.who => 'Patient',
-              _Step.how => 'How they reached you',
-              _Step.whom => 'Doctor and visit',
-              _Step.when => queued ? 'Place in the queue' : 'Day and time',
+              _Step.who => tr('Patient'),
+              _Step.how => tr('How they reached you'),
+              _Step.whom => tr('Doctor and visit'),
+              _Step.when => queued ? tr('Place in the queue') : tr('Day and time'),
             },
           ),
         ),
@@ -580,7 +592,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
           Padding(
             padding: EdgeInsets.fromLTRB(side, 8, side, 14 + MediaQuery.paddingOf(context).bottom),
             child: CarePill(
-              'Next',
+              tr('Next'),
               onTap: step == _Step.whom && !queued && (clinician == null || type == null) ? null : _next,
             ),
           ),
@@ -599,9 +611,15 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
     return CareDock(
       ask: need.isEmpty ? '' : need.first.need,
       line: need.isEmpty ? when : null,
-      sub: need.isEmpty ? [patient!.name, if (!queued) clinician!.name, if (fee != null) 'Fee $fee'].join(' · ') : null,
-      action: queued ? 'Give a place' : 'Book visit',
-      busyAction: queued ? 'Giving the place' : 'Booking',
+      sub: need.isEmpty
+          ? [
+              patient!.name,
+              if (!queued) clinician!.name,
+              if (fee != null) tr('Fee {0}', [fee]),
+            ].join(' · ')
+          : null,
+      action: queued ? tr('Give a place') : tr('Book visit'),
+      busyAction: queued ? tr('Giving the place') : tr('Booking'),
       busy: busy,
       failure: failure,
       onAction: () => unawaited(_book()),
@@ -614,7 +632,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
 
   List<Widget> _who({required int most}) => [
     if (finding)
-      const CareLoading('Finding the patient', height: 120)
+      CareLoading(tr('Finding the patient'), height: 120)
     else if (patient case final RegisterEntry who)
       PersonChosen.patient(
         who,
@@ -635,9 +653,9 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
         start: CareEmpty(
           inCard: true,
           icon: 'search',
-          title: 'Find the patient first',
-          line: 'Search the register by name, mobile or patient number.',
-          action: 'New patient',
+          title: tr('Find the patient first'),
+          line: tr('Search the register by name, mobile or patient number.'),
+          action: tr('New patient'),
           onAction: () => unawaited(_new('')),
         ),
       ),
@@ -645,7 +663,8 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
   ];
 
   List<Widget> _how({required bool hints}) {
-    String hint(Channel c) => c == Channel.walkIn && queued ? "They are at the desk. They join today's queue." : c.hint;
+    String hint(Channel c) =>
+        c == Channel.walkIn && queued ? tr("They are at the desk. They join today's queue.") : c.hint;
     final channels = [
       for (final c in Channel.values)
         if (c != Channel.referral || appoints || general == null) c,
@@ -671,7 +690,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
           times: form.refusals,
           child: CarePhoneField(
             key: form.place('callback'),
-            label: 'Number to call back on',
+            label: tr('Number to call back on'),
             controller: callback,
             focus: form.node('callback'),
             wrong: form.said('callback'),
@@ -684,7 +703,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
           times: form.refusals,
           child: CareField(
             key: form.place('facility'),
-            label: 'Referring facility',
+            label: tr('Referring facility'),
             icon: 'building',
             controller: facility,
             focus: form.node('facility'),
@@ -696,7 +715,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
         ),
         const SizedBox(height: 14),
         CareField(
-          label: 'Referring clinician, if named',
+          label: tr('Referring clinician, if named'),
           icon: 'user',
           controller: referrer,
           max: 120,
@@ -705,7 +724,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
         ),
         const SizedBox(height: 14),
         CareField(
-          label: 'What they are referred for',
+          label: tr('What they are referred for'),
           controller: note,
           lines: 2,
           max: 500,
@@ -725,9 +744,9 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
     final pages = Pages(matching, _doctorsPage, page);
     return [
       if (both) ...[
-        for (final (doctor, title, about) in const [
-          (false, 'General consultation', 'A place in the queue. The first free doctor sees them.'),
-          (true, 'Visit with a doctor', 'A day and a time with a doctor you choose.'),
+        for (final (doctor, title, about) in [
+          (false, tr('General consultation'), tr('A place in the queue. The first free doctor sees them.')),
+          (true, tr('Visit with a doctor'), tr('A day and a time with a doctor you choose.')),
         ]) ...[
           _Choice(
             title,
@@ -749,20 +768,20 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
         if (who != null)
           PersonChosen(
             initials: [who.givenName, who.familyName].nonNulls.where((w) => w.isNotEmpty).map((w) => w[0]).join(),
-            name: store.ownCalendar ? '${who.name} (you)' : who.name,
+            name: store.ownCalendar ? tr('{0} (you)', [who.name]) : who.name,
             about: who.specialty ?? '',
-            change: 'Choose another doctor',
+            change: tr('Choose another doctor'),
             onChange: store.ownCalendar || clinicians.length < 2 ? null : () => _whom(null),
           )
         else ...[
           if (unit != null) ...[
-            Text('Your unit: ${unit!.name}', style: Words.body(look.detail)),
+            Text(tr('Your unit: {0}', [unit!.name]), style: Words.body(look.detail)),
             const SizedBox(height: 10),
           ],
           if (clinicians.length > _doctorsSearch) ...[
             SearchSuggest(
               controller: find,
-              placeholder: 'Name or specialty',
+              placeholder: tr('Name or specialty'),
               groups: const [],
               onChanged: (_) => setState(() => page = 0),
             ),
@@ -772,9 +791,9 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
             CareEmpty(
               inCard: true,
               icon: 'search',
-              title: 'No doctor matches "${find.text.trim()}"',
-              line: 'Check the spelling, or search by specialty.',
-              action: "Show your unit's doctors",
+              title: tr('No doctor matches "{0}"', [find.text.trim()]),
+              line: tr('Check the spelling, or search by specialty.'),
+              action: tr("Show your unit's doctors"),
               onAction: find.clear,
             ),
           for (final (i, c) in pages.shown.indexed) ...[
@@ -804,19 +823,19 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
             CareEmpty(
               inCard: true,
               icon: 'calendar',
-              title: 'Nothing to book this way',
+              title: tr('Nothing to book this way'),
               line: channel == Channel.referral
-                  ? 'A referral is for a specialist visit or a procedure, and this unit offers neither.'
-                  : 'An administrator chooses the visits a unit offers in Settings.',
+                  ? tr('A referral is for a specialist visit or a procedure, and this unit offers neither.')
+                  : tr('An administrator chooses the visits a unit offers in Settings.'),
             )
           else ...[
-            const CareAsk('Visit type'),
+            CareAsk(tr('Visit type')),
             const SizedBox(height: 8),
             for (final (i, t) in types.indexed) ...[
               if (i > 0) const SizedBox(height: 10),
               _Choice(
                 t.name,
-                about: t.fee == null ? null : 'Fee ${t.fee}',
+                about: t.fee == null ? null : tr('Fee {0}', [t.fee]),
                 on: t == type,
                 onTap: () {
                   setState(() => typeId = t.id);
@@ -834,12 +853,12 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
     if (queued) return _queue();
     final who = clinician;
     if (who == null || type == null || week == null) {
-      return const [
+      return [
         CareEmpty(
           inCard: true,
           icon: 'clock',
-          title: 'Free times show here',
-          line: 'Choose a doctor and a visit type to see them.',
+          title: tr('Free times show here'),
+          line: tr('Choose a doctor and a visit type to see them.'),
         ),
       ];
     }
@@ -869,12 +888,12 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
             ? CareEmpty(
                 inCard: true,
                 icon: 'listOrdered',
-                title: 'The sessions could not be loaded',
-                line: 'Check your connection and try again.',
-                action: 'Try again',
+                title: tr('The sessions could not be loaded'),
+                line: tr('Check your connection and try again.'),
+                action: tr('Try again'),
                 onAction: () => unawaited(sessions.read(api, [unit!])),
               )
-            : const CareLoading('Finding the sessions', height: 160),
+            : CareLoading(tr('Finding the sessions'), height: 160),
       ];
     }
     if (nextPlaces(all) == null) {
@@ -883,16 +902,16 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
           inCard: true,
           icon: 'listOrdered',
           title: all.isNotEmpty
-              ? 'Every session is full'
+              ? tr('Every session is full')
               : today
-              ? 'No session is open today'
-              : 'No sessions are open yet',
+              ? tr('No session is open today')
+              : tr('No sessions are open yet'),
           line: today
-              ? 'Choose Phone to give them a place on another day.'
+              ? tr('Choose Phone to give them a place on another day.')
               : store.role == StaffRole.manager
-              ? 'Open a session in the queue, then give them a place here.'
-              : 'Your unit manager opens the sessions. They show here as soon as one is open.',
-          action: 'Open the queue',
+              ? tr('Open a session in the queue, then give them a place here.')
+              : tr('Your unit manager opens the sessions. They show here as soon as one is open.'),
+          action: tr('Open the queue'),
           onAction: () => context.go('/console/queue'),
         ),
       ];
@@ -909,17 +928,17 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
     return [
       if (!today) ...[
         CareAsk(
-          'Day',
+          tr('Day'),
           buttons: [
             CareIconButton(
               'calendar',
-              label: 'Pick a date',
+              label: tr('Pick a date'),
               size: 44,
               iconSize: 18,
               onTap: () async {
                 final date = await pickCareDate(
                   context,
-                  title: 'Pick a date',
+                  title: tr('Pick a date'),
                   value: chosen,
                   first: dates.first,
                   last: dates.last,
@@ -943,14 +962,14 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
                   date: date,
                   open: places > 0,
                   checking: false,
-                  says: places == 0 ? 'Full' : '$places ${places == 1 ? 'place' : 'places'}',
+                  says: places == 0 ? tr('Full') : '$places ${places == 1 ? tr('place') : tr('places')}',
                 );
               }(),
           ],
         ),
         const SizedBox(height: 16),
       ],
-      const CareAsk('Part of the day'),
+      CareAsk(tr('Part of the day')),
       const SizedBox(height: 8),
       for (final (i, s) in onDay.indexed) ...[
         if (i > 0) const SizedBox(height: 10),
@@ -966,7 +985,7 @@ class _BookForPatientScreenState extends State<BookForPatientScreen> {
       ],
       const SizedBox(height: 14),
       Text(
-        'They are seen by the first doctor who is free, so there is no doctor to choose.',
+        tr('They are seen by the first doctor who is free, so there is no doctor to choose.'),
         style: Words.detail(look.detail),
       ),
     ];

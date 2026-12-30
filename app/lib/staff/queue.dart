@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
 import '../theme/look.dart';
@@ -101,14 +102,14 @@ class _StaffQueueScreenState extends State<StaffQueueScreen> {
     final now = session;
     final picked = await pickCare<String>(
       context,
-      title: 'Which session',
-      line: 'One of today, or everything published for the next two weeks.',
+      title: tr('Which session'),
+      line: tr('One of today, or everything published for the next two weeks.'),
       icon: 'calendar',
       value: planning ? '' : now?.id,
       options: [
         for (final s in todays)
-          (value: s.id, label: 'This ${s.part.toLowerCase()}', hint: '${s.hours}, ${s.says.toLowerCase()}'),
-        (value: '', label: 'All sessions', hint: 'Hours, doctors and places taken'),
+          (value: s.id, label: tr('This {0}', [s.part.toLowerCase()]), hint: '${s.hours}, ${s.says.toLowerCase()}'),
+        (value: '', label: tr('All sessions'), hint: tr('Hours, doctors and places taken')),
       ],
     );
     if (picked == null) return;
@@ -146,12 +147,12 @@ class _StaffQueueScreenState extends State<StaffQueueScreen> {
         padding: EdgeInsets.fromLTRB(side, tablet ? 20 : 14, side, tablet ? 40 : 124),
         children: [
           StaffTop(
-            'Queue',
+            tr('Queue'),
             tools: [
               if (live)
                 CareIconButton(
                   searching ? 'close' : 'search',
-                  label: searching ? 'Close the search' : 'Search',
+                  label: searching ? tr('Close the search') : tr('Search'),
                   fill: look.card,
                   onTap: () => setState(() {
                     final open = !searching;
@@ -160,20 +161,23 @@ class _StaffQueueScreenState extends State<StaffQueueScreen> {
                   }),
                 ),
               if (planning && acts.publishes)
-                AddButton('Publish a session', onTap: () => unawaited(done(publishSession(context, store))))
+                AddButton(tr('Publish a session'), onTap: () => unawaited(done(publishSession(context, store))))
               else if (adds)
-                AddButton('Add a walk-in', onTap: () => unawaited(done(giveAPlace(context, store, shown, fee: _fee)))),
+                AddButton(
+                  tr('Add a walk-in'),
+                  onTap: () => unawaited(done(giveAPlace(context, store, shown, fee: _fee))),
+                ),
             ],
           ),
           Align(
             alignment: Alignment.centerLeft,
             child: CarePicked(
-              hint: 'Choose another session',
+              hint: tr('Choose another session'),
               words: planning
-                  ? 'All sessions'
+                  ? tr('All sessions')
                   : shown == null
-                  ? 'Today'
-                  : 'This ${shown.part.toLowerCase()}, ${shown.hours}',
+                  ? tr('Today')
+                  : tr('This {0}, {1}', [shown.part.toLowerCase(), shown.hours]),
               onTap: () => unawaited(_which()),
             ),
           ),
@@ -183,7 +187,7 @@ class _StaffQueueScreenState extends State<StaffQueueScreen> {
               child: SearchSuggest(
                 controller: words,
                 autofocus: true,
-                placeholder: 'Name, place or reference',
+                placeholder: tr('Name, place or reference'),
                 onChanged: (_) => setState(() {}),
                 groups: const [],
               ),
@@ -191,12 +195,12 @@ class _StaffQueueScreenState extends State<StaffQueueScreen> {
           const SizedBox(height: 14),
           if (sessions.value == null)
             sessions.failure == null
-                ? const CareLoading('Loading the queue', height: 300)
+                ? CareLoading(tr('Loading the queue'), height: 300)
                 : CareEmpty(
                     icon: 'calendar',
-                    title: 'The sessions could not be loaded',
-                    line: 'Check your connection and try again.',
-                    action: 'Try again',
+                    title: tr('The sessions could not be loaded'),
+                    line: tr('Check your connection and try again.'),
+                    action: tr('Try again'),
                     onAction: sessions.again,
                   )
           else if (planning)
@@ -207,22 +211,26 @@ class _StaffQueueScreenState extends State<StaffQueueScreen> {
               children: [
                 CareEmpty(
                   icon: 'calendar',
-                  title: 'No session today',
+                  title: tr('No session today'),
                   line: acts.publishes
-                      ? 'Publish one and patients can take a place in its queue, online or at the desk.'
-                      : "The queue opens here once the unit's manager publishes a session.",
+                      ? tr('Publish one and patients can take a place in its queue, online or at the desk.')
+                      : tr("The queue opens here once the unit's manager publishes a session."),
                   action: acts.publishes
-                      ? 'Publish a session'
+                      ? tr('Publish a session')
                       : sessions.value!.isEmpty
                       ? null
-                      : 'See coming sessions',
+                      : tr('See coming sessions'),
                   onAction: () => acts.publishes
                       ? unawaited(done(publishSession(context, store)))
                       : setState(() => planning = true),
                 ),
                 if (acts.publishes && sessions.value!.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  CarePill('See coming sessions', kind: PillKind.soft, onTap: () => setState(() => planning = true)),
+                  CarePill(
+                    tr('See coming sessions'),
+                    kind: PillKind.soft,
+                    onTap: () => setState(() => planning = true),
+                  ),
                 ],
               ],
             )
@@ -248,12 +256,12 @@ class _StaffQueueScreenState extends State<StaffQueueScreen> {
 
 enum _Show { line, here, inside, done, session }
 
-const _showing = {
-  _Show.line: 'To call',
-  _Show.here: 'Here',
-  _Show.inside: 'With a doctor',
-  _Show.done: 'Finished',
-  _Show.session: 'Session',
+Map<_Show, String> get _showing => {
+  _Show.line: tr('To call'),
+  _Show.here: tr('Here'),
+  _Show.inside: tr('With a doctor'),
+  _Show.done: tr('Finished'),
+  _Show.session: tr('Session'),
 };
 
 /// Places on one page before the rest are paged.
@@ -390,12 +398,12 @@ class _LiveState extends State<_Live> {
     final queue = live.value;
     if (queue == null) {
       return live.failure == null
-          ? const CareLoading('Loading the queue', height: 300)
+          ? CareLoading(tr('Loading the queue'), height: 300)
           : CareEmpty(
               icon: 'users',
-              title: 'The queue could not be loaded',
-              line: 'Check your connection and try again.',
-              action: 'Try again',
+              title: tr('The queue could not be loaded'),
+              line: tr('Check your connection and try again.'),
+              action: tr('Try again'),
               onAction: live.again,
             );
     }
@@ -410,16 +418,16 @@ class _LiveState extends State<_Live> {
           ...wrong,
           CareEmpty(
             icon: 'users',
-            title: 'Nobody has a place yet',
+            title: tr('Nobody has a place yet'),
             line: open
-                ? 'Online bookings and walk-ins line up here, in the order they take their places.'
-                : 'This session closed with no places taken.',
-            action: widget.onAdd == null ? null : 'Add a walk-in',
+                ? tr('Online bookings and walk-ins line up here, in the order they take their places.')
+                : tr('This session closed with no places taken.'),
+            action: widget.onAdd == null ? null : tr('Add a walk-in'),
             onAction: widget.onAdd,
           ),
           if (open && acts.tunes && queue.policy != null) ...[
             const SizedBox(height: 12),
-            CarePill('Rules for today', kind: PillKind.soft, icon: 'sliders', onTap: () => _rules(queue)),
+            CarePill(tr('Rules for today'), kind: PillKind.soft, icon: 'sliders', onTap: () => _rules(queue)),
           ],
         ],
       );
@@ -458,17 +466,17 @@ class _LiveState extends State<_Live> {
           Rise(
             key: ValueKey(ticket.id),
             child: CareStatement(
-              eyebrow: 'With you now, place ${ticket.position}',
+              eyebrow: tr('With you now, place {0}', [ticket.position]),
               title: queue.nameOf(ticket),
               actions: _pills([
                 CarePill(
-                  'Done',
+                  tr('Done'),
                   icon: 'checkMark',
                   kind: PillKind.onStatement,
                   busy: busy?.endsWith('${ticket.id}/complete') ?? false,
                   onTap: busy == null ? () => finish(queue, ticket) : null,
                 ),
-                CarePill('Open visit', kind: PillKind.quietOnStatement, onTap: () => openVisit(context, ticket)),
+                CarePill(tr('Open visit'), kind: PillKind.quietOnStatement, onTap: () => openVisit(context, ticket)),
               ]),
             ),
           ),
@@ -477,7 +485,7 @@ class _LiveState extends State<_Live> {
         if (then != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-            child: Text('After this, ${then.$1}, place ${then.$2}', style: Words.body(context.look.detail)),
+            child: Text(tr('After this, {0}, place {1}', [then.$1, then.$2]), style: Words.body(context.look.detail)),
           ),
       ];
     }
@@ -499,25 +507,31 @@ class _LiveState extends State<_Live> {
     final passes = next.passes;
     // A call that would run past someone's time says so without being asked.
     final full = !brief || why || next.breach || passes.isEmpty;
-    String passed(({String id, int place, DateTime? until}) p) =>
-        '${queue.named(p.id)} (place ${p.place}${p.until == null ? '' : ', window ends ${ClinicClock.time(p.until!)}'})';
+    String passed(({String id, int place, DateTime? until}) p) => tr('{0} (place {1}{2})', [
+      queue.named(p.id),
+      p.place,
+      p.until == null ? '' : tr(', window ends {0}', [ClinicClock.time(p.until!)]),
+    ]);
     final String line;
     if (passes.isEmpty) {
-      line = 'Here now.';
+      line = tr('Here now.');
     } else if (full) {
       line = [
-        'Goes ahead of ${passes.map(passed).join(', ')}, who ',
+        tr('Goes ahead of {0}, who ', [passes.map(passed).join(', ')]),
         passes.length == 1
-            ? 'is not here yet and is called next on arrival.'
-            : 'are not here yet and are called next as they arrive.',
-        if (next.breach) ' A consultation takes about ${next.minutes} min, longer than their window has left.',
+            ? tr('is not here yet and is called next on arrival.')
+            : tr('are not here yet and are called next as they arrive.'),
+        if (next.breach) tr(' A consultation takes about {0} min, longer than their window has left.', [next.minutes]),
       ].join();
     } else {
       final more = passes.length - 1;
-      line = 'Ahead of ${queue.named(passes.first.id)}${more == 0 ? '' : ' and $more more'}, not here yet.';
+      line = tr('Ahead of {0}{1}, not here yet.', [
+        queue.named(passes.first.id),
+        more == 0 ? '' : tr(' and {0} more', [more]),
+      ]);
     }
     return CareStatement(
-      eyebrow: '${ticket.urgent ? 'Urgent, call now' : 'Next to call'}, place ${ticket.position}',
+      eyebrow: tr('{0}, place {1}', [ticket.urgent ? tr('Urgent, call now') : tr('Next to call'), ticket.position]),
       title: queue.nameOf(ticket),
       facts: [
         Text(line, style: Words.body(quietOnStatement)),
@@ -526,11 +540,11 @@ class _LiveState extends State<_Live> {
             onTap: () => setState(() => why = true),
             radius: 12,
             ink: onStatement,
-            semanticLabel: 'Why',
+            semanticLabel: tr('Why'),
             builder: (context, _) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'Why',
+                tr('Why'),
                 style: Words.body(onStatement, weight: 700).copyWith(decoration: TextDecoration.underline),
               ),
             ),
@@ -539,7 +553,7 @@ class _LiveState extends State<_Live> {
       actions: _pills([
         if (acts.calls && open) ...[
           CarePill(
-            acts.isDoctor ? 'Call my next patient' : 'Call',
+            acts.isDoctor ? tr('Call my next patient') : tr('Call'),
             icon: 'bell',
             kind: PillKind.onStatement,
             busy: busy == '$_path/next',
@@ -556,17 +570,19 @@ class _LiveState extends State<_Live> {
     final phone = queue.heldPhone;
     return CareStatement(
       eyebrow: !next.running
-          ? 'The next free doctor waits'
+          ? tr('The next free doctor waits')
           : left > 0
-          ? 'Doctor held, $left min left'
-          : 'The hold is ending',
+          ? tr('Doctor held, {0} min left', [left])
+          : tr('The hold is ending'),
       title: queue.named(next.id),
       facts: [
         Text(
           [
-            'Place ${next.place}, booked and not here yet.',
-            next.running ? 'Phone them before calling someone else.' : 'Phone them now, before a doctor is free.',
-            if (phone == null) 'No number is on record.',
+            tr('Place {0}, booked and not here yet.', [next.place]),
+            next.running
+                ? tr('Phone them before calling someone else.')
+                : tr('Phone them now, before a doctor is free.'),
+            if (phone == null) tr('No number is on record.'),
           ].join(' '),
           style: Words.body(quietOnStatement),
         ),
@@ -581,7 +597,7 @@ class _LiveState extends State<_Live> {
           ),
         if (acts.calls && open && next.canCall) ...[
           CarePill(
-            'Call anyway',
+            tr('Call anyway'),
             kind: PillKind.quietOnStatement,
             onTap: busy == null ? () => unawaited(_callAnyway(queue)) : null,
           ),
@@ -598,20 +614,27 @@ class _LiveState extends State<_Live> {
     final count = can ? (outlook['eligible'] as List? ?? const []).length : 0;
     final out = can ? (outlook['open'] as num?)?.toInt() ?? 0 : 0;
     return CareStatement(
-      eyebrow: 'Next expected, place ${ticket.position}',
+      eyebrow: tr('Next expected, place {0}', [ticket.position]),
       title: queue.nameOf(ticket),
       facts: [
-        Text('Expected ${ticket.from} to ${ticket.until}.', style: Words.body(quietOnStatement)),
+        Text(tr('Expected {0} to {1}.', [ticket.from, ticket.until]), style: Words.body(quietOnStatement)),
         if (can)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               count > 0
-                  ? 'Nobody is here. $count ${count == 1 ? 'patient' : 'patients'} can be asked to arrive within '
-                        '${outlook['openMinutes']} min; saying no costs them nothing.'
+                  ? tr(
+                      'Nobody is here. {0} {1} can be asked to arrive within '
+                      '{2} min; saying no costs them nothing.',
+                      [count, count == 1 ? tr('patient') : tr('patients'), outlook['openMinutes']],
+                    )
                   : out > 0
-                  ? '${out == 1 ? '1 invitation is' : '$out invitations are'} out. Whoever arrives can be called.'
-                  : 'Nobody can be invited now: every doctor is busy, everyone was asked already, or invitations are off.',
+                  ? tr('{0} out. Whoever arrives can be called.', [
+                      out == 1 ? tr('1 invitation is') : tr('{0} invitations are', [out]),
+                    ])
+                  : tr(
+                      'Nobody can be invited now: every doctor is busy, everyone was asked already, or invitations are off.',
+                    ),
               style: Words.body(quietOnStatement),
             ),
           ),
@@ -619,7 +642,7 @@ class _LiveState extends State<_Live> {
       actions: _pills([
         if (count > 0)
           CarePill(
-            'Invite to come earlier',
+            tr('Invite to come earlier'),
             icon: 'bell',
             kind: PillKind.onStatement,
             busy: busy == '$_path/invites',
@@ -628,8 +651,8 @@ class _LiveState extends State<_Live> {
                     step(
                       '$_path/invites',
                       count == 1
-                          ? '1 patient is invited to come earlier.'
-                          : '$count patients are invited to come earlier.',
+                          ? tr('1 patient is invited to come earlier.')
+                          : tr('{0} patients are invited to come earlier.', [count]),
                       const <String, dynamic>{},
                     ),
                   )
@@ -643,7 +666,7 @@ class _LiveState extends State<_Live> {
   CarePill? _doctorPill(LiveQueue queue) => acts.isDoctor || doctors.length < 2
       ? null
       : CarePill(
-          store.directory?.clinician(callsFor)?.name ?? 'Which doctor?',
+          store.directory?.clinician(callsFor)?.name ?? tr('Which doctor?'),
           icon: 'stethoscope',
           kind: PillKind.quietOnStatement,
           onTap: busy == null ? () => unawaited(_pickDoctor(queue)) : null,
@@ -653,8 +676,8 @@ class _LiveState extends State<_Live> {
     final inside = queue.of(Group.inside);
     final picked = await pickCare<String>(
       context,
-      title: 'Which doctor?',
-      line: 'The patient is called in for the one you choose.',
+      title: tr('Which doctor?'),
+      line: tr('The patient is called in for the one you choose.'),
       icon: 'stethoscope',
       value: callsFor,
       options: [
@@ -663,8 +686,8 @@ class _LiveState extends State<_Live> {
             value: d.id,
             label: d.name,
             hint: switch (inside.where((t) => t.clinicianId == d.id).firstOrNull) {
-              null => 'Free',
-              final Ticket seeing => 'With ${queue.nameOf(seeing)}',
+              null => tr('Free'),
+              final Ticket seeing => tr('With {0}', [queue.nameOf(seeing)]),
             },
           ),
       ],
@@ -680,7 +703,7 @@ class _LiveState extends State<_Live> {
   Future<bool> _hasDoctor(LiveQueue queue) async {
     if (callsFor != null) return true;
     if (doctors.isEmpty) {
-      setState(() => failure = 'No doctor works in this unit.');
+      setState(() => failure = tr('No doctor works in this unit.'));
       return false;
     }
     await _pickDoctor(queue);
@@ -690,17 +713,19 @@ class _LiveState extends State<_Live> {
   Future<void> _callNext(LiveQueue queue, CallThem next) async {
     if (!await _hasDoctor(queue) || !mounted) return;
     final body = _callBody(callsFor);
-    if (!next.breach) return step('$_path/next', 'The next patient is called in.', body);
+    if (!next.breach) return step('$_path/next', tr('The next patient is called in.'), body);
     return done(
       askStaff(
         context,
         icon: 'alert',
-        title: 'Call now, and risk making them wait?',
-        line:
-            "A consultation takes about ${next.minutes} min, longer than the booked patient's window has left. "
-            'They are called next when they arrive.',
-        go: 'Call now',
-        said: 'The next patient is called in.',
+        title: tr('Call now, and risk making them wait?'),
+        line: tr(
+          "A consultation takes about {0} min, longer than the booked patient's window has left. "
+          'They are called next when they arrive.',
+          [next.minutes],
+        ),
+        go: tr('Call now'),
+        said: tr('The next patient is called in.'),
         act: (_) => _sent('$_path/next', body),
       ),
     );
@@ -712,18 +737,20 @@ class _LiveState extends State<_Live> {
       askStaff(
         context,
         icon: 'alert',
-        title: 'Call someone else anyway',
-        line: 'The doctor is held for a booked patient who has not arrived. The reason is kept on the consultation.',
-        go: 'Call anyway',
+        title: tr('Call someone else anyway'),
+        line: tr(
+          'The doctor is held for a booked patient who has not arrived. The reason is kept on the consultation.',
+        ),
+        go: tr('Call anyway'),
         reason: true,
-        said: 'The next patient is called in.',
+        said: tr('The next patient is called in.'),
         act: (reason) => _sent('$_path/next', _callBody(callsFor, {'overrideHold': true, 'reason': reason})),
       ),
     );
   }
 
   void finish(LiveQueue queue, Ticket ticket) =>
-      unawaited(record(ticket, 'complete', '${queue.nameOf(ticket)} has been seen.'));
+      unawaited(record(ticket, 'complete', tr('{0} has been seen.', [queue.nameOf(ticket)])));
 
   // ---------------------------------------------------------------- the places
 
@@ -776,39 +803,39 @@ class _LiveState extends State<_Live> {
       ] else if (words.isNotEmpty)
         CareEmpty(
           icon: 'search',
-          title: 'No one here matches "$words"',
-          line: 'Only this session is searched. Someone without a place can be added as a walk-in.',
-          action: widget.onAdd == null ? null : 'Add a walk-in',
+          title: tr('No one here matches "{0}"', [words]),
+          line: tr('Only this session is searched. Someone without a place can be added as a walk-in.'),
+          action: widget.onAdd == null ? null : tr('Add a walk-in'),
           onAction: widget.onAdd,
         )
       else
         switch (at) {
           _Show.line when next is EveryoneCalled => CareEmpty(
             icon: 'users',
-            title: 'Everyone has been called',
-            line: open ? 'Someone who takes a place now goes straight to the top.' : 'This session is closed.',
-            action: widget.onAdd == null ? null : 'Add a walk-in',
+            title: tr('Everyone has been called'),
+            line: open ? tr('Someone who takes a place now goes straight to the top.') : tr('This session is closed.'),
+            action: widget.onAdd == null ? null : tr('Add a walk-in'),
             onAction: widget.onAdd,
           ),
-          _Show.here => const CareEmpty(
+          _Show.here => CareEmpty(
             icon: 'users',
-            title: 'Nobody is waiting here',
-            line: 'Press Arrived when a patient reaches the desk, and they can be called.',
+            title: tr('Nobody is waiting here'),
+            line: tr('Press Arrived when a patient reaches the desk, and they can be called.'),
           ),
-          _Show.inside => const CareEmpty(
+          _Show.inside => CareEmpty(
             icon: 'users',
-            title: 'Nobody is with a doctor',
-            line: 'Whoever is called next shows here until their consultation is done.',
+            title: tr('Nobody is with a doctor'),
+            line: tr('Whoever is called next shows here until their consultation is done.'),
           ),
-          _Show.done => const CareEmpty(
+          _Show.done => CareEmpty(
             icon: 'check',
-            title: 'Nobody has been seen yet',
-            line: 'Finished consultations collect here through the session.',
+            title: tr('Nobody has been seen yet'),
+            line: tr('Finished consultations collect here through the session.'),
           ),
-          _ => const CareEmpty(
+          _ => CareEmpty(
             icon: 'users',
-            title: 'Nobody left to call',
-            line: 'New bookings and walk-ins will show up here.',
+            title: tr('Nobody left to call'),
+            line: tr('New bookings and walk-ins will show up here.'),
           ),
         },
     ];
@@ -824,9 +851,9 @@ class _LiveState extends State<_Live> {
     final readable = !acts.isDoctor || ticket.clinicianId == mineId;
     final closes = acts.closesVisits && group == Group.inside && readable;
     final about = switch (group) {
-      Group.waiting || Group.here => 'until ${ticket.until}',
-      Group.inside => seenBy == null ? 'until ${ticket.until}' : 'With $seenBy',
-      Group.done => ticket.attended && seenBy != null ? 'Seen by $seenBy' : overText(ticket),
+      Group.waiting || Group.here => tr('until {0}', [ticket.until]),
+      Group.inside => seenBy == null ? tr('until {0}', [ticket.until]) : tr('With {0}', [seenBy]),
+      Group.done => ticket.attended && seenBy != null ? tr('Seen by {0}', [seenBy]) : overText(ticket),
     };
     final more = _more(queue, ticket, name, leaves: closes);
     return DayVisit(
@@ -835,19 +862,20 @@ class _LiveState extends State<_Live> {
       lead: '${ticket.position ?? ''}',
       detail: [about, if (group == Group.here) ticket.fee],
       marks: [
-        if (first) ('Next', Tone.neutral) else if (group == Group.here) ('Here', Tone.confirmed),
+        if (first) (tr('Next'), Tone.neutral) else if (group == Group.here) (tr('Here'), Tone.confirmed),
         ...marksOf(ticket),
       ],
       busy: busy == null ? null : (busy!.contains('/${ticket.id}/') ? ticket.id : busy),
       onOpen: readable ? () => openVisit(context, ticket) : null,
       act: ticket.toArrive
-          ? 'Arrived'
+          ? tr('Arrived')
           : closes
-          ? 'Done'
+          ? tr('Done')
           : null,
-      onAct: () =>
-          closes ? finish(queue, ticket) : unawaited(record(ticket, 'arrive', '$name is here and can be called.')),
-      onMore: more.isEmpty ? null : () => unawaited(_pickMore(name, more)),
+      onAct: () => closes
+          ? finish(queue, ticket)
+          : unawaited(record(ticket, 'arrive', tr('{0} is here and can be called.', [name]))),
+      onMore: more.isEmpty ? null : () => unawaited(pickAction(context, name, more)),
     );
   }
 
@@ -865,33 +893,34 @@ class _LiveState extends State<_Live> {
       if (open && acts.answersInvites && ticket.invited == 'open' && waits) ...[
         (
           icon: 'check',
-          label: 'Coming earlier',
-          run: () => record(ticket, 'invite-reply', '$name is coming earlier.', const {'answer': 'YES'}),
+          label: tr('Coming earlier'),
+          run: () => record(ticket, 'invite-reply', tr('{0} is coming earlier.', [name]), const {'answer': 'YES'}),
         ),
         (
           icon: 'clock',
-          label: 'Not coming earlier',
-          run: () => record(ticket, 'invite-reply', '$name keeps the time they had.', const {'answer': 'NO'}),
+          label: tr('Not coming earlier'),
+          run: () => record(ticket, 'invite-reply', tr('{0} keeps the time they had.', [name]), const {'answer': 'NO'}),
         ),
       ],
       if (acts.marksUrgent && (waits || ticket.group == Group.here))
         (
           icon: 'alert',
-          label: ticket.urgent ? 'No longer urgent' : 'Mark as urgent',
+          label: ticket.urgent ? tr('No longer urgent') : tr('Mark as urgent'),
           run: () => ticket.urgent
-              ? unawaited(record(ticket, 'urgent', '$name is no longer urgent.', const {'urgent': false}))
+              ? unawaited(record(ticket, 'urgent', tr('{0} is no longer urgent.', [name]), const {'urgent': false}))
               : unawaited(
                   done(
                     askStaff(
                       context,
                       icon: 'alert',
-                      title: 'Mark $name urgent',
-                      line:
-                          'An urgent patient is called before anyone else who is here. '
-                          'The reason is kept with your name and the time.',
-                      go: 'Mark urgent',
+                      title: tr('Mark {0} urgent', [name]),
+                      line: tr(
+                        'An urgent patient is called before anyone else who is here. '
+                        'The reason is kept with your name and the time.',
+                      ),
+                      go: tr('Mark urgent'),
                       reason: true,
-                      said: '$name is marked urgent.',
+                      said: tr('{0} is marked urgent.', [name]),
                       act: (reason) =>
                           _sent('/appointments/${Uri.encodeComponent(ticket.id)}/urgent', {'reason': reason}),
                     ),
@@ -901,41 +930,17 @@ class _LiveState extends State<_Live> {
       if (acts.calls && noShowDue(ticket))
         (
           icon: 'close',
-          label: 'Did not come',
-          run: () => record(ticket, 'no-show', '$name is recorded as not having come.'),
+          label: tr('Did not come'),
+          run: () => record(ticket, 'no-show', tr('{0} is recorded as not having come.', [name])),
         ),
       if (undo != null) (icon: 'undo', label: undo.open, run: () => done(putRight(context, api, ticket, name, undo))),
       if (leaves || (ticket.group == Group.here && acts.calls))
         (
           icon: 'signOut',
-          label: 'Left before being seen',
+          label: tr('Left before being seen'),
           run: () => done(putRight(context, api, ticket, name, Fix.left)),
         ),
     ];
-  }
-
-  Future<void> _pickMore(String name, List<({String icon, String label, VoidCallback run})> more) async {
-    final run = await showCareSheet<VoidCallback>(
-      context,
-      builder: (sheet) => CareSheet(
-        icon: 'user',
-        title: name,
-        line: 'What happened, or what should change.',
-        pills: [CarePill('Close', kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
-        children: [
-          for (final (i, action) in more.indexed) ...[
-            if (i > 0) const SizedBox(height: 10),
-            CareRow(
-              icon: action.icon,
-              title: action.label,
-              fill: sheet.look.ground,
-              onTap: () => Navigator.of(sheet).pop(action.run),
-            ),
-          ],
-        ],
-      ),
-    );
-    if (mounted) run?.call();
   }
 
   // --------------------------------------------------------- the session itself
@@ -967,7 +972,7 @@ class _LiveState extends State<_Live> {
               ),
             ],
             const SizedBox(height: 16),
-            CarePill('Rules for today', kind: PillKind.soft, onTap: () => _rules(queue)),
+            CarePill(tr('Rules for today'), kind: PillKind.soft, onTap: () => _rules(queue)),
           ],
         ),
       ),
@@ -980,7 +985,7 @@ class _LiveState extends State<_Live> {
         context,
         api,
         path: '$_path/policy',
-        title: 'Queue rules for this session',
+        title: tr('Queue rules for this session'),
         session: queue.policy,
       ),
     ),
@@ -997,17 +1002,20 @@ class _Progress extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = context.look;
     final parts = [
-      ('Seen', queue.seen, look.navy),
-      ('With a doctor', queue.of(Group.inside).length, look.next),
-      ('Here', queue.of(Group.here).length, look.goodMark),
-      ('Not here yet', queue.of(Group.waiting).length, look.off),
+      (tr('Seen'), queue.seen, look.navy),
+      (tr('With a doctor'), queue.of(Group.inside).length, look.next),
+      (tr('Here'), queue.of(Group.here).length, look.goodMark),
+      (tr('Not here yet'), queue.of(Group.waiting).length, look.off),
     ];
     final total = parts.fold(0, (sum, p) => sum + p.$2);
     return CareCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text('${queue.seen} of $total seen', style: Words.heading(look.title))),
+          Semantics(
+            header: true,
+            child: Text(tr('{0} of {1} seen', [queue.seen, total]), style: Words.heading(look.title)),
+          ),
           const SizedBox(height: 12),
           ExcludeSemantics(
             child: Row(
@@ -1045,7 +1053,7 @@ class _Progress extends StatelessWidget {
           Text(queue.pace, style: Words.detail(look.detail)),
           if (onDoctors != null) ...[
             const SizedBox(height: 14),
-            CarePill('${doctorsText(queue.session.doctors)}. Change', kind: PillKind.soft, onTap: onDoctors),
+            CarePill(tr('{0}. Change', [doctorsText(queue.session.doctors)]), kind: PillKind.soft, onTap: onDoctors),
           ],
         ],
       ),
@@ -1075,7 +1083,7 @@ class _SessionsState extends State<_Sessions> {
     final (store, acts) = (page.store, page.acts);
     final all = page.sessions.value ?? const <QueueSessionInfo>[];
     final pages = Pages([for (final (_, day) in sessionsByDay(all)) ...day], _rows, at);
-    final unit = store.directory?.clinic(store.clinicId)?.name ?? 'this unit';
+    final unit = store.directory?.clinic(store.clinicId)?.name ?? tr('this unit');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1083,15 +1091,15 @@ class _SessionsState extends State<_Sessions> {
           OpenRow(
             icon: 'sliders',
             plain: true,
-            title: 'Queue rules',
-            line: 'Holding, lateness and invitations, for every session',
+            title: tr('Queue rules'),
+            line: tr('Holding, lateness and invitations, for every session'),
             onTap: () => unawaited(
               page.done(
                 changeQueueRules(
                   context,
                   store.api,
                   path: '/clinics/${Uri.encodeComponent(store.clinicId ?? '')}/queue-policy',
-                  title: 'Queue rules for $unit',
+                  title: tr('Queue rules for {0}', [unit]),
                 ),
               ),
             ),
@@ -1101,11 +1109,11 @@ class _SessionsState extends State<_Sessions> {
         if (all.isEmpty)
           CareEmpty(
             icon: 'calendar',
-            title: 'No sessions in the next two weeks',
+            title: tr('No sessions in the next two weeks'),
             line: acts.publishes
-                ? 'Publish one and patients can take a place in its queue, online or at the desk.'
-                : "The queue opens here once the unit's manager publishes a session.",
-            action: acts.publishes ? 'Publish a session' : null,
+                ? tr('Publish one and patients can take a place in its queue, online or at the desk.')
+                : tr("The queue opens here once the unit's manager publishes a session."),
+            action: acts.publishes ? tr('Publish a session') : null,
             onAction: () => unawaited(page.done(publishSession(context, store))),
           )
         else
@@ -1115,7 +1123,7 @@ class _SessionsState extends State<_Sessions> {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: CarePart(
                 date == todayIso()
-                    ? 'Today, ${ClinicClock.day(ClinicClock.onDate(date))}'
+                    ? tr('Today, {0}', [ClinicClock.day(ClinicClock.onDate(date))])
                     : ClinicClock.day(ClinicClock.onDate(date)),
               ),
             ),
@@ -1159,11 +1167,11 @@ class _SessionsState extends State<_Sessions> {
           Row(
             children: [
               Expanded(child: Text(doctorsText(s.doctors), style: Words.detail(look.detail))),
-              Text('${s.taken} of ${s.capacity} places taken', style: Words.detail(look.title, weight: 700)),
+              Text(tr('{0} of {1} places taken', [s.taken, s.capacity]), style: Words.detail(look.title, weight: 700)),
             ],
           ),
           const SizedBox(height: 8),
-          LoadBar(share, label: 'Places taken'),
+          LoadBar(share, label: tr('Places taken')),
           const SizedBox(height: 10),
           Text(s.pace, style: Words.detail(look.detail)),
           if (!s.closed && (page.acts.staffs || page.acts.publishes)) ...[
@@ -1175,7 +1183,7 @@ class _SessionsState extends State<_Sessions> {
                 if (page.acts.staffs)
                   Expanded(
                     child: CarePill(
-                      'Change doctors',
+                      tr('Change doctors'),
                       kind: PillKind.soft,
                       onTap: () => unawaited(page.done(changeDoctors(context, page.api, s))),
                     ),
@@ -1184,7 +1192,7 @@ class _SessionsState extends State<_Sessions> {
                 if (page.acts.publishes)
                   Expanded(
                     child: CarePill(
-                      'Close',
+                      tr('Close'),
                       kind: PillKind.soft,
                       onTap: () => unawaited(
                         page.done(

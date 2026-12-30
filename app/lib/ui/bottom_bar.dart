@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/words.dart';
 import '../theme/look.dart';
 import '../theme/tokens.dart';
 import 'expressive.dart';
@@ -135,7 +136,7 @@ class BottomBar extends StatelessWidget {
                     radius: _height / 2,
                     scale: .94,
                     ink: look.next,
-                    semanticLabel: 'Account',
+                    semanticLabel: tr('Account'),
                     builder: (context, _) => floating(
                       radius: _height / 2,
                       child: SizedBox.square(

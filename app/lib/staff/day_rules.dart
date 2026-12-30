@@ -1,3 +1,4 @@
+import '../l10n/words.dart';
 import '../patient/data.dart';
 import 'data.dart';
 
@@ -66,17 +67,17 @@ int minutesLate(Appointment visit, [DateTime? now]) {
 
 int minutesOf(Appointment visit) => visit.endAt.difference(visit.startAt).inMinutes;
 
-String minutesText(int minutes) => '$minutes min';
+String minutesText(int minutes) => tr('{0} min', [minutes]);
 
 /// What a visit is waiting for, in a few words, with the colour that carries
 /// it. Null where there is nothing to say: expected, and not late.
 ({String text, Tone tone})? standingOf(Appointment visit, {required bool today, bool own = false, DateTime? now}) {
-  if (visit.state == 'DISRUPTED') return (text: 'New time needed', tone: Tone.awaiting);
+  if (visit.state == 'DISRUPTED') return (text: tr('New time needed'), tone: Tone.awaiting);
   final group = groupOf(visit, now);
-  if (group == DeskGroup.check) return (text: 'Did they come?', tone: Tone.awaiting);
+  if (group == DeskGroup.check) return (text: tr('Did they come?'), tone: Tone.awaiting);
   if (group == DeskGroup.due) {
     final late = today ? minutesLate(visit, now) : 0;
-    return late > 0 ? (text: '$late min late', tone: Tone.awaiting) : null;
+    return late > 0 ? (text: tr('{0} min late', [late]), tone: Tone.awaiting) : null;
   }
   final tone = group == DeskGroup.here
       ? Tone.confirmed
@@ -89,12 +90,12 @@ String minutesText(int minutes) => '$minutes min';
 /// A patient who left unseen did not simply cancel (ADR 0033). [own]: said to
 /// the clinician whose patient it is.
 String _said(Appointment visit, {required bool own}) {
-  if (visit.raw['outcome'] == 'LEFT_UNSEEN') return 'Left unseen';
+  if (visit.raw['outcome'] == 'LEFT_UNSEEN') return tr('Left unseen');
   return switch (visit.state) {
-    'ARRIVED' => own ? 'Here' : 'Waiting',
-    'IN_CONSULTATION' => own ? 'With you' : 'With the clinician',
-    'COMPLETED' || 'AWAITING_FEEDBACK' => own ? 'Seen' : 'Attended',
-    'NO_SHOW' => 'Did not come',
+    'ARRIVED' => own ? tr('Here') : tr('Waiting'),
+    'IN_CONSULTATION' => own ? tr('With you') : tr('With the clinician'),
+    'COMPLETED' || 'AWAITING_FEEDBACK' => own ? tr('Seen') : tr('Attended'),
+    'NO_SHOW' => tr('Did not come'),
     _ => staffState(visit.state).$1,
   };
 }
@@ -153,13 +154,13 @@ class RosterRow {
   bool get allDayOff => status == 'OFF' || status == 'LEAVE' || timeOff.any((t) => t.from == null || t.to == null);
 
   static (String, Tone) said(String status) => switch (status) {
-    'ON_SHIFT' => ('Working', Tone.confirmed),
-    'LATER' => ('Starts later', Tone.neutral),
-    'SCHEDULED' => ('Working', Tone.neutral),
-    'UNAVAILABLE' => ('Unavailable', Tone.cancelled),
-    'FINISHED' => ('Finished', Tone.neutral),
-    'LEAVE' => ('On leave', Tone.awaiting),
-    'OFF' => ('Day off', Tone.neutral),
+    'ON_SHIFT' => (tr('Working'), Tone.confirmed),
+    'LATER' => (tr('Starts later'), Tone.neutral),
+    'SCHEDULED' => (tr('Working'), Tone.neutral),
+    'UNAVAILABLE' => (tr('Unavailable'), Tone.cancelled),
+    'FINISHED' => (tr('Finished'), Tone.neutral),
+    'LEAVE' => (tr('On leave'), Tone.awaiting),
+    'OFF' => (tr('Day off'), Tone.neutral),
     _ => (status, Tone.neutral),
   };
 }
@@ -175,9 +176,10 @@ const nearlyFull = .85;
 ///   moves     visits whose time was taken away, still without a new one
 ///   check     visits that ended with no arrival recorded
 ///   messages  messages that failed today, so the patient may not know
+///   payments  mobile payments nobody has answered for, or made twice
 ///
 /// What takes away a patient's visit comes before what is only missing on record.
-enum NeedKind { away, moves, check, messages }
+enum NeedKind { away, moves, check, messages, payments }
 
 typedef Need = ({NeedKind kind, int count, String? clinicianId, bool allDay});
 
@@ -188,7 +190,13 @@ bool awayAt(RosterRow row, Appointment visit) {
   return row.timeOff.any((t) => start.compareTo(t.from!) >= 0 && start.compareTo(t.to!) < 0);
 }
 
-List<Need> needsOf(Iterable<Appointment> visits, List<RosterRow> roster, {int failedMessages = 0, DateTime? now}) {
+List<Need> needsOf(
+  Iterable<Appointment> visits,
+  List<RosterRow> roster, {
+  int failedMessages = 0,
+  int payments = 0,
+  DateTime? now,
+}) {
   final day = DeskDay(visits, now);
   final expected = day.due.where((v) => v.state != 'DISRUPTED').toList();
   Need need(NeedKind kind, int count) => (kind: kind, count: count, clinicianId: null, allDay: false);
@@ -206,6 +214,7 @@ List<Need> needsOf(Iterable<Appointment> visits, List<RosterRow> roster, {int fa
     need(NeedKind.moves, day.moves.length),
     need(NeedKind.check, day.check.length),
     need(NeedKind.messages, failedMessages),
+    need(NeedKind.payments, payments),
   ].where((n) => n.count > 0).toList();
 }
 
@@ -221,11 +230,11 @@ List<Appointment> openFirst(Iterable<Appointment> visits, [DateTime? now]) {
 String sumOf(Iterable<Appointment> visits, {required bool today, DateTime? now}) {
   final day = DeskDay(visits, now);
   final booked = countDay(visits).booked;
-  if (booked == 0) return 'Nobody booked';
-  if (!today) return '$booked booked';
+  if (booked == 0) return tr('Nobody booked');
+  if (!today) return tr('{0} booked', [booked]);
   final left = day.here.length + day.due.length - day.moves.length;
-  if (left > 0) return '$left to see';
-  return day.check.isEmpty ? 'Everyone seen' : 'No one else expected';
+  if (left > 0) return tr('{0} to see', [left]);
+  return day.check.isEmpty ? tr('Everyone seen') : tr('No one else expected');
 }
 
 /// Who is seeing patients: now, on the day itself, or at some time of another day.
@@ -239,13 +248,13 @@ String? aheadOf(RosterRow row, Iterable<Appointment> visits, {required bool toda
   final blocked = row.timeOff
       .where((t) => t.from != null && t.to != null && (!today || t.to!.compareTo(clock) > 0))
       .firstOrNull;
-  if (blocked != null) return 'blocked ${blocked.from} to ${blocked.to}';
+  if (blocked != null) return tr('blocked {0} to {1}', [blocked.from, blocked.to]);
   final next = DeskDay(
     visits,
     now,
   ).due.where((v) => v.state != 'DISRUPTED' && v.clinicianId == row.clinicianId).firstOrNull;
-  return next == null ? null : 'next at ${ClinicClock.time(next.startAt)}';
+  return next == null ? null : tr('next at {0}', [ClinicClock.time(next.startAt)]);
 }
 
 /// "1 visit", "3 visits".
-String count(int n, String one, [String? many]) => '$n ${n == 1 ? one : (many ?? '${one}s')}';
+String count(int n, String one, [String? many]) => '$n ${tr(Reading.one(n) ? one : (many ?? '${one}s'))}';

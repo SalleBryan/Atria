@@ -34,7 +34,7 @@ void main() {
       await app.open('/account');
       final tablet = size.width >= 768;
       expect(find.text('Amina Ngo'), findsWidgets);
-      expect(find.text('Sign out'), findsOneWidget);
+      expect(find.text('Sign out', skipOffstage: false), findsOneWidget);
       // On a tablet the first part is open beside the list already.
       expect(find.text('Date of birth'), tablet ? findsOneWidget : findsNothing);
       await app.shoot('account-$name');
@@ -174,17 +174,6 @@ void main() {
       await tap(tester, app, pill('Save'));
       expect(app.auth.profile.phone, '+237699112233');
       expect(find.text(maskedPhone('+237699112233')), findsOneWidget);
-    });
-
-    testWidgets('the language messages come in', (tester) async {
-      final app = Shown(tester, sizes['phone']!);
-      await app.open('/account');
-      await tap(tester, app, find.text('Language of messages'));
-      await app.shoot('account-language');
-      await tap(tester, app, find.text('Français'));
-      await tap(tester, app, pill('Save'));
-      expect(app.auth.profile.language, 'fr');
-      expect(find.text('Your messages now come in Français.'), findsOneWidget);
     });
   });
 

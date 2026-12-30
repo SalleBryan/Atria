@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/words.dart';
 import '../api/api.dart';
 import '../auth/forms.dart' show isMobile, normalisePhone;
 import '../patient/data.dart';
@@ -83,7 +84,7 @@ class _WalkInState extends State<_WalkIn> with Sends {
   }
 
   String get _number => normalisePhone(phone.text);
-  String? get _phoneWrong => byPhone && !isMobile(_number) ? 'Enter the whole number.' : null;
+  String? get _phoneWrong => byPhone && !isMobile(_number) ? tr('Enter the whole number.') : null;
 
   Future<void> _add() async {
     final chosen = patient!;
@@ -98,12 +99,13 @@ class _WalkInState extends State<_WalkIn> with Sends {
           'channel': byPhone ? 'PHONE' : 'WALK_IN',
           if (byPhone) 'callbackPhone': _number,
         });
-        return '${chosen.name} has place ${made['position']}${byPhone ? '' : ' and can be called'}.';
+        return tr('{0} has place {1}{2}.', [chosen.name, made['position'], byPhone ? '' : tr(' and can be called')]);
       },
-      nothing: 'No place was taken.',
-      lost:
-          'We did not hear back, so the place may have been given. '
-          'Close this and look for them in the queue before you try again.',
+      nothing: tr('No place was taken.'),
+      lost: tr(
+        'We did not hear back, so the place may have been given. '
+        'Close this and look for them in the queue before you try again.',
+      ),
     );
   }
 
@@ -113,17 +115,17 @@ class _WalkInState extends State<_WalkIn> with Sends {
     final chosen = patient;
     final fee = switch (widget.fee) {
       null => '',
-      'Free' => ' This visit is free.',
-      final String amount => ' Fee $amount, asked for at the hospital.',
+      final free when free == tr('Free', const [], 'fee') => tr(' This visit is free.'),
+      final String amount => tr(' Fee {0}, asked for at the hospital.', [amount]),
     };
     return CareSheet(
       icon: 'users',
-      title: 'Add to the queue',
-      line: 'They take the next number, in the same line as online bookings.',
+      title: tr('Add to the queue'),
+      line: tr('They take the next number, in the same line as online bookings.'),
       held: busy,
       pills: [
         cancel(),
-        CarePill('Give a place', busy: busy, onTap: chosen == null || busy ? null : () => unawaited(_add())),
+        CarePill(tr('Give a place'), busy: busy, onTap: chosen == null || busy ? null : () => unawaited(_add())),
       ],
       children: [
         if (chosen == null)
@@ -132,25 +134,25 @@ class _WalkInState extends State<_WalkIn> with Sends {
             most: _matches,
             onPick: _pick,
             onNew: (words) => unawaited(_register(words)),
-            noMatch: 'New here? Register them first, then give them a place.',
+            noMatch: tr('New here? Register them first, then give them a place.'),
           )
         else
           PersonChosen.patient(chosen, onChange: busy ? null : () => setState(() => patient = null)),
         const SizedBox(height: 18),
-        const CareAsk('How they reached you'),
+        CareAsk(tr('How they reached you')),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             if (today)
-              CareChoice('At the desk', on: !byPhone, onTap: busy ? null : () => setState(() => byPhone = false)),
-            CareChoice('By phone', on: byPhone, onTap: busy ? null : () => setState(() => byPhone = true)),
+              CareChoice(tr('At the desk'), on: !byPhone, onTap: busy ? null : () => setState(() => byPhone = false)),
+            CareChoice(tr('By phone'), on: byPhone, onTap: busy ? null : () => setState(() => byPhone = true)),
           ],
         ),
         const SizedBox(height: 10),
         Text(
-          '${byPhone ? 'They are not here yet, so the desk needs a number to call back.' : 'They are marked as here and can be called.'}$fee',
+          '${byPhone ? tr('They are not here yet, so the desk needs a number to call back.') : tr('They are marked as here and can be called.')}$fee',
           style: Words.body(look.detail),
         ),
         if (byPhone) ...[
@@ -203,7 +205,7 @@ class CareCount extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: Words.name(look.title))),
-          step('minus', 'One fewer', value - 1),
+          step('minus', tr('One fewer'), value - 1),
           SizedBox(
             width: MediaQuery.textScalerOf(context).scale(46),
             child: Semantics(
@@ -211,7 +213,7 @@ class CareCount extends StatelessWidget {
               child: Text('$value', textAlign: TextAlign.center, style: Words.heading(look.title)),
             ),
           ),
-          step('plus', 'One more', value + 1),
+          step('plus', tr('One more'), value + 1),
         ],
       ),
     );
@@ -242,25 +244,29 @@ class _DoctorsState extends State<_Doctors> with Sends {
     });
     final moved = (made['moved'] as num?)?.toInt() ?? 0;
     return moved == 0
-        ? 'The number of doctors is saved.'
-        : 'Saved. $moved arrival ${moved == 1 ? 'time' : 'times'} moved.';
+        ? tr('The number of doctors is saved.')
+        : tr('Saved. {0} arrival {1} moved.', [moved, moved == 1 ? tr('time') : tr('times')]);
   });
 
   @override
   Widget build(BuildContext context) => CareSheet(
     icon: 'users',
-    title: 'How many doctors?',
-    line: 'Places and arrival times follow from it. Anyone whose time moves a lot is told. Nobody loses a place.',
+    title: tr('How many doctors?'),
+    line: tr('Places and arrival times follow from it. Anyone whose time moves a lot is told. Nobody loses a place.'),
     held: busy,
     pills: [
       cancel(),
-      CarePill('Save', busy: busy, onTap: busy || count == widget.session.doctors ? null : () => unawaited(_save())),
+      CarePill(
+        tr('Save'),
+        busy: busy,
+        onTap: busy || count == widget.session.doctors ? null : () => unawaited(_save()),
+      ),
     ],
     children: [
-      CareCount(label: 'Doctors', value: count, onPick: (n) => setState(() => count = n)),
+      CareCount(label: tr('Doctors'), value: count, onPick: (n) => setState(() => count = n)),
       const SizedBox(height: 14),
       Text(
-        'No doctor left? Close the session instead, so everyone waiting is told.',
+        tr('No doctor left? Close the session instead, so everyone waiting is told.'),
         style: Words.body(context.look.detail),
       ),
       ...wrong,
@@ -297,7 +303,7 @@ class _PublishState extends State<_Publish> with Sends {
       value: date,
       first: todayIso(),
       last: ClinicClock.shiftDate(todayIso(), 365),
-      title: 'Day of the session',
+      title: tr('Day of the session'),
     );
     if (picked != null && mounted) setState(() => date = picked);
   }
@@ -309,24 +315,24 @@ class _PublishState extends State<_Publish> with Sends {
       {'date': date, 'startTime': start, 'endTime': end, 'rosteredClinicianCount': doctors},
     );
     final places = QueueSessionInfo(made).capacity;
-    return 'The session is published with $places ${places == 1 ? 'place' : 'places'}.';
-  }, nothing: 'Nothing was published.');
+    return tr('The session is published with {0} {1}.', [places, places == 1 ? tr('place') : tr('places')]);
+  }, nothing: tr('Nothing was published.'));
 
   @override
   Widget build(BuildContext context) {
     final times = [for (final t in halfHours) (value: t, label: t, hint: null)];
     return CareSheet(
       icon: 'calendar',
-      title: 'Publish a session',
-      line: 'How many places it has is worked out from the hours, the doctors and the pace earlier sessions kept.',
+      title: tr('Publish a session'),
+      line: tr('How many places it has is worked out from the hours, the doctors and the pace earlier sessions kept.'),
       held: busy,
       pills: [
         cancel(),
-        CarePill('Publish', busy: busy, onTap: busy || backwards ? null : () => unawaited(_publish())),
+        CarePill(tr('Publish'), busy: busy, onTap: busy || backwards ? null : () => unawaited(_publish())),
       ],
       children: [
         CarePressField(
-          label: 'Day',
+          label: tr('Day'),
           words: ClinicClock.day(ClinicClock.onDate(date)),
           icon: 'calendar',
           onTap: busy ? null : () => unawaited(_day()),
@@ -337,7 +343,7 @@ class _PublishState extends State<_Publish> with Sends {
           children: [
             Expanded(
               child: CareSelect(
-                label: 'From',
+                label: tr('From'),
                 value: start,
                 options: times,
                 icon: 'clock',
@@ -348,19 +354,19 @@ class _PublishState extends State<_Publish> with Sends {
             const SizedBox(width: 10),
             Expanded(
               child: CareSelect(
-                label: 'Until',
+                label: tr('Until'),
                 value: end,
                 options: times,
                 icon: 'clock',
                 enabled: !busy,
-                wrong: backwards ? 'This is not after the start.' : null,
+                wrong: backwards ? tr('This is not after the start.') : null,
                 onPick: (t) => setState(() => end = t),
               ),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        CareCount(label: 'Doctors', value: doctors, onPick: (n) => setState(() => doctors = n)),
+        CareCount(label: tr('Doctors'), value: doctors, onPick: (n) => setState(() => doctors = n)),
         ...wrong,
       ],
     );
@@ -417,8 +423,11 @@ class _CloseState extends State<_Close> with Sends {
     final made = await widget.api.send('POST', '$_path/close');
     final told = (made['cancelled'] as num?)?.toInt() ?? 0;
     return told == 0
-        ? 'The session is closed.'
-        : 'The session is closed. $told ${told == 1 ? 'patient was' : 'patients were'} cancelled and told.';
+        ? tr('The session is closed.')
+        : tr('The session is closed. {0} {1} cancelled and told.', [
+            told,
+            told == 1 ? tr('patient was') : tr('patients were'),
+          ]);
   });
 
   @override
@@ -428,13 +437,13 @@ class _CloseState extends State<_Close> with Sends {
     final held = (counted?.here ?? 0) > 0;
     return CareSheet(
       icon: 'alert',
-      title: 'Close ${widget.name}?',
-      line: 'Its pace is used to size the next sessions. It cannot be opened again.',
+      title: tr('Close {0}?', [widget.name]),
+      line: tr('Its pace is used to size the next sessions. It cannot be opened again.'),
       held: busy,
       pills: [
-        cancel('Keep it open'),
+        cancel(tr('Keep it open')),
         CarePill(
-          'Close the session',
+          tr('Close the session'),
           kind: PillKind.danger,
           busy: busy,
           onTap: busy || held || (counted == null && !unread) ? null : () => unawaited(_close()),
@@ -442,17 +451,20 @@ class _CloseState extends State<_Close> with Sends {
       ],
       children: [
         CareNotice(switch (counted) {
-          _ when unread => 'We could not read who still waits. Anyone who does is cancelled and told.',
-          null => 'Looking at who still waits.',
+          _ when unread => tr('We could not read who still waits. Anyone who does is cancelled and told.'),
+          null => tr('Looking at who still waits.'),
           (waiting: _, :final here) when here > 0 =>
             here == 1
-                ? '1 patient is here. See them before closing.'
-                : '$here patients are here. See them before closing.',
+                ? tr('1 patient is here. See them before closing.')
+                : tr('{0} patients are here. See them before closing.', [here]),
           (:final waiting, here: _) when waiting > 0 =>
             waiting == 1
-                ? '1 patient still waits. Closing cancels their place, keeps their full entitlement and tells them.'
-                : '$waiting patients still wait. Closing cancels their places, keeps their full entitlement and tells them.',
-          _ => 'Nobody is waiting for this session.',
+                ? tr('1 patient still waits. Closing cancels their place, keeps their full entitlement and tells them.')
+                : tr(
+                    '{0} patients still wait. Closing cancels their places, keeps their full entitlement and tells them.',
+                    [waiting],
+                  ),
+          _ => tr('Nobody is waiting for this session.'),
         }, tone: held ? CareTone.bad : CareTone.told),
         ...wrong,
       ],
@@ -521,8 +533,8 @@ class _RulesState extends State<_Rules> with Sends {
     await widget.api.send('PATCH', widget.path, {
       for (final MapEntry(:key, :value) in chosen.entries) key: value == _inherit ? null : value,
     });
-    return level == 'session' ? 'The rules for this session are saved.' : "The unit's queue rules are saved.";
-  }, nothing: 'Nothing was changed.');
+    return level == 'session' ? tr('The rules for this session are saved.') : tr("The unit's queue rules are saved.");
+  }, nothing: tr('Nothing was changed.'));
 
   @override
   Widget build(BuildContext context) {
@@ -531,20 +543,20 @@ class _RulesState extends State<_Rules> with Sends {
       icon: 'sliders',
       title: widget.title,
       line: level == 'session'
-          ? "They apply to this session only. A rule left alone follows the unit's."
-          : 'They apply to every session of the unit, unless one is set differently for the day.',
+          ? tr("They apply to this session only. A rule left alone follows the unit's.")
+          : tr('They apply to every session of the unit, unless one is set differently for the day.'),
       held: busy,
       pills: [
         cancel(),
-        CarePill('Save the rules', busy: busy, onTap: busy || chosen.isEmpty ? null : () => unawaited(_save())),
+        CarePill(tr('Save the rules'), busy: busy, onTap: busy || chosen.isEmpty ? null : () => unawaited(_save())),
       ],
       children: policy == null
           ? [
               if (unread) ...[
-                const CareNotice('The rules could not be loaded.', tone: CareTone.bad),
+                CareNotice(tr('The rules could not be loaded.'), tone: CareTone.bad),
                 const SizedBox(height: 14),
                 CarePill(
-                  'Try again',
+                  tr('Try again'),
                   kind: PillKind.soft,
                   onTap: () {
                     setState(() => unread = false);
@@ -552,7 +564,7 @@ class _RulesState extends State<_Rules> with Sends {
                   },
                 ),
               ] else
-                const CareLoading('Loading the rules'),
+                CareLoading(tr('Loading the rules')),
             ]
           : [
               for (final (i, (group, rules)) in queueRuleGroups.indexed) ...[
@@ -574,13 +586,13 @@ class _RulesState extends State<_Rules> with Sends {
       icon: 'sliders',
       enabled: !busy,
       options: [
-        (value: _inherit, label: 'Use the default', hint: null),
+        (value: _inherit, label: tr('Use the default'), hint: null),
         for (final value in rule.values) (value: value, label: ruleText(rule.name, value), hint: null),
       ],
       help: [
         rule.help,
         if (at == _inherit)
-          'Now: ${ruleText(rule.name, policy![rule.name])}, set by ${setBy(_source(rule.name), level)}.',
+          tr('Now: {0}, set by {1}.', [ruleText(rule.name, policy![rule.name]), setBy(_source(rule.name), level)]),
       ].join(' '),
       onPick: (value) => setState(() {
         value == own ? chosen.remove(rule.name) : chosen[rule.name] = value;

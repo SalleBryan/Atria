@@ -32,6 +32,7 @@ class Look extends ThemeExtension<Look> {
     required this.badSoft,
     required this.badMark,
     required this.shade,
+    required this.busy,
   });
 
   final Color card;
@@ -61,6 +62,9 @@ class Look extends ThemeExtension<Look> {
   final Color badMark;
   final Color shade;
 
+  /// How full a day is, from the palest to the strongest (web `--busy-1` to 4).
+  final List<Color> busy;
+
   static const day = Look(
     card: Color(0xFFFFFFFF),
     ground: Color(0xFFEEF3FD),
@@ -86,6 +90,7 @@ class Look extends ThemeExtension<Look> {
     badSoft: Color(0xFFFDE4E2),
     badMark: Color(0xFFC0322A),
     shade: Color(0xFF102A5E),
+    busy: [Color(0xFFDBE7FE), Color(0xFFB3CDFD), Color(0xFF86B1FD), Color(0xFF6098FF)],
   );
 
   static const night = Look(
@@ -113,6 +118,7 @@ class Look extends ThemeExtension<Look> {
     badSoft: Color(0xFF4A2020),
     badMark: Color(0xFFD0413A),
     shade: Color(0xFF00040E),
+    busy: [Color(0xFF1F3157), Color(0xFF274180), Color(0xFF2F52A6), Color(0xFF3A64C8)],
   );
 
   /// What stands on the accent, in light and dark alike.
@@ -179,6 +185,7 @@ class Look extends ThemeExtension<Look> {
       badSoft: mix(badSoft, other.badSoft),
       badMark: mix(badMark, other.badMark),
       shade: mix(shade, other.shade),
+      busy: [for (final (i, at) in busy.indexed) mix(at, other.busy[i])],
     );
   }
 }

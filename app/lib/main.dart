@@ -31,6 +31,8 @@ import 'staff/payments.dart';
 import 'staff/shell.dart';
 import 'staff/visit.dart';
 import 'staff/week.dart';
+import 'staff/density_rules.dart' show Range;
+import 'staff/month_year.dart';
 import 'prefs.dart';
 import 'screens/account.dart';
 import 'screens/finish_account.dart';
@@ -414,6 +416,20 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
           ),
         ),
       ),
+      for (final range in const [Range.month, Range.year])
+        GoRoute(
+          path: range.path,
+          pageBuilder: (context, state) => staffTab(
+            state,
+            StaffLongScreen(
+              range,
+              key: ValueKey(state.uri.toString()),
+              store: staffFor(),
+              date: state.uri.queryParameters['date'],
+              clinician: state.uri.queryParameters['clinician'],
+            ),
+          ),
+        ),
       GoRoute(
         path: '/home',
         pageBuilder: (context, state) => patientTab(state, HomeScreen(store: storeFor())),

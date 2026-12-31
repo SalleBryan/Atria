@@ -709,6 +709,50 @@ class MockHospital {
         v,
   ];
 
+  /// The counts of each day asked for: the demo's own visits where it has any,
+  /// and for the other working days of the six months before and three months
+  /// after, a figure made up from the date, so a month and a year have a shape
+  /// (web: dayCounts in mockApi.ts). With no visit at all, every day is empty.
+  List<Map<String, dynamic>> _dayCounts(String id, String from, String to, {required bool unit}) {
+    final of = unit ? id : clinicians.where((c) => c['clinicianProfileId'] == id).firstOrNull?['clinicId'];
+    final hours = clinics.where((c) => c['clinicId'] == of).firstOrNull?['openingHours'] as Map?;
+    final staff = unit ? clinicians.where((c) => c['clinicId'] == id).length : 1;
+    final today = clinicDate(DateTime.now());
+    final all = [...appointments, ..._todayQueue];
+    final days = <Map<String, dynamic>>[];
+    for (var date = from; date.compareTo(to) <= 0; date = _shiftDate(date, 1)) {
+      final weekday = DateTime.parse(date).weekday - 1;
+      final open = hours?['$weekday'] as Map?;
+      final openMinutes = open == null ? 0 : (_minutes('${open['end']}') - _minutes('${open['start']}')) * staff;
+      final real = all.where(
+        (a) => clinicDate(a['startAt'] as String) == date && (unit ? a['clinicId'] : a['clinicianProfileId']) == id,
+      );
+      final kept = real.where((a) => !'${a['state']}'.endsWith('CANCELLED'));
+      var booked = kept.length, cancelled = real.length - booked;
+      var minutes = kept.fold(
+        0,
+        (sum, a) => sum + DateTime.parse('${a['endAt']}').difference(DateTime.parse('${a['startAt']}')).inMinutes,
+      );
+      final ahead = DateTime.parse(date).difference(DateTime.parse(today)).inDays;
+      if (real.isEmpty && appointments.isNotEmpty && openMinutes > 0 && ahead >= -180 && ahead <= 90) {
+        final wave = '$id$date'.codeUnits.fold(7, (sum, letter) => (sum * 31 + letter) % 997) / 997;
+        final thinning = ahead > 0 ? math.max(.1, 1 - ahead / 80) : 1;
+        final busy = weekday == 0 ? .95 : .35 + weekday * .08;
+        booked = (openMinutes * thinning * busy * (.4 + wave) / 30 * .8).round();
+        minutes = booked * 30;
+        cancelled = (booked * .06).round();
+      }
+      days.add({
+        'date': date,
+        'booked': booked,
+        'cancelled': cancelled,
+        'minutes': minutes,
+        'openMinutes': openMinutes,
+      });
+    }
+    return days;
+  }
+
   Never _fail(int status, String code, String message, [Map<String, dynamic>? detail]) =>
       throw ApiError(status, sentence(message), code, detail);
 
@@ -798,6 +842,17 @@ class MockHospital {
         'count': found.length,
         'appointments': found,
         'patients': _named(found),
+      };
+    }
+
+    // How busy each day is, for the month and the year (services/directory/days.py).
+    final counted = match(r'^/(clinics|clinicians)/([^/]+)/days$');
+    if (method == 'GET' && counted != null) {
+      return {
+        'from': q['from'],
+        'to': q['to'],
+        'timezone': 'Africa/Douala',
+        'days': _dayCounts(counted.group(2)!, q['from']!, q['to']!, unit: counted.group(1) == 'clinics'),
       };
     }
 

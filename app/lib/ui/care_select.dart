@@ -7,6 +7,7 @@ import 'care.dart';
 import 'care_page.dart';
 import 'expressive.dart';
 import 'icons.dart';
+import 'search.dart';
 
 /// One of the things a [CareSelect] offers: its words, and a line about it.
 typedef CarePickOption<T> = ({T value, String label, String? hint});
@@ -152,16 +153,7 @@ Future<CarePickOption<T>?> pickCare<T>(
       pills: [CarePill(tr('Close'), kind: PillKind.soft, onTap: () => Navigator.of(sheet).pop())],
       children: [
         if (said)
-          for (final (i, option) in options.indexed) ...[
-            if (i > 0) const SizedBox(height: 10),
-            CareRow(
-              title: option.label,
-              detail: option.hint,
-              fill: sheet.look.ground,
-              on: option.value == value ? sheet.look.nextInk : null,
-              onTap: () => pick(option),
-            ),
-          ]
+          _PickRows(options: options, value: value, icon: icon, onPick: pick)
         else
           Wrap(
             spacing: 8,
@@ -175,6 +167,70 @@ Future<CarePickOption<T>?> pickCare<T>(
     );
   },
 );
+
+/// Choices as rows, with a search over them once there are many.
+class _PickRows<T> extends StatefulWidget {
+  const _PickRows({required this.options, required this.value, required this.icon, required this.onPick});
+  final String icon;
+  final List<CarePickOption<T>> options;
+  final T? value;
+  final ValueChanged<CarePickOption<T>> onPick;
+
+  @override
+  State<_PickRows<T>> createState() => _PickRowsState<T>();
+}
+
+class _PickRowsState<T> extends State<_PickRows<T>> {
+  /// As many as are read at a glance (web: SelectMenu's searchable).
+  static const _many = 8;
+  final words = TextEditingController();
+
+  @override
+  void dispose() {
+    words.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = context.look;
+    final asked = words.text.trim();
+    final shown = [
+      for (final option in widget.options)
+        if (asked.isEmpty || rank([option.label, option.hint].nonNulls.join(' '), asked) > 0) option,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.options.length > _many) ...[
+          SearchSuggest(
+            controller: words,
+            placeholder: tr('Search'),
+            onChanged: (_) => setState(() {}),
+            groups: const [],
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+            child: Text(tr('Nothing here matches "{0}"', [asked]), style: Words.body(look.detail)),
+          ),
+        for (final (i, option) in shown.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          CareRow(
+            icon: widget.icon,
+            title: option.label,
+            detail: option.hint,
+            fill: look.ground,
+            on: option.value == widget.value ? look.nextInk : null,
+            onTap: () => widget.onPick(option),
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 /// What a list shows now, in words that open the other choices.
 class CarePicked extends StatelessWidget {

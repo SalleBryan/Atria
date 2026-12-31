@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../l10n/words.dart';
 import '../api/api.dart';
 import '../patient/data.dart';
+import 'density_rules.dart';
 
 /// What the staff screens read, as web/src/staff/data.tsx: the directory,
 /// units and appointment types once for the console; a day or a week by the
@@ -102,6 +103,17 @@ class StaffStore extends ChangeNotifier {
           ? '/clinicians/${me.staffId}/calendar?from=$from&to=${to ?? from}'
           : '/clinics/${Uri.encodeComponent(clinicId ?? '')}/day?$span',
     );
+  }
+
+  /// How many visits each day has, for the month and the year: counts, and
+  /// nobody named. A clinician reads their own whoever is asked for.
+  Future<List<DayCount>> days(String from, String to, {String? clinician}) async {
+    final who = ownCalendar ? me.staffId : clinician;
+    final of = who == null
+        ? 'clinics/${Uri.encodeComponent(clinicId ?? '')}'
+        : 'clinicians/${Uri.encodeComponent(who)}';
+    final found = await api.get('/$of/days?from=$from&to=$to');
+    return [for (final day in found['days'] as List? ?? const []) DayCount.of(day as Map<String, dynamic>)];
   }
 
   Future<Schedule> _page(String url) async {

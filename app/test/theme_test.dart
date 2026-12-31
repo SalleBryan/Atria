@@ -26,6 +26,8 @@ const patient = [
 ];
 const staff = [
   '/console',
+  '/console/month',
+  '/console/year',
   '/console/queue',
   '/console/patients',
   '/console/roster',

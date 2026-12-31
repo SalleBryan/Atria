@@ -616,9 +616,10 @@ class _AtriaAppState extends State<AtriaApp> {
           darkTheme: atriaTheme(Brightness.dark),
           themeMode: widget.prefs.theme,
           routerConfig: router,
-          // Material has no Pidgin of its own; its few words are then English.
-          locale: Locale(Reading.language == Language.fr ? 'fr' : 'en'),
-          supportedLocales: const [Locale('en'), Locale('fr')],
+          // Material has no Pidgin of its own; its few words are then English,
+          // and British, whose weeks start on Monday as Atria's do.
+          locale: Reading.language == Language.fr ? const Locale('fr') : const Locale('en', 'GB'),
+          supportedLocales: const [Locale('en', 'GB'), Locale('fr')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           debugShowCheckedModeBanner: false,
           // The phone's own bar is read on whichever ground is under it.

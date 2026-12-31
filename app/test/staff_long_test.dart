@@ -80,6 +80,14 @@ void main() {
     expect(find.text('This month'), findsNothing);
   });
 
+  testWidgets('the calendar to pick from starts its weeks on Monday, as the month does', (tester) async {
+    final app = Shown(tester, sizes['phone']!);
+    await app.open('/console/month', audience: Audience.staff, email: desk, before: aDay);
+    await tap(tester, app, says('^Pick a month'));
+    final words = MaterialLocalizations.of(tester.element(find.byType(DatePickerDialog)));
+    expect(words.firstDayOfWeekIndex, DateTime.monday);
+  });
+
   testWidgets('a long list of choices is searched', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

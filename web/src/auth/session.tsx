@@ -16,7 +16,9 @@ import { api, type Me } from "../api/client";
 import { isTransient } from "../api/failure";
 import { deviceOnline, onRefused } from "../api/network";
 import { forgetPush } from "../api/push";
+import { servedBy } from "../tenant";
 import { type Audience, configureFor, lastAudience, trusted, untrust } from "./config";
+import { joining } from "./joining";
 
 type State =
   | { status: "loading" }
@@ -50,6 +52,9 @@ async function resolve(audience: Audience): Promise<State> {
   }
   try {
     const me = await api<Me>("/me");
+    // Every page from here calls the hospital by the name of this person's own (ADR 0049).
+    servedBy(me.hospitalName);
+    joining.end();
     // The console is a colleague's own work, and most people look after no child here.
     if (audience === "staff" || !me.childrenCount) actFor(null);
     // An administrator never keeps a session past the tab (FR-ACC-10).
@@ -102,7 +107,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       checking = true;
       void resolve(now.audience)
         .then((next) => {
-          if (next.status === "signed-out" || next.status === "unresolved") setState({ status: "signed-out", why: "ended" });
+          if (next.status === "signed-out" || next.status === "unresolved") {
+            servedBy(null);
+            setState({ status: "signed-out", why: "ended" });
+          }
         })
         .finally(() => {
           checking = false;
@@ -133,6 +141,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     untrust();
     forgetLandings();
     actFor(null);
+    servedBy(null);
     setState({ status: "signed-out", why: "chosen" });
   }, []);
 

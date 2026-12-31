@@ -168,6 +168,8 @@ export interface Me {
   guardian?: { givenName: string | null; familyName: string | null; relation: string } | null;
   /** How many children this person looks after. */
   childrenCount?: number;
+  /** The hospital this account belongs to, by name. */
+  hospitalName?: string | null;
   /** A deletion waiting out its 30 days (services/identity/deletion.py). */
   deletion?: { purgeAt: string; requestedAt: string; by: "SELF" | "ADMIN"; graceDays: number } | null;
 }

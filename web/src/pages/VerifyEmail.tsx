@@ -16,6 +16,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { configureFor } from "../auth/config";
 import { errorName, messageFor } from "../auth/errors";
+import { joining } from "../auth/joining";
 import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
 import { CodeInput, isComplete } from "../components/CodeInput";
@@ -121,7 +122,7 @@ export function VerifyEmail() {
           <button type="button" className="entry-link" disabled={left > 0} onClick={() => void resend()}>
             {left > 0 ? t("verify.resendIn", { time }) : t("verify.resend")}
           </button>
-          <Link className="entry-link" to="/create-account" state={{ step: 1, again: true }}>
+          <Link className="entry-link" to={joining.path()} state={{ step: 1, again: true }}>
             {t("verify.change")}
           </Link>
         </div>

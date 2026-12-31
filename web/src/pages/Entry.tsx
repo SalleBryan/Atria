@@ -9,6 +9,7 @@ import { Unreachable } from "../components/Unreachable";
 import { Waiting } from "../components/Waiting";
 import { AuthCallback } from "./AuthCallback";
 import { CreateAccount } from "./CreateAccount";
+import { JoinHospital } from "./JoinHospital";
 import { LegalPage } from "./LegalPage";
 import { PatientSignIn } from "./PatientSignIn";
 import { ResetPassword } from "./ResetPassword";
@@ -37,6 +38,7 @@ export default function Entry() {
     <Routes>
       <Route path="/sign-in" element={signedOut(<PatientSignIn />)} />
       <Route path="/create-account" element={signedOut(<CreateAccount />)} />
+      <Route path="/join/:code" element={signedOut(<JoinHospital />)} />
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/reset-password" element={signedOut(<ResetPassword />)} />
       <Route path="/staff/sign-in" element={signedOut(<StaffSignIn />)} />

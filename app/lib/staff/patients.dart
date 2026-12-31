@@ -495,7 +495,7 @@ class _PatientRecordScreenState extends State<PatientRecordScreen> {
   );
 
   Widget _facts(RegisterEntry p) {
-    String proven(String field) => p.raw[field] == true ? 'verified' : tr('not verified');
+    String proven(String field) => p.raw[field] == true ? tr('verified') : tr('not verified');
     final born = DateTime.tryParse(p.born ?? '');
     return CareFacts(
       title: tr('On the register'),

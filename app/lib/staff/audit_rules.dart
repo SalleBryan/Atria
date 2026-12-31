@@ -44,12 +44,12 @@ Map<String, String> get _fields => {
   'cash': tr('Cash'),
 };
 Map<String, String> get _statuses => {
-  'AGREED': 'agreed',
+  'AGREED': tr('agreed'),
   'REFUSED': tr('did not agree'),
-  'ACTIVE': 'active',
+  'ACTIVE': tr('active'),
   'INVITED': tr('not signed in yet'),
-  'SUSPENDED': 'suspended',
-  'DELETION_PENDING': 'deleted',
+  'SUSPENDED': tr('suspended'),
+  'DELETION_PENDING': tr('deleted'),
 };
 
 String capital(String words) => words.isEmpty ? words : words[0].toUpperCase() + words.substring(1);

@@ -161,8 +161,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
             words: [
               when,
               switch (channel) {
-                'SMS' => 'texts',
-                'EMAIL' => 'emails',
+                'SMS' => tr('texts'),
+                'EMAIL' => tr('emails'),
                 _ => tr('text and email'),
               },
             ].join(', '),

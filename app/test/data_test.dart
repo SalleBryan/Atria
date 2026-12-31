@@ -11,4 +11,10 @@ void main() {
     expect(shortWait(24 * 60), '~1d');
     expect(shortWait(50 * 60), '~2d');
   });
+
+  test('a unit with no telephone offers no number to call', () {
+    expect(Clinic({'phone': ''}).phone, isNull);
+    expect(Clinic({}).phone, isNull);
+    expect(Clinic({'phone': '+237 233 00 00 01'}).phone, '+237 233 00 00 01');
+  });
 }

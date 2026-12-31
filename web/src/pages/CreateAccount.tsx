@@ -6,6 +6,10 @@
  * The date of birth is asked, never an age (FR-ACC-14). Agreeing to the terms
  * is a choice of its own, made with both documents at hand (FR-PRV-01).
  *
+ * Reached through a hospital's join link, the page says which hospital it is and
+ * the account carries that hospital's code (ADR 0049). Google has no way to
+ * carry it, so it is not offered there.
+ *
  * The step is kept in the history entry, so a phone's Back goes to the step
  * before. What was typed is kept only in memory, never in the history.
  */
@@ -47,7 +51,7 @@ interface Place {
   again?: boolean;
 }
 
-export function CreateAccount() {
+export function CreateAccount({ hospital }: { hospital?: { code: string; name: string } }) {
   const { t, i18n } = useTranslation("signUp");
   const { language } = useLanguage();
   const navigate = useNavigate();
@@ -130,6 +134,7 @@ export function CreateAccount() {
             birthdate: birthDate(details.born) ?? "",
             // The email with the code, and every notice after it, in the language of this screen.
             locale: language,
+            ...(hospital && { "custom:hospitalCode": hospital.code }),
           },
         },
       });
@@ -184,6 +189,7 @@ export function CreateAccount() {
       }}
     >
       <form ref={form} className="people-form entry-form" onSubmit={submit} noValidate>
+        {hospital && <Notice>{t("join.joining", { hospital: hospital.name })}</Notice>}
         {failure && <Notice tone="error">{failure}</Notice>}
         {at === 0 && (
           <>
@@ -272,7 +278,7 @@ export function CreateAccount() {
           <GoButton phase={phase === "form" ? "working" : "idle"} going={t("going")} done={t("going")} disabled={busy}>
             {t(at < STEPS.length - 1 ? "next" : "go")}
           </GoButton>
-          {at === 0 && (
+          {at === 0 && !hospital && (
             <>
               <Divider>{t("signIn:or")}</Divider>
               <GoogleButton busy={phase === "google"} disabled={busy} onClick={withGoogle} />

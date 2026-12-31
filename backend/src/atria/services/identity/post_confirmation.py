@@ -7,10 +7,13 @@ token carries no tenant, person or roles, and the authoriser correctly refuses
 it. This trigger is what closes that gap, writing the person and the patient
 profile the moment the account is confirmed.
 
-The tenant comes from configuration rather than from the request. Phase 1 is
-one pilot clinic, and a self-registering patient has no way to name a tenant
-that could be trusted; letting the account choose its own tenancy would let
-anyone join any clinic.
+The hospital is the one this deployment is for, which is configuration. A
+patient who was given a hospital's join code belongs to that hospital instead
+(ADR 0049): the code is kept on the account when it is made, so it is still
+there when the email is confirmed on another device. Nothing else an account
+says about itself is read for this, or anyone could join any hospital. A code
+that joins none is an error and never the usual hospital: whoever was sent to a
+practice hospital must not end up among real patients.
 
 Two delivery details this has to respect, both of which would otherwise cause
 real damage:
@@ -36,17 +39,21 @@ from atria_spec import region_packs
 from aws_lambda_powertools import Logger
 
 from atria.data import keys
+from atria.data.hospitals import Hospitals
 from atria.data.people import People
 from atria.data.repository import Repository
 
 logger = Logger(service="atria-post-confirmation")
 
-# The tenant a self-registering patient joins. Phase 1 is one pilot clinic.
+# The hospital a patient joins when they were given no other's code.
 DEFAULT_TENANT_ID = os.environ.get("DEFAULT_TENANT_ID", "")
 
 # Cognito reuses post confirmation for a password reset, which is not a new
 # account and must not be given a second person record.
 SIGN_UP_SOURCE = "PostConfirmation_ConfirmSignUp"
+
+# Where the join code is kept on the account. Written once, as it is made.
+JOIN_CODE = "custom:hospitalCode"
 
 _people: People | None = None
 
@@ -79,14 +86,26 @@ def name(raw: object) -> str:
     return " ".join(str(raw or "").split())[:NAME_LENGTH].strip()
 
 
-def language(raw: object) -> str | None:
+def hospital_for(attributes: dict[str, Any]) -> str:
+    """The hospital this patient joins."""
+    code = attributes.get(JOIN_CODE)
+    if not code:
+        return DEFAULT_TENANT_ID
+    hospital = Hospitals(people().repository).joined_with(code)
+    if hospital is None:
+        logger.error("a new account carries a code that joins no hospital")
+        raise RuntimeError("the join code on this account joins no hospital")
+    return str(hospital["tenantId"])
+
+
+def language(raw: object, tenant_id: str) -> str | None:
     """The language they signed up in, when the hospital's region offers it.
 
     Kept from the start, so their first email and text are already in it. The
     page that takes the code saved it before, and only if it also signed them in.
     """
     code = str(raw or "").replace("_", "-").split("-")[0].lower()
-    tenant = people().repository.get(keys.tenant(DEFAULT_TENANT_ID)) or {}
+    tenant = people().repository.get(keys.tenant(tenant_id)) or {}
     pack = region_packs.region_pack(str(tenant.get("regionPackCode") or "CM"))
     return code if code in pack["languages"] else None
 
@@ -134,8 +153,9 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         )
         return event
 
+    tenant_id = hospital_for(attributes)
     person, profile = people().create_patient_account(
-        tenant_id=DEFAULT_TENANT_ID,
+        tenant_id=tenant_id,
         cognito_sub=subject,
         given_name=name(attributes.get("given_name")),
         family_name=name(attributes.get("family_name")),
@@ -145,14 +165,14 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         # The email sign-up cannot be sent without ticking the terms; Google's
         # first sign-in has no such box, so it agrees on the finish screen.
         terms_accepted_at=None if federated(event) else now_stamp(),
-        preferred_language=language(attributes.get("locale")),
+        preferred_language=language(attributes.get("locale"), tenant_id),
     )
     logger.info(
         "patient registered",
         extra={
             "personId": person["personId"],
             "patientProfileId": profile["patientProfileId"],
-            "tenantId": DEFAULT_TENANT_ID,
+            "tenantId": tenant_id,
         },
     )
     return event

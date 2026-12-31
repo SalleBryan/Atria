@@ -14,6 +14,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { configureFor, setPatientPersistence } from "../auth/config";
 import { pastEarlier } from "../auth/earlier";
 import { errorName, messageFor } from "../auth/errors";
+import { joining } from "../auth/joining";
 import { returnTo } from "../auth/returnTo";
 import { useSession } from "../auth/session";
 import { Checkbox, Divider, Field, Notice } from "../components/controls";
@@ -22,10 +23,9 @@ import { isEmail } from "../components/fieldRules";
 import { useTouched } from "../components/useTouched";
 import { TENANT } from "../tenant";
 
-const HOSPITAL = { hospital: TENANT.name };
-
 export function PatientSignIn() {
   const { t } = useTranslation("signIn");
+  const hospital = { hospital: TENANT.name };
   const navigate = useNavigate();
   const { state } = useLocation();
   const { state: session, refresh } = useSession();
@@ -72,7 +72,7 @@ export function PatientSignIn() {
     try {
       const result = await pastEarlier(() => signIn({ username: email.trim(), password }));
       if (result.nextStep.signInStep === "CONFIRM_SIGN_UP") return verify();
-      if (!result.isSignedIn) return fail(t("unsupported", HOSPITAL));
+      if (!result.isSignedIn) return fail(t("unsupported", hospital));
       setPhase("accepted");
       navigator.vibrate?.(12);
       const next = await refresh("patient");
@@ -99,7 +99,7 @@ export function PatientSignIn() {
 
   const busy = phase !== "idle";
   return (
-    <EntryPage title={t("title")} lede={t("lede")} link={{ to: "/staff/sign-in", text: t("staff") }} help={t("help", HOSPITAL)}>
+    <EntryPage title={t("title")} lede={t("lede")} link={{ to: "/staff/sign-in", text: t("staff") }} help={t("help", hospital)}>
       <form ref={form} className="people-form entry-form" onSubmit={submit} noValidate>
         {ended && !error && <Notice>{t("ended")}</Notice>}
         {notice && !error && <Notice tone="success">{notice}</Notice>}
@@ -151,7 +151,7 @@ export function PatientSignIn() {
           <GoogleButton busy={phase === "google"} disabled={busy} onClick={withGoogle} />
           <p className="entry-new">
             {t("new")}{" "}
-            <Link className="entry-link" to="/create-account">
+            <Link className="entry-link" to={joining.path()}>
               {t("create")}
             </Link>
           </p>

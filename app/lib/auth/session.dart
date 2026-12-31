@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n/words.dart';
 import '../api/acting.dart';
 import '../api/api.dart';
+import '../config.dart';
 import 'auth.dart';
 
 sealed class SessionState {
@@ -77,6 +78,7 @@ class Session extends ChangeNotifier {
 
   SessionState _set(SessionState next) {
     _state = next;
+    AtriaConfig.served = next is SignedIn ? next.me.hospitalName : null;
     if (next is! SignedIn) acting.lookAfter();
     notifyListeners();
     return next;

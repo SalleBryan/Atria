@@ -73,5 +73,14 @@
     "stoppedLede": "Rien n'a été modifié. Réessayez, ou utilisez votre adresse e-mail.",
     "failed": "La connexion avec Google n'a pas abouti.",
     "back": "Retour à la connexion"
+  },
+  "join": {
+    "joining": "Votre compte sera rattaché à {{hospital}}.",
+    "unknown": "Ce lien ne fonctionne pas",
+    "unknownLede": "Aucun hôpital n'a ce code. Demandez un nouveau lien à la personne qui vous l'a envoyé.",
+    "failed": "Atria est injoignable",
+    "failedLede": "Vérifiez votre connexion, puis réessayez.",
+    "home": "Aller à la page d'accueil",
+    "again": "Réessayer"
   }
 }

@@ -3,6 +3,7 @@
     GET /me          who the caller is, and what this account may do
     PATCH /me        change one's own name, date of birth or language
     POST /me/email   take the email Cognito has just verified (FR-ACC-01)
+    GET /hospitals/{code}   which hospital a join code joins (ADR 0049), to anybody
 
 The first endpoint of the API. It returns the resolved caller together with the
 permissions their roles carry, which is what a client uses to decide what to
@@ -36,6 +37,7 @@ from atria.core import permissions, terms
 from atria.core.errors import AtriaError, Conflict, Invalid, NotFound
 from atria.core.principal import Principal
 from atria.data import keys, register
+from atria.data.hospitals import Hospitals
 from atria.data.people import People
 from atria.data.repository import Repository
 from atria.http import audit, requests, responses
@@ -75,12 +77,29 @@ def person_details(principal: Principal) -> dict[str, str | None]:
     return {name: str(person.get(name) or "") or None for name in PERSON_FIELDS}
 
 
-def _asks_patients(principal: Principal) -> dict[str, Any]:
-    """To staff, whether patients are asked how a visit went, so that the page is offered."""
-    if principal.staff_id is None:
-        return {}
+def _hospital(principal: Principal) -> dict[str, Any]:
+    """The caller's hospital by name, which is what the pages call it.
+
+    To staff also whether patients are asked how a visit went, so that the page
+    is offered.
+    """
     tenant = people().repository.get(keys.tenant(principal.tenant_id)) or {}
-    return {"qualityProgramme": bool(tenant.get("qualityProgrammeEnabled"))}
+    named = {"hospitalName": tenant.get("name")}
+    if principal.staff_id is None:
+        return named
+    return {**named, "qualityProgramme": bool(tenant.get("qualityProgrammeEnabled"))}
+
+
+def joined(event: dict[str, Any]) -> dict[str, Any]:
+    """The hospital a join code joins: its name, and nothing else of it.
+
+    The one question here that needs no account, because it is asked by
+    somebody about to make one, so that they see which hospital it will be.
+    """
+    hospital = Hospitals(people().repository).joined_with(requests.path_parameter(event, "code"))
+    if hospital is None:
+        raise NotFound("no hospital has that code")
+    return {"name": hospital.get("name")}
 
 
 def me(principal: Principal) -> dict[str, Any]:
@@ -379,7 +398,9 @@ def push_route(principal: Principal, method: str, event: dict[str, Any]) -> dict
 @api
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     """GET /me, PATCH /me, POST /me/email, DELETE /me, POST /me/restore, /me/push, /me/children
-    and /me/phone"""
+    and /me/phone, and GET /hospitals/{code}"""
+    if str(event.get("resource", "")) == "/hospitals/{code}":
+        return responses.ok(joined(event))
     principal = requests.principal_from(event)
     method = str(event.get("httpMethod", "")).upper()
     resource = str(event.get("resource", ""))
@@ -418,7 +439,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             else None,
             **children.own_guardian(people(), principal, record),
             **mobile.state(people(), principal, record),
-            **_asks_patients(principal),
+            **_hospital(principal),
         }
     except NotFound:
         pass

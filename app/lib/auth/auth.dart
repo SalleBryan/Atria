@@ -49,6 +49,7 @@ class NewAccount {
     required this.familyName,
     required this.phone,
     required this.birthdate,
+    this.hospitalCode,
   });
   final String email;
   final String password;
@@ -56,6 +57,9 @@ class NewAccount {
   final String familyName;
   final String phone;
   final String birthdate;
+
+  /// The code of the hospital they join, when they were given one (ADR 0049).
+  final String? hospitalCode;
 }
 
 abstract class Auth {
@@ -162,6 +166,7 @@ class CognitoAuth implements Auth {
           AttributeArg(name: 'family_name', value: account.familyName),
           AttributeArg(name: 'phone_number', value: account.phone),
           AttributeArg(name: 'birthdate', value: account.birthdate),
+          if (account.hospitalCode case final code?) AttributeArg(name: 'custom:hospitalCode', value: code),
         ],
       );
     } on CognitoClientException catch (e) {

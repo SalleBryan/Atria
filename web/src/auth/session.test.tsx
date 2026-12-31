@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 
 import { ApiError } from "../api/client";
 import { reportRefused } from "../api/network";
+import { TENANT } from "../tenant";
 import { SessionProvider, useSession } from "./session";
 
 const api = vi.hoisted(() => vi.fn());
@@ -68,5 +69,16 @@ describe("who is signed in", () => {
     await vi.waitFor(() => expect(state()).toHaveTextContent("signed-in"));
     await act(async () => screen.getByRole("button", { name: "Leave" }).click());
     await vi.waitFor(() => expect(state()).toHaveTextContent("signed-out:chosen"));
+  });
+
+  it("calls the hospital by the name of whoever is signed in, and by the site's own after", async () => {
+    const site = TENANT.name;
+    api.mockResolvedValue({ personId: "p", roles: ["PATIENT"], hospitalName: "Practice Hospital" });
+    open();
+    await vi.waitFor(() => expect(state()).toHaveTextContent("signed-in"));
+    expect(TENANT.name).toBe("Practice Hospital");
+    await act(async () => screen.getByRole("button", { name: "Leave" }).click());
+    await vi.waitFor(() => expect(state()).toHaveTextContent("signed-out:chosen"));
+    expect(TENANT.name).toBe(site);
   });
 });

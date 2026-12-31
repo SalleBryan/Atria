@@ -74,5 +74,14 @@
     "stoppedLede": "Nothing change. Try again, or use your email address.",
     "failed": "Google sign-in no finish.",
     "back": "Go back to sign in"
+  },
+  "join": {
+    "joining": "Your account go dey with {{hospital}}.",
+    "unknown": "Dis link no dey work",
+    "unknownLede": "No hospital get dis code. Ask person wey send di link make e give you new one.",
+    "failed": "We no fit reach Atria",
+    "failedLede": "Check your connection, den try again.",
+    "home": "Go di front page",
+    "again": "Try again"
   }
 }

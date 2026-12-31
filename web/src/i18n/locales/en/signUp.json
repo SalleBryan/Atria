@@ -73,5 +73,14 @@
     "stoppedLede": "Nothing was changed. Try again, or use your email address.",
     "failed": "Google sign-in did not complete.",
     "back": "Back to sign in"
+  },
+  "join": {
+    "joining": "Your account will be with {{hospital}}.",
+    "unknown": "This link does not work",
+    "unknownLede": "No hospital has this code. Ask whoever sent the link for a new one.",
+    "failed": "Atria could not be reached",
+    "failedLede": "Check your connection, then try again.",
+    "home": "Go to the front page",
+    "again": "Try again"
   }
 }

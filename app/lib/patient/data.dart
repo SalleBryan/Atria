@@ -76,7 +76,12 @@ class Clinic {
   String get id => raw['clinicId'] as String;
   String get name => raw['name'] as String? ?? '';
   String? get address => raw['address'] as String?;
-  String? get phone => raw['phone'] as String?;
+
+  /// Null when the unit has none, which is kept as nothing written.
+  String? get phone => switch (raw['phone']) {
+    final String number when number.trim().isNotEmpty => number,
+    _ => null,
+  };
   String? get description => raw['description'] as String?;
   List<String> get services => (raw['services'] as List? ?? const []).cast<String>();
   Map<String, dynamic>? get openingHours => raw['openingHours'] as Map<String, dynamic>?;

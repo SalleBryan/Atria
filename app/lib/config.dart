@@ -20,8 +20,14 @@ class AtriaConfig {
 
   static const demo = bool.fromEnvironment('ATRIA_DEMO');
 
-  /// The hospital the app is for (the tenant's display name).
-  static const hospital = String.fromEnvironment('ATRIA_HOSPITAL', defaultValue: 'Demonstration Hospital');
+  static const _site = String.fromEnvironment('ATRIA_HOSPITAL', defaultValue: 'Demonstration Hospital');
+
+  /// The hospital of whoever is signed in (ADR 0049), or null when nobody is.
+  static String? served;
+
+  /// The hospital's name: the signed-in person's own, or the one the app was
+  /// built for. Read it while drawing, never keep it.
+  static String get hospital => served ?? _site;
 
   static bool get configured => userPoolId.isNotEmpty && patientClientId.isNotEmpty && apiBase.isNotEmpty;
 }

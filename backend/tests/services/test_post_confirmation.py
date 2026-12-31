@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from atria.core import terms
-from atria.data import keys
+from atria.data import hospitals, keys
 from atria.data.people import People
 from atria.services.identity import post_confirmation as trigger
 
@@ -82,6 +82,29 @@ class TestSignUp:
         resolved = People(wired).resolve(SUBJECT)
         assert resolved is not None
         assert resolved.tenant_id == TENANT
+
+    def test_a_join_code_puts_them_in_the_hospital_that_gave_it(self, wired):
+        """ADR 0049, however the code was typed."""
+        wired.put(
+            keys.tenant("t-practice"),
+            {
+                "tenantId": "t-practice",
+                "status": "ACTIVE",
+                "joinCode": "K7XQM2PA",
+                "regionPackCode": "CM",
+                **hospitals.listing("t-practice"),
+            },
+        )
+        trigger.handler(event(locale="fr", **{trigger.JOIN_CODE: "k7xq-m2pa"}), None)
+        resolved = People(wired).resolve(SUBJECT)
+        assert resolved is not None
+        assert resolved.tenant_id == "t-practice"
+        assert People(wired).patient_for(SUBJECT).get("preferredLanguage") == "fr"
+
+    def test_a_code_that_joins_nothing_never_means_the_usual_hospital(self, wired):
+        with pytest.raises(RuntimeError):
+            trigger.handler(event(**{trigger.JOIN_CODE: "NOBODYS1"}), None)
+        assert People(wired).resolve(SUBJECT) is None
 
     def test_what_cognito_knows_is_carried_over(self, wired):
         trigger.handler(event(), None)

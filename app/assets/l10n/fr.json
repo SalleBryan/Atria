@@ -2563,5 +2563,10 @@
  "How much of the schedule to see at once.": "La durée affichée en une fois.",
  "Show a day, a week, a month or a year": "Afficher un jour, une semaine, un mois ou une année",
  "A day, a week, a month or a year": "Un jour, une semaine, un mois ou une année",
- "Nothing here matches \"{0}\"": "Rien ne correspond à « {0} »"
+ "Nothing here matches \"{0}\"": "Rien ne correspond à « {0} »",
+ "I have a hospital code": "J'ai un code d'hôpital",
+ "Hospital code": "Code de l'hôpital",
+ "Eight letters and digits, or the whole link you were sent.": "Huit lettres et chiffres, ou le lien entier que vous avez reçu.",
+ "No hospital has this code": "Aucun hôpital n'a ce code",
+ "Your account will be with {0}.": "Votre compte sera rattaché à {0}."
 }

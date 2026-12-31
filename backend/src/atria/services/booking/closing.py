@@ -39,14 +39,14 @@ from aws_lambda_powertools import Logger
 
 from atria.core import booking as rules
 from atria.data.catalogue import Catalogue
+from atria.data.hospitals import Hospitals
 from atria.data.ledger import CLOSING, Ledger
 from atria.data.terms import VisitTerms
 from atria.services.booking.appointments import booking
 
 logger = Logger(service="atria-closing")
 
-# Phase 1 runs one tenant, the one patients join (identity/post_confirmation).
-# A tenant list arrives with the second tenant, not before.
+# The hospital this deployment is for, closed even before it is in the list.
 TENANT_ID = os.environ.get("DEFAULT_TENANT_ID", "")
 
 LOOKBACK_DAYS = 31
@@ -144,7 +144,21 @@ class ClosingIncompleteError(RuntimeError):
 
 
 def handler(_event: dict[str, Any], _context: Any) -> dict[str, int]:
-    result = close_past(TENANT_ID, dt.datetime.now(tz=dt.UTC))
-    if result["failed"]:
-        raise ClosingIncompleteError(f"{result['failed']} visits could not be closed")
-    return result
+    """Every hospital in turn. One that fails is said at the end, after the others."""
+    now = dt.datetime.now(tz=dt.UTC)
+    listed = [str(h["tenantId"]) for h in Hospitals(booking().repository).all()]
+    total = {"closed": 0, "failed": 0}
+    broken = []
+    for tenant_id in dict.fromkeys([TENANT_ID, *listed]):
+        try:
+            result = close_past(tenant_id, now)
+        except Exception:
+            logger.exception("a hospital's visits could not be read", extra={"tenantId": tenant_id})
+            broken.append(tenant_id)
+            continue
+        total = {name: total[name] + result[name] for name in total}
+    if broken or total["failed"]:
+        raise ClosingIncompleteError(
+            f"{total['failed']} visits could not be closed; hospitals not read: {broken}"
+        )
+    return total

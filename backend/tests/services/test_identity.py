@@ -11,7 +11,7 @@ import json
 import pytest
 
 from atria.core import staff as rules
-from atria.data import keys
+from atria.data import hospitals, keys
 from atria.data.people import People
 from atria.http import responses
 from atria.services.identity import handler as identity
@@ -409,3 +409,49 @@ class TestAStaffMobile:
         refused = self.change(wired, monkeypatch, self.Pool(code))
         assert refused["statusCode"] == status
         assert wired.get(keys.person("p-1"))["phoneE164"] == "+12025550142"
+
+
+class TestWhichHospital:
+    """ADR 0049: the hospital's name, for its own people and for a join code."""
+
+    def named(self, repository, **fields):
+        item = {"tenantId": "t-cm-001", "name": "Practice Hospital", "status": "ACTIVE"}
+        repository.put(keys.tenant("t-cm-001"), {**item, **hospitals.listing("t-cm-001"), **fields})
+
+    def ask(self, code):
+        # As API Gateway sends it with no account: no caller at all.
+        request = {
+            "requestContext": {},
+            "httpMethod": "GET",
+            "resource": "/hospitals/{code}",
+            "pathParameters": {"code": code},
+        }
+        return identity.handler(request, None)
+
+    def test_the_caller_is_told_their_own_hospital(self, wired):
+        self.named(wired)
+        wired.put(keys.person("p-1"), {"personId": "p-1", "givenName": "Amina"})
+        body = body_of(identity.handler(event(patientProfileId="pp-1"), None))
+        assert body["hospitalName"] == "Practice Hospital"
+        assert "qualityProgramme" not in body
+
+    def test_a_code_answers_with_the_name_alone(self, wired):
+        self.named(wired, joinCode="K7XQM2PA")
+        answer = self.ask("k7xq m2pa")
+        assert answer["statusCode"] == 200
+        assert body_of(answer) == {"name": "Practice Hospital"}
+
+    @pytest.mark.parametrize("code", ["K7XQM2PB", "K7X", "", "K7XQM2PAK7XQM2PA"])
+    def test_any_other_code_is_not_found(self, wired, code):
+        self.named(wired, joinCode="K7XQM2PA")
+        assert self.ask(code)["statusCode"] in (400, 404)
+
+    def test_a_hospital_that_is_closed_takes_nobody(self, wired):
+        self.named(wired, joinCode="K7XQM2PA", status="SUSPENDED")
+        assert self.ask("K7XQM2PA")["statusCode"] == 404
+
+    def test_a_new_code_has_no_look_alikes(self):
+        code = hospitals.new_join_code()
+        assert hospitals.tidy(code) == code
+        assert len(code) == hospitals.CODE_LENGTH
+        assert not set(code) & set("01OIL")

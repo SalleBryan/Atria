@@ -2563,5 +2563,10 @@
  "How much of the schedule to see at once.": "How much time yu wan see one time.",
  "Show a day, a week, a month or a year": "Show one day, week, month or year",
  "A day, a week, a month or a year": "One day, week, month or year",
- "Nothing here matches \"{0}\"": "Nothing for here match \"{0}\""
+ "Nothing here matches \"{0}\"": "Nothing for here match \"{0}\"",
+ "I have a hospital code": "I get hospital code",
+ "Hospital code": "Hospital code",
+ "Eight letters and digits, or the whole link you were sent.": "Eight letter and number, or di whole link wey dem send you.",
+ "No hospital has this code": "No hospital get dis code",
+ "Your account will be with {0}.": "Your account go dey with {0}."
 }

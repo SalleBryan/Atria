@@ -31,6 +31,8 @@ import 'staff/payments.dart';
 import 'staff/shell.dart';
 import 'staff/visit.dart';
 import 'staff/week.dart';
+import 'staff/density_rules.dart' show Range;
+import 'staff/month_year.dart';
 import 'prefs.dart';
 import 'screens/account.dart';
 import 'screens/finish_account.dart';
@@ -414,6 +416,20 @@ GoRouter routerFor(Session session, AppPrefs prefs) {
           ),
         ),
       ),
+      for (final range in const [Range.month, Range.year])
+        GoRoute(
+          path: range.path,
+          pageBuilder: (context, state) => staffTab(
+            state,
+            StaffLongScreen(
+              range,
+              key: ValueKey(state.uri.toString()),
+              store: staffFor(),
+              date: state.uri.queryParameters['date'],
+              clinician: state.uri.queryParameters['clinician'],
+            ),
+          ),
+        ),
       GoRoute(
         path: '/home',
         pageBuilder: (context, state) => patientTab(state, HomeScreen(store: storeFor())),
@@ -600,9 +616,10 @@ class _AtriaAppState extends State<AtriaApp> {
           darkTheme: atriaTheme(Brightness.dark),
           themeMode: widget.prefs.theme,
           routerConfig: router,
-          // Material has no Pidgin of its own; its few words are then English.
-          locale: Locale(Reading.language == Language.fr ? 'fr' : 'en'),
-          supportedLocales: const [Locale('en'), Locale('fr')],
+          // Material has no Pidgin of its own; its few words are then English,
+          // and British, whose weeks start on Monday as Atria's do.
+          locale: Reading.language == Language.fr ? const Locale('fr') : const Locale('en', 'GB'),
+          supportedLocales: const [Locale('en', 'GB'), Locale('fr')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           debugShowCheckedModeBanner: false,
           // The phone's own bar is read on whichever ground is under it.

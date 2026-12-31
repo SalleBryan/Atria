@@ -69,6 +69,8 @@ const staff = [
   '/console/book',
   '/console/patients',
   '/console/week',
+  '/console/month',
+  '/console/year',
   '/console/roster',
   '/console/availability',
   '/console/messages',
@@ -109,8 +111,8 @@ void main() {
     for (final (who, places, audience, email) in [
       ('patient', patient, Audience.patient, 'amina@example.com'),
       ('manager', staff, Audience.staff, 'm.tabe@example.com'),
-      ('receptionist', staff.sublist(0, 7), Audience.staff, 'k.ngassa@example.com'),
-      ('doctor', staff.sublist(0, 7), Audience.staff, 'j.nkoulou@example.com'),
+      ('receptionist', staff.sublist(0, 9), Audience.staff, 'k.ngassa@example.com'),
+      ('doctor', staff.sublist(0, 9), Audience.staff, 'j.nkoulou@example.com'),
     ]) {
       testWidgets('the pages of a $who fit, and lack no word, in $code', (tester) async {
         final (lacking, mixed) = (<String>{}, <String>{});

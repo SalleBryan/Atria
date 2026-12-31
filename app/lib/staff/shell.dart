@@ -49,8 +49,8 @@ List<StaffPlace> staffPlaces(StaffStore store) {
       '/console',
       tr('Schedule'),
       'calendar',
-      about: tr('The day and the week'),
-      also: ['/console/week', '/console/visits'],
+      about: tr('A day, a week, a month or a year'),
+      also: ['/console/week', '/console/month', '/console/year', '/console/visits'],
     ),
     StaffPlace(
       '/console/patients',

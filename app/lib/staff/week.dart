@@ -16,6 +16,8 @@ import '../ui/widgets.dart' show Rise;
 import 'data.dart';
 import 'day.dart';
 import 'day_rules.dart';
+import 'density_rules.dart' show Range;
+import 'range_menu.dart';
 import 'week_rules.dart';
 
 /// The week (web: WeekView.tsx on a phone, FR-STF-01): each day with its first
@@ -89,8 +91,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
     search.clear();
   });
 
-  String _dayAt(String day) =>
-      Uri(path: '/console', queryParameters: {'date': day, 'clinician': ?(own ? null : clinician)}).toString();
+  String _dayAt(String day) => Range.day.at(day, clinician: own ? null : clinician);
 
   Future<void> _pickDay() async {
     final picked = await pickCareDate(
@@ -167,7 +168,7 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
           ],
           links: [
             if (!thisWeek) CareLink(tr('This week'), onTap: () => _go(todayIso())),
-            CareLink(tr('Day'), semanticLabel: tr('See the day'), onTap: () => context.go(_dayAt(date))),
+            RangeMenu(Range.week, date: date, clinician: own ? null : clinician),
           ],
         ),
         if (searching) ...[
@@ -228,7 +229,17 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
                     Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
                 final calendar = _calendar(week, theirs, units);
                 final load = own
-                    ? [if (loads.isNotEmpty && all.isNotEmpty) _YourWeek(loads.first)]
+                    ? [
+                        if (loads.isNotEmpty && all.isNotEmpty)
+                          HowFull(
+                            title: tr('How full your week is'),
+                            words: loads.first.share == null
+                                ? hoursText(loads.first.minutes)
+                                : '${(loads.first.share! * 100).round()}%',
+                            basis: tr("Time booked, out of the unit's opening hours"),
+                            share: loads.first.share,
+                          ),
+                      ]
                     : _people(loads, titled: beside);
                 if (beside) {
                   return Row(
@@ -479,30 +490,31 @@ class _StaffWeekScreenState extends State<StaffWeekScreen> {
   }
 }
 
-/// How full the reader's own week is: they know their own name.
-class _YourWeek extends StatelessWidget {
-  const _YourWeek(this.load);
-  final WeekLoad load;
+/// How full a stretch of the schedule is, in a figure and a bar, and on what basis.
+class HowFull extends StatelessWidget {
+  const HowFull({super.key, required this.title, required this.words, required this.basis, this.share});
+  final String title;
+
+  /// The share, or the hours where the unit has none to measure them against.
+  final String words;
+  final String basis;
+  final double? share;
 
   @override
   Widget build(BuildContext context) {
     final look = context.look;
-    final share = load.share;
     return Rise(
       child: CareCard(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              header: true,
-              child: Text(tr('How full your week is'), style: Words.name(look.title, weight: 700)),
-            ),
+            Semantics(header: true, child: Text(title, style: Words.name(look.title, weight: 700))),
             const SizedBox(height: 6),
-            Text(share == null ? hoursText(load.minutes) : '${(share * 100).round()}%', style: Words.title(look.title)),
+            Text(words, style: Words.title(look.title)),
             const SizedBox(height: 2),
-            Text(tr("Time booked, out of the unit's opening hours"), style: Words.detail(look.detail)),
-            if (share != null) ...[const SizedBox(height: 14), LoadBar(share, label: tr('How full your week is'))],
+            Text(basis, style: Words.detail(look.detail)),
+            if (share case final double share) ...[const SizedBox(height: 14), LoadBar(share, label: title)],
           ],
         ),
       ),

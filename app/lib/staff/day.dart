@@ -18,6 +18,8 @@ import '../ui/search.dart';
 import '../ui/widgets.dart' show Rise;
 import 'data.dart';
 import 'day_rules.dart';
+import 'density_rules.dart' show Range;
+import 'range_menu.dart';
 
 /// What the day pages of the console share, as web/src/staff/dayParts.tsx:
 /// reading the day and recording on it, the head with its day tiles, and a
@@ -235,7 +237,17 @@ class StaffTop extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 4),
-                  child: Semantics(header: true, child: Text(title, style: Words.title(look.title))),
+                  child: Semantics(
+                    header: true,
+                    // One long word is drawn smaller rather than broken in two.
+                    child: title.contains(' ')
+                        ? Text(title, style: Words.title(look.title))
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(title, style: Words.title(look.title)),
+                          ),
+                  ),
                 ),
               ),
               for (final tool in tools) ...[const SizedBox(width: 6), tool],
@@ -248,6 +260,7 @@ class StaffTop extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(child: Text(line ?? '', style: Words.body(look.detail))),
+                if (links.isNotEmpty) const SizedBox(width: 10),
                 ...links,
               ],
             ),
@@ -342,13 +355,7 @@ class _DayHeadState extends State<DayHead> {
           ],
           links: [
             if (!day.today) CareLink(tr('Today'), onTap: () => day.go(date: todayIso())),
-            CareLink(
-              tr('Week'),
-              semanticLabel: tr('See the week'),
-              onTap: () => context.go(
-                Uri(path: '/console/week', queryParameters: {'date': day.date, 'clinician': ?day.clinician}).toString(),
-              ),
-            ),
+            RangeMenu(Range.day, date: day.date, clinician: day.clinician),
           ],
         ),
         AnimatedSize(

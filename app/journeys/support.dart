@@ -145,6 +145,13 @@ class Someone {
     }
   }
 
+  /// Turns what is turned sideways, a week of days say, to its next page.
+  Future<void> swipeOn(Finder pages) async {
+    await _tester.fling(pages, const Offset(-250, 0), 1200);
+    await _tester.pump(const Duration(milliseconds: 100));
+    await _tester.pump(const Duration(milliseconds: 900));
+  }
+
   Future<void> write(Finder field, String words) async {
     await see(field);
     await Scrollable.ensureVisible(field.evaluate().first, alignment: .5);

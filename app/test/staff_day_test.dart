@@ -1,6 +1,7 @@
 import 'package:atria/auth/auth.dart';
 import 'package:atria/patient/data.dart';
 import 'package:atria/ui/care.dart';
+import 'package:atria/ui/care_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -194,7 +195,8 @@ void main() {
       await app.open('/console/week', audience: Audience.staff, email: desk, before: aDay);
       await tap(tester, app, find.textContaining('Today, '));
       expect(find.textContaining('NEXT TO ARRIVE'), findsOneWidget);
-      await tap(tester, app, find.text('Week'));
+      await tap(tester, app, find.text('Day'));
+      await tap(tester, app, find.widgetWithText(CareChoice, 'Week'));
       await tap(tester, app, find.text('Clinicians'));
       expect(find.text("Time booked, out of the unit's opening hours"), findsOneWidget);
       await app.shoot('week-clinicians');

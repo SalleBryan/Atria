@@ -69,6 +69,7 @@ from atria_spec import hospital, keys  # noqa: E402
 from atria_spec import requests as shapes  # noqa: E402
 from boto3.dynamodb.conditions import Key  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
+from local_sessions import sessions_at  # noqa: E402
 from moto import mock_aws  # noqa: E402
 
 TENANT = devkit.TENANT_ID
@@ -224,12 +225,10 @@ def subject_of(pool: str, username: str) -> str:
 
 
 def open_session(manager: str) -> None:
-    """Today's sessions, one after the other from midnight to midnight, by the unit's manager."""
+    """Today's sessions, one after the other, by the unit's manager."""
     now = local_time()
     today = now.date().isoformat()
-    # One gives way to the next at a time no journey is under way.
-    change = "14:00" if 11 <= now.hour < 13 else "12:00"
-    for start, end in (("00:00", change), (change, "23:50")):
+    for start, end in sessions_at(now.hour):
         body = {"date": today, "startTime": start, "endTime": end, "rosteredClinicianCount": 3}
         asked("POST", f"/clinics/{OPD}/sessions", token_for(manager), body, expect=201)
 

@@ -57,7 +57,7 @@ String perHour(num value) {
   return said.endsWith('.0') ? said.substring(0, said.length - 2) : said;
 }
 
-String doctorsText(int count) => '$count ${count == 1 ? tr('doctor') : 'doctors'}';
+String doctorsText(int count) => '$count ${count == 1 ? tr('doctor') : tr('doctors')}';
 
 /// The sessions of the fortnight, a day at a time.
 List<(String, List<QueueSessionInfo>)> sessionsByDay(List<QueueSessionInfo> sessions) {

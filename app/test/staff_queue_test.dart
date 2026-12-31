@@ -5,6 +5,7 @@ import 'package:atria/patient/data.dart';
 import 'package:atria/staff/data.dart';
 import 'package:atria/staff/queue_rules.dart';
 import 'package:atria/staff/queue_sheets.dart' show CareCount;
+import 'package:atria/staff/shell.dart';
 import 'package:atria/ui/care.dart';
 import 'package:atria/ui/care_page.dart';
 import 'package:flutter/material.dart';
@@ -483,6 +484,29 @@ void main() {
     await app.settle();
     expect(find.text('No one here matches "zzzz"'), findsOneWidget);
     await app.shoot('queue-search-none');
+  });
+
+  testWidgets('a page stays as it is while the menu gains the places of the unit', (tester) async {
+    final app = Shown(tester, sizes['phone']!);
+    await queue(app);
+    final frame = find.byType(StaffShell);
+    final look = Theme.of(tester.element(frame));
+    // As the console opens: nothing of the unit is known yet, so neither is its queue.
+    final store = StaffStore(app.api, tester.widget<StaffShell>(frame).store.me);
+    expect(staffPlaces(store).any((p) => p.path == '/console/queue'), isFalse);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: look,
+        home: StaffShell(store: store, location: '/console/queue', child: const TextField()),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'half a name');
+    final read = store.load();
+    await app.settle();
+    await read;
+    await app.settle();
+    expect(staffPlaces(store).any((p) => p.path == '/console/queue'), isTrue);
+    expect(find.text('half a name'), findsOneWidget);
   });
 
   testWidgets('a lost connection says so and is tried again', (tester) async {

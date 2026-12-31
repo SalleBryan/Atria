@@ -27,19 +27,18 @@ client cannot, so it holds a generated copy that CI checks is current
 | Environment | Region | Data | Deployed |
 | --- | --- | --- | --- |
 | `dev` | `us-east-1` | Synthetic only | By every merge to `main` that passes CI |
-| `staging` | Production's | Synthetic only | By hand, from a release tag, once approved |
-| `production` | The owner's choice | Real patients only once the authorisations are held | By hand, from a release tag, once approved |
+| `staging` | `us-east-1` | Synthetic only | By hand, from a release tag, once approved |
+| `production` | `us-east-1` | Real patients only once the authorisations are held | By hand, from a release tag, once approved |
 
 Only `dev` exists today. Staging and production are defined in
-`infra/atria_infra/config.py` and do nothing until the owner has set them up:
-each needs an AWS account of its own, and what only the owner knows is read from
-these variables and never committed. A missing one stops the synthesis and is
-named.
+`infra/atria_infra/config.py` and do nothing until the owner has set them up.
+All three share one AWS account: every name carries its environment's, each is
+deployed with its own `cdk bootstrap` roles, and `dev` makes the few things an
+account can hold only once. What only the owner knows is read from these
+variables and never committed. A missing one stops the synthesis and is named.
 
 | Variable | Holds |
 | --- | --- |
-| `ATRIA_ACCOUNT_ID` | The AWS account, 12 digits |
-| `ATRIA_REGION` | The AWS region |
 | `ATRIA_ALERT_EMAILS` | Who hears of alarms and spending, separated by commas |
 | `ATRIA_NOTICE_SENDER` | The address emails are sent from, verified in SES |
 | `ATRIA_WEB_DOMAIN` | The site's address without `https://`; staging can do without |

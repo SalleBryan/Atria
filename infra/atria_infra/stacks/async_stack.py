@@ -22,7 +22,7 @@ CloudWatch Logs.
 from __future__ import annotations
 
 import pathlib
-from typing import Any
+from typing import Any, cast
 
 from aws_cdk import ArnFormat, Duration, RemovalPolicy, Stack
 from aws_cdk import aws_events as events
@@ -362,9 +362,41 @@ class AsyncStack(Stack):
             ],
         )
 
+        self._sms_reports(settings)
+
+    def _sms_reports(self, settings: Environment) -> None:
+        """What became of each text, from the logs SNS writes for the whole account."""
+        if settings.holds_account_settings:
+            self._sms_logging()
+        base = f"sns/{self.region}/{self.account}/DirectPublishToPhoneNumber"
+        for name, group_name in (("SmsDelivered", base), ("SmsFailed", f"{base}/Failure")):
+            group: logs.ILogGroup
+            if settings.holds_account_settings:
+                # Made here so they can be subscribed to before the first SMS,
+                # and so they do not keep lines for ever.
+                group = logs.LogGroup(
+                    self,
+                    f"{name}Log",
+                    log_group_name=group_name,
+                    retention=logs.RetentionDays.ONE_MONTH,
+                    removal_policy=RemovalPolicy.RETAIN,
+                )
+            else:
+                group = logs.LogGroup.from_log_group_name(self, f"{name}Log", group_name)
+            if settings.sms_reports:
+                logs.SubscriptionFilter(
+                    self,
+                    f"{name}Reports",
+                    log_group=group,
+                    destination=log_destinations.LambdaDestination(self.status),
+                    filter_pattern=logs.FilterPattern.all_events(),
+                )
+
+    def _sms_logging(self) -> None:
+        """Tell the account to log its texts, and with which role."""
         # SMS: SNS writes a delivery log line per message once the account is
-        # told which role to write them with. That is an account setting, so it
-        # is set here rather than on a topic; the spend limit is left alone.
+        # told which role to write them with. That is an account setting, so one
+        # environment sets it (ADR 0048); the spend limit is left alone.
         sms_log_role = iam.Role(
             self,
             "SmsDeliveryLogRole",
@@ -390,6 +422,10 @@ class AsyncStack(Stack):
                 ],
             )
         )
+        # The other environments' texts are logged with it as well.
+        sms_log_role.apply_removal_policy(RemovalPolicy.RETAIN)
+        allowed = cast(iam.Policy, sms_log_role.node.find_child("DefaultPolicy"))
+        allowed.apply_removal_policy(RemovalPolicy.RETAIN)
         call = cr.AwsSdkCall(
             service="SNS",
             action="setSMSAttributes",
@@ -414,21 +450,3 @@ class AsyncStack(Stack):
             ),
             install_latest_aws_sdk=False,
         )
-        # The groups SNS writes to, made here so they can be subscribed to
-        # before the first SMS, and so they do not keep lines for ever.
-        base = f"sns/{self.region}/{self.account}/DirectPublishToPhoneNumber"
-        for name, group_name in (("SmsDelivered", base), ("SmsFailed", f"{base}/Failure")):
-            group = logs.LogGroup(
-                self,
-                f"{name}Log",
-                log_group_name=group_name,
-                retention=logs.RetentionDays.ONE_MONTH,
-                removal_policy=RemovalPolicy.DESTROY,
-            )
-            logs.SubscriptionFilter(
-                self,
-                f"{name}Reports",
-                log_group=group,
-                destination=log_destinations.LambdaDestination(self.status),
-                filter_pattern=logs.FilterPattern.all_events(),
-            )

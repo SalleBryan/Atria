@@ -215,6 +215,29 @@ class TestSmsReports:
         assert row["deliveryState"] == FAILED
         assert row["failureReason"] == "Phone is unreachable"
 
+    def test_a_text_of_another_environment_sounds_no_alarm(self, reported, monkeypatch):
+        """The account logs every environment's texts together (ADR 0048)."""
+        repository, _ses = reported
+        pauses: list[float] = []
+        monkeypatch.setattr(status.time, "sleep", pauses.append)
+        send("a-1", "SMS")
+        lines = [sms_line(name, ok=True) for name in ("sns-8888", "sns-0001", "sns-9999")]
+        assert sorted(status.handler(sms_logs(*lines), None)["outcomes"]) == [
+            "recorded",
+            "unknown",
+            "unknown",
+        ]
+        assert logged(repository)["a-1/SMS"]["deliveryState"] == DELIVERED
+        assert pauses == [status.SMS_PAUSE_SECONDS]
+
+    def test_a_text_reported_before_its_sender_wrote_it_is_found(self, reported, monkeypatch):
+        repository, _ses = reported
+        monkeypatch.setattr(status.time, "sleep", lambda _seconds: send("a-1", "SMS"))
+        assert status.handler(sms_logs(sms_line("sns-0001", ok=True)), None)["outcomes"] == [
+            "recorded"
+        ]
+        assert logged(repository)["a-1/SMS"]["deliveryState"] == DELIVERED
+
 
 def get(resource: str, context: dict, *, path: dict | None = None, query: dict | None = None):
     return directory.handler(

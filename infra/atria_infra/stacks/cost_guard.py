@@ -85,10 +85,10 @@ class CostGuardStack(Stack):
                 # Credits and refunds are left out: counted in, they bring the
                 # spend to zero and the budget never warns.
                 cost_types=budgets.CfnBudget.CostTypesProperty(include_credit=False, include_refund=False),
-                # An account of its own is watched whole, so nothing depends on a tag.
-                cost_filters=None
-                if settings.own_account
-                else {"TagKeyValue": [f"user:Project${settings.tags.get('Project', 'Atria')}"]},
+                # The account holds the other environments and other projects too.
+                cost_filters={
+                    "TagKeyValue": [f"user:{settings.budget_tag}${settings.tags[settings.budget_tag]}"]
+                },
             ),
             notifications_with_subscribers=notifications,
         )

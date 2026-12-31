@@ -2,10 +2,10 @@
 
 Development is in us-east-1 and holds synthetic data only (NFR-CMP-04).
 Staging and production are defined here and deployed from a tagged release
-after somebody approves it (NFR-MNT-04, ADR 0047). What only the owner can say
-of those two, such as the account and the region, is never written in this
-repository: it is read from the variables in OWNER_VALUES, and a missing one
-stops the synthesis by name.
+after somebody approves it (NFR-MNT-04, ADR 0047). All three share one account
+and one region (ADR 0048). What only the owner can say of those two, such as
+the site's address, is never written in this repository: it is read from the
+variables in OWNER_VALUES, and a missing one stops the synthesis by name.
 
 Everything that differs between environments lives here, so a stack never
 reads os.environ directly.
@@ -35,12 +35,31 @@ class Environment:
     monthly_budget_usd: int = 25
     budget_alert_emails: tuple[str, ...] = ()
 
-    own_account: bool = False
-    """Whether nothing but this environment lives in its account.
+    budget_tag: str = "Environment"
+    """The tag whose spending the budget counts, as the account holds other things too.
 
-    Its budget then counts everything the account spends. Otherwise the budget
-    counts what is tagged Project=Atria, which reads zero until somebody
-    activates that tag in Billing.
+    It reads zero until somebody activates that tag in Billing.
+    """
+
+    holds_account_settings: bool = False
+    """Whether this environment makes what an account can hold only once (ADR 0048).
+
+    GitHub's sign-in, and where SNS writes what became of each text. One
+    environment makes them, they outlive its stacks, and the others use them.
+    """
+
+    sms_reports: bool = False
+    """Whether this environment reads what SNS writes of every text the account sends.
+
+    The lines carry phone numbers and do not say which environment sent the
+    text. CloudWatch allows two readers of a log at most.
+    """
+
+    bootstrap_qualifier: str = "hnb659fds"
+    """Which `cdk bootstrap` deploys it. The default is CDK's own, shared by the account.
+
+    Staging and production have one each, so a role that may deploy one
+    environment cannot deploy another.
     """
 
     sms_provider: str = "sns"
@@ -65,8 +84,16 @@ class Environment:
     list being imported is the most that changes, one row after another.
     """
 
-    # Warn when the account's SMS spend this month passes this (AWS/SNS).
-    sms_spend_alarm_usd: float = 5
+    # Warn when SMS spend this month passes this (AWS/SNS). It is counted for
+    # the whole account, so None where another environment already watches.
+    sms_spend_alarm_usd: float | None = 5
+
+    trail: bool = True
+    """Whether it keeps a CloudTrail of its own.
+
+    Each one records the whole account and each after the first is billed, so
+    staging relies on the other two (ADR 0048).
+    """
 
     trail_retention_days: int = 365
     """How long CloudTrail's record of control-plane actions is kept."""
@@ -259,6 +286,10 @@ DEV = Environment(
     name="dev",
     account=DEV_ACCOUNT,
     region="us-east-1",
+    # Active in Billing already. It counts all of Atria: the runbook says when to change it.
+    budget_tag="Project",
+    holds_account_settings=True,
+    sms_reports=True,
     budget_alert_emails=("bryanjakevita@gmail.com",),
     # The one identity verified in the development account. SES is in the
     # sandbox there, so recipients are verified addresses and the mailbox
@@ -312,8 +343,6 @@ class OwnerValue:
 
 
 _EMAIL = r"[^@\s,]+@[^@\s,]+\.[^@\s,]+"
-ACCOUNT = OwnerValue("ATRIA_ACCOUNT_ID", "the AWS account, 12 digits", re.compile(r"\d{12}"))
-REGION = OwnerValue("ATRIA_REGION", "the AWS region, such as eu-west-3", re.compile(r"[a-z]{2}(-[a-z]+)+-\d"))
 ALERTS = OwnerValue(
     "ATRIA_ALERT_EMAILS",
     "who hears of alarms and spending, separated by commas",
@@ -327,7 +356,7 @@ DOMAIN = OwnerValue(
     "the site's address without https://, such as app.example.com",
     re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+"),
 )
-OWNER_VALUES = (ACCOUNT, REGION, ALERTS, SENDER, DOMAIN)
+OWNER_VALUES = (ALERTS, SENDER, DOMAIN)
 
 # Staging can do without: its site has an amplifyapp.com address from the first
 # deployment on. Emails carry no link until one is given.
@@ -347,8 +376,6 @@ def _owner_values(name: str, given: Mapping[str, str]) -> dict[OwnerValue, str]:
                 problems.append(f"{value.variable} is not set: {value.meaning}")
         elif not value.shape.fullmatch(text):
             problems.append(f"{value.variable} does not look right: {value.meaning}")
-    if found[ACCOUNT] == DEV_ACCOUNT:
-        problems.append(f"{ACCOUNT.variable} is the development account: {name} needs one of its own")
     if problems:
         raise SetupError(
             f"{name} is not set up yet, and nothing was changed.\n"
@@ -364,9 +391,8 @@ def _released(name: str, given: Mapping[str, str], **differences: object) -> Env
     site = owner[DOMAIN]
     settings: dict[str, object] = {
         "name": name,
-        "account": owner[ACCOUNT],
-        "region": owner[REGION],
-        "own_account": True,
+        "account": DEV.account,
+        "region": DEV.region,
         "budget_alert_emails": tuple(email.strip() for email in owner[ALERTS].split(",")),
         "removal_protection": True,
         "notice_sender": owner[SENDER],
@@ -393,7 +419,16 @@ def _tags(name: str, data: str) -> dict[str, str]:
 
 def _staging(given: Mapping[str, str]) -> Environment:
     """Production's rehearsal, on synthetic data only."""
-    return _released("staging", given, web_stage="BETA", tags=_tags("staging", "synthetic"))
+    return _released(
+        "staging",
+        given,
+        web_stage="BETA",
+        bootstrap_qualifier="atriastag",
+        # The other two already watch the account: its texts, what they cost, and who did what.
+        sms_spend_alarm_usd=None,
+        trail=False,
+        tags=_tags("staging", "synthetic"),
+    )
 
 
 def _production(given: Mapping[str, str]) -> Environment:
@@ -402,6 +437,8 @@ def _production(given: Mapping[str, str]) -> Environment:
         "production",
         given,
         web_stage="PRODUCTION",
+        bootstrap_qualifier="atriaprod",
+        sms_reports=True,
         api_firewall=True,
         # The authority's yearly security report is made from these (NFR-CMP-03).
         log_retention="ONE_YEAR",

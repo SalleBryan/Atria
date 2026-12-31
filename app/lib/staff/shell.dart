@@ -109,7 +109,14 @@ class StaffShell extends StatelessWidget {
       );
       BarPlace place(StaffPlace p, {bool short = false}) =>
           BarPlace(label: short ? p.short : p.label, icon: p.icon, onTap: () => context.go(p.path));
-      final page = FadeThrough(id: account.on ? 'account' : at, child: child);
+      // Named by its own path: its position moves as the unit's places join the
+      // menu, and the page on screen would be thrown away and read again.
+      final id = account.on
+          ? 'account'
+          : at < 0
+          ? location.split('/').take(3).join('/')
+          : places[at].path;
+      final page = FadeThrough(id: id, child: child);
       if (context.isTablet) {
         return MenuFrame(
           menu: SideRail(places: [for (final p in places) place(p)], at: at, account: account, named: true),

@@ -39,10 +39,12 @@ export async function referenceOn(page: Page): Promise<string> {
 /** Find a visit as the console does: its day, the patient, the visit's own page. */
 export async function visitAt(page: Page, day: string, patient: string, reference: string) {
   const [, date] = day.split(" ");
-  await page
-    .getByRole("navigation", { name: "Days" })
-    .getByRole("button", { name: new RegExp(`day, ${date} `) })
-    .click();
+  const days = page.getByRole("navigation", { name: "Days" });
+  const itsDay = days.getByRole("button", { name: new RegExp(`day, ${date} `) });
+  await expect(days).toBeVisible();
+  // A computer lists one week at a time, and the visit may be in the next.
+  if (!(await itsDay.isVisible())) await page.getByRole("button", { name: "Next week" }).click();
+  await itsDay.click();
   await page
     .getByRole("list", { name: /visits/i })
     .getByRole("button", { name: new RegExp(patient) })

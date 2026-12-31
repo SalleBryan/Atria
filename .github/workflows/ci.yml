@@ -226,7 +226,7 @@ jobs:
       # Every step with its picture: npx playwright show-trace trace.zip
       - name: Keep what was on the screen
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journeys-web
           path: web/out/journeys
@@ -260,7 +260,7 @@ jobs:
 
       - name: Keep what was on the screen
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: journeys-app
           path: app/build/journeys

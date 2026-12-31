@@ -193,4 +193,8 @@ void main() {
       expect([hoursText(150), hoursText(120), hoursText(870)], ['2.5 h', '2 h', '15 h']);
     });
   });
+
+  test('the clock the day is read on is the hospital\'s', () {
+    expect(ClinicClock.time(DateTime.utc(2026, 12, 29, 9)), '10:00');
+  });
 }

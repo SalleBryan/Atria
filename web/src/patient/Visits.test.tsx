@@ -146,6 +146,9 @@ describe("Visits", () => {
   });
 
   it("keeps someone who has just checked in under Upcoming", async () => {
+    // Just after midnight, a few minutes ago would be yesterday.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-13T07:00:00Z") });
+    onTestFinished(() => void vi.useRealTimers());
     respond([{ ...visit("here", 0, "ARRIVED"), sessionId: "se-1", position: 4, startAt: at(-0.1), endAt: at(0.4) }]);
     renderVisits("/visits");
     const list = await screen.findByRole("list", { name: "Coming up" });

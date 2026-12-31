@@ -316,7 +316,18 @@ bool choosesOwnTime(AppointmentType? type) => type?.bookableBy != 'STAFF';
 /// The clinic's clock: the region pack's timezone, Africa/Douala, which is
 /// UTC+1 all year. A patient abroad still sees the time the clinic expects.
 abstract final class ClinicClock {
-  static const offset = Duration(hours: 1);
+  static const _cameroon = Duration(hours: 1);
+  static Duration _offset = _cameroon;
+  static Duration get offset => _offset;
+
+  /// Puts the hospital where it is mid-morning now, for tests whose day has
+  /// visits both before and after this minute. Call the answer to put it back.
+  @visibleForTesting
+  static void Function() midMorning() {
+    _offset = _cameroon + Duration(hours: 10 - local(DateTime.now()).hour);
+    return () => _offset = _cameroon;
+  }
+
   static List<String> get _weekdays => [tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri'), tr('Sat'), tr('Sun')];
   static List<String> get _months => [
     tr('Jan'),

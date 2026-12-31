@@ -18,7 +18,7 @@ import '../staff/audit_rules.dart' show capital, didWords;
 import 'mock_feedback.dart';
 import 'mock_payments.dart';
 
-const _offset = Duration(hours: 1);
+Duration get _offset => ClinicClock.offset;
 const _day = Duration(days: 1);
 const _grid = 10;
 

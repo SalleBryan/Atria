@@ -40,6 +40,8 @@ def opened(table, repository):
             "tenantId": FIRST,
             "clinicId": "u-rhb-eye",
             "name": "Eye Unit",
+            "address": "First Hospital, Hill Road",
+            "phone": "+237233000001",
             **clinic_listing(FIRST, "u-rhb-eye", "Eye Unit"),
         },
     )
@@ -83,6 +85,10 @@ def test_what_belongs_to_the_first_alone_stays_there(opened):
     assert "firstAppointmentAt" not in second
     assert "patientNumberPrefix" not in second
     assert second["emailSenderName"] == "Atria"
+    # Nobody who practises is sent to the first, or rings it.
+    (unit,) = Catalogue(repository).clinics(SECOND)
+    assert unit["address"] == "Practice Hospital 1"
+    assert unit["phone"] == ""
 
 
 def test_its_code_joins_it_and_a_second_run_changes_nothing(opened):

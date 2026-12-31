@@ -5,9 +5,9 @@
 
 It copies the set-up: the settings, the units, the appointment types, the fees
 and the intake forms. It copies no person and no visit, and what belongs to one
-hospital alone (its messages' sender names, its first appointment, its running
-numbers) is left behind. Units, types, fees and forms are given identifiers of
-their own.
+hospital alone (its address and telephone, its messages' sender names, its first
+appointment, its running numbers) is left behind. Units, types, fees and forms
+are given identifiers of their own.
 
 Patients join it with the link it prints, and staff accounts are made as in any
 hospital, through POST /admin/staff. Run again, it changes nothing: what is
@@ -49,13 +49,16 @@ def renamed(identifier: object, tag: str) -> str:
     return f"{kind}-{tag}-{rest.removeprefix('rhb-')}"
 
 
-def copied(item: dict[str, Any], kind: str, *, target: str) -> dict[str, Any]:
+def copied(item: dict[str, Any], kind: str, *, target: str, name: str) -> dict[str, Any]:
     """One record of the set-up, as the new hospital's own."""
     tag = target.split("-", 2)[-1].replace("-", "")
     new = {**item, "tenantId": target}
-    for name in KINDS.values():
-        if new.get(name):
-            new[name] = renamed(new[name], tag)
+    for field in KINDS.values():
+        if new.get(field):
+            new[field] = renamed(new[field], tag)
+    if kind == "CLINIC":  # where it is and the number to ring are the other hospital's
+        new["address"] = name
+        new["phone"] = ""
     if new.get("clinicIds"):
         new["clinicIds"] = [renamed(unit, tag) for unit in new["clinicIds"]]
     old, own = str(item[KINDS[kind]]), str(new[KINDS[kind]])
@@ -101,7 +104,7 @@ def copy_set_up(repo: Repository, table: Any, *, source: str, target: str, name:
                 version = {"pk": item["pk"], "sk": f"V#{item['version']}"}
                 records.append(table.get_item(Key=version)["Item"])
             for record in records:
-                new = copied(record, kind, target=target)
+                new = copied(record, kind, target=target, name=name)
                 key = {"pk": new["pk"], "sk": new["sk"]}
                 if "Item" not in table.get_item(Key=key):
                     table.put_item(Item=new)

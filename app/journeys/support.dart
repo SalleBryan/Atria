@@ -123,14 +123,26 @@ class Someone {
   /// Presses what can be reached by a finger: brought into view first, and not while it moves.
   /// Of several alike, the first, or the one with this [number].
   Future<void> press(Finder what, {int number = 0}) async {
-    await see(what, atLeast: number + 1);
-    // To the middle, where neither a page's title nor the menu lies over it.
-    await Scrollable.ensureVisible(what.evaluate().elementAt(number), alignment: .5);
-    await _tester.pump(const Duration(milliseconds: 600));
-    final reached = what.at(number).hitTestable();
-    await see(reached);
-    await _tester.tap(reached);
-    await _tester.pump(const Duration(milliseconds: 400));
+    final until = DateTime.now().add(const Duration(seconds: 30));
+    while (true) {
+      await see(what, atLeast: number + 1);
+      // To the middle, where neither a page's title nor the menu lies over it.
+      await Scrollable.ensureVisible(what.evaluate().elementAt(number), alignment: .5);
+      await _tester.pump(const Duration(milliseconds: 600));
+      // A list may have been read again meanwhile, and hold fewer for a moment.
+      if (what.evaluate().length > number) {
+        final reached = what.at(number).hitTestable();
+        if (reached.evaluate().isNotEmpty) {
+          await _tester.tap(reached);
+          await _tester.pump(const Duration(milliseconds: 400));
+          return;
+        }
+      }
+      if (DateTime.now().isAfter(until)) {
+        await picture('failed');
+        fail('Out of reach: $what\nIt says:\n${page()}');
+      }
+    }
   }
 
   Future<void> write(Finder field, String words) async {

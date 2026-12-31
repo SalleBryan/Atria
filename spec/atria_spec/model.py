@@ -57,6 +57,7 @@ MODEL = {
     ("emailSenderName", "string", "", "The name emails are sent from. FR-ADM-03"),
     ("firstAppointmentAt", "datetime", "", "Set by the first booking; locks the region pack. FR-TEN-07"),
     ("status", "enum", "", "ONBOARDING, ACTIVE, SUSPENDED"),
+    ("joinCode", "string", "", "Lets a patient sign up with this hospital, not the deployment's own. ADR 0049"),
  ]),
 
  "CLINIC": ("A physical site within a tenant where appointments take place.", [

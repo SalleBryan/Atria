@@ -2045,6 +2045,37 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: It is no longer on the list. }
 
+  /hospitals/{code}:
+    get:
+      tags: [Identity and accounts]
+      operationId: getHospitalByCode
+      summary: The hospital a join code joins, asked before there is an account
+      description: |
+        A patient given a hospital's join code signs up with that hospital
+        (ADR 0049). The sign-up page asks this first, to name the hospital it
+        will be. Open to anybody and answers with the name alone, at no more
+        than a few requests a second.
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Eight letters and digits. Case, spaces and dashes do not matter.
+          schema: { type: string, maxLength: 32 }
+      responses:
+        "200":
+          description: The hospital.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [name]
+                properties:
+                  name: { type: string }
+              example: { name: Demonstration Hospital }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /webhooks/fapshi:
     post:
       tags: [Settings]
@@ -4527,6 +4558,9 @@ components:
         tenantId:
           type: string
           description: The institution. Every record the caller can reach belongs to it.
+        hospitalName:
+          type: [string, "null"]
+          description: The institution's name, as its administrator set it.
         roles:
           type: array
           items: { $ref: "#/components/schemas/Role" }

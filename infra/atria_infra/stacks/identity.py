@@ -88,6 +88,10 @@ class IdentityStack(Stack):
                 # Comma separated role names. Changed only by an administrator
                 # through the staff roles endpoint, effective at next sign-in.
                 "roles": cognito.StringAttribute(min_len=1, max_len=256, mutable=True),
+                # The join code a new patient was given (ADR 0049), read once
+                # by the post-confirmation trigger. Written as the account is
+                # made and never after.
+                "hospitalCode": cognito.StringAttribute(min_len=1, max_len=32, mutable=False),
             },
             password_policy=cognito.PasswordPolicy(
                 min_length=12,

@@ -71,6 +71,9 @@ INDEXES = [
 # sort by name; staff accounts by family name, and stay listed when suspended,
 # because the administration console lists those too.
 #
+# One more partition stands outside any tenant: TENANTS lists the tenants
+# themselves, by identifier (atria.data.hospitals, ADR 0049).
+#
 # DirectoryIndex is sparse on purpose. A clinician profile carries directoryKey
 # only while the account is bookable, so suspending an account drops it out of
 # the directory rather than leaving it listed for a patient to choose and the

@@ -237,6 +237,8 @@ class ApiStack(Stack):
             handler="atria.services.booking.closing.handler",
             description="Closes visits left open once their day has ended",
             environment={**common_environment, "DEFAULT_TENANT_ID": settings.default_tenant_id},
+            # Every hospital in turn, a month of days in each of its units (ADR 0049).
+            timeout_seconds=300,
         )
         grant_table_write(data.main_table, self.closing_service)
         events.Rule(
@@ -355,6 +357,18 @@ class ApiStack(Stack):
                 tracing_enabled=True,
                 throttling_rate_limit=settings.requests_a_second,
                 throttling_burst_limit=settings.requests_at_once,
+                # Open to anybody (ADR 0049), so held to a pace of its own: it
+                # must not use up what signed-in people need. A method's own
+                # settings replace the stage's, so the others are said again.
+                method_options={
+                    "/hospitals/{code}/GET": apigateway.MethodDeploymentOptions(
+                        throttling_rate_limit=5,
+                        throttling_burst_limit=10,
+                        data_trace_enabled=False,
+                        logging_level=apigateway.MethodLoggingLevel.ERROR,
+                        metrics_enabled=True,
+                    )
+                },
             ),
             cloud_watch_role=True,
             endpoint_types=[apigateway.EndpointType.REGIONAL],
@@ -395,6 +409,12 @@ class ApiStack(Stack):
                 authorizer=self.request_authoriser,
                 authorization_type=apigateway.AuthorizationType.CUSTOM,
             )
+
+        # Which hospital a join code joins, asked before there is an account to
+        # sign in with (ADR 0049). It answers with the hospital's name alone.
+        self.api.root.add_resource("hospitals").add_resource("{code}").add_method(
+            "GET", identity_integration, authorization_type=apigateway.AuthorizationType.NONE
+        )
 
         # /admin/staff (GET lists, POST creates), /admin/staff/{id}/roles,
         # /admin/staff/{id}/suspend.

@@ -64,6 +64,7 @@ os.environ.pop("AWS_PROFILE", None)
 import boto3  # noqa: E402
 import devkit  # noqa: E402
 import jwt  # noqa: E402
+import new_hospital  # noqa: E402
 import seed_dev  # noqa: E402
 from atria_spec import hospital, keys  # noqa: E402
 from atria_spec import requests as shapes  # noqa: E402
@@ -87,7 +88,7 @@ SERVICES = (
         "booking.appointments",
     ),
     (r"/clinics/\{id\}/(queue-policy|sessions)", "booking.appointments"),
-    (r"/me", "identity.handler"),
+    (r"/me|/hospitals", "identity.handler"),
     (r"/admin/(staff|patients)", "identity.staff"),
     (r"/admin/", "admin.settings"),
     (r"/patients", "patients.register"),
@@ -103,6 +104,12 @@ SERVICES = (
 def service_for(resource: str) -> str | None:
     return next((name for pattern, name in SERVICES if re.match(pattern, resource)), None)
 
+
+# Asked before there is an account, so no authoriser stands in front of them.
+OPEN = {("GET", "/hospitals/{code}")}
+# A second hospital, set up like the first, and the code that joins it (ADR 0049).
+PRACTICE = "t-cm-practice"
+JOIN: dict[str, str] = {}
 
 # One request at a time: the stand-in for DynamoDB is not made for more.
 ONE_AT_A_TIME = threading.Lock()
@@ -157,6 +164,11 @@ def make_hospital() -> dict[str, str]:
         unit["openingHours"] = {str(day): dict(open_for) for day in range(7)}
     seed_dev.seed_table(tidy=False)
     table = devkit.main_table()
+    from atria.data.repository import Repository
+
+    JOIN["code"] = new_hospital.copy_set_up(
+        Repository(table), table, source=TENANT, target=PRACTICE, name="Practice Hospital"
+    )
     admin = person(table, "p-local-admin", "Sandrine", "Eyenga", roles=["TENANT_ADMIN"])
     staff = {"s.eyenga": admin}
     token = token_for(admin, second_factor=True)
@@ -356,7 +368,7 @@ def answer(method: str, address: str, headers: dict[str, str], body: str) -> dic
         start_over()
         return said(200, {})
     if parts.path == "/local/ready":
-        return said(200, {"staff": sorted(STAFF)})
+        return said(200, {"staff": sorted(STAFF), "joinCode": JOIN["code"]})
     for verb, resource, pattern in ROUTES:
         found = pattern.match(parts.path) if verb == method else None
         service = service_for(resource) if found else None
@@ -364,15 +376,20 @@ def answer(method: str, address: str, headers: dict[str, str], body: str) -> dic
             break
     else:
         return said(403, {"message": "Missing Authentication Token"})
-    allowed = authoriser.handler(
-        {
-            "headers": headers,
-            "methodArn": f"arn:aws:execute-api:local:0:api/dev/{method}{parts.path}",
-        },
-        None,
-    )
-    if allowed["policyDocument"]["Statement"][0]["Effect"] != "Allow":
-        return said(401 if not headers.get("Authorization") else 403, {"message": "Unauthorized"})
+    context: dict[str, Any] = {}
+    if (method, resource) not in OPEN:
+        allowed = authoriser.handler(
+            {
+                "headers": headers,
+                "methodArn": f"arn:aws:execute-api:local:0:api/dev/{method}{parts.path}",
+            },
+            None,
+        )
+        if allowed["policyDocument"]["Statement"][0]["Effect"] != "Allow":
+            return said(
+                401 if not headers.get("Authorization") else 403, {"message": "Unauthorized"}
+            )
+        context = {"authorizer": allowed["context"]}
     if not right_shape(method, resource, body):
         return said(400, WRONG_SHAPE)
     query = {
@@ -388,7 +405,7 @@ def answer(method: str, address: str, headers: dict[str, str], body: str) -> dic
         "queryStringParameters": query or None,
         "body": body or None,
         "requestContext": {
-            "authorizer": allowed["context"],
+            **context,
             "requestId": uuid.uuid4().hex,
             "identity": {"sourceIp": "127.0.0.1"},
         },

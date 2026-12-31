@@ -238,6 +238,8 @@ UNRECORDED: dict[tuple[str, str], str] = {
         ),
         OWN,
     ),
+    # Asked before there is an account: the hospital's name alone (ADR 0049).
+    ("GET", "/hospitals/{code}"): PUBLISHED,
     # services/booking/my_data.py
     ("POST", "/me/export"): ITSELF,
     **{

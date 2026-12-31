@@ -320,15 +320,28 @@ class TestApiStack:
         webhook = template.get_resource_id(
             "AWS::ApiGateway::Resource", {"Properties": {"PathPart": "fapshi"}}
         )
+        by_code = template.get_resource_id(
+            "AWS::ApiGateway::Resource", {"Properties": {"PathPart": "{code}"}}
+        )
         assert methods, "the API has no methods"
         for method in methods.values():
             properties = method["Properties"]
+            if properties["HttpMethod"] == "GET" and properties["ResourceId"] == {"Ref": by_code}:
+                continue  # A hospital's name, asked before there is an account (ADR 0049).
             if properties.get("HttpMethod") == "OPTIONS":
                 continue  # CORS preflight carries no token by design
             if properties["HttpMethod"] == "POST" and properties["ResourceId"] == {"Ref": webhook}:
                 continue  # The external Fapshi callback checks its own shared secret.
             assert properties["AuthorizationType"] == "CUSTOM"
             assert "AuthorizerId" in properties
+
+    def test_the_one_open_question_has_a_pace_of_its_own(self, synthesised):
+        """Anybody may ask it, so it must not use up what signed-in people need."""
+        (stage,) = template_for(synthesised, "api").find_resources("AWS::ApiGateway::Stage").values()
+        settings = {(s["ResourcePath"], s["HttpMethod"]): s for s in stage["Properties"]["MethodSettings"]}
+        open_one = settings["/~1hospitals~1{code}", "GET"]
+        assert open_one["ThrottlingRateLimit"] < settings["/*", "*"]["ThrottlingRateLimit"]
+        assert open_one["DataTraceEnabled"] is False
 
     def test_the_authoriser_is_a_request_authoriser_on_the_authorization_header(self, synthesised):
         template_for(synthesised, "api").has_resource_properties(

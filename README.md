@@ -111,6 +111,7 @@ The development data, once the stacks are deployed:
 
 ```bash
 python tools/seed_dev.py          # the invented hospital, its units, visit types and staff
+python tools/new_hospital.py t-cm-practice-1 "Practice Hospital 1"   # another hospital, set up like it, and its join link
 ```
 
 ## Deploying

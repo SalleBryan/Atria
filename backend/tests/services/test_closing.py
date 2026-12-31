@@ -15,6 +15,7 @@ from test_appointment_visits import act, events
 
 from atria.data import keys
 from atria.data.catalogue import clinic_listing
+from atria.data.hospitals import listing
 from atria.services.booking import closing
 
 pytestmark = pytest.mark.usefixtures("table")
@@ -96,3 +97,35 @@ class TestClosing:
         monkeypatch.setattr(closing, "close_past", lambda *_args: result)
         with pytest.raises(closing.ClosingIncompleteError):
             closing.handler({}, None)
+
+
+class TestEveryHospital:
+    """ADR 0049: the clock's work visits each hospital, not only the first."""
+
+    @pytest.fixture
+    def visited(self, listed, monkeypatch):
+        repository, _clinician = listed
+        for tenant_id in ("t-b", "t-a"):
+            item = {"tenantId": tenant_id, "status": "ACTIVE", **listing(tenant_id)}
+            repository.put(keys.tenant(tenant_id), item)
+        seen: list[str] = []
+
+        def one(tenant_id, _now):
+            seen.append(tenant_id)
+            if tenant_id == "t-a" and "broken" in seen:
+                raise RuntimeError("the table is not answering")
+            return {"closed": 1, "failed": 0}
+
+        monkeypatch.setattr(closing, "TENANT_ID", TENANT)
+        monkeypatch.setattr(closing, "close_past", one)
+        return seen
+
+    def test_each_is_closed_once(self, visited):
+        assert closing.handler({}, None) == {"closed": 3, "failed": 0}
+        assert visited == [TENANT, "t-a", "t-b"]
+
+    def test_one_that_fails_does_not_stop_the_others_and_is_heard(self, visited):
+        visited.append("broken")
+        with pytest.raises(closing.ClosingIncompleteError, match="t-a"):
+            closing.handler({}, None)
+        assert visited[-1] == "t-b"

@@ -143,6 +143,8 @@ export interface Tenant {
   firstAppointmentAt?: string;
   /** ONBOARDING, ACTIVE, SUSPENDED */
   status?: TenantStatus;
+  /** Lets a patient sign up with this hospital, not the deployment's own. ADR 0049 */
+  joinCode?: string;
 }
 
 /** A physical site within a tenant where appointments take place. */
@@ -638,6 +640,7 @@ export const ENTITY_ATTRIBUTES: Record<string, readonly EntityAttribute[]> = {
     { name: "emailSenderName", kind: "string", key: "", note: "The name emails are sent from. FR-ADM-03" },
     { name: "firstAppointmentAt", kind: "datetime", key: "", note: "Set by the first booking; locks the region pack. FR-TEN-07" },
     { name: "status", kind: "enum", key: "", note: "ONBOARDING, ACTIVE, SUSPENDED" },
+    { name: "joinCode", kind: "string", key: "", note: "Lets a patient sign up with this hospital, not the deployment's own. ADR 0049" },
   ],
   "CLINIC": [
     { name: "clinicId", kind: "string", key: "PK", note: "" },

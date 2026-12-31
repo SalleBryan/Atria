@@ -131,13 +131,11 @@ jobs:
     needs: release-check
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
-    # What only the owner knows, kept in the GitHub environment. The account and
-    # the addresses are secrets there so that these public logs hide them.
+    # What only the owner knows, kept in the GitHub environment. The addresses
+    # are secrets there so that these public logs hide them.
     env:
-      ATRIA_ACCOUNT_ID: ${{ secrets.ATRIA_ACCOUNT_ID }}
       ATRIA_ALERT_EMAILS: ${{ secrets.ATRIA_ALERT_EMAILS }}
       ATRIA_NOTICE_SENDER: ${{ secrets.ATRIA_NOTICE_SENDER }}
-      ATRIA_REGION: ${{ vars.ATRIA_REGION }}
       ATRIA_WEB_DOMAIN: ${{ vars.ATRIA_WEB_DOMAIN }}
       TARGET: ${{ inputs.environment }}
     steps:
@@ -171,7 +169,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.ATRIA_REGION }}
+          aws-region: us-east-1
 
       - name: Deploy
         working-directory: infra

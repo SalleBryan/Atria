@@ -6,9 +6,14 @@ its events to EventBridge. SNS writes a delivery log line for each SMS to
 CloudWatch Logs, and a subscription filter hands those lines here.
 
 Both name only the provider's message identifier; the sender left a pointer
-from it to the log row when the provider accepted the message. A report that
-arrives before that pointer exists is raised, so the invocation is retried a
-moment later; one about a message Atria has no row for is ignored.
+from it to the log row when the provider accepted the message. An email's
+report that arrives before that pointer exists is raised, so the invocation is
+retried a moment later; one about a message Atria has no row for is ignored.
+
+SNS logs every text of the account, so some are another environment's or a
+sign-in code, which have no row here and never will (ADR 0048). An unknown one
+is looked for once more after a pause and then ignored, as raising it would
+sound the alarm for each.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ import base64
 import datetime as dt
 import gzip
 import json
+import time
 from typing import Any
 
 from aws_lambda_powertools import Logger
@@ -28,6 +34,8 @@ logger = Logger(service="atria-delivery-status")
 
 # A report this recent may simply have beaten the sender's own write.
 RACE_WINDOW = dt.timedelta(minutes=10)
+# The sender writes its pointer as soon as SNS answers it.
+SMS_PAUSE_SECONDS = 5
 
 _messages: Messages | None = None
 
@@ -124,18 +132,21 @@ def from_ses(event: dict[str, Any]) -> list[str]:
 def from_sms_logs(event: dict[str, Any]) -> list[str]:
     payload = json.loads(gzip.decompress(base64.b64decode(event["awslogs"]["data"])))
     done: list[str] = []
+    early: list[tuple[str, dict[str, Any]]] = []
     for entry in payload.get("logEvents") or []:
         line = json.loads(str(entry.get("message") or "{}"))
         notification = line.get("notification") or {}
         if not notification.get("messageId"):
             continue
-        done.append(
-            record(
-                str(notification["messageId"]),
-                sms_outcome(line),
-                sent=stamp(notification.get("timestamp")),
-            )
-        )
+        message_id, outcome = str(notification["messageId"]), sms_outcome(line)
+        try:
+            done.append(record(message_id, outcome, sent=stamp(notification.get("timestamp"))))
+        except NotYetKnownError:
+            early.append((message_id, outcome))
+    if early:
+        # Once for all of them: a batch must end well inside the function's time.
+        time.sleep(SMS_PAUSE_SECONDS)
+        done += [record(message_id, outcome, sent=None) for message_id, outcome in early]
     return done
 
 

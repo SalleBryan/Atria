@@ -40,6 +40,8 @@ def main(environment: str = "") -> cdk.App:
     name = environment or app.node.try_get_context("environment") or "dev"
     env = config.get(str(name))
     target = cdk.Environment(account=env.account, region=env.region)
+    # Before any stack: each one takes the roles it is deployed with from here.
+    app.node.set_context("@aws-cdk/core:bootstrapQualifier", env.bootstrap_qualifier)
 
     # The Lambda assets are built before synthesis, so `cdk synth` and
     # `cdk deploy` need no separate build step and no Docker.
@@ -77,7 +79,7 @@ def main(environment: str = "") -> cdk.App:
     )
     if env.api_firewall:
         FirewallStack(app, env.stack_name("firewall"), settings=env, api=api, env=target)
-    HostingStack(app, env.stack_name("web"), settings=env, api=api, env=target)
+    hosting = HostingStack(app, env.stack_name("web"), settings=env, api=api, env=target)
     ObservabilityStack(
         app,
         env.stack_name("observability"),
@@ -89,7 +91,15 @@ def main(environment: str = "") -> cdk.App:
         env=target,
     )
     CostGuardStack(app, env.stack_name("cost-guard"), settings=env, env=target)
-    DeployAccessStack(app, env.stack_name("deploy-access"), settings=env, data=data, env=target)
+    DeployAccessStack(
+        app,
+        env.stack_name("deploy-access"),
+        settings=env,
+        data=data,
+        identity=identity,
+        hosting=hosting,
+        env=target,
+    )
 
     if env.removal_protection:
         for stack in app.node.children:

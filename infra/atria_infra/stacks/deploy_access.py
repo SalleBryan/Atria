@@ -9,9 +9,10 @@ environment of the same name as this one, which is where required reviewers are
 set in GitHub. A fork, a pull request, another repository or a job for another
 environment cannot assume it.
 
-The role can assume the roles `cdk bootstrap` created in this account, which
-carry what an infrastructure deployment needs, so what CI deploys is exactly
-what `cdk deploy` from a developer's machine deploys. Beyond that it may
+The role can assume the roles this environment's own `cdk bootstrap` created,
+which carry what an infrastructure deployment needs, so what CI deploys is
+exactly what `cdk deploy` from a developer's machine deploys. The other
+environments share the account and have others (ADR 0048). Beyond that it may
 publish the web client (tools/deploy_web.py, 2026-09-30): read the user pool's
 settings and the hospital's name, which the build needs (tools/web_env.py),
 read the hosting stack's outputs, and run a manual deployment on Amplify. Nothing else.
@@ -19,14 +20,16 @@ read the hosting stack's outputs, and run a manual deployment on Amplify. Nothin
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
-from aws_cdk import CfnOutput, Duration, Stack
+from aws_cdk import CfnOutput, CustomResource, Duration, RemovalPolicy, Stack
 from aws_cdk import aws_iam as iam
 from constructs import Construct
 
 from atria_infra.config import Environment
 from atria_infra.stacks.data import DataStack
+from atria_infra.stacks.hosting import BRANCH, HostingStack
+from atria_infra.stacks.identity import IdentityStack
 
 GITHUB_ISSUER = "token.actions.githubusercontent.com"
 
@@ -38,16 +41,13 @@ class DeployAccessStack(Stack):
         construct_id: str,
         settings: Environment,
         data: DataStack,
+        identity: IdentityStack,
+        hosting: HostingStack,
         **kwargs: Any,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        provider = iam.OpenIdConnectProvider(
-            self,
-            "GitHub",
-            url=f"https://{GITHUB_ISSUER}",
-            client_ids=["sts.amazonaws.com"],
-        )
+        provider = self._github(settings)
 
         self.role = iam.Role(
             self,
@@ -69,7 +69,7 @@ class DeployAccessStack(Stack):
             iam.PolicyStatement(
                 actions=["sts:AssumeRole"],
                 resources=[
-                    f"arn:aws:iam::{settings.account}:role/cdk-*-{settings.account}-{settings.region}"
+                    f"arn:aws:iam::{settings.account}:role/cdk-{settings.bootstrap_qualifier}-*-{settings.account}-{settings.region}"
                 ],
             )
         )
@@ -86,7 +86,7 @@ class DeployAccessStack(Stack):
         self.role.add_to_policy(
             iam.PolicyStatement(
                 actions=["cognito-idp:DescribeUserPool", "cognito-idp:ListUserPoolClients"],
-                resources=[f"arn:aws:cognito-idp:{region}:{account}:userpool/*"],
+                resources=[identity.user_pool.user_pool_arn],
             )
         )
         self.role.add_to_policy(
@@ -104,7 +104,9 @@ class DeployAccessStack(Stack):
                     "amplify:ListJobs",
                     "amplify:StopJob",
                 ],
-                resources=[f"arn:aws:amplify:{region}:{account}:apps/*/branches/main*"],
+                resources=[
+                    f"arn:aws:amplify:{region}:{account}:apps/{hosting.app.attr_app_id}/branches/{BRANCH}*"
+                ],
             )
         )
 
@@ -132,3 +134,17 @@ class DeployAccessStack(Stack):
         )
 
         CfnOutput(self, "DeployRoleArn", value=self.role.role_arn)
+
+    def _github(self, settings: Environment) -> iam.IOpenIdConnectProvider:
+        """GitHub as somebody AWS lets in, which an account can say only once."""
+        if not settings.holds_account_settings:
+            return iam.OpenIdConnectProvider.from_open_id_connect_provider_arn(
+                self, "GitHub", f"arn:aws:iam::{settings.account}:oidc-provider/{GITHUB_ISSUER}"
+            )
+        provider = iam.OpenIdConnectProvider(
+            self, "GitHub", url=f"https://{GITHUB_ISSUER}", client_ids=["sts.amazonaws.com"]
+        )
+        # The other environments' releases sign in with it as well.
+        made = cast(CustomResource, provider.node.find_child("Resource"))
+        made.apply_removal_policy(RemovalPolicy.RETAIN)
+        return provider

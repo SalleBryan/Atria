@@ -240,44 +240,46 @@ class ObservabilityStack(Stack):
                 threshold=0.05,
             )
         )
-        alarms.append(
-            self._alarm(
-                "SmsSpend",
-                f"{settings.prefix}-sms-spend",
-                f"SMS spend this month has passed {settings.sms_spend_alarm_usd} USD",
-                cloudwatch.Metric(
-                    namespace="AWS/SNS",
-                    metric_name="SMSMonthToDateSpentUSD",
-                    statistic="Maximum",
-                    period=Duration.hours(1),
-                ),
-                threshold=settings.sms_spend_alarm_usd,
+        if settings.sms_spend_alarm_usd is not None:
+            alarms.append(
+                self._alarm(
+                    "SmsSpend",
+                    f"{settings.prefix}-sms-spend",
+                    f"SMS spend this month has passed {settings.sms_spend_alarm_usd} USD",
+                    cloudwatch.Metric(
+                        namespace="AWS/SNS",
+                        metric_name="SMSMonthToDateSpentUSD",
+                        statistic="Maximum",
+                        period=Duration.hours(1),
+                    ),
+                    threshold=settings.sms_spend_alarm_usd,
+                )
             )
-        )
 
         for alarm in alarms:
             alarm.add_alarm_action(cloudwatch_actions.SnsAction(self.alarms_topic))
 
-        trail_bucket = s3.Bucket(
-            self,
-            "TrailBucket",
-            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
-            encryption=s3.BucketEncryption.S3_MANAGED,
-            enforce_ssl=True,
-            versioned=True,
-            lifecycle_rules=[s3.LifecycleRule(expiration=Duration.days(settings.trail_retention_days))],
-            removal_policy=RemovalPolicy.RETAIN,
-        )
-        self.trail = cloudtrail.Trail(
-            self,
-            "Trail",
-            trail_name=f"{settings.prefix}-trail",
-            bucket=trail_bucket,
-            is_multi_region_trail=True,
-            include_global_service_events=True,
-            enable_file_validation=True,
-            management_events=cloudtrail.ReadWriteType.ALL,
-        )
+        if settings.trail:
+            trail_bucket = s3.Bucket(
+                self,
+                "TrailBucket",
+                block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+                encryption=s3.BucketEncryption.S3_MANAGED,
+                enforce_ssl=True,
+                versioned=True,
+                lifecycle_rules=[s3.LifecycleRule(expiration=Duration.days(settings.trail_retention_days))],
+                removal_policy=RemovalPolicy.RETAIN,
+            )
+            self.trail = cloudtrail.Trail(
+                self,
+                "Trail",
+                trail_name=f"{settings.prefix}-trail",
+                bucket=trail_bucket,
+                is_multi_region_trail=True,
+                include_global_service_events=True,
+                enable_file_validation=True,
+                management_events=cloudtrail.ReadWriteType.ALL,
+            )
 
         self.dashboard = cloudwatch.Dashboard(
             self,

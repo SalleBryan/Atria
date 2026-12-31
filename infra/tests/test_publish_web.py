@@ -13,8 +13,6 @@ from atria_infra import config
 STAGING = config.get(
     "staging",
     {
-        "ATRIA_ACCOUNT_ID": "111122223333",
-        "ATRIA_REGION": "eu-west-3",
         "ATRIA_ALERT_EMAILS": "one@example.com",
         "ATRIA_NOTICE_SENDER": "atria@example.com",
     },
@@ -36,8 +34,8 @@ def tools(
         done.append(name)
         return 0
 
-    devkit = SimpleNamespace(PREFIX="atria-dev", REGION="us-east-1", TENANT_ID="", tenant_name=tenant_name)
-    deploy_web = SimpleNamespace(STACK="atria-dev-web", REGION="us-east-1", main=lambda: step("deploy"))
+    devkit = SimpleNamespace(PREFIX="atria-dev", REGION="", TENANT_ID="", tenant_name=tenant_name)
+    deploy_web = SimpleNamespace(STACK="atria-dev-web", REGION="", main=lambda: step("deploy"))
     monkeypatch.setitem(sys.modules, "devkit", devkit)
     monkeypatch.setitem(sys.modules, "web_env", SimpleNamespace(main=lambda: step("settings")))
     monkeypatch.setitem(sys.modules, "deploy_web", deploy_web)
@@ -47,8 +45,8 @@ def tools(
 def test_the_tools_are_pointed_at_the_released_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     devkit, deploy_web, done = tools(monkeypatch, hospital=True)
     assert publish_web.publish(STAGING) == 0
-    assert (devkit.PREFIX, devkit.REGION) == ("atria-staging", "eu-west-3")
-    assert (deploy_web.STACK, deploy_web.REGION) == ("atria-staging-web", "eu-west-3")
+    assert (devkit.PREFIX, devkit.REGION) == ("atria-staging", "us-east-1")
+    assert (deploy_web.STACK, deploy_web.REGION) == ("atria-staging-web", "us-east-1")
     assert done == ["settings", "deploy"]
 
 

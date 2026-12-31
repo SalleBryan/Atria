@@ -133,6 +133,12 @@ class Me {
   /// A deletion waiting out its 30 days: purgeAt, by (SELF or ADMIN).
   Map<String, dynamic>? get deletion => raw['deletion'] as Map<String, dynamic>?;
 
+  /// The hospital this account belongs to, by name (ADR 0049).
+  String? get hospitalName => switch (raw['hospitalName']) {
+    final String name when name.trim().isNotEmpty => name.trim(),
+    _ => null,
+  };
+
   /// Whether the hospital asks patients how a visit went (ADR 0041).
   bool get qualityProgramme => raw['qualityProgramme'] == true;
 

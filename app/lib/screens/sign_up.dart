@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/words.dart';
+import '../api/api.dart';
 import '../auth/auth.dart';
 import '../auth/forms.dart';
 import '../auth/session.dart';
@@ -17,6 +18,9 @@ import '../ui/entry.dart';
 /// Creating a patient's account (FR-ACC-01), in three short steps: who they
 /// are, how to reach them, and a password. Cognito then sends a code to the
 /// email ([VerifyEmailScreen]).
+///
+/// Somebody given a hospital's code joins that hospital (ADR 0049). The code is
+/// looked up before they go on, so the page can say which hospital it is.
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key, required this.session});
   final Session session;
@@ -33,7 +37,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final phone = TextEditingController();
   final password = TextEditingController();
   final again = TextEditingController();
+  final hospital = TextEditingController();
   bool terms = false;
+
+  /// The hospital code's field is shown once it is asked for.
+  bool coded = false;
+  String? codeWrong;
+  ({String code, String name})? joining;
   int at = 0;
   Going phase = Going.idle;
   String? failure;
@@ -43,6 +53,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       'given': () => nameWrong(given.text),
       'family': () => nameWrong(family.text, family: true),
       'born': () => birthDate(born.text) == null ? tr('Enter day, month and year, like 02/04/1990') : null,
+      'hospital': () => codeWrong,
     }),
     CareForm({
       'email': () => email.text.trim().isEmpty
@@ -60,7 +71,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   void dispose() {
-    for (final field in [given, family, born, email, phone, password, again]) {
+    for (final field in [given, family, born, email, phone, password, again, hospital]) {
       field.dispose();
     }
     for (final step in steps) {
@@ -85,8 +96,45 @@ class _SignUpScreenState extends State<SignUpScreen> {
     context.canPop() ? context.pop() : context.go('/sign-in');
   }
 
+  /// The code alone, however it was given: typed, or a whole join link pasted.
+  String get _code {
+    final link = RegExp('/join/([^/?#]+)').firstMatch(hospital.text)?.group(1);
+    return (link ?? hospital.text).toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+  }
+
+  /// Whether they may go on: they gave no code, or it joins a hospital.
+  Future<bool> _found() async {
+    final code = _code;
+    if (code.isEmpty) {
+      joining = null;
+      return true;
+    }
+    if (joining?.code == code) return true;
+    setState(() {
+      phase = Going.working;
+      failure = null;
+    });
+    try {
+      final found = await widget.session.api.get('/hospitals/$code');
+      joining = (code: code, name: '${found['name']}');
+      return mounted;
+    } on ApiError catch (e) {
+      if (!mounted) return false;
+      final unknown = e.status == 404;
+      setState(() => unknown ? codeWrong = tr('No hospital has this code') : failure = e.message);
+      form.refuse(unknown ? 'hospital' : null);
+      return false;
+    } finally {
+      if (mounted) setState(() => phase = Going.idle);
+    }
+  }
+
   Future<void> next() async {
     if (phase != Going.idle || !form.ready()) return;
+    if (at == 0) {
+      if (await _found() && mounted) _to(1);
+      return;
+    }
     if (at < 2) return _to(at + 1);
     FocusScope.of(context).unfocus();
     setState(() {
@@ -102,6 +150,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           familyName: family.text.trim(),
           phone: normalisePhone(phone.text),
           birthdate: birthDate(born.text)!,
+          hospitalCode: joining?.code,
         ),
       );
       if (!mounted) return;
@@ -145,7 +194,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         step: (at: at, of: 3, back: at == 0 ? null : _back),
         dock: [
           if (at < 2)
-            CareGo(tr('Continue'), phase: phase, going: '', done: '', onTap: next)
+            CareGo(tr('Continue'), phase: phase, going: tr('Checking the code'), done: '', onTap: next)
           else
             CareGo(
               tr('Create account'),
@@ -157,6 +206,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
         ],
         children: [
           if (failure != null) EntrySays(failure!),
+          if (at > 0 && joining != null)
+            EntrySays(tr('Your account will be with {0}.', [joining!.name]), tone: CareTone.told),
           CareShake(
             key: ValueKey(at),
             times: form.refusals,
@@ -205,6 +256,36 @@ class _SignUpScreenState extends State<SignUpScreen> {
           wrong: form.said('born'),
           onChanged: _typed,
         ),
+        if (coded) ...[
+          const SizedBox(height: 16),
+          CareField(
+            key: form.place('hospital'),
+            label: tr('Hospital code'),
+            icon: 'pin',
+            controller: hospital,
+            focus: form.node('hospital'),
+            capitals: TextCapitalization.characters,
+            action: TextInputAction.done,
+            help: tr('Eight letters and digits, or the whole link you were sent.'),
+            wrong: form.said('hospital'),
+            enabled: open,
+            onChanged: (text) {
+              codeWrong = null;
+              _typed(text);
+            },
+            onDone: next,
+          ),
+        ] else
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: CareLink(
+              tr('I have a hospital code'),
+              onTap: () {
+                setState(() => coded = true);
+                WidgetsBinding.instance.addPostFrameCallback((_) => form.node('hospital').requestFocus());
+              },
+            ),
+          ),
       ],
       1 => [
         CareField(

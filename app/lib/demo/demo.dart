@@ -119,6 +119,9 @@ class DemoAuth implements Auth {
   final profile = DemoProfile();
   final Map<String, NewAccount> _pendingSignUps = {};
 
+  /// What an account not confirmed yet was made with, for the tests.
+  NewAccount? pendingFor(String email) => _pendingSignUps[email];
+
   @override
   Audience? get audience => _audience;
 
@@ -159,6 +162,9 @@ class DemoAuth implements Auth {
 
   // The demo's code is always 123456; anything else is refused.
   static const demoCode = '123456';
+
+  // The one join code the demo knows (ADR 0049).
+  static const hospitalCode = 'K7XQM2PA';
 
   @override
   Future<void> signUp(NewAccount account) async {
@@ -259,6 +265,10 @@ class DemoApi implements Api {
     await Future<void>.delayed(Duration(milliseconds: method == 'GET' ? 300 : 500));
     final me = _auth.profile;
     final staff = _auth.staff;
+    if (path.startsWith('/hospitals/')) {
+      if (path.endsWith('/${DemoAuth.hospitalCode}')) return {'name': 'Practice Hospital'};
+      throw ApiError(404, 'No hospital has that code.', 'not_found');
+    }
     if (path == '/me' && method == 'PATCH') {
       me.patch(body as Map);
     } else if (path == '/me' && method == 'DELETE') {

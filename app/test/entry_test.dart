@@ -120,6 +120,33 @@ void main() {
       expect(app.auth.profile.givenName, 'Brice');
     });
 
+    testWidgets('with a hospital code says which hospital it is, and carries the code', (tester) async {
+      final app = await signedOut(tester, sizes['phone']!, '/create-account');
+      await tester.enterText(fields.at(0), 'Brice');
+      await tester.enterText(fields.at(1), 'Tagne');
+      await tester.enterText(fields.at(2), '02041990');
+      await tap(tester, app, find.text('I have a hospital code'));
+      await tester.enterText(fields.at(3), 'nobodys1');
+      await next(tester, app);
+      expect(find.text('No hospital has this code'), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+      await app.shoot('entry-code-wrong');
+      // The whole link is as good as the code in it.
+      await tester.enterText(fields.at(3), 'https://atria.example/join/k7xq-m2pa');
+      await next(tester, app);
+      expect(find.text('Step 2 of 3'), findsOneWidget);
+      expect(find.text('Your account will be with Practice Hospital.'), findsOneWidget);
+      await app.shoot('entry-code');
+      await tester.enterText(fields.at(0), 'brice@example.com');
+      await tester.enterText(fields.at(1), '670000177');
+      await next(tester, app);
+      await tester.enterText(fields.at(0), 'Hill-Clinic-2026');
+      await tester.enterText(fields.at(1), 'Hill-Clinic-2026');
+      await tap(tester, app, find.textContaining('I agree'));
+      await next(tester, app);
+      expect(app.auth.pendingFor('brice@example.com')?.hospitalCode, 'K7XQM2PA');
+    });
+
     testWidgets('keeps what was typed, a step back and forth', (tester) async {
       final app = await signedOut(tester, sizes['phone']!, '/create-account');
       await signUpTo(tester, app, 1);

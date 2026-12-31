@@ -11,6 +11,7 @@ authorised), FR-TEN-01 (the single table design and its indexes) and ADR 0014
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import json
 import pathlib
@@ -24,10 +25,12 @@ import pytest
 import yaml  # type: ignore[import-untyped]
 from atria_spec import keys as keys_spec
 from atria_spec import requests as request_shapes
+from aws_cdk import aws_lambda as lambda_
 from aws_cdk.assertions import Match, Template
 
 import app as application
 from atria_infra import config
+from atria_infra.stacks.platform import service_function
 
 
 @pytest.fixture(scope="module")
@@ -531,8 +534,26 @@ class TestApiStack:
         template = template_for(synthesised, "api")
         stage = next(iter(template.find_resources("AWS::ApiGateway::Stage").values()))
         settings = stage["Properties"]["MethodSettings"][0]
-        assert settings["ThrottlingRateLimit"] == 100
-        assert settings["ThrottlingBurstLimit"] == 200
+        assert settings["ThrottlingRateLimit"] == config.DEV.requests_a_second == 20
+        assert settings["ThrottlingBurstLimit"] == config.DEV.requests_at_once == 60
+
+    @pytest.mark.parametrize("cap", [None, 25])
+    def test_a_cap_on_copies_reaches_the_function(self, tmp_path, cap):
+        (tmp_path / "app").mkdir()
+        (tmp_path / "layer").mkdir()
+        stack = cdk.Stack()
+        service_function(
+            stack,
+            "Service",
+            settings=dataclasses.replace(config.DEV, copies_per_function=cap),
+            build_dir=tmp_path,
+            layer=lambda_.LayerVersion(stack, "Layer", code=lambda_.Code.from_asset(str(tmp_path / "layer"))),
+            handler="atria.handler",
+            description="",
+            environment={},
+        )
+        (function,) = Template.from_stack(stack).find_resources("AWS::Lambda::Function").values()
+        assert function["Properties"].get("ReservedConcurrentExecutions") == cap
 
     def test_a_body_of_the_wrong_shape_reaches_no_function(self, synthesised):
         """NFR-SEC-05: every write that takes a body has its shape checked at the API."""
@@ -957,9 +978,9 @@ class TestObservabilityStack:
     def test_alarms_cover_errors_latency_and_the_authoriser(self, synthesised):
         template = template_for(synthesised, "observability")
         # The API's four, errors for every other function (below), one for throttles in any
-        # function, four table throttles, five dead letter queues, SES bounces
+        # function and one for too many at once, four table throttles, five dead letter queues, SES bounces
         # and SMS spend.
-        template.resource_count_is("AWS::CloudWatch::Alarm", 4 + 18 + 1 + 4 + 5 + 2)
+        template.resource_count_is("AWS::CloudWatch::Alarm", 4 + 18 + 2 + 4 + 5 + 2)
 
     def test_a_slow_week_is_alarmed_at_the_limit_for_reads(self, synthesised):
         """NFR-PERF-01, and a quiet week of cold starts must not set it off."""
@@ -1002,6 +1023,18 @@ class TestObservabilityStack:
         assert "Dimensions" not in throttles[0]
         assert throttles[0]["Statistic"] == "Sum"
         assert throttles[0]["Threshold"] == 1
+
+    def test_too_many_functions_at_once_is_alarmed_across_the_account(self, synthesised):
+        """No FunctionName, so a loop in any project here is heard within minutes."""
+        alarms = template_for(synthesised, "observability").find_resources("AWS::CloudWatch::Alarm")
+        (alarm,) = (
+            each["Properties"]
+            for each in alarms.values()
+            if each["Properties"].get("MetricName") == "ConcurrentExecutions"
+        )
+        assert "Dimensions" not in alarm
+        assert (alarm["Statistic"], alarm["Period"]) == ("Maximum", 300)
+        assert alarm["Threshold"] == config.DEV.functions_at_once_alarm
 
     def test_every_alarm_notifies_the_topic(self, synthesised):
         template = template_for(synthesised, "observability")

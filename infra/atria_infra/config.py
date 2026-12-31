@@ -92,6 +92,29 @@ class Environment:
     hundred patients watching their place in the queue make about 5,600 (ADR 0047).
     """
 
+    requests_a_second: int = 100
+    """What the whole API takes, steadily, before it refuses the rest with a 429.
+
+    It bounds what a flood of requests can cost: about 55 USD a day at 100.
+    """
+
+    requests_at_once: int = 200
+    """How far a short spike may go above the steady rate."""
+
+    functions_at_once_alarm: int = 50
+    """Say so within five minutes when the account runs this many functions together.
+
+    A budget hears of a runaway hours later. The most seen by December 2026 was 10.
+    """
+
+    copies_per_function: int | None = None
+    """The most copies of any one function that may run together, or None for no cap.
+
+    One function going wrong then cannot take the whole account's allowance.
+    None until AWS raises the account's limit from 10: it keeps 100 for
+    functions without a cap, so with less than that a cap fails the deployment.
+    """
+
     default_tenant_id: str = "t-cm-001"
     """The tenant a self-registering patient joins.
 
@@ -242,6 +265,9 @@ DEV = Environment(
     # simulator, which is what the acceptance test uses.
     notice_sender="bryanjakevita@gmail.com",
     admin_password_auth=True,
+    # Synthetic data and a few people: a fifth of what production takes.
+    requests_a_second=20,
+    requests_at_once=60,
     fapshi_sandbox=True,
     auth_domain_prefix="atria-dev-cm",
     google_secret_name="atria/dev/google-oauth",  # noqa: S106  the name of a secret, not one

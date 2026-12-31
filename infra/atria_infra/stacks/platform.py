@@ -123,6 +123,7 @@ def service_function(
         environment=environment,
         memory_size=memory_mb,
         timeout=Duration.seconds(timeout_seconds),
+        reserved_concurrent_executions=settings.copies_per_function,
         tracing=lambda_.Tracing.ACTIVE,
         log_group=log_group,
     )

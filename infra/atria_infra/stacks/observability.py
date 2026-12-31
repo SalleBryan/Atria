@@ -178,6 +178,17 @@ class ObservabilityStack(Stack):
                 lambda_.Function.metric_all_throttles(period=FIVE_MINUTES, statistic="Sum"),
             )
         )
+        # A loop or a flood, heard while it is still cheap: a budget is hours behind.
+        alarms.append(
+            self._alarm(
+                "FunctionsAtOnce",
+                f"{settings.prefix}-functions-at-once",
+                f"This account is running {settings.functions_at_once_alarm} functions or more at once; "
+                "the ConcurrentExecutions metric by function name shows which",
+                lambda_.Function.metric_all_concurrent_executions(period=FIVE_MINUTES, statistic="Maximum"),
+                threshold=settings.functions_at_once_alarm,
+            )
+        )
 
         for label, table in (("Main", data.main_table), ("CareContext", data.care_context_table)):
             for kind in ("Read", "Write"):

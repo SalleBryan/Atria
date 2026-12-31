@@ -1,3 +1,5 @@
+import 'package:atria/ui/expressive.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
@@ -23,7 +25,13 @@ Future<String> booked(Someone patient) async {
 
 /// Finds a visit as staff do: its day, the patient, the visit's own page.
 Future<void> visitAt(Someone staff, Chosen chosen, String patient, String reference) async {
-  await staff.press(find.text(chosen.day.split(' ')[1]));
+  Finder day(String named) =>
+      find.byWidgetPredicate((w) => w is Pressable && RegExp(named).hasMatch(w.semanticLabel ?? ''));
+  final itsDay = day('day ${chosen.day.split(' ')[1]} ');
+  final today = await staff.see(day(', today\$'));
+  // One week is listed at a time, and the visit may be in the next.
+  if (itsDay.evaluate().isEmpty) await staff.swipeOn(find.ancestor(of: today, matching: find.byType(PageView)));
+  await staff.press(itsDay);
   await staff.says(chosen.day);
   await staff.press(find.textContaining(patient));
   await staff.says(reference);
